@@ -1,5 +1,6 @@
 // One private full scene, tied to one immutable loaded RobotModel.
 #pragma once
+#include <luggage_planning/tool_arm_acm_policy.hpp>
 
 #include <moveit/planning_scene/planning_scene.h>
 #include <rclcpp/serialization.hpp>
@@ -71,6 +72,7 @@ class SnapshotSceneCache {
     candidate->scene = std::make_unique<planning_scene::PlanningScene>(model_);
     if (!candidate->scene->setPlanningSceneMsg(message))
       throw std::invalid_argument("invalid full scene");
+    requireToolArmSelfCollisionChecked(*candidate->scene);
     candidate->cdr = cdr;
     preparation.build_s = secondsSince(began);
     entry_ = std::move(candidate);

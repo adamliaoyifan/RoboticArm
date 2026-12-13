@@ -178,7 +178,13 @@ class JointOperationPrepareNode(Node):
             mode=search_mode, ranker_identity=ranker_identity,
             allowed_orientation_ids=tuple(param('search_allowed_orientations',['wdh','dwh'])),
             session_max_bytes=result_bytes, pipeline_mode=str(param('pipeline_mode','reference')),
-            placement_policy=str(param('placement_policy','legacy')))
+            placement_policy=str(param('placement_policy','legacy')),
+            identity_reuse=param('search_identity_reuse',False),
+            candidate_expansion=str(param('candidate_expansion','reference')),
+            contact_quality_reuse=param('contact_quality_reuse',False),
+            prune_certified_layout_ties=param('prune_certified_layout_ties',False),
+            candidate_group_capacity=param('candidate_group_capacity',4096),
+            contact_quality_cache_capacity=param('contact_quality_cache_capacity',4096))
         planner, search_policy = create_search(search_configuration,endpoints,connections,certifier,
             phase_factory=lambda:NativeOperationPhasePort(self,recorder=recorder('local_phase')),
             velocity_scale=velocity,

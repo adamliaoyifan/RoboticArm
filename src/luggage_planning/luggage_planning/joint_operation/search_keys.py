@@ -4,10 +4,15 @@ ROS serialization padding has no semantic value. ROS fields, byte arrays,
 ordered joints and complete paths are retained without grid rounding or angle
 wrapping. Only Transform quaternion sign is canonicalized.
 """
+from .frozen_scene import decode_scene
+from .tracked_memory import TrackedDict, TrackedOrderedDict, TrackedDeque
+
 from dataclasses import fields, is_dataclass
 from enum import Enum
 from collections import OrderedDict
 import time
+import weakref
+from .immutable_joint_path import ImmutableJointPath
 import hashlib
 import math
 
@@ -102,16 +107,52 @@ class RequestInputKeys:
     checker-field equality. Supplied content hashes are never trusted alone.
     Exact immutable text/bytes are cached, never a second mutable scene graph.
     """
-    def __init__(self, *, content_reuse=False):
+    def __init__(self, *, content_reuse=False, identity_reuse=False):
         self.content_reuse = content_reuse
+        self.identity_reuse = identity_reuse
         from .scene_key_text import SceneKeyText
-        self.scene_text = SceneKeyText()
-        self.scene_contents = OrderedDict()
-        self.scene_timing = dict(content_hits=0, decode_s=0., semantic_s=0., hash_s=0.)
-        self.snapshots = {}
-        self.records = {}
+        from .scene_identity import SceneIdentity
+        self.scene_text = SceneIdentity() if identity_reuse else SceneKeyText()
+        self.scene_contents = TrackedOrderedDict()
+        self.scene_timing = TrackedDict(content_hits=0, decode_s=0., semantic_s=0., hash_s=0.)
+        self.snapshots = TrackedDict()
+        self.records = TrackedDict()
+        self.record_sweep = TrackedDeque()
         self.scene_decodes = 0
         self.scene_hits = 0
+
+    def scene_message(self, message):
+        """Digest the actual checker scene, including local payload edits.
+
+        Object subtrees are byte-compared before reuse. Only immutable bytes and semantic identities are
+        retained; a mutable ROS message never becomes a memoized identity.
+        """
+        if self.identity_reuse:
+            began = time.monotonic()
+            from .frozen_scene import message_semantic
+            result = message_semantic(message)
+            if result is None:
+                result = self.scene_text.digest(message)
+            self.scene_timing['semantic_s'] += time.monotonic()-began
+            return result
+        return hashlib.sha256(self.scene_text.render(message).encode()).hexdigest()
+
+    def prune_dead_records(self, limit=64):
+        """Bounded round-robin retirement, without callbacks mutating roots.
+
+        A dead frozen source can no longer be a memo hit. Never remove live
+        records or result/attempt witnesses. The queue carries reference identity
+        as well as id, so an old entry cannot delete a reused-id replacement.
+        """
+        for _ in range(min(limit, len(self.record_sweep))):
+            key, reference = self.record_sweep.popleft()
+            current = self.records.get(key)
+            if current is None or current[0] is not reference:
+                continue
+            if reference() is None:
+                del self.records[key]
+            else:
+                self.record_sweep.append((key, reference))
 
     def scene(self, snapshot):
         old = self.snapshots.get(id(snapshot))
@@ -119,7 +160,33 @@ class RequestInputKeys:
             assert old[0] is snapshot
             self.scene_hits += 1
             return old[1]
-        if not self.content_reuse:
+        if self.identity_reuse:
+            from moveit_msgs.msg import PlanningScene
+            from rclpy.serialization import deserialize_message
+            began = time.monotonic()
+            raw = bytes(snapshot.scene_cdr)
+            digest = hashlib.sha256(raw).digest()
+            self.scene_timing['hash_s'] += time.monotonic()-began
+            cached = self.scene_contents.get(digest)
+            if cached is not None and cached[0] == raw:
+                semantic = cached[1]
+                self.scene_timing['content_hits'] += 1
+            else:
+                began = time.monotonic()
+                from .frozen_scene import scene_semantic
+                semantic = scene_semantic(raw)
+                if semantic is None:
+                    message = decode_scene(raw)
+                    self.scene_timing['decode_s'] += time.monotonic()-began
+                    semantic = self.scene_message(message)
+                else:
+                    self.scene_timing['semantic_s'] += time.monotonic()-began
+                self.scene_contents[digest] = (raw, semantic)
+                self.scene_decodes += 1
+                while len(self.scene_contents) > 8:
+                    self.scene_contents.popitem(last=False)
+            key = input_key('phase-scene-v2', snapshot_fields(snapshot), semantic)
+        elif not self.content_reuse:
             key = input_key('phase-scene', snapshot_inputs(snapshot))
             self.scene_decodes += 1
         else:
@@ -135,7 +202,7 @@ class RequestInputKeys:
                 self.scene_timing['content_hits'] += 1
             else:
                 began = time.monotonic()
-                decoded = deserialize_message(raw, PlanningScene)
+                decoded = decode_scene(raw)
                 self.scene_timing['decode_s'] += time.monotonic()-began
                 began = time.monotonic()
                 text = self.scene_text.render(decoded)
@@ -167,15 +234,25 @@ class RequestInputKeys:
             frozen = value.__dataclass_params__.frozen
             old = self.records.get(id(value)) if frozen else None
             if old is not None:
-                assert old[0] is value
-                return old[1]
+                if old[0]() is value:
+                    return old[1]
+                # Dead weak memo or reused Python id: recompute the exact key.
+                self.records.pop(id(value), None)
             fields_value = tuple((field.name, self.compact(getattr(value, field.name)))
                                  for field in fields(value))
             result = ('request-record-digest-v1', input_key(
                 type(value).__module__+'.'+type(value).__qualname__, fields_value))
             # Frozen records containing mutable fields must not be memoized.
             if frozen and self._immutable(value):
-                self.records[id(value)] = (value, result)
+                try:
+                    reference = weakref.ref(value)
+                except TypeError:
+                    pass  # Correctness never depends on memoization.
+                else:
+                    # Retire dead memo entries at an explicit safe boundary.
+                    key = id(value)
+                    self.records[key] = (reference, result)
+                    self.record_sweep.append((key, reference))
             return result
         if isinstance(value, dict):
             return {key: self.compact(item) for key, item in value.items()}
@@ -185,7 +262,7 @@ class RequestInputKeys:
 
     @staticmethod
     def _immutable(value):
-        if value is None or isinstance(value, (str, bytes, bool, int, float, Enum)):
+        if value is None or isinstance(value, (str, bytes, bool, int, float, Enum, ImmutableJointPath)):
             return True
         if isinstance(value, (tuple, frozenset)):
             return all(RequestInputKeys._immutable(item) for item in value)

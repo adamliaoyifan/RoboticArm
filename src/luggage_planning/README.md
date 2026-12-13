@@ -722,3 +722,27 @@ incumbent pinning. Weak response identities avoid extending payload ownership.
 The explicit `joint_operation.g0.profile.yaml` belongs to isolated G0 verification.
 ST-1B acceptance is still open: see the status report for the measured overhead
 gate failure and the limits of the primary-install inventory.
+
+### Experimental Track 1 request scene ownership
+
+`joint_operation/frozen_scene.py` owns compact immutable scene images for
+one preparation call. Every consumer receives a fresh mutable ROS graph; full
+wire bytes key the cache and exact immutable object fields key semantic reuse.
+Images use a private in-process codec; wire/archive inputs always use ROS CDR.
+Expanded field tuples are transient, so retaining templates does not multiply
+the memory-accounting index.
+Signed floating zero and array order are preserved. Cache roots are retained by
+SearchSession for the existing 2 GiB accounting policy. This is a client cost
+optimization only: complete native certification and its actual raw-byte hash
+remain mandatory. Qualification status is in
+`docs/status/PLANNING_TRACK1_CLIENT_REUSE_20261210.md`; no speedup is implied.
+
+`joint_operation/frontier_inputs.py` separately owns request-local immutable
+bounds and attachment digests. Complete private input bytes are checked on every
+lookup, including signed floating values and nested geometry fields. Each
+operation retains at most 128 entries and 1 MiB of input keys; oversized inputs
+still compute normally. Cache owners and mutable accounting metadata are explicit
+SearchSession roots, including LRU updates and eviction. Reuse never caches
+admission, cancellation or incumbent decisions, and never removes work events.
+This experimental reuse has installed behavioral controls and finite microbenchmarks;
+it has not satisfied the complete Track 1 performance gate.

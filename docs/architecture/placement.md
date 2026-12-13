@@ -91,6 +91,10 @@ Hard rules:
 
 ## Candidate generation (live Humble)
 
+Frozen floor/layer/depth region membership uses `FrontierRanking.region_key`,
+the exact first three ranking fields. Classification does not compute footprint
+topology or side-gap scores; full ranking still computes those for ordering.
+
 ### Bound attachment admission (call-route consolidation)
 
 The packing production owner is `PrepareJointOperationV2` followed by
@@ -362,6 +366,10 @@ vetoes another grasp or placement. A proof-only inner box accounts for the
 native checker's accepted TCP position/orientation residuals, so exact-target
 touching or small overlaps within that tolerance cannot become false vetoes.
 Submitted dimensions, geometry and safety margins are unchanged.
+The frozen scene index stores world AABB half extents once per obstacle; each
+release/entry target computes its proof-box extents once per call. These reuse
+the same broad-phase arithmetic; strict boundaries, SAT axes and witness order
+remain unchanged. Extents are rebuilt with the scene index, never across maps.
 
 The prefilter interprets world-frame boxes only. Unknown frames, unsupported
 shapes, malformed geometry and ambiguous permissions defer to native checking;
@@ -975,3 +983,31 @@ Simulation physics does not collide that cuboid. A spawned suitcase uses
 `meshes/suitcase_shell.stl`: the visual mesh after a soft-strap component of
 at most 80 triangles and under 0.04 m thickness is removed. The visual mesh
 still contains those straps. Carry and release share the same shell file.
+
+Bound-target broad phase packs frozen world centres and half-extents into float64
+arrays. It preserves scalar centre-difference arithmetic and object/phase order;
+only surviving pairs enter the unchanged SAT proof. Rebuild on scene/ACM change.
+
+Frozen target half-extents have one packed owner; do not also retain per-obstacle extent arrays.
+
+Connected-component ranking extracts horizontal runs in one grid-wide array
+pass, then joins only overlapping runs in adjacent rows. Empty rows separate
+components; diagonal cells never connect. This changes no topology scores or
+snapshot-local cache keys and writes no input grid.
+
+STEP3 ownership migration is experimental: `ownership_ledger` accounts physical
+immutable byte allocations and explicit owner replacement only. It is not a
+replacement for SearchSession's total resource accounting: container/index fees,
+mutable writers and in-flight ownership must be migrated and reconciled before
+its payload counter may participate in admission. Semantic witness validity is
+independent of physical allocation sharing.
+
+Experimental STEP3 event accounting tracks object ownership edges and public
+container mutations, polling untracked nested mutable values conservatively.
+Legacy accounting remains the default and the independent shadow oracle; shadow
+compares unique payload bytes, not differing index representations. Resource
+checks, validity, pins and eviction order remain owned by SearchSession. Final
+root attribution is report-only and included in its measured accounting interval.
+Connection paths use immutable bytes-backed binary64 rows. Search traces seal
+only recursively immutable builtin rows into internal blocks; mutable rows keep
+original aliases. Public plan/trace materialization preserves values and order.

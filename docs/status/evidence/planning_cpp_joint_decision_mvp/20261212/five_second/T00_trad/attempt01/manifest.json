@@ -1,0 +1,390 @@
+{
+  "schema": "planning-five-second-shadow-local-v1",
+  "attempt": "attempt01",
+  "pr": "T00_trad",
+  "created_at": "2026-12-12T22:21:53.010881+08:00",
+  "evidence_root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_cpp_joint_decision_mvp/20261212/five_second/T00_trad/attempt01",
+  "scoring": false,
+  "deployment": false,
+  "domain": 224,
+  "cpus": [
+    10,
+    11
+  ],
+  "atlas": false,
+  "pinned_validator": "25c8f8b90f0bc9e9798e2ac98241cbe2d3a8506875a2d1c6a67a6b37142f6484",
+  "plan_revision": "266e2429ff1c354d9f83eef87ac73c2f09efda7b",
+  "sides": {
+    "parent": {
+      "head": "266e2429ff1c354d9f83eef87ac73c2f09efda7b",
+      "root": "/tmp/elfin-traj-T00_trad-parent",
+      "dirty": false,
+      "freeze_sha": "498cdb123af2e8500bec34d4733fa9f1a7ee520115496cdd86966e796945acb2"
+    },
+    "candidate": {
+      "head": "372d702edcba3abff546580c2ec3246c7585eb57",
+      "root": "/tmp/elfin-traj-T00_trad-candidate",
+      "dirty": false,
+      "freeze_sha": "5fc641bb96d24092cbe959aeb428fd275908fed8fc5d855df47d768d47372ed0"
+    }
+  },
+  "config_sha": "841785bc6b5b30c362ca4f9a379aa3379a26aaa3a037db0003515bc8286055c3",
+  "input_sha": "67a4aebfd52c91c3edd66d6d68e6b89d3c13ab736069e1576a13ac70b06ffd7a",
+  "files": 7580,
+  "inventory": {
+    "sha256": "1f87ae6b02995b4486a47930a94eeb6ba160656f0d76b3c4d3ec44a776add884",
+    "bytes": 1294330
+  },
+  "verification": {
+    "pr": "T00_trad",
+    "verdict": "BLOCKED",
+    "checks": {
+      "no_gpu_child_or_conda_import": true,
+      "primary_path_guard_and_isolation": true,
+      "installed_controls_retained": true,
+      "all_stops_clean": true,
+      "core_available": true,
+      "timing": true,
+      "certified_safety": true,
+      "paired_guard": false,
+      "matrix_complete": false,
+      "history": true,
+      "probe_complete": true,
+      "ledger_complete": false,
+      "legacy_regression": true,
+      "full_host_isolation": false
+    },
+    "installed": {
+      "parent": {
+        "ctest": 2,
+        "pytest": 155
+      },
+      "candidate": {
+        "ctest": 2,
+        "pytest": 181
+      }
+    },
+    "counts": {
+      "baseline": [
+        3,
+        3
+      ],
+      "probe": [
+        3,
+        3
+      ],
+      "ab": [
+        9,
+        30
+      ]
+    },
+    "live_task_pids": [],
+    "sigkill": 0,
+    "missing_core": 0,
+    "stops": 54,
+    "certified_S3_including_first_and_probe": 14,
+    "max_tilt_deg": 9.885684131173107,
+    "min_raw_mm": 44.96146034801509,
+    "max_dt_ms": 9.999855,
+    "max_clock_error_s": 0.0
+  },
+  "metric_summary": {
+    "traditional/inputs03_seed0": {
+      "parent": {
+        "n": 2,
+        "ok": 2,
+        "failed": 0,
+        "raw_s": [
+          3.527028457261622,
+          3.5283431401476264
+        ],
+        "exits": [
+          0,
+          0
+        ],
+        "max_process_rss_kib": 178280,
+        "successful_s": [
+          3.527028457261622,
+          3.5283431401476264
+        ],
+        "under5": 2,
+        "median_s": 3.527685798704624,
+        "range_s": [
+          3.527028457261622,
+          3.5283431401476264
+        ],
+        "p95_s": 3.5283431401476264
+      },
+      "candidate": {
+        "n": 2,
+        "ok": 2,
+        "failed": 0,
+        "raw_s": [
+          3.553527801297605,
+          3.5449650771915913
+        ],
+        "exits": [
+          0,
+          0
+        ],
+        "max_process_rss_kib": 178292,
+        "successful_s": [
+          3.553527801297605,
+          3.5449650771915913
+        ],
+        "under5": 2,
+        "median_s": 3.549246439244598,
+        "range_s": [
+          3.5449650771915913,
+          3.553527801297605
+        ],
+        "p95_s": 3.553527801297605
+      },
+      "ratio": null,
+      "latency_verdict": "not_evaluated",
+      "parent_pre_t05_jitter_observed": false,
+      "preserve_and_guard": false,
+      "bindings": {
+        "n": 6,
+        "missing": 0,
+        "distinct_observed": 1,
+        "drift": false,
+        "complete_match": true
+      },
+      "unique_semantics": {
+        "online_input": 1,
+        "endpoint": 1,
+        "chosen": 1,
+        "geometric_paths": 1,
+        "request": 1,
+        "samples": 1,
+        "native_verdict": 1,
+        "independent_distance": 1,
+        "independent_tilt": 1
+      },
+      "probe_pass": [
+        true
+      ]
+    },
+    "traditional/A2_seed0": {
+      "parent": {
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "raw_s": [
+          5.1721341628581285
+        ],
+        "exits": [
+          0
+        ],
+        "max_process_rss_kib": 178792,
+        "successful_s": [
+          5.1721341628581285
+        ],
+        "under5": 0,
+        "median_s": 5.1721341628581285,
+        "range_s": [
+          5.1721341628581285,
+          5.1721341628581285
+        ],
+        "p95_s": 5.1721341628581285
+      },
+      "candidate": {
+        "n": 2,
+        "ok": 2,
+        "failed": 0,
+        "raw_s": [
+          5.144351734779775,
+          5.18812093231827
+        ],
+        "exits": [
+          0,
+          0
+        ],
+        "max_process_rss_kib": 179064,
+        "successful_s": [
+          5.144351734779775,
+          5.18812093231827
+        ],
+        "under5": 0,
+        "median_s": 5.166236333549023,
+        "range_s": [
+          5.144351734779775,
+          5.18812093231827
+        ],
+        "p95_s": 5.18812093231827
+      },
+      "ratio": null,
+      "latency_verdict": "not_evaluated",
+      "parent_pre_t05_jitter_observed": false,
+      "preserve_and_guard": false,
+      "bindings": {
+        "n": 5,
+        "missing": 0,
+        "distinct_observed": 1,
+        "drift": false,
+        "complete_match": true
+      },
+      "unique_semantics": {
+        "online_input": 1,
+        "endpoint": 1,
+        "chosen": 1,
+        "geometric_paths": 1,
+        "request": 1,
+        "samples": 1,
+        "native_verdict": 1,
+        "independent_distance": 1,
+        "independent_tilt": 1
+      },
+      "probe_pass": [
+        true
+      ]
+    },
+    "traditional/B2_seed0": {
+      "parent": {
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "raw_s": [
+          5.208763231523335
+        ],
+        "exits": [
+          0
+        ],
+        "max_process_rss_kib": 179316,
+        "successful_s": [
+          5.208763231523335
+        ],
+        "under5": 0,
+        "median_s": 5.208763231523335,
+        "range_s": [
+          5.208763231523335,
+          5.208763231523335
+        ],
+        "p95_s": 5.208763231523335
+      },
+      "candidate": {
+        "n": 1,
+        "ok": 1,
+        "failed": 0,
+        "raw_s": [
+          5.212446444667876
+        ],
+        "exits": [
+          0
+        ],
+        "max_process_rss_kib": 179024,
+        "successful_s": [
+          5.212446444667876
+        ],
+        "under5": 0,
+        "median_s": 5.212446444667876,
+        "range_s": [
+          5.212446444667876,
+          5.212446444667876
+        ],
+        "p95_s": 5.212446444667876
+      },
+      "ratio": null,
+      "latency_verdict": "not_evaluated",
+      "parent_pre_t05_jitter_observed": false,
+      "preserve_and_guard": false,
+      "bindings": {
+        "n": 4,
+        "missing": 0,
+        "distinct_observed": 1,
+        "drift": false,
+        "complete_match": true
+      },
+      "unique_semantics": {
+        "online_input": 1,
+        "endpoint": 1,
+        "chosen": 1,
+        "geometric_paths": 1,
+        "request": 1,
+        "samples": 1,
+        "native_verdict": 1,
+        "independent_distance": 1,
+        "independent_tilt": 1
+      },
+      "probe_pass": [
+        true
+      ]
+    }
+  },
+  "receipts": {
+    "paired_metrics.json": {
+      "sha256": "69b13000dd8644a2f6f68d42c18d2912e450677c53dfff8a1f4ba7ee79de2060",
+      "bytes": 30559
+    },
+    "identity.json": {
+      "sha256": "b6ba7579c78b2e3f764c43cee9fe8d27f80d41e9997bcd9d4266486aee978cb5",
+      "bytes": 50146
+    },
+    "verification.json": {
+      "sha256": "8784a184a6bcb08e14c5f26f26c6a911d47a98d9f5b62c2f9298bbe7ad92d023",
+      "bytes": 1033
+    },
+    "install_integrity_audit.json": {
+      "sha256": "b212fc486ed5a5e00619d0eb812a4754c1f32c2496a2305fb635309f0fee8c0f",
+      "bytes": 20329
+    },
+    "ab_ledger.jsonl": {
+      "sha256": "8106063e3a6383e4e0f3be1868c49cb8522c0b06b96bd61668ba8804bd4a74fe",
+      "bytes": 11458
+    },
+    "protected_comparison.json": {
+      "sha256": "08a5552ed4fdd64d1096583ecb5f4ebeaee9800ba51e5db1699cb736091fccdc",
+      "bytes": 1967
+    },
+    "probe_ledger.json": {
+      "sha256": "d6c03185a07905e579dc7f8e14d4f63195ddccf6d4d73259f3c16c984a966ed9",
+      "bytes": 20519
+    },
+    "probe_attribution.json": {
+      "sha256": "cb663d247d2420dfa041bfae896fb6ad50585777af2f1b3f241e9d15db40100c",
+      "bytes": 7368
+    },
+    "host_overlap.json": {
+      "sha256": "329a9e2bc001fca6b120b40d4a47e4ec14635b75e28ca8c5787d54fcd001d09b",
+      "bytes": 1052
+    },
+    "ledger.json": {
+      "sha256": "ce0bccec4ed7cd520f7e6c6f4d9592a752817f10b41495d965faa94ed1f8c949",
+      "bytes": 29984
+    },
+    "history_ledger.json": {
+      "sha256": "2757538e8a18cfb2dc8dbdd9635c55e0aa5899a495397a81948f75fd955557c5",
+      "bytes": 9857
+    },
+    "legacy_regression.json": {
+      "sha256": "5901aed08dad319aa0f9f1107f131a5fd367a7535479f71e9cd85240043eae48",
+      "bytes": 1600
+    },
+    "reliability.json": {
+      "sha256": "a720630b1f080bce210b9d3bcff27e74d92088c76b8007dfd5c4a89df6898be0",
+      "bytes": 7722
+    },
+    "overhead.json": {
+      "sha256": "3c1de7b66709c22d208883a80db925f15226c8f917796c9f24a5a6273791c831",
+      "bytes": 5661
+    },
+    "audit_details.json": {
+      "sha256": "73d37ef32ae12c65cd9582856f58041be7ce6eb86914fc478c1ff9463da1ddc3",
+      "bytes": 87306
+    },
+    "resource_windows.jsonl": {
+      "sha256": "8a6f374a5da7bfb9d5f45a960058be7e89e18708e294ed82d17c4ab888b3c504",
+      "bytes": 435756
+    },
+    "probe_identity.json": {
+      "sha256": "eece571130295a5a77bb9124a1b04bc411490ea164b89f6f0f18819ce154388a",
+      "bytes": 48088
+    },
+    "baseline_identity.json": {
+      "sha256": "5dda94b3896792d50af9b262311f1042889ecf536b9c9e7742f2ae34390d5644",
+      "bytes": 24507
+    }
+  },
+  "previous_attempts": []
+}

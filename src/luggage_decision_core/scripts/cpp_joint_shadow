@@ -1,0 +1,4 @@
+#!/usr/bin/python3
+from luggage_decision_tools.shadow import main
+if __name__ == '__main__':
+    raise SystemExit(main())

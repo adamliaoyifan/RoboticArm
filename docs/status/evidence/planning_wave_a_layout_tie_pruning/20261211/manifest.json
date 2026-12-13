@@ -1,0 +1,312 @@
+{
+  "schema": "planning-wave-a-layout-tie-pruning-v1",
+  "status": "blocked",
+  "updated_at": "2026-12-11T11:42:36.215350+08:00",
+  "plan": "docs/plans/PLANNING_WAVE_A_LAYOUT_TIE_PRUNING_20261211.md",
+  "plan_revision": "f8d6548868d10a46d2045521ae4a812b29e5ffe2",
+  "implementation_revision": "f0c7681a7dcb10ac54ece4044cf1463fea82792b",
+  "scored_revision": "f0c7681a7dcb10ac54ece4044cf1463fea82792b",
+  "scored_dirty": 0,
+  "branch": "perf/planning-demand-digests-20261210",
+  "gates": {
+    "G1_WA": {
+      "verdict": "PASS",
+      "installed_tests": 371,
+      "failures": 0,
+      "skipped": 0,
+      "fixed_native_witnesses": 15,
+      "native_differences": 0
+    },
+    "G2_WA": {
+      "verdict": "FAIL",
+      "arithmetic_failures": [
+        "RSS_BOUND",
+        "WALL_EACH",
+        "WALL_MEDIAN"
+      ],
+      "capture_and_raw_six_leg_certificate": "PASS_7_OF_7",
+      "layout_nonregression": "PASS_3_OF_3_EXACT_EQUAL",
+      "post_winning_tie_reduction": "PASS_100_PERCENT_EACH",
+      "time_closure": "PASS_0_SECONDS_EACH",
+      "median_paired_wall_reduction": -0.17324990094417525,
+      "rss": {
+        "verdict": "FAIL",
+        "max_b0_mib": 1498.5703125,
+        "max_wa_mib": 4106.1953125,
+        "limit_mib": 1530.5703125
+      },
+      "duration_review_flags": [
+        {
+          "seed": 2,
+          "duration_ratio": 2.131423868013468,
+          "review": "NOMINAL_DURATION_OVER_115_PERCENT"
+        }
+      ],
+      "response_budget": {
+        "verdict": "FAIL",
+        "limit_mib": 40,
+        "units": [
+          "seed0_WA",
+          "seed1_WA",
+          "seed2_WA"
+        ]
+      },
+      "trace_overhead": {
+        "verdict": "NOT_EVALUATED",
+        "reason": "Optional duplicate collector OFF symmetrically; total built-in trace overhead was not independently timed. Do not infer a <=2% pass from an absent collector."
+      }
+    },
+    "G3_WA": {
+      "verdict": "DELIVERED_BLOCKED_RESULT",
+      "scored_revision": "f0c7681a7dcb10ac54ece4044cf1463fea82792b",
+      "scored_dirty": 0,
+      "source_install_unchanged": true,
+      "production_promoted": false,
+      "wave_b_started": false
+    }
+  },
+  "input_sha256": "41ef98f7430e0035ce23edb7508292504aa5a3c241f0026091ea003b24f9f248",
+  "profile": {
+    "budget_s": 1200.0,
+    "prune_certified_layout_ties": false,
+    "candidate_limit": 32,
+    "search_mode": "canonical",
+    "pipeline_mode": "reference",
+    "placement_policy": "priority",
+    "max_native_candidates": 64,
+    "max_branch_attempts": 32,
+    "max_branch_attempts_per_candidate": 2,
+    "placement_batch_size": 4,
+    "connection_max_edge_s": 5.0,
+    "search_allowed_orientations": [
+      "wdh",
+      "dwh"
+    ],
+    "search_session_max_bytes": 2147483648,
+    "search_identity_reuse": true,
+    "candidate_expansion": "demand",
+    "contact_quality_reuse": true
+  },
+  "unit_order": [
+    "seed0_B0",
+    "seed0_WA",
+    "seed1_WA",
+    "seed1_B0",
+    "seed2_B0",
+    "seed2_WA",
+    "seed1_WA_off"
+  ],
+  "units": {
+    "seed0_B0": {
+      "wall_s": 383.5421953815967,
+      "rss_mib": 1498.5703125,
+      "nominal_duration_s": 71.607173444,
+      "post_winning_tie_certifications": 23,
+      "capture_complete": true,
+      "replay_possible": true,
+      "raw_sha_errors": 0,
+      "raw_six_leg_certificate_valid": true,
+      "unit_bytes": 128472547,
+      "response_stored_bytes": 10097889
+    },
+    "seed0_WA": {
+      "wall_s": 417.6929302206263,
+      "rss_mib": 4106.1953125,
+      "nominal_duration_s": 74.96605780099999,
+      "post_winning_tie_certifications": 0,
+      "capture_complete": true,
+      "replay_possible": true,
+      "raw_sha_errors": 0,
+      "raw_six_leg_certificate_valid": true,
+      "unit_bytes": 189432498,
+      "response_stored_bytes": 78815505
+    },
+    "seed1_WA": {
+      "wall_s": 410.2502842899412,
+      "rss_mib": 3997.2109375,
+      "nominal_duration_s": 79.47754338400001,
+      "post_winning_tie_certifications": 0,
+      "capture_complete": true,
+      "replay_possible": true,
+      "raw_sha_errors": 0,
+      "raw_six_leg_certificate_valid": true,
+      "unit_bytes": 187408188,
+      "response_stored_bytes": 78922564
+    },
+    "seed1_B0": {
+      "wall_s": 349.6699926927686,
+      "rss_mib": 1316.8984375,
+      "nominal_duration_s": 77.77294217200001,
+      "post_winning_tie_certifications": 25,
+      "capture_complete": true,
+      "replay_possible": true,
+      "raw_sha_errors": 0,
+      "raw_six_leg_certificate_valid": true,
+      "unit_bytes": 118999701,
+      "response_stored_bytes": 7266797
+    },
+    "seed2_B0": {
+      "wall_s": 350.99176158662885,
+      "rss_mib": 1303.796875,
+      "nominal_duration_s": 55.571252554,
+      "post_winning_tie_certifications": 21,
+      "capture_complete": true,
+      "replay_possible": true,
+      "raw_sha_errors": 0,
+      "raw_six_leg_certificate_valid": true,
+      "unit_bytes": 130755342,
+      "response_stored_bytes": 6181485
+    },
+    "seed2_WA": {
+      "wall_s": 430.8518852815032,
+      "rss_mib": 4006.26953125,
+      "nominal_duration_s": 118.44589406899999,
+      "post_winning_tie_certifications": 0,
+      "capture_complete": true,
+      "replay_possible": true,
+      "raw_sha_errors": 0,
+      "raw_six_leg_certificate_valid": true,
+      "unit_bytes": 192767314,
+      "response_stored_bytes": 78651567
+    },
+    "seed1_WA_off": {
+      "wall_s": 295.3618421005085,
+      "rss_mib": 1266.6875,
+      "nominal_duration_s": 62.376832830999994,
+      "post_winning_tie_certifications": 21,
+      "capture_complete": true,
+      "replay_possible": true,
+      "raw_sha_errors": 0,
+      "raw_six_leg_certificate_valid": true,
+      "unit_bytes": 119521403,
+      "response_stored_bytes": 6107746
+    }
+  },
+  "artifacts": {
+    "gate_summary.json": {
+      "sha256": "9eb5920d270b35810c418e407c990a9e1155413533fb4b98073646b86ea9c5fa",
+      "bytes": 1551
+    },
+    "attempt01/spec.json": {
+      "sha256": "6696db2c70ae24d474958210850cfceabc2be63d849a8e3b20e4ac5b46afa00f",
+      "bytes": 9791
+    },
+    "attempt01/sequence_result.json": {
+      "sha256": "4a9b4a02dba0c35f5bc7f617e8273427289bf834dbb5e0672835bdfeb33735c3",
+      "bytes": 2402
+    },
+    "attempt01/audit.json": {
+      "sha256": "f9de0e3067f47fd9057ffe157ed246242b19b8948b799f8a1125145183834a4e",
+      "bytes": 179823
+    },
+    "attempt01/post_score_isolation.json": {
+      "sha256": "bd75b67196d39ab25bfc1eb12747912f45bc7a222dfe366ae9eaad50eb216d71",
+      "bytes": 298
+    },
+    "controls08/installed.xml": {
+      "sha256": "91145ac579144973a0e3b3ed06deded2cc647cb049f28faff8505e87d41cba54",
+      "bytes": 61547
+    },
+    "controls08/origins.json": {
+      "sha256": "d37bdd37710b2e20d38fca14b030d2492f4850743c8883b5b7a42b54ba32b7cf",
+      "bytes": 29345
+    },
+    "fixed_witness01/result.json": {
+      "sha256": "5dd21cb38f3fe6c0370895afc9bf359e284e76900ac91a68a810c660c5c6590e",
+      "bytes": 72237
+    },
+    "readiness01/manifest.json": {
+      "sha256": "9a43fc79891b35d6b17af73d0857195e95d2ed0f33bd07c37e8a9ea62dea927d",
+      "bytes": 7510
+    },
+    "readiness02/manifest.json": {
+      "sha256": "bab341b4e58ad091b2d518de78142154709c3de12d920846c8be9c2182e76712",
+      "bytes": 7792
+    },
+    "native_identity_before_scoring.json": {
+      "sha256": "b318111ec146bfa22d6bb01f54aae364fa079418f1b2e92ffe4b334c5282ceec",
+      "bytes": 1542
+    },
+    "native_identity_after_scoring.json": {
+      "sha256": "b318111ec146bfa22d6bb01f54aae364fa079418f1b2e92ffe4b334c5282ceec",
+      "bytes": 1542
+    },
+    "main_install_delta.json": {
+      "sha256": "39c077095f84ead1a53b8ed4c818dbb20fc7d6c740bfbeeed1c25003e4ca8ccb",
+      "bytes": 66
+    },
+    "memory_phase_audit.json": {
+      "sha256": "05e24d9e20ad79ff7be272648b7e82afffd59c6bcf6c6cbd96382669762bd907",
+      "bytes": 2122
+    },
+    "gate_controls04/results/result.json": {
+      "sha256": "298d4ef7768f88ba57c210943118466e2355c7a2543df3bb5119475983eed4d3",
+      "bytes": 28167
+    },
+    "diag_seed0_01/audit.json": {
+      "sha256": "0cbf1e6f3f3b31d781d6305bdf287dae4d405b01dd1b9ab1dda50cbed5167245",
+      "bytes": 16145
+    },
+    "diag_seed0_02/audit.json": {
+      "sha256": "a929e33e1db8424dd97ab33755a5a6feba85a41294435f0c4be19786a8e8b9d4",
+      "bytes": 15633
+    },
+    "attempt01/seed0_B0/manifest.json": {
+      "sha256": "21dedc3b19b323b571ade9d99ddb31b9889b3a3a879bc7db9b191d831d15ee44",
+      "bytes": 36302
+    },
+    "attempt01/seed0_WA/manifest.json": {
+      "sha256": "99b1330326becc7480cd366cbee897a4b9e7c7daaef35a4fbb4fe63010e15899",
+      "bytes": 35913
+    },
+    "attempt01/seed1_WA/manifest.json": {
+      "sha256": "ed84d7e9f821775bfa4599e8640cdc4a3d0880d0236c74316a3479ce09d40afc",
+      "bytes": 35906
+    },
+    "attempt01/seed1_B0/manifest.json": {
+      "sha256": "ee8476f9fdcba9c1a1024980e8fdb7fd00116de5cecfc45f4d8955a806b6cc5b",
+      "bytes": 36312
+    },
+    "attempt01/seed2_B0/manifest.json": {
+      "sha256": "5ecac7fea9333f18a3e556ece329c5747a99fb7666790782832c6eac08327271",
+      "bytes": 36300
+    },
+    "attempt01/seed2_WA/manifest.json": {
+      "sha256": "9c89a469599d5ad45a0eb3ecebc1987befc506cd6d04fdbb05289c749f8c25f1",
+      "bytes": 35908
+    },
+    "attempt01/seed1_WA_off/manifest.json": {
+      "sha256": "1efd197d10dcb18fbd8656ec875e5a8099c13b5a775814e5a01ddcf7bf51acba",
+      "bytes": 36304
+    }
+  },
+  "isolation": {
+    "install-plan-opt": {
+      "count": 314,
+      "matches_frozen": true
+    },
+    "install-plan-opt-base": {
+      "count": 312,
+      "matches_frozen": true
+    },
+    "source_install_equal": true,
+    "revision": "f0c7681a7dcb10ac54ece4044cf1463fea82792b",
+    "dirty": false,
+    "main_install_changed_paths": 0
+  },
+  "preserved_failed_attempts": [
+    "controls01/source.log",
+    "controls04/source.log",
+    "controls05/source.log",
+    "gate_controls01/run.log",
+    "archive_audit01.log",
+    "diag_seed0_01/collection/"
+  ],
+  "scope": "finite archived three-seed paired cohort plus one OFF control; no live execution, capacity qualification, or production promotion",
+  "wave_b_started": false,
+  "evidence_bytes_before_root_manifest": 1551960106,
+  "storage_gate": {
+    "scored_units_under_200_mib": true,
+    "campaign_under_2_gib": true
+  }
+}

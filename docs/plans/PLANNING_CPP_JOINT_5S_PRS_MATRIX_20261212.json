@@ -1,0 +1,279 @@
+{
+  "schema": "cpp-joint-5s-plan-v1",
+  "scope": "non_scored_readiness_only",
+  "plan": "docs/plans/PLANNING_CPP_JOINT_5S_PRS_20261212.md",
+  "base": "80836b032c79b08551f71d8a3f0f9588bce64d15",
+  "product": "ecf220e52cece7a057a43618991cc01cc09ad5db",
+  "source_plan_sha256": "6a3e8dd17f96828b685b2eed45f8247556847c279f1f299b3f270ca71a59f003",
+  "inputs": "docs/plans/PLANNING_CPP_JOINT_DECISION_MVP_INPUTS_20261211.json",
+  "inputs_sha256": "67a4aebfd52c91c3edd66d6d68e6b89d3c13ab736069e1576a13ac70b06ffd7a",
+  "search_config_sha256": "841785bc6b5b30c362ca4f9a379aa3379a26aaa3a037db0003515bc8286055c3",
+  "pinned_validator_sha256": "25c8f8b90f0bc9e9798e2ac98241cbe2d3a8506875a2d1c6a67a6b37142f6484",
+  "archive_path": "docs/status/evidence/planning_cpp_joint_decision_mvp/20261211/attempt03",
+  "archive_manifest_sha256": "06b830499c5caf3cd592ba13a12764e14b1049bcaa719b7e3d2c409d1a9bdac5",
+  "replay_manifest_sha256": "77f6bb39cbae7c87a8814dc9d51445e54ff1076515ff88114d7a9fd5d7701d65",
+  "scoring_authorized": false,
+  "deploy_authorized": false,
+  "profile": {
+    "domain": 224,
+    "cpus": [
+      10,
+      11
+    ],
+    "atlas": false,
+    "ceiling_z_container_m": 2.01,
+    "floor_z_container_m": 0.53,
+    "search_cap_bytes": 2147483648,
+    "response_cap_bytes": 41943040,
+    "min_free_GiB": 20
+  },
+  "gates": {
+    "online_s": 5,
+    "original_hard_s": 10,
+    "stretch_median_s": 4,
+    "clock_error_s": 0.000001,
+    "tilt_deg": 10,
+    "max_sample_ns": 10000000,
+    "online_clearance_m": 0.002,
+    "offline_raw_min_m": 0,
+    "joint_velocity_rad_s": 0.3,
+    "joint_acceleration_rad_s2": 0.5,
+    "relative_time_slack": 0.05,
+    "volume_epsilon_m3": 1e-9
+  },
+  "comparison_order": [
+    "parent,candidate",
+    "candidate,parent",
+    "parent,candidate",
+    "candidate,parent",
+    "parent,candidate"
+  ],
+  "cases": {
+    "S3": [
+      "inputs03_seed0",
+      "A2_seed0",
+      "B2_seed0"
+    ],
+    "D14": {
+      "indices": "one_based",
+      "A": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "B": [
+        1,
+        2,
+        3,
+        5
+      ]
+    },
+    "D4": [
+      "A01",
+      "A10",
+      "B01",
+      "B05"
+    ],
+    "V2": {
+      "A": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "B": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "W2": {
+      "sequences": [
+        "A",
+        "B"
+      ],
+      "first_visible": 5,
+      "order": "archived",
+      "refill": 1,
+      "seed": 0,
+      "steps_per_sequence": 10
+    },
+    "Q6": [
+      "volume",
+      "support",
+      "peak_z",
+      "entrance",
+      "motion",
+      "stable_tie"
+    ],
+    "T3": {
+      "samples": [
+        4869,
+        8830,
+        7627
+      ],
+      "knots": [
+        261,
+        468,
+        417
+      ],
+      "replay_passes": 5
+    }
+  },
+  "admission": {
+    "standalone_groups": [
+      "S3",
+      "D14",
+      "V2"
+    ],
+    "standalone_repeats": 5,
+    "required_standalone": 95,
+    "sequence_repeats": 1,
+    "required_chain_steps": 20,
+    "required_ready_under_5s": 115,
+    "claim": "finite regression matrix only"
+  },
+  "prs": [
+    {
+      "id": "PR-00",
+      "name": "计时与基线",
+      "depends_on": [],
+      "operator_review_before_merge": false
+    },
+    {
+      "id": "PR-01",
+      "name": "异尺寸输入",
+      "depends_on": [],
+      "operator_review_before_merge": true
+    },
+    {
+      "id": "PR-02",
+      "name": "间距下界对照",
+      "depends_on": [
+        "PR-00",
+        "PR-01"
+      ],
+      "operator_review_before_merge": false
+    },
+    {
+      "id": "PR-03",
+      "name": "启用间距证明",
+      "depends_on": [
+        "PR-02"
+      ],
+      "operator_review_before_merge": true
+    },
+    {
+      "id": "PR-04",
+      "name": "空载回程",
+      "depends_on": [
+        "PR-03"
+      ],
+      "operator_review_before_merge": true
+    },
+    {
+      "id": "PR-05",
+      "name": "同箱位抓取与关节分支",
+      "depends_on": [
+        "PR-04"
+      ],
+      "operator_review_before_merge": true
+    },
+    {
+      "id": "PR-06",
+      "name": "轨迹时间参数化",
+      "depends_on": [
+        "PR-05"
+      ],
+      "operator_review_before_merge": true
+    },
+    {
+      "id": "PR-07",
+      "name": "五箱请求",
+      "depends_on": [
+        "PR-06"
+      ],
+      "operator_review_before_merge": true
+    },
+    {
+      "id": "PR-08",
+      "name": "独立选优裁判",
+      "depends_on": [
+        "PR-07"
+      ],
+      "operator_review_before_merge": true
+    },
+    {
+      "id": "PR-09",
+      "name": "认证后选择",
+      "depends_on": [
+        "PR-08"
+      ],
+      "operator_review_before_merge": true
+    },
+    {
+      "id": "PR-10",
+      "name": "逐箱状态递推",
+      "depends_on": [
+        "PR-09"
+      ],
+      "operator_review_before_merge": true
+    },
+    {
+      "id": "PR-11",
+      "name": "综合验收",
+      "depends_on": [
+        "PR-10"
+      ],
+      "operator_review_before_merge": true
+    }
+  ],
+  "execution_followup": {
+    "scope": "separate_offline_execution_only",
+    "issue": "Q-20261212-1",
+    "base": "cf86dbb789ca6765d2ccd1426e1119bcc9a75d32",
+    "other_source": "d50d5143fcac65d184a7776083bb6bc641d4fa4d",
+    "evidence": "docs/status/evidence/planning_cpp_joint_decision_mvp/20261212/exec_transfer01/manifest.json",
+    "archived_boxes": 6,
+    "checks_per_box": 56,
+    "included_in_5s": false,
+    "prs": [
+      {
+        "id": "E0",
+        "depends_on": [],
+        "operator_review_before_merge": false
+      },
+      {
+        "id": "E1",
+        "depends_on": [
+          "E0"
+        ],
+        "operator_review_before_merge": true
+      },
+      {
+        "id": "E2",
+        "depends_on": [
+          "E0"
+        ],
+        "operator_review_before_merge": true
+      },
+      {
+        "id": "E3",
+        "depends_on": [
+          "E2"
+        ],
+        "operator_review_before_merge": true
+      }
+    ]
+  }
+}

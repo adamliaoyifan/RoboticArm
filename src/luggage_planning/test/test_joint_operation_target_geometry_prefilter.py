@@ -98,6 +98,9 @@ def test_acm_permissions_never_turn_allowed_contact_into_veto(mode, rejected):
         acm.default_entry_values.append(False)
     if mode == 'malformed':
         acm.entry_values[0].enabled = [False]
+        with pytest.raises(ValueError, match='INVALID_ACM'):
+            prefilter_place_targets(request)
+        return
     assert prefilter_place_targets(request).rejected == rejected
     assert not prefilter_place_targets(query(box('suction_panel'))).rejected
 
@@ -217,3 +220,48 @@ def test_candidate_hook_checks_before_native_readiness_and_preserves_rejections(
     assert port.prefilter(candidate, request_id='req', deadline=0.,
                           cancelled=lambda: False).reason == 'CANCELLED_OR_DEADLINE'
     assert records == []
+
+
+def test_frozen_extents_match_uncached_sat_for_rotations_and_boundaries(monkeypatch):
+    import numpy as np
+    from luggage_planning.joint_operation import target_geometry_prefilter as module
+    cached_overlap = module._overlap
+    def uncached(left, left_half, right, right_half, **ignored):
+        return cached_overlap(left, left_half, right, right_half)
+    for yaw in (0., .37, math.pi/2, -.83):
+        for x in (0., .5, np.nextafter(1.,0.), 1., np.nextafter(1.,2.), 1.5):
+            obstacle = box(center=(x,.1,0.), dimensions=(1.,.7,.6))
+            obstacle.primitive_poses[0].orientation = pose(yaw=-yaw).orientation
+            request = query(obstacle, box('second',center=(0.,0.,3.)))
+            request.place_box_world = pose(yaw=yaw)
+            index = module.TargetSceneIndex(request.scene)
+            assert not index.world_extents.flags.writeable
+            assert index.world_extents.flags.c_contiguous
+            assert index.world_extents.flags.owndata
+            monkeypatch.setattr(module,'_overlap',cached_overlap)
+            cached = module.prefilter_place_targets(request,scene_index=index)
+            monkeypatch.setattr(module,'_overlap',uncached)
+            assert module.prefilter_place_targets(request,scene_index=index) == cached
+
+
+def test_vector_broad_phase_matches_scalar_all_pair_sat_order():
+    import numpy as np
+    from luggage_planning.joint_operation import target_geometry_prefilter as module
+    rng = np.random.default_rng(20261209)
+    for count in (0, 1, 31):
+        objects = []
+        for i in range(count):
+            obj = box(str(i), center=tuple(rng.uniform(-1, 1, 3)),
+                      dimensions=tuple(rng.uniform(.01, 2., 3)))
+            obj.primitive_poses[0] = pose(*rng.uniform(-1, 1, 3), yaw=rng.uniform(-math.pi, math.pi))
+            objects.append(obj)
+        request = query(*objects)
+        for x in (np.nextafter(1., 0.), 1., np.nextafter(1., 2.)):
+            request.place_box_world = pose(x, yaw=.27)
+            index = module.TargetSceneIndex(request.scene)
+            actual = module.prefilter_place_targets(request, scene_index=index)
+            # Force every broad-phase pair through the original exact SAT.
+            # This oracle can be slower but cannot omit a collision.
+            index.world_extents = np.full((count, 3), np.inf)
+            expected = module.prefilter_place_targets(request, scene_index=index)
+            assert actual == expected

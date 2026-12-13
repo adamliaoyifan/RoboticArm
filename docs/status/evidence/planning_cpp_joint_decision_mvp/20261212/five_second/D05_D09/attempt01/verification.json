@@ -1,0 +1,647 @@
+{
+  "scope": "Offline rehearsal, traditional backend, no execution. Stage totals for certified campaign requests only. Separate independent verification excluded from t_return. Derivative bounds in rad/s, rad/s\u00b2 and rad/s\u00b3. Jerk is diagnostic only.",
+  "tested_head": "2a883fa88a916f6548fcde886817ac1f0655e2a3",
+  "completion": "BLOCKED",
+  "gates": {
+    "ctest": 3,
+    "pytest": 238,
+    "archived_bindings": 19,
+    "S3": 3,
+    "D14": 14,
+    "G404_same_contact_two_tool_orientations": 2,
+    "second_steps": 2,
+    "ten_of_ten_campaigns": 0,
+    "ten_second_deadline": "PASS",
+    "complete_routes_safety": "PASS",
+    "preferred_5s_all": "NOT_MET",
+    "deploy_update_native": "NOT_EVALUATED",
+    "physical_hardware": "NOT_EVALUATED"
+  },
+  "facts": {
+    "accepted_decisions": 36,
+    "unique_ids": 36,
+    "preferred_5s": 34,
+    "decision_s": {
+      "min": 1.6231720875948668,
+      "median": 2.0141452280804515,
+      "max": 8.151759065687656
+    },
+    "campaign_success_s": {
+      "min": 1.6231720875948668,
+      "median": 2.2090096110478044,
+      "max": 3.6849557496607304
+    },
+    "campaign_methods": {
+      "GENERATED": 7,
+      "SHORTER_CARRY": 6,
+      "RAW_BRANCH_GRAPH": 4
+    },
+    "controller_samples": 277165,
+    "max_interval_ns": 9999898.0,
+    "raw_signed_m": {
+      "min": 0.002869325812080045,
+      "median": 0.04496151051464603,
+      "max": 0.06434158557255171
+    },
+    "tilt_deg": {
+      "min": 8.175540834911816,
+      "median": 9.721097731443233,
+      "max": 9.994862537442163
+    },
+    "max_derivative_envelopes": [
+      0.2999997475854804,
+      0.4999999964663873,
+      19.809099470758937
+    ],
+    "large_supports": 7,
+    "blocked_cells": 4324
+  },
+  "campaigns": {
+    "A": {
+      "placed": 8,
+      "baseline_placed": 1,
+      "volume_m3": 0.400670897,
+      "baseline_volume_m3": 0.06189335999999999,
+      "remaining": [
+        "synthetic-box-01",
+        "synthetic-box-05"
+      ],
+      "stop": "NO_CERTIFIED_PLAN_IN_BOUNDED_CANDIDATES",
+      "stop_s": 1.108305829577148,
+      "median_s": 2.1350594190880656,
+      "max_s": 3.3337218668311834,
+      "success_time_s": 18.18508785404265,
+      "on_top": 0,
+      "units": [
+        {
+          "step": 1,
+          "box": "synthetic-box-04",
+          "yaw": 180,
+          "center": [
+            -0.443,
+            -0.788,
+            0.685
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -1.1102230246251565e-16,
+            0.15500000000000003
+          ],
+          "bottom": 0.53,
+          "seconds": 2.1102046873420477,
+          "nominal_s": 71.57260579900002,
+          "length_rad": 12.52823954151864,
+          "attempts": 1,
+          "method": "GENERATED",
+          "door_m": 0.04958937098897276,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999095.0,
+          "rpc_budget_s": 8.738731006905436,
+          "tilt_deg": 9.895025835675726,
+          "raw_m": 0.04496153549071047,
+          "samples": 7208,
+          "certificate_id": "bddf3cd4cea719b30e4752ca1b66b80b87ea6fbeb73ec80bc2c1823bdb7ff982"
+        },
+        {
+          "step": 2,
+          "box": "synthetic-box-07",
+          "yaw": 0,
+          "center": [
+            -0.44199999999999995,
+            -0.26049999999999995,
+            0.648
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            0.0,
+            0.118
+          ],
+          "bottom": 0.53,
+          "seconds": 1.6231720875948668,
+          "nominal_s": 77.44016040100001,
+          "length_rad": 14.118513926568783,
+          "attempts": 1,
+          "method": "SHORTER_CARRY",
+          "door_m": 0.07231865679661409,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9993363.0,
+          "rpc_budget_s": 8.989471315219998,
+          "tilt_deg": 9.610430990830517,
+          "raw_m": 0.044961634371640406,
+          "samples": 7799,
+          "certificate_id": "e35d8ee2b3b4f09b430bf0e09a3e660c200876eab21be8cf46e21630225bced0"
+        },
+        {
+          "step": 3,
+          "box": "synthetic-box-08",
+          "yaw": 0,
+          "center": [
+            -0.4285,
+            0.13449999999999998,
+            0.6685000000000001
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -1.1102230246251565e-16,
+            0.13850000000000007
+          ],
+          "bottom": 0.53,
+          "seconds": 1.9495540615171194,
+          "nominal_s": 76.73077301000001,
+          "length_rad": 14.212596734533914,
+          "attempts": 1,
+          "method": "RAW_BRANCH_GRAPH",
+          "door_m": 0.055477365980373006,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999544.0,
+          "rpc_budget_s": 8.678825327008962,
+          "tilt_deg": 9.443861911120756,
+          "raw_m": 0.05271476076694969,
+          "samples": 7721,
+          "certificate_id": "46baae1b104a90545c9571c0f89eb971121805251911879c682b50cc89a6fb25"
+        },
+        {
+          "step": 4,
+          "box": "synthetic-box-10",
+          "yaw": 270,
+          "center": [
+            0.04049999999999998,
+            -0.2709999999999999,
+            0.663
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -1.1102230246251565e-16,
+            0.133
+          ],
+          "bottom": 0.53,
+          "seconds": 1.9407440228387713,
+          "nominal_s": 86.471256412,
+          "length_rad": 14.741178132437827,
+          "attempts": 1,
+          "method": "SHORTER_CARRY",
+          "door_m": 0.07830984974145738,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9996532.0,
+          "rpc_budget_s": 8.716614624299108,
+          "tilt_deg": 9.994862537442163,
+          "raw_m": 0.0449614655005408,
+          "samples": 8703,
+          "certificate_id": "c02e51efcc216e76bcc1f3b81ea5bef79ea14836b61bb9a7fd7d66bc85ddeb8f"
+        },
+        {
+          "step": 5,
+          "box": "synthetic-box-02",
+          "yaw": 90,
+          "center": [
+            0.08200000000000002,
+            0.21199999999999997,
+            0.681
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            0.0,
+            0.15100000000000002
+          ],
+          "bottom": 0.53,
+          "seconds": 2.722307540476322,
+          "nominal_s": 82.893035802,
+          "length_rad": 13.817281630089145,
+          "attempts": 7,
+          "method": "SHORTER_CARRY",
+          "door_m": 0.07830974184163675,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999704.0,
+          "rpc_budget_s": 7.942673391476274,
+          "tilt_deg": 8.175540834911816,
+          "raw_m": 0.04496144940353548,
+          "samples": 8338,
+          "certificate_id": "6bca3e3494f6fb4bbdedf21570e6c04a8a08eb29b02683d6b70b70ec14655f69"
+        },
+        {
+          "step": 6,
+          "box": "synthetic-box-03",
+          "yaw": 180,
+          "center": [
+            0.17499999999999993,
+            -0.7625000000000001,
+            0.646
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -1.1102230246251565e-16,
+            0.11599999999999999
+          ],
+          "bottom": 0.53,
+          "seconds": 2.345469436608255,
+          "nominal_s": 96.46903734800001,
+          "length_rad": 16.659276759223815,
+          "attempts": 7,
+          "method": "GENERATED",
+          "door_m": 0.07539096112320032,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9997566.0,
+          "rpc_budget_s": 8.392607673816382,
+          "tilt_deg": 9.702682291579968,
+          "raw_m": 0.04394129631102611,
+          "samples": 9741,
+          "certificate_id": "3507ead9ff1497312145420c45c798ff8da79561a2537b47571af341a330adc8"
+        },
+        {
+          "step": 7,
+          "box": "synthetic-box-09",
+          "yaw": 90,
+          "center": [
+            0.46400000000000047,
+            -0.2985,
+            0.667
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            0.0,
+            0.137
+          ],
+          "bottom": 0.53,
+          "seconds": 2.1599141508340836,
+          "nominal_s": 88.80909780000002,
+          "length_rad": 15.271377470581024,
+          "attempts": 5,
+          "method": "SHORTER_CARRY",
+          "door_m": 0.07607233922327938,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9998040.0,
+          "rpc_budget_s": 8.51143872719258,
+          "tilt_deg": 8.852235798759686,
+          "raw_m": 0.044961626288893594,
+          "samples": 8937,
+          "certificate_id": "00eb4961e9844d98c1aee8fd36d13fe08b49a65a18ea77b61511a2e329ccf822"
+        },
+        {
+          "step": 8,
+          "box": "synthetic-box-06",
+          "yaw": 270,
+          "center": [
+            0.522,
+            0.2875,
+            0.648
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -1.1102230246251565e-16,
+            0.118
+          ],
+          "bottom": 0.53,
+          "seconds": 3.3337218668311834,
+          "nominal_s": 98.61844244000001,
+          "length_rad": 16.918421003177507,
+          "attempts": 22,
+          "method": "SHORTER_CARRY",
+          "door_m": 0.07825852260617117,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999820.0,
+          "rpc_budget_s": 7.4388805905357005,
+          "tilt_deg": 9.31509125881548,
+          "raw_m": 0.039636957521463706,
+          "samples": 9927,
+          "certificate_id": "91b8b81debfb1486aac326d3e971aaf0b87e1861c2c3e2054658d5b7e5cb8b9c"
+        }
+      ],
+      "stage_totals": {
+        "ik_prescreen_s": 0.03395329437181528,
+        "synthesis_s": 0.05932389001769803,
+        "online_check_s": 4.6905941449999995,
+        "cert_rpc_s": 3.9987693382427096,
+        "cert_capture_s": 0.1145894331857562,
+        "input_s": 6.0855364901944995,
+        "response_s": 1.8521470092236996,
+        "residual_s": 1.3501742538064718,
+        "elapsed_s": 18.18508785404265,
+        "closure_error_s": 0.0
+      }
+    },
+    "B": {
+      "placed": 9,
+      "baseline_placed": 1,
+      "volume_m3": 0.7374239999999999,
+      "baseline_volume_m3": 0.07711200000000001,
+      "remaining": [
+        "four-tier-box-03-inch22"
+      ],
+      "stop": "NO_CERTIFIED_PLAN_IN_BOUNDED_CANDIDATES",
+      "stop_s": 1.1471328511834145,
+      "median_s": 2.7078771479427814,
+      "max_s": 3.6849557496607304,
+      "success_time_s": 24.17143915127963,
+      "on_top": 4,
+      "units": [
+        {
+          "step": 1,
+          "box": "four-tier-box-01-inch28",
+          "yaw": 270,
+          "center": [
+            -0.36,
+            -0.74,
+            0.68
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -1.1102230246251565e-16,
+            0.15000000000000013
+          ],
+          "bottom": 0.53,
+          "seconds": 2.2090096110478044,
+          "nominal_s": 69.256984871,
+          "length_rad": 11.31669084133834,
+          "attempts": 1,
+          "method": "GENERATED",
+          "door_m": 0.049501491491052096,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9996800.0,
+          "rpc_budget_s": 8.637327669933438,
+          "tilt_deg": 9.99128970258932,
+          "raw_m": 0.06434156711828716,
+          "samples": 6974,
+          "certificate_id": "0621cd0a286d41c27f743a2794d1fdf7f03262fe3901de821f8a01f21477bcb9"
+        },
+        {
+          "step": 2,
+          "box": "four-tier-box-05-inch26",
+          "yaw": 90,
+          "center": [
+            -0.38499999999999995,
+            -0.755,
+            0.9650000000000002
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            0.0,
+            0.135
+          ],
+          "bottom": 0.8300000000000002,
+          "seconds": 1.6487784320488572,
+          "nominal_s": 68.89148877800002,
+          "length_rad": 10.437352939575248,
+          "attempts": 1,
+          "method": "GENERATED",
+          "door_m": 0.04960441510587699,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9998131.0,
+          "rpc_budget_s": 8.917837828211486,
+          "tilt_deg": 9.24388647764255,
+          "raw_m": 0.06434156711179141,
+          "samples": 6953,
+          "certificate_id": "70632bf25a50747a22cd9561bdb44046a0c1da833116df193a16b2fad59f6081"
+        },
+        {
+          "step": 3,
+          "box": "four-tier-box-06-inch28",
+          "yaw": 270,
+          "center": [
+            -0.33999999999999997,
+            -0.25,
+            0.68
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -1.1102230246251565e-16,
+            0.15000000000000013
+          ],
+          "bottom": 0.53,
+          "seconds": 2.111316241323948,
+          "nominal_s": 72.93863329000001,
+          "length_rad": 12.690536568318844,
+          "attempts": 1,
+          "method": "RAW_BRANCH_GRAPH",
+          "door_m": 0.05468337819388114,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999706.0,
+          "rpc_budget_s": 8.475685142725705,
+          "tilt_deg": 9.8112655534894,
+          "raw_m": 0.02100615172526457,
+          "samples": 7333,
+          "certificate_id": "2b466cad27d1ee10a9cb4fc3727814c5d335ca51c48cad67d801dde2bff2ad51"
+        },
+        {
+          "step": 4,
+          "box": "four-tier-box-02-inch24",
+          "yaw": 270,
+          "center": [
+            -0.38999999999999996,
+            -0.26499999999999996,
+            0.9550000000000002
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -2.220446049250313e-16,
+            0.125
+          ],
+          "bottom": 0.8300000000000002,
+          "seconds": 1.9575709272176027,
+          "nominal_s": 79.46866041599999,
+          "length_rad": 13.888869617995375,
+          "attempts": 1,
+          "method": "SHORTER_CARRY",
+          "door_m": 0.06911075805722822,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999290.0,
+          "rpc_budget_s": 8.63823624588549,
+          "tilt_deg": 9.576515511659252,
+          "raw_m": 0.031091777634451576,
+          "samples": 7995,
+          "certificate_id": "92ce324efbb31fd379fa831704fdd43bd083349e238f5a82ef85fc10645f4de9"
+        },
+        {
+          "step": 5,
+          "box": "four-tier-box-07-inch28",
+          "yaw": 270,
+          "center": [
+            -0.32000000000000006,
+            0.29000000000000004,
+            0.68
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -1.1102230246251565e-16,
+            0.15000000000000013
+          ],
+          "bottom": 0.53,
+          "seconds": 3.656790073029697,
+          "nominal_s": 85.56761649000002,
+          "length_rad": 15.131316884794233,
+          "attempts": 18,
+          "method": "RAW_BRANCH_GRAPH",
+          "door_m": 0.05467861626738013,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999183.0,
+          "rpc_budget_s": 7.01135839689523,
+          "tilt_deg": 9.912275659484346,
+          "raw_m": 0.02608998428152862,
+          "samples": 8598,
+          "certificate_id": "f172249bde00d9f6d42324b7c19c64467c53a7ab1a924c8133479ba2501ebfbd"
+        },
+        {
+          "step": 6,
+          "box": "four-tier-box-08-inch24",
+          "yaw": 270,
+          "center": [
+            -0.37000000000000005,
+            0.2750000000000001,
+            0.9550000000000002
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -2.220446049250313e-16,
+            0.125
+          ],
+          "bottom": 0.8300000000000002,
+          "seconds": 3.6849557496607304,
+          "nominal_s": 88.955389039,
+          "length_rad": 15.61721313783095,
+          "attempts": 7,
+          "method": "RAW_BRANCH_GRAPH",
+          "door_m": 0.057412661380400465,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999089.0,
+          "rpc_budget_s": 7.054068905115128,
+          "tilt_deg": 9.875235706946711,
+          "raw_m": 0.044728114611022295,
+          "samples": 8948,
+          "certificate_id": "ab640c6ee4fc35b08dcac03430fa879f1cd9ff8c80a2898920ddff98a747efd9"
+        },
+        {
+          "step": 7,
+          "box": "four-tier-box-10-inch28",
+          "yaw": 0,
+          "center": [
+            0.27000000000000046,
+            -0.6000000000000006,
+            0.68
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -1.1102230246251565e-16,
+            0.15000000000000013
+          ],
+          "bottom": 0.53,
+          "seconds": 3.2812425876036286,
+          "nominal_s": 136.220865,
+          "length_rad": 15.660564128450808,
+          "attempts": 9,
+          "method": "GENERATED",
+          "door_m": 0.04970732704238601,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999761.0,
+          "rpc_budget_s": 7.696395106427372,
+          "tilt_deg": 9.005659376277121,
+          "raw_m": 0.02494739881593387,
+          "samples": 13714,
+          "certificate_id": "3ed0c72f9b785eb39bb58b977d433b839a94b50902e59168650bdf3634d853f5"
+        },
+        {
+          "step": 8,
+          "box": "four-tier-box-04-inch26",
+          "yaw": 0,
+          "center": [
+            0.265,
+            -0.6250000000000007,
+            0.9650000000000002
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            0.0,
+            0.135
+          ],
+          "bottom": 0.8300000000000002,
+          "seconds": 2.7078771479427814,
+          "nominal_s": 82.14968587100002,
+          "length_rad": 13.566604790289084,
+          "attempts": 9,
+          "method": "GENERATED",
+          "door_m": 0.04972860245957089,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9998287.0,
+          "rpc_budget_s": 8.018803562782704,
+          "tilt_deg": 9.29217107084414,
+          "raw_m": 0.04106924536461563,
+          "samples": 8298,
+          "certificate_id": "de62df6d541581e5d7258e17eff2a9c77d3c6d346cac27dbfe71ce0b4e92287d"
+        },
+        {
+          "step": 9,
+          "box": "four-tier-box-09-inch24",
+          "yaw": 0,
+          "center": [
+            0.27499999999999997,
+            0.1600000000000002,
+            0.655
+          ],
+          "offset": [
+            -1.1102230246251565e-16,
+            -2.220446049250313e-16,
+            0.125
+          ],
+          "bottom": 0.53,
+          "seconds": 2.9138983814045787,
+          "nominal_s": 96.843379504,
+          "length_rad": 15.892108547171084,
+          "attempts": 1,
+          "method": "GENERATED",
+          "door_m": 0.021893418771318562,
+          "raw_certificate_bound": true,
+          "native_six_leg": true,
+          "identity_bound": true,
+          "sample_dt_ns": 9999898.0,
+          "rpc_budget_s": 8.353544068336486,
+          "tilt_deg": 9.549858603554739,
+          "raw_m": 0.002869325812080045,
+          "samples": 9766,
+          "certificate_id": "b9aa3e792878474af362a1a352cdb3c8b8d1af92cf21fe059b768346e8c01391"
+        }
+      ],
+      "stage_totals": {
+        "ik_prescreen_s": 0.0326911922435351,
+        "synthesis_s": 0.06714013480850481,
+        "online_check_s": 6.549687186999995,
+        "cert_rpc_s": 4.704227185808122,
+        "cert_capture_s": 0.10934406146407127,
+        "input_s": 8.28939819149673,
+        "response_s": 2.5781519655138254,
+        "residual_s": 1.8407992329448462,
+        "elapsed_s": 24.17143915127963,
+        "closure_error_s": 0.0
+      }
+    }
+  }
+}

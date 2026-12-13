@@ -120,3 +120,12 @@ def process_affinities(pid):
         try:allowances.append(tuple(sorted(os.sched_getaffinity(int(task.name)))))
         except ProcessLookupError:continue
     return dict(pid=pid,threads=len(allowances),unique_allowances=sorted(set(allowances)))
+
+
+def capture_failures(trace):
+    """Retained incumbent success does not repair an interrupted evidence writer."""
+    return [dict(stage=row[0],exception=row[1],reason=row[2])
+            for row in trace
+            if isinstance(row,(list,tuple)) and len(row)>=3
+            and row[0]=='search_expansion_refused'
+            and 'ADMISSION_REPLAY_BUDGET_EXHAUSTED' in str(row[2])]

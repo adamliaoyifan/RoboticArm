@@ -1,4 +1,8 @@
 """Cross-candidate work scheduling under the existing SearchSchedule budget."""
+from .trace_store import TraceStore
+
+from .tracked_memory import TrackedDefaultDict, TrackedDeque, TrackedDict, TrackedList
+
 from collections import defaultdict, deque
 from dataclasses import fields, replace
 import math
@@ -57,7 +61,8 @@ class JointSearchPlanner(SharedOperationPlanner):
         deadline = min(search_context.deadline, began+budget_s,
                        absolute_deadline if absolute_deadline is not None else math.inf)
         context = replace(search_context, deadline=deadline)
-        trace = [('search_mode', 'joint')]
+        trace = TraceStore()
+        trace.append(('search_mode', 'joint'))
         timing = StageTimings('joint_search', trace, clock=self.clock)
         if schedule is None:
             schedule = SearchSchedule(began=began, planning_deadline=deadline-self.reserve_s,
@@ -65,15 +70,15 @@ class JointSearchPlanner(SharedOperationPlanner):
             schedule.configure(slots=self.max_candidates, native=self.max_candidates,
                                branches=self.max_branch_attempts, upper_present=False)
         schedule.certification_deadline = deadline
-        session = SearchSession(context,content_reuse=self.content_reuse, max_bytes=self.session_max_bytes, clock=self.clock,
+        session = SearchSession(context,content_reuse=self.content_reuse, identity_reuse=self.identity_reuse, max_bytes=self.session_max_bytes, clock=self.clock,
                                 cancelled=cancelled, trace=trace)
         phases = SharedPhasePort(session, self.phase_port)
         connections = SharedConnectionPort(session, self.connections)
         router = shared_aperture_router(self.aperture_router, connections)
         dispatcher, queue = WorkDispatcher(session), ReadyWorkQueue()
-        cursors, pending, seen_bindings = [], defaultdict(deque), set()
+        cursors, pending, seen_bindings = TrackedList(), TrackedDefaultDict(TrackedDeque), set()
         selector = CertifiedLayoutSelection(area_tolerance_cells=layout_area_tolerance_cells) if adjacent_depth_regions else None
-        certificates, alternatives = [], {}
+        certificates, alternatives = TrackedList(), TrackedDict()
         session.retained_state.update(cursors=cursors, pending=pending, work_rows=queue.rows,
             certificates=certificates, bound_alternatives=alternatives, layout_entries=selector.entries if selector else [],
             budget_ledger=schedule.work_grants)

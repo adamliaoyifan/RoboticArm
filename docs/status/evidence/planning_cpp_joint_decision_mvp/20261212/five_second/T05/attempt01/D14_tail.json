@@ -1,0 +1,219 @@
+{
+  "parent": {
+    "B02": {
+      "path": "parent/traditional_D14/B02/decision/core_result.json",
+      "sha256": "6457e4dd1592ec591095058cbdc1f4d220b828ac2fb031cc59d6e8f2d2e2c3f0",
+      "elapsed_s": 5.785350463353097,
+      "verdict": "BLOCKED",
+      "timing": {
+        "ik_prescreen_s": 0.0530143655450664,
+        "synthesis_s": 0.0063203979276677535,
+        "online_check_s": 4.7814619400000025,
+        "cert_rpc_s": 0.0,
+        "cert_capture_s": 0.0,
+        "input_s": 0.46383422799408436,
+        "response_s": 0.11713286582380533,
+        "residual_s": 0.3635866660624707,
+        "elapsed_s": 5.785350463353097,
+        "closure_error_s": 0.0,
+        "input_stages": {
+          "restore_s": 0.31504993699491024,
+          "geometry_s": 0.038880759850144386,
+          "contact_s": 0.06208067387342453,
+          "file_and_request_s": 0.0478228572756052,
+          "contacts": {
+            "proposals_s": 0.00029859598726034164,
+            "quality_s": 0.055372051894664764,
+            "binding_s": 0.005631066858768463,
+            "proposal_count": 32,
+            "evaluated_count": 32,
+            "accepted_count": 32,
+            "elapsed_s": 0.061617606319487095
+          }
+        },
+        "core_stages": {
+          "cert_capture_s": 0.0,
+          "cert_rpc_s": 0.0,
+          "core_dispatch_s": 5.179105886258185,
+          "core_measured_residual_s": 0.33830918278544875,
+          "ik_prescreen_s": 0.0530143655450664,
+          "online_check_s": 4.7814619400000025,
+          "synthesis_s": 0.0063203979276677535
+        }
+      },
+      "attempts": 164,
+      "attempt_reasons": {
+        "ENDPOINT_ATTEMPT_FAILED_NOT_INFEASIBILITY": 156,
+        "carry:IK_LOCAL_ATTEMPT_FAILED:TOOL_ARM_RAW_MARGIN": 7,
+        "ROUTE_DEADLINE": 1
+      },
+      "failed_endpoint_reasons": {
+        "opening_or_place_entry/SCENE_COLLISION": 90,
+        "opening_or_place_entry/TOOL_ARM_RAW_MARGIN": 41,
+        "opening_or_place_entry/ITERATION_LIMIT": 25
+      }
+    },
+    "B05": {
+      "path": "parent/traditional_D14/B05/decision/core_result.json",
+      "sha256": "b0be01fe12d852a62050ed8fc072550130a1c92541a0ecd7711e06e683c494be",
+      "elapsed_s": 5.752800665795803,
+      "verdict": "BLOCKED",
+      "timing": {
+        "ik_prescreen_s": 0.01796288129118727,
+        "synthesis_s": 0.009375742330831369,
+        "online_check_s": 4.855545781000001,
+        "cert_rpc_s": 0.0,
+        "cert_capture_s": 0.0,
+        "input_s": 0.42361656948924065,
+        "response_s": 0.0974451182410121,
+        "residual_s": 0.3488545734435311,
+        "elapsed_s": 5.752800665795803,
+        "closure_error_s": 0.0,
+        "input_stages": {
+          "restore_s": 0.3169261272996664,
+          "geometry_s": 0.03693611267954111,
+          "contact_s": 0.027323491871356964,
+          "file_and_request_s": 0.04243083763867617,
+          "contacts": {
+            "proposals_s": 0.0004254169762134552,
+            "quality_s": 0.023623437620699406,
+            "binding_s": 0.002486255019903183,
+            "proposal_count": 32,
+            "evaluated_count": 32,
+            "accepted_count": 12,
+            "elapsed_s": 0.026858230121433735
+          }
+        },
+        "core_stages": {
+          "cert_capture_s": 0.0,
+          "cert_rpc_s": 0.0,
+          "core_dispatch_s": 5.215999141335487,
+          "core_measured_residual_s": 0.33311473671346814,
+          "ik_prescreen_s": 0.01796288129118727,
+          "online_check_s": 4.855545781000001,
+          "synthesis_s": 0.009375742330831369
+        }
+      },
+      "attempts": 60,
+      "attempt_reasons": {
+        "ENDPOINT_ATTEMPT_FAILED_NOT_INFEASIBILITY": 50,
+        "carry:IK_LOCAL_ATTEMPT_FAILED:SCENE_COLLISION": 6,
+        "carry:IK_LOCAL_ATTEMPT_FAILED:TOOL_ARM_RAW_MARGIN": 3,
+        "pick_contact:MOTION_DEADLINE": 1
+      },
+      "failed_endpoint_reasons": {
+        "opening_or_place_entry/SCENE_COLLISION": 40,
+        "opening_or_place_entry/ITERATION_LIMIT": 10
+      }
+    }
+  },
+  "candidate": {
+    "B02": {
+      "path": "candidate/traditional_D14/B02/decision/core_result.json",
+      "sha256": "831f26350cd8a5342b03fc272f529b55eb882de97d8448cf240513ee593a03eb",
+      "elapsed_s": 5.901439264416695,
+      "verdict": "PASS",
+      "timing": {
+        "ik_prescreen_s": 0.08603404279995777,
+        "synthesis_s": 0.014712878201049218,
+        "online_check_s": 4.01797401,
+        "cert_rpc_s": 0.6339212618768215,
+        "cert_capture_s": 0.00364738330245018,
+        "input_s": 0.4568403381854296,
+        "response_s": 0.2987026581540704,
+        "residual_s": 0.3896066918969163,
+        "elapsed_s": 5.901439264416695,
+        "closure_error_s": 0.0,
+        "input_stages": {
+          "restore_s": 0.3168446393683553,
+          "geometry_s": 0.03990127984434366,
+          "contact_s": 0.06369385588914156,
+          "file_and_request_s": 0.03640056308358908,
+          "contacts": {
+            "proposals_s": 0.0004477528855204582,
+            "quality_s": 0.056370276026427746,
+            "binding_s": 0.005789047107100487,
+            "proposal_count": 32,
+            "evaluated_count": 32,
+            "accepted_count": 32,
+            "elapsed_s": 0.06315031088888645
+          }
+        },
+        "core_stages": {
+          "cert_capture_s": 0.00364738330245018,
+          "cert_rpc_s": 0.6339212618768215,
+          "core_dispatch_s": 5.108416106551886,
+          "core_measured_residual_s": 0.35212653037160724,
+          "ik_prescreen_s": 0.08603404279995777,
+          "online_check_s": 4.01797401,
+          "synthesis_s": 0.014712878201049218
+        }
+      },
+      "attempts": 257,
+      "attempt_reasons": {
+        "ENDPOINT_ATTEMPT_FAILED_NOT_INFEASIBILITY": 242,
+        "carry:IK_LOCAL_ATTEMPT_FAILED:TOOL_ARM_RAW_MARGIN": 11,
+        "carry:IK_LOCAL_ATTEMPT_FAILED:SCENE_COLLISION": 3,
+        "DRAFT_REQUIRES_PINNED_NATIVE_CERTIFICATE": 1
+      },
+      "failed_endpoint_reasons": {
+        "opening_or_place_entry/SCENE_COLLISION": 114,
+        "opening_or_place_entry/TOOL_ARM_RAW_MARGIN": 57,
+        "opening_or_place_entry/ITERATION_LIMIT": 71
+      }
+    },
+    "B05": {
+      "path": "candidate/traditional_D14/B05/decision/core_result.json",
+      "sha256": "1c98df0510bd00908e30ec2eab936e48724b7fe0e69930c7049367818640ebea",
+      "elapsed_s": 3.44457068759948,
+      "verdict": "PASS",
+      "timing": {
+        "ik_prescreen_s": 0.030996622086460604,
+        "synthesis_s": 0.01456656259149472,
+        "online_check_s": 1.7158038289999995,
+        "cert_rpc_s": 0.6372171873226762,
+        "cert_capture_s": 0.014088030904531479,
+        "input_s": 0.4228735687211156,
+        "response_s": 0.24981504026800394,
+        "residual_s": 0.3592098467051983,
+        "elapsed_s": 3.44457068759948,
+        "closure_error_s": 0.0,
+        "input_stages": {
+          "restore_s": 0.3225788287818432,
+          "geometry_s": 0.03810250759124756,
+          "contact_s": 0.027133556082844734,
+          "file_and_request_s": 0.03505867626518011,
+          "contacts": {
+            "proposals_s": 0.00042330846190452576,
+            "quality_s": 0.02346625365316868,
+            "binding_s": 0.002440080977976322,
+            "proposal_count": 32,
+            "evaluated_count": 32,
+            "accepted_count": 12,
+            "elapsed_s": 0.026643401943147182
+          }
+        },
+        "core_stages": {
+          "cert_capture_s": 0.014088030904531479,
+          "cert_rpc_s": 0.6372171873226762,
+          "core_dispatch_s": 2.751117719337344,
+          "core_measured_residual_s": 0.33844548743218184,
+          "ik_prescreen_s": 0.030996622086460604,
+          "online_check_s": 1.7158038289999995,
+          "synthesis_s": 0.01456656259149472
+        }
+      },
+      "attempts": 97,
+      "attempt_reasons": {
+        "ENDPOINT_ATTEMPT_FAILED_NOT_INFEASIBILITY": 82,
+        "carry:IK_LOCAL_ATTEMPT_FAILED:SCENE_COLLISION": 11,
+        "carry:IK_LOCAL_ATTEMPT_FAILED:TOOL_ARM_RAW_MARGIN": 3,
+        "DRAFT_REQUIRES_PINNED_NATIVE_CERTIFICATE": 1
+      },
+      "failed_endpoint_reasons": {
+        "opening_or_place_entry/SCENE_COLLISION": 56,
+        "opening_or_place_entry/ITERATION_LIMIT": 26
+      }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 """Exact target IK proposals checked in a caller-owned full carrying scene."""
+import array
 from dataclasses import dataclass
 import hashlib
 import json
@@ -66,7 +67,7 @@ class NativeSnapshotIKPort:
         request=self.service.Request(request_id=request_id,
             snapshot_id=hashlib.sha256(repr(snapshot.identity).encode()).hexdigest(),
             model_sha256=snapshot.model_hash,scene_sha256=hashlib.sha256(snapshot.scene_cdr).hexdigest(),
-            scene_cdr=list(snapshot.scene_cdr),world_from_tool=_pose(target),seed_joints=list(seed),
+            scene_cdr=array.array('B', snapshot.scene_cdr),world_from_tool=_pose(target),seed_joints=list(seed),
             budget_s=min(self.max_query_s,deadline-time.monotonic()))
         if pickup_departure is not None:
             request.pickup_departure=pickup_departure

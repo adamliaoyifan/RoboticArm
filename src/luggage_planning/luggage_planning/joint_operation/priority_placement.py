@@ -44,13 +44,23 @@ class PriorityRanking(FrontierRanking):
         # One native cell, not a box-width band. Never quantize target poses.
         self.region_width = self.resolution
         self.priority_cache = {}
+        self.nominal_cache = {}
+        self.measured_face_cache = {}
         self.allowed_orientation_ids = ('wdh', 'dwh')
 
-    def evaluate(self, placement, geometry, admission):
+    def priority_prefix(self, placement):
+        """Exact grasp-independent prefix of evaluate; never a validity gate."""
+        x, _, z = placement.container_from_box.translation
+        bottom = z-self.dimensions[2]/2-self.hull.floor_z
+        return (abs(bottom)>1e-8,
+                math.floor((self.hull.half_x-x)/self.region_width+1e-9))
+
+    def _nominal(self, placement):
+        # Scoped to this frozen ranking snapshot; exact pose, no quantization.
         pose = placement.container_from_box
-        cache_key = (pose, geometry.digest(), tuple(admission.margin), admission.release_gap_m)
-        if cache_key in self.priority_cache:
-            return self.priority_cache[cache_key]
+        key = (pose, tuple(self.allowed_orientation_ids))
+        if key in self.nominal_cache:
+            return self.nominal_cache[key]
         x, y, z = pose.translation
         q = pose.quaternion_xyzw
         yaw = 2*math.atan2(q[2], q[3])
@@ -59,7 +69,38 @@ class PriorityRanking(FrontierRanking):
                          abs(math.sin(yaw))*w+abs(math.cos(yaw))*d))/2
         low, high = np.array((x, y))-half, np.array((x, y))+half
         bottom = z-h/2-self.hull.floor_z
-        faces = MeasuredBoundaries(self.states, self.heights, bottom, self.origin, self.resolution).faces
+        free = (self.states != 'unknown') & (self.heights <= bottom+1e-9)
+        first = np.clip(np.floor((low-self.origin)/self.resolution+1e-9).astype(int), 0, free.shape)
+        stop = np.clip(np.ceil((high-self.origin)/self.resolution-1e-9).astype(int), 0, free.shape)
+        free[first[0]:stop[0], first[1]:stop[1]] = False
+        size = (d,w) if self.allowed_orientation_ids == ('dwh',) else (w,d)
+        loss = unusable_cells(free, tuple(math.ceil(v/self.resolution-1e-9) for v in size),
+                              allow_swap=len(self.allowed_orientation_ids)>1)
+        old = self.key(placement, 0)
+        # No per-position free raster is retained. Only scalar/footprint facts
+        # are shared across grasp bindings; returned arrays are read-only.
+        for value in (half, low, high):
+            value.setflags(write=False)
+        result = yaw, half, low, high, bottom, loss, old
+        self.nominal_cache[key] = result
+        return result
+
+    def evaluate(self, placement, geometry, admission):
+        pose = placement.container_from_box
+        cache_key = (pose, geometry.digest(), tuple(admission.margin), admission.release_gap_m,
+                     tuple(self.allowed_orientation_ids))
+        if cache_key in self.priority_cache:
+            return self.priority_cache[cache_key]
+        x, y, z = pose.translation
+        q = pose.quaternion_xyzw
+        w, d, h = self.dimensions
+        yaw, half, low, high, bottom, loss, old = self._nominal(placement)
+        if bottom not in self.measured_face_cache:
+            faces = MeasuredBoundaries(self.states, self.heights, bottom,
+                                       self.origin, self.resolution).faces
+            faces.setflags(write=False)
+            self.measured_face_cache[bottom] = faces
+        faces = self.measured_face_cache[bottom]
         bounds = eroded_xy_bounds(self.surface['geometry_descriptor'], geometry, yaw, z,
                                  admission.release_gap_m, nominal_hull_margin_m=self.resolution)
         from luggage_packing.attachment_geometry_adapter import placement_geometry
@@ -100,14 +141,6 @@ class PriorityRanking(FrontierRanking):
                     narrow=bool(narrow), geometric_limit=bool(required > GAP_TARGET_M),
                     target_met=bool(gap <= GAP_TARGET_M),
                     avoidable_excess_m=float(max(0.,gap-max(GAP_TARGET_M,required)))))
-        free = (self.states != 'unknown') & (self.heights <= bottom+1e-9)
-        first = np.clip(np.floor((low-self.origin)/self.resolution+1e-9).astype(int), 0, free.shape)
-        stop = np.clip(np.ceil((high-self.origin)/self.resolution-1e-9).astype(int), 0, free.shape)
-        free[first[0]:stop[0], first[1]:stop[1]] = False
-        size = (d,w) if self.allowed_orientation_ids == ('dwh',) else (w,d)
-        loss = unusable_cells(free, tuple(math.ceil(v/self.resolution-1e-9) for v in size),
-                              allow_swap=len(self.allowed_orientation_ids)>1)
-        old = self.key(placement, 0)
         gap_loss = max((row['avoidable_excess_m'] for row in rows if row['narrow']), default=0.)
         score = (abs(bottom)>1e-8, old[2], not all(anchored), gap_loss, loss, old[4], old[7], bottom)
         score = tuple(v.item() if isinstance(v,np.generic) else v for v in score)

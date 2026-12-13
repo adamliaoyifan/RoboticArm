@@ -385,6 +385,11 @@ class TestPlanningSceneMessages(unittest.TestCase):
             "suction_contact_frame")
         self.assertEqual(
             list(attach.allowed_collision_matrix.entry_names), [])
+        from luggage_planning.motion.planning_scene_client import DEFAULT_TOUCH_LINKS
+        self.assertEqual(DEFAULT_TOUCH_LINKS, ("suction_panel", "suction_contact_frame"))
+        touch = set(attach.robot_state.attached_collision_objects[0].touch_links)
+        self.assertEqual(touch, set(DEFAULT_TOUCH_LINKS))
+        self.assertTrue(touch.isdisjoint({"elfin_link5", "elfin_link6", "camera_link", "mid360_mount_frame"}))
 
         detach = build_detach_scene("pickup_box")
         self.assertEqual(
@@ -498,8 +503,7 @@ class TestPlanningSceneMessages(unittest.TestCase):
                     # every GET reports the panel<->box pairs allowed so
                     # the ACM verify passes immediately
                     acm = AllowedCollisionMatrix()
-                    for link in ("suction_panel", "suction_contact_frame",
-                                 "elfin_link5", "elfin_link6"):
+                    for link in ("suction_panel", "suction_contact_frame"):
                         set_acm_pair(acm, link, "pickup_box", True)
                     response.scene.allowed_collision_matrix = acm
                     return response
@@ -523,6 +527,11 @@ class TestPlanningSceneMessages(unittest.TestCase):
                 return _Future(request)
 
         class _FakeNode(object):
+            def get_logger(self):
+                from types import SimpleNamespace
+                return SimpleNamespace(info=lambda *args: None, warning=lambda *args: None,
+                                       error=lambda *args: None, debug=lambda *args: None)
+
             def create_client(self, srv, name, **kwargs):
                 del srv, name, kwargs
                 return client

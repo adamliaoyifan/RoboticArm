@@ -1,0 +1,127 @@
+# C++ joint decision shadow module
+
+This document covers `luggage_decision_core`, an isolated shadow module under
+`PLANNING_CPP_JOINT_DECISION_MVP_20261211.md`. It does not replace production
+`PrepareJointOperationV2` or create an execution entry point. WP-M0–M2 permits
+installed controls and non-scored rehearsal; scoring remains disabled.
+
+## Ownership and interfaces
+
+The C++ value library owns support-region enumeration, directed contact
+proposals, full grasp binding, five-visible-box beam selection, deterministic
+multi-start IK, task-space constrained motion, timed route sampling and the
+absolute request deadline. JSON and MoveIt adapters are separate translation
+units. `decision_core_cli` is a persistent request/response process: static
+robot resources load before readiness; scene decoding and every request-specific
+calculation occur after the request start timestamp.
+
+Python restores explicitly frozen fixtures, delegates contact quality to the
+unchanged perception owner, calls the C++ boundary and the pinned P0-A native
+certifier, persists evidence and performs independent audits. Python does not
+enumerate placements, select a box, run beam search or solve IK. Contact proposal
+coordinates originate in C++; a proposal is never contact-quality permission.
+
+Logical `box.id` identifies a visible item. `pickup_object_id` separately names
+the one owned scene object. Only that world/attached object may be replaced in
+private phase scenes. Existing cargo remains immutable. Future beam states and
+synthetic cumulative fixtures never publish observations or cargo commits.
+
+## Frames and dimensions
+
+| Consumer | Coordinate frame | Height semantics |
+|---|---|---|
+| `SceneGeometry`, `PlacementRegions` | container, absolute | Support face and hull bounds are absolute Z; measured WDH fields are sizes |
+| `GraspPoseBinder` | box-local and world | Contact XYZ is relative to box centre; the full box-from-tool transform is separate |
+| `Opening`, carry guides | opening-local derived from container | Opening normal/UV axes come from the frozen scene, not a hardcoded base translation |
+| `SceneOwner`, `MotionAdapter` | world | FK and Jacobian errors share the world frame; raw joint winding is retained |
+| Offline input adapter | declared frozen source | 2.01 m archive ceiling; no substitution of the current 2.117 m deployment roof |
+
+The nominal settled footprint determines support. The adapter checks the
+surface and volume identity, then binds each versioned retained box to the
+original MoveIt scene. Only voxels with evidence source 5 (cargo model)
+explained by those boxes leave the raster blocker list. The same input carries their exact oriented collision
+boxes. Settling and release check these independently of sensor obstacles,
+inactive cells and unknown space. Carry guides use enclosing bounds. The
+native scene and the captured CDR stay unchanged. The frozen 50 mm
+release gap and already-owned conservative envelope determine release hull and
+volume checks. Nominal settled volume is checked too. The adapter retains the
+pinned hull margin (one observed raster cell by default) and 30 mm top clearance.
+The current support predicate requires full coplanar observed support, which is
+more conservative than the old partial-support predicate; equal candidate
+coverage and final loading rate are not established by admission parity.
+Raster run-length encoding is exact: unknown/inactive volume
+cells remain blocked and unknown support cells are not filled. Hull arithmetic
+uses at most 1e-12 m comparison slack, stricter than the existing hull kernel's
+1e-9 m representation tolerance. This does not alter the raw collision gate.
+
+### Lookahead geometry
+
+Only the current observation can authorize the next placement. Deeper
+branches predict nominal top heights with the surface XY origin and pitch.
+They remove the old surface on touched cells, preserve higher surfaces
+and add only complete cells inside the nominal box top. Forecasts use
+the first admissible contact's collision shape when supplied. Geometry-only
+inputs without a payload shape use nominal bounds. A different winning
+grasp can change the actual retained envelope. D08 compares complete XY
+extents with the next footprint in both orientations. Voxel Z alignment
+plays no role in that preference. A fresh snapshot replaces every
+prediction on the next request.
+
+## Safety and certificates
+
+Submitted scenes fail closed on stale identities, malformed ACMs, any blanket
+tool/arm explicit or default allowance, and duplicate world/attachment IDs.
+All 24 movable tool–base/link1..5 pairs retain signed minimum distance >=0 m;
+planning states reserve 2 mm. Other collision decisions retain P0-A's canonical
+contact policy and fixed-assembly exemptions. No online ACM repair is allowed.
+Online timed-sample distance queries use FCL's distance threshold to prove a
+signed lower bound. Their receipt explicitly says `raw_signed_lower_bound`;
+only the independent exhaustive-distance audit reports a global raw minimum.
+This traversal has not demonstrated a real-workload speedup in this stage.
+
+Loaded motion uses task-space waypoint projection with deterministic numeric IK.
+The primary seed, explicit alternative seeds, raw winding and finite failures
+remain visible; failed numeric attempts are not infeasibility proofs. Empty
+alignment may try bounded joint-space alternatives. Loaded motion never falls
+back to unconstrained joint-space rejection sampling.
+
+Loaded interpolation is certified against the box normal, including the full
+tool-box transform. Each interval uses an angular Lipschitz upper bound and
+adaptive subdivision; inability to prove <=10 degrees refuses the interval.
+Stop-to-stop quintic timing preserves the geometric joint interval, with
+continuous velocity/acceleration bounds and samples spaced <=10 ms.
+
+A C++ draft cannot return `PLAN_READY`. The shadow owner stops search, calls the
+unchanged P0-A `validate_route_node` for all six legs, binds the exact captured
+request/response bytes with SHA-256, and rejects late or mismatched results.
+Independent replay rechecks controller interpolation, box tilt, raw signed
+distance, selected endpoint FK, phase payload geometry and unchanged world
+objects. A valid route for a different selected box/pose is not an accepted plan.
+
+## Deadline and evidence
+
+The absolute request start can be passed from the outer adapter so decoding,
+contact evaluation and scene update cannot restart the ten-second budget.
+Certification reserve derives from sparse/dense pinned-service measurements;
+the frozen search configuration records the value and evidence rule. Search
+workers are joined before certification. Timeouts discard pending sequence IDs
+and stop owned work; no late response is adopted.
+
+Search-owned wire/sample storage reserves remain within 2 GiB. Peak RSS is a
+separate measured quantity, not equated with reservation accounting. The response
+cap is 40 MiB. Replay-critical CDR is persisted losslessly with Zstd; manifests
+commit only after payload fsync. Per-box state advances only after a verified
+certificate and durable checkpoint. Audit work is reported outside response
+latency; it never supplies hidden planning work.
+The response boundary is the durable decision manifest. A separate completion
+receipt observes its publication after fsync and includes final JSON construction
+in elapsed time. Later audit and instrumentation time are reported separately.
+
+## Qualification scope
+
+Installed adversarial controls and the tiny isolated six-leg motion fixture
+qualify module boundaries. They do not establish real-workload ten-second
+completion. The latest non-scored inputs03 diagnostic stopped at the reserved
+search deadline before completing a route. Its failed inputs and stage timings
+remain in the evidence index. Five single-scene and paired ten-box scoring,
+loading-rate parity and production integration remain unqualified in WP-M0–M2.

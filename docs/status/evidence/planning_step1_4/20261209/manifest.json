@@ -1,0 +1,41 @@
+{
+  "commit": "f3fa404e8969838c31420be1a58070cebd18dc8f",
+  "dirty_count": 0,
+  "capture_complete": true,
+  "replay_possible": true,
+  "scope": "STEP1 local controls and frozen prefilter inputs; not complete STEP1-4 acceptance",
+  "baseline": "4c0af191",
+  "full_input_sha256": "23975900cb3f8140a718001d78fa044e17d671a7eb903d3b351b817270d92161",
+  "source_install": "install-plan-opt",
+  "artifacts": {
+    "full_new1.json": "ee0c11b6005be11122fcbc034a9574a90991e77e949135c9cfcabb8cadc65586",
+    "aabb_microbenchmark.json": "5f504c5d21fccbc214bcc6cd4276a5aa459691f73a0b1ca106f35cb7279781b2",
+    "full.log": "948e199e8712c44d041885299817bb49e41eb3ca44ad826701198c98d27d56e9",
+    "full_old0.json": "d133928f500c08fcaf98a88ebd41ab053ce4ae46a48456fdd7efa878938a6dd9",
+    "build2.log": "6d9f4bba6cda179307d306070edb58b08ac546a9965d5a328586273ae042a134",
+    "tests5.log": "e33772ff9509d445699720c0cf6f3802549275ff038fece6b2994b1265133630",
+    "bench_aabb.py": "89c822e254c70ac448be407068e2f033997d199249395a7eef524d8043146df7",
+    "full_prefilter.py": "2874c0ea5c1dfd2b164586c8804873cf039ac64b630321c3eb487bbcdd2f0a9a",
+    "full_old2.json": "a799acf46e4e40dcbcdc19a2bf62f14a26216964f766a7ab1a402ced93e05b81",
+    "acceptance.json": "652f370f6cd0de8eb98214996f43419cddb8963342c4f29198b7bf6c40cecc2b",
+    "full_old1.json": "62697ca57cf1f5122f9eaa4dc8910eb952bd90a26c9c818a9514666ebc0e74bb",
+    "tests.log": "e829c247c271a5251ff0bfca4e751596089598ed34ea49ffdf8df426c6005170",
+    "traversal-matrix.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests3.log": "d981dc34f6d2189fee6097db2919e95928cf99567578e99a115c3c3db3f3c6b6",
+    "full_new2.json": "4a0d6324a80a7f765763ecc43506d0c8b7c6b8bdd6eb09a03f96633f9ddbaea6",
+    "traverse.py": "f61c5bf7a20a3889db1f2bfc59bfb135b2ff1aa2b59024dd84e065fd6eb4187a",
+    "bench.log": "eb30c485dbbf3e01efa6a4b9ab1a52c664db4cda5bbaecb78c269e123559a5c5",
+    "traverse.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build.log": "04f2efc226021b475cf9b83a5929848fd86b8aefb2409170e8b30f320e5a0e8d",
+    "traversal_acceptance.json": "a8f6c0401c44609367b3f99de947066215171c0e9d296626c0f05b3dcdc15b81",
+    "installed.log": "018e88169dcdc4e1202efe80f990e4c42df221a4f0bebe6070a91088a4cc7c42",
+    "tests2.log": "0c3eeb3705f771f307c1a00b8fcf5ddb1d7ea66fa274883532369175268400a3",
+    "tests4.log": "8dcd7e449e2b727e3f96bbbdb39ca9c66f9c18dce0ba136e353519bc953b333f",
+    "full_new0.json": "de0fce49208d38144aaee198a172d84e1c650b4bb86d89f37bcc961d80aa9f71"
+  },
+  "limits": [
+    "Full replay matrix overlapped short untimed diagnostics; wall comparison not dedicated.",
+    "No simulation or production switch.",
+    "STEP1 resource gate failed; STEP2-4 not executed."
+  ]
+}

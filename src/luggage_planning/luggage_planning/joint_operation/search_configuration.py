@@ -13,8 +13,25 @@ class SearchConfiguration:
     pipeline_mode: str = 'reference'
     placement_policy: str = 'legacy'
     ranker_identity: tuple = field(default=(), repr=False)
+    identity_reuse: bool = False
+    candidate_expansion: str = 'reference'
+    contact_quality_reuse: bool = False
+    candidate_group_capacity: int = 4096
+    contact_quality_cache_capacity: int = 4096
+    prune_certified_layout_ties: bool = field(default=False, repr=False)
 
     def __post_init__(self):
+        if type(self.prune_certified_layout_ties) is not bool:
+            raise ValueError('BOOLEAN_LAYOUT_TIE_FLAG_REQUIRED')
+        if any(type(v) is not int or not 1 <= v <= 65536 for v in
+               (self.candidate_group_capacity, self.contact_quality_cache_capacity)):
+            raise ValueError('BOUNDED_REUSE_CAPACITY_REQUIRED')
+        if self.candidate_expansion not in ('reference', 'demand'):
+            raise ValueError('UNKNOWN_CANDIDATE_EXPANSION')
+        if self.candidate_expansion == 'demand' and self.placement_policy != 'priority':
+            raise ValueError('DEMAND_EXPANSION_REQUIRES_PRIORITY')
+        if type(self.identity_reuse) is not bool or type(self.contact_quality_reuse) is not bool:
+            raise ValueError('BOOLEAN_REUSE_FLAGS_REQUIRED')
         if self.placement_policy not in ('legacy', 'priority'):
             raise ValueError('UNKNOWN_PLACEMENT_POLICY')
         if self.placement_policy == 'priority' and self.mode not in ('batched', 'canonical'):
@@ -29,8 +46,12 @@ class SearchConfiguration:
 
     @property
     def identity(self):
-        key = (self, self.ranker_identity) if self.ranker_identity else self
-        return hashlib.sha256(repr(key).encode()).hexdigest()
+        # Keep the established OFF identity byte-for-byte; ON is a distinct
+        # search policy and must never alias its request/session ownership.
+        identity = repr((self, self.ranker_identity)) if self.ranker_identity else repr(self)
+        if self.prune_certified_layout_ties:
+            identity = repr((identity, ('prune_certified_layout_ties', True)))
+        return hashlib.sha256(identity.encode()).hexdigest()
 
 
 def create_search(configuration, endpoints, connections, certification, *, phase_factory, **kwargs):
@@ -49,6 +70,7 @@ def create_search(configuration, endpoints, connections, certification, *, phase
                        canonical=(BatchedSearchPlanner, CanonicalPreparationSearch))[configuration.mode]
     planner = cls(endpoints, connections, certification, phase_port=phase_factory(),
                 session_max_bytes=configuration.session_max_bytes,
-                content_reuse=configuration.pipeline_mode != 'reference', **kwargs)
+                content_reuse=configuration.pipeline_mode != 'reference', identity_reuse=configuration.identity_reuse, **kwargs)
     planner.placement_policy = configuration.placement_policy
+    planner.prune_certified_layout_ties = configuration.prune_certified_layout_ties
     return planner, policy(configuration)

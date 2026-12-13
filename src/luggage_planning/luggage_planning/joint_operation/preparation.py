@@ -1,4 +1,7 @@
 """Whole-operation preparation callback core; no execution or map-write effects."""
+from .frozen_scene import request_scenes
+from .frontier_inputs import request_frontier_inputs
+from .proposal_group_reuse import CompletedProposalGroups
 from dataclasses import dataclass
 from .preparation_candidates import PreparationCandidateSource
 import hashlib
@@ -71,6 +74,8 @@ class JointOperationPreparation:
         if type(self.budget) is not PreparationBudget:
             raise ValueError('TYPED_PREPARATION_BUDGET_REQUIRED')
 
+    @request_frontier_inputs
+    @request_scenes
     def prepare(self, request, response, inputs, *, deadline, revalidate, finalize=None, cancelled=lambda:False, postprocess=None):
         from luggage_msgs.msg import JointOperationPlanV2
         began = self.clock()
@@ -79,9 +84,17 @@ class JointOperationPreparation:
         response.unresolved_contacts = []
         unresolved = []
         contact_cache = ContactSearchCache()
+        compact_groups_completed = CompletedProposalGroups()
+        from .demand_groups import DemandGroups
+        demand_groups = DemandGroups(self.search_policy.configuration.candidate_group_capacity) if self.search_policy.configuration.candidate_expansion == 'demand' else None
+        binding = None
         schedule = None
         accounting = SearchAccounting()
         trace = [('atlas','QUALIFIED_PROPOSALS' if self.atlas else self.atlas_unavailable_reason)]
+        from .contact_quality_reuse import ContactQualityReuse
+        quality_port = (ContactQualityReuse(self.contacts, clock=self.clock, trace=trace,
+            capacity=self.search_policy.configuration.contact_quality_cache_capacity)
+            if self.search_policy.configuration.contact_quality_reuse else self.contacts)
         search_evidence = PreparationSearchEvidence(inputs.domain)
         timing = StageTimings('candidate_preparation', trace, clock=self.clock)
         def stopped(): return cancelled() or self.clock() >= deadline
@@ -90,6 +103,14 @@ class JointOperationPreparation:
             response.unresolved_contacts = unresolved if reason == 'SEARCH_INCOMPLETE' else []
             trace.append(('preparation_search_evidence',search_evidence.record(reason)))
             trace.append(('contact_search_cache', contact_cache.stats()))
+            if quality_port is not self.contacts:
+                trace.append(('contact_quality_reuse', quality_port.stats()))
+            trace.append(('compact_group_reuse', compact_groups_completed.stats()))
+            if demand_groups is not None:
+                demand_groups.close()
+                trace.append(('demand_groups', demand_groups.stats()))
+            if binding is not None:
+                trace.append(('contact_binding_cache', binding.contact_cache_stats()))
             trace.append(('candidate_accounting', accounting.record(
                 adopted=response.plan.candidate_id if response.success else None)))
             if schedule is not None:
@@ -151,6 +172,9 @@ class JointOperationPreparation:
                 bound_prefilter=bound_prefilter,
                 cancelled=cancelled,
                 contact_cache=contact_cache,
+                compact_groups_completed=compact_groups_completed,
+                demand_groups=demand_groups,
+                quality_port=quality_port,
                 domain=domain,
                 frontier_ranking=frontier_ranking,
                 inputs=inputs,
@@ -190,12 +214,19 @@ class JointOperationPreparation:
                 observation=observe_positions, observed_domain=domain,
                 key=lambda row:placement_position_key(row[1].container_from_box, support_context_key),
                 score=lambda row:candidates.solution_score(row[0], stage='proposal') if frontier_ranking is not None else (),
+                optimistic_score=(lambda row:frontier_ranking.priority_prefix(candidates.scored_placement(row[0])))
+                    if priority and frontier_ranking is not None else None,
                 screen=candidates.screen_position, materialize=candidates.materialize_position, clock=self.clock,
                 deadline=planning_deadline, cancelled=cancelled, trace=trace, schedule=schedule,
                 allowed=lambda row:self.search_policy.allows(row[1]),
                 layer=lambda row:"floor" if candidates.floor(row[1]) else "upper",
                 adjacent_regions=frontier_ranking is not None and not priority,
                 area_tolerance_cells=frontier_ranking.layout_area_tolerance_cells if frontier_ranking is not None else 0)
+            candidates.source = source
+            producer_state = {}
+            if demand_groups is not None: producer_state['demand_groups'] = demand_groups.entries
+            if quality_port is not self.contacts: producer_state['quality'] = quality_port.entries
+            if producer_state: source.producer_state = producer_state
             result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),source,
                 budget_s=max(1e-9,deadline-self.clock()),absolute_deadline=deadline,cancelled=cancelled,
                 candidate_deadline=lambda candidate:self.search_policy.candidate_deadline(schedule, planning_deadline),

@@ -6,6 +6,7 @@ objects/frames stay for the native checker. No result is cached: publisher IDs,
 Atlas hints and finite native search outcomes cannot authorize a reused veto.
 """
 from collections import Counter
+from .tool_arm_acm_policy import validate_tool_arm_acm
 from dataclasses import asdict, dataclass
 import math
 
@@ -93,13 +94,18 @@ def _acm_allows(acm, other):
                if name in (LOCAL_PAYLOAD_ID, other))
 
 
-def _overlap(left, left_half, right, right_half):
+def _overlap(left, left_half, right, right_half, *, left_extent=None, right_extent=None):
     """Minimum normalized 15-axis OBB SAT overlap, not FCL contact depth."""
     left_xyz, left_rotation = left
     right_xyz, right_rotation = right
     delta = right_xyz - left_xyz
-    if np.any(np.abs(delta) >= np.abs(left_rotation) @ left_half
-              + np.abs(right_rotation) @ right_half):
+    # Optional extents come from these exact frozen rotations/half sizes.
+    # Keep the broad-phase arithmetic and strict boundary comparison unchanged.
+    if left_extent is None:
+        left_extent = np.abs(left_rotation) @ left_half
+    if right_extent is None:
+        right_extent = np.abs(right_rotation) @ right_half
+    if np.any(np.abs(delta) >= left_extent + right_extent):
         return 0.
     axes = np.concatenate((left_rotation.T, right_rotation.T,
         np.cross(left_rotation.T[:, None, :], right_rotation.T[None, :, :]).reshape(9, 3)))
@@ -120,6 +126,12 @@ def prefilter_place_targets(query, *, scene_index=None):
     Unsupported geometry never makes the result a full-scene clearance claim.
     """
     scene = query.scene
+    if scene_index is None or hasattr(scene, 'allowed_collision_matrix'):
+        validate_tool_arm_acm(scene.allowed_collision_matrix)
+    elif not isinstance(scene_index, TargetSceneIndex):
+        raise ValueError('VALIDATED_TARGET_SCENE_INDEX_REQUIRED')
+    # Bound-only queries carry geometry fields, not a second scene. Their
+    # request-owned TargetSceneIndex validated the full ACM on construction.
     if scene.is_diff or scene.robot_state.is_diff or scene.robot_state.attached_collision_objects:
         return TargetGeometryResult(reason='TARGET_GEOMETRY_REQUIRES_FULL_UNLOADED_SCENE')
     try:
@@ -140,9 +152,21 @@ def prefilter_place_targets(query, *, scene_index=None):
         return TargetGeometryResult(reason='TARGET_GEOMETRY_TOLERANCE_CORE_EMPTY')
     indexed = scene_index if scene_index is not None else TargetSceneIndex(scene)
     collisions = []
-    for object_id, index, other, other_half in indexed.boxes:
-        for phase, target in (('place_release', release), ('place_entry', entry)):
-            margin = _overlap(target, proof_half, other, other_half)
+    targets = tuple((phase, target, np.abs(target[1]) @ proof_half)
+                    for phase, target in (('place_release', release), ('place_entry', entry)))
+    # Same centre-difference arithmetic as the scalar broad phase. Do not use
+    # separately rounded min/max corners at nextafter-scale boundaries.
+    hits = np.column_stack(tuple(~np.any(
+        np.abs(indexed.world_centres - target[0]) >= target_extent + indexed.world_extents,
+        axis=1) for _, target, target_extent in targets))
+    for row in np.flatnonzero(np.any(hits, axis=1)):
+        object_id, index, other, other_half = indexed.boxes[row]
+        other_extent = indexed.world_extents[row]
+        for phase_index, (phase, target, target_extent) in enumerate(targets):
+            if not hits[row, phase_index]:
+                continue
+            margin = _overlap(target, proof_half, other, other_half,
+                              left_extent=target_extent, right_extent=other_extent)
             if margin > STRICT_OVERLAP_EPSILON_M:
                 collisions.append(TargetCollision(phase, object_id, index, margin, inset))
     checked, deferred = len(indexed.boxes), indexed.deferred
@@ -157,6 +181,7 @@ class TargetSceneIndex:
     must replace the entire index when map, payload association or ACM changes.
     """
     def __init__(self, scene):
+        validate_tool_arm_acm(scene.allowed_collision_matrix)
         identities = Counter(obj.id for obj in scene.world.collision_objects)
         boxes, deferred = [], 0
         for obj in scene.world.collision_objects:
@@ -189,3 +214,13 @@ class TargetSceneIndex:
                 boxes.append((obj.id, index, other, other_half))
             deferred += int(unsupported)
         self.boxes, self.deferred = tuple(boxes), deferred
+        # Request-owned index: rebuild these with the scene, never reuse them
+        # across scene/ACM changes. Preserve box order for collision evidence.
+        # Store each extent only once; no tuple of per-obstacle arrays survives.
+        self.world_centres = np.empty((len(self.boxes), 3), dtype=np.float64)
+        self.world_extents = np.empty((len(self.boxes), 3), dtype=np.float64)
+        for row, (_, _, other, half) in enumerate(self.boxes):
+            self.world_centres[row] = other[0]
+            self.world_extents[row] = np.abs(other[1]) @ half
+        self.world_centres.setflags(write=False)
+        self.world_extents.setflags(write=False)

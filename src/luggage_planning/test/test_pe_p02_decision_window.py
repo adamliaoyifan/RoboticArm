@@ -40,10 +40,10 @@ def test_cursor_state_alone_changes_live_digest_without_changing_positions():
     snapshots.append(freeze_window(source, pending))
     first.retry_spent_s += .25
     snapshots.append(freeze_window(source, pending))
-    first.restarted_indices.add(0)
+    first.mark_restarted(0)
     snapshots.append(freeze_window(source, pending))
     work = SimpleNamespace(candidate=first.alternatives[0][0], progress=1, finished=False)
-    first.cursors.append(work)
+    first.append_cursor(work)
     snapshots.append(freeze_window(source, pending))
     work.progress += 1
     snapshots.append(freeze_window(source, pending))
@@ -229,6 +229,7 @@ def test_legacy_digest_remains_readable_and_reports_unbound_cursors(tmp_path):
     folder = journal(tmp_path)
     events = [json.loads(line) for line in (folder / 'events.jsonl').read_text().splitlines()]
     window = next(e for e in events if e['event_type'] == 'decision_window')
+    window['observation']['configuration_id'] = 'b3023de564fdc597618e31c315ec08f2a617bc7deabb6dfcd0ef9b99e7731c28'
     window['decision_schema'] = 'position-decision-v1'
     del window['cursor_sha256']
     window['window_sha256'] = '1a816a90b51c639fb8f5e8fe447fe1062bea33eed27da8781708052ff5140949'

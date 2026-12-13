@@ -1,4 +1,6 @@
 """Bounded comparison of already certified plans, never an admission gate."""
+from .tracked_memory import TrackedList
+
 
 
 class CertifiedLayoutSelection:
@@ -12,7 +14,7 @@ class CertifiedLayoutSelection:
     """
 
     def __init__(self, *, area_tolerance_cells=0):
-        self.entries = []
+        self.entries = TrackedList()
         self.area_tolerance_cells = area_tolerance_cells
         self.last_decision = None
 

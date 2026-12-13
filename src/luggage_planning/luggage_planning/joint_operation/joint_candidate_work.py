@@ -1,4 +1,6 @@
 """A candidate cursor retains local witnesses and route work across visits."""
+from .tracked_memory import TrackedDict, TrackedRecord, TrackedSet
+
 from dataclasses import dataclass, field, replace
 from .direct_dependencies import DirectDependencies
 
@@ -12,18 +14,18 @@ from luggage_planning.joint_operation.search_types import ResultState
 
 
 @dataclass
-class CandidateCursor:
+class CandidateCursor(TrackedRecord):
     candidate: object
     group: tuple
     order: int
     iterator: object = None
     current: object = None
     progress: int = 0
-    dependencies: set = field(default_factory=set)
+    dependencies: set = field(default_factory=TrackedSet)
     finished: bool = False
     deferred_phase: str = ''
-    phase_remaining: dict = field(default_factory=dict)
-    attempted_pairs: set = field(default_factory=set)
+    phase_remaining: dict = field(default_factory=TrackedDict)
+    attempted_pairs: set = field(default_factory=TrackedSet)
     branch_attempts: int = 0
     direct: DirectDependencies = field(default_factory=DirectDependencies)
     adopted_direct_dependencies: tuple = ()

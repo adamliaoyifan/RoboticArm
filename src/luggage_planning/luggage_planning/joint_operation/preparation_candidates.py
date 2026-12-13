@@ -1,16 +1,20 @@
 """Per-request candidate production, admission and materialization state.
 
 The preparation callback owns input validation and finalization. This producer
-owns resumable contact/frontier cursors, candidate accounting and selection;
-all request-scoped dependencies are constructor fields, never closure state.
+owns resumable contact/frontier cursors, candidate accounting and selection.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from collections import deque
+import hashlib
 import math
+from functools import lru_cache
 from typing import Callable, TYPE_CHECKING
 
+from .frontier_inputs import attachment_digest
+from .proposal_group_reuse import CompletedProposalGroups
+from .demand_groups import DemandGroups
 from .contact_search import ContactSearchCache
 from .search_accounting import SearchAccounting
 from .search_evidence import PreparationSearchEvidence
@@ -42,6 +46,9 @@ class PreparationCandidateSource:
     bound_prefilter: object
     cancelled: Callable[[], bool]
     contact_cache: ContactSearchCache
+    compact_groups_completed: CompletedProposalGroups
+    demand_groups: DemandGroups | None
+    quality_port: object
     domain: ObservedSuctionDomain
     frontier_ranking: object
     inputs: PreparationInputs
@@ -61,6 +68,18 @@ class PreparationCandidateSource:
     def __post_init__(self):
         self.frontier_cache = {}
         self.coverage_cache = {}
+        self.coverage_bounds = {}
+        self.source = None
+        frame = self.snapshot.world_from_container
+        ranking = self.frontier_ranking
+
+        @lru_cache(maxsize=4096)
+        def pose_prefix(container_from_box):
+            # Match the scored placement's round trip at cell boundaries.
+            pose = frame.inverse().compose(frame.compose(container_from_box))
+            return ranking.priority_prefix(PlacementCandidate("nominal-prefix", pose))
+
+        self.pose_prefix = pose_prefix
         self.tried_bound = set()
         self.selected = None
         floor_slots = tuple(p for p in self.placements if self.floor(p))
@@ -89,7 +108,7 @@ class PreparationCandidateSource:
             placement, self.domain.box_wdh, self.ranking_surface)
 
     def classify_region(self, placement):
-        return (self.frontier_ranking.key(placement, 0)[:3] if self.frontier_ranking is not None
+        return (self.frontier_ranking.region_key(placement) if self.frontier_ranking is not None
                 else (False, 0, 0))
 
     def region(self, placement):
@@ -99,20 +118,48 @@ class PreparationCandidateSource:
         return (self.stopped() or self.schedule.stopped()
                 or self.owner.clock() >= self.schedule.production_deadline)
 
-    def bind(self, contact, placement, rank):
+    def bind(self, prepared, placement):
         self.timing.unit = placement.slot_id
-        return self.timing.call('candidate_geometry',self.binding.bind,
-            contact, placement, rank=rank)
+        return self.timing.call('candidate_geometry',prepared.bind, placement)
 
-    def frontier_groups(self, contact, placement, rank):
-        geometry = self.bind(contact, placement, rank).predicted_attachment
+    def nominal_prefix(self, target):
+        # Request-scoped, bounded, exact pose reuse; IDs do not affect
+        # these two preference fields. Never cache incumbent decisions.
+        return self.pose_prefix(target.container_from_box)
+
+    def reject_nominal(self, target, *, stage, required_prefixes=()):
+        if not self.priority or self.frontier_ranking is None:
+            return False
+        return self.owner.search_policy.rejects_layout_prefix(self.source, self.nominal_prefix(target),
+            target.slot_id, stage=stage, required_prefixes=required_prefixes)
+
+    def reject_frontier_group(self, rows, required_prefixes):
+        if not self.priority or self.frontier_ranking is None:
+            return False
+        # Exact minimum over all row members. Keep dependent retained
+        # proposals unless their separately computed best prefix loses.
+        prefix = min(self.nominal_prefix(target) for target in rows)
+        group_id = 'frontier-row-'+hashlib.sha256(
+            repr(tuple(target.slot_id for target in rows)).encode()).hexdigest()
+        return self.owner.search_policy.rejects_layout_group(self.source, prefix, group_id,
+            group_size=len(rows), required_prefixes=required_prefixes)
+
+    def frontier_groups(self, contact, placement, rank, prepared):
+        geometry = self.bind(prepared, placement).predicted_attachment
         is_floor = self.floor(placement)
         region_key = self.region(placement)
-        key = (geometry.digest(), region_key)
+        key = (attachment_digest(geometry), region_key)
         layer_slots = (self.floor_regions if is_floor else self.upper_regions).get(region_key, ())
         if key not in self.frontier_cache:
+            # A boundary can seed a better retained continuation. Do not
+            # remove it unless the entire source pool's best prefix loses.
+            required_prefixes = ((min(self.nominal_prefix(p) for p in layer_slots),)
+                if self.priority and self.frontier_ranking is not None and layer_slots else ())
             self.frontier_cache[key] = dict(cursor=FrontierCursor(layer_slots, geometry,
-                self.inputs.placement_admission, ranking=self.frontier_ranking, region=region_key[2]), groups=[],
+                self.inputs.placement_admission, ranking=self.frontier_ranking, region=region_key[2],
+                reject_candidate=lambda target:self.reject_nominal(target, stage='frontier_pre_admission',
+                    required_prefixes=required_prefixes),
+                reject_group=lambda rows:self.reject_frontier_group(rows, required_prefixes)), groups=[],
                 accepted=[], checked=0, paired_poses=set())
         state = self.frontier_cache[key]
         cursor, groups = state['cursor'], state['groups']
@@ -127,21 +174,25 @@ class PreparationCandidateSource:
                 128-state['checked'],stop_requested=self.check_stop)
             state['accepted'].extend(batch.new_placements)
             state['checked'] += batch.proposed_count
-            self.trace.append(('placement_frontier_progress',geometry.digest(),is_floor,
+            self.trace.append(('placement_frontier_progress',attachment_digest(geometry),is_floor,
                 dict(proposed=batch.proposed_count,rejected=batch.rejected_count,
                     raw_generated=batch.raw_generated_count,admission_checks=batch.admission_count,
                     pending=batch.pending_count,buffered=batch.buffered_count,
+                    preference_pruned=batch.pruned_in_visit,
+                    group_pruned=batch.group_pruned_in_visit,
+                    total_preference_pruned=batch.preference_pruned_count,
                     exhausted=batch.exhausted)))
             if state['checked'] >= 128 or cursor.exhausted:
                 ordered = self.timing.call('frontier_ranking_sort', rank_placements, state['accepted'],self.domain.box_wdh,self.ranking_surface,
                     ranking=self.frontier_ranking)
                 new_groups = self.timing.call('frontier_continuations',pair_boundary_groups,
                     ordered,layer_slots,geometry,self.inputs.placement_admission,
-                    ranking=self.frontier_ranking,stop_requested=self.stopped,seen_poses=state['paired_poses'])
+                    ranking=self.frontier_ranking,stop_requested=self.stopped,seen_poses=state['paired_poses'],
+                    reject_candidate=lambda target:self.reject_nominal(target, stage='continuation_pre_admission'))
                 for group in new_groups:
                     for target in group:self.register(target)
                 groups.extend(new_groups)
-                self.trace.append(('placement_frontier',geometry.digest(),is_floor,state['checked'],
+                self.trace.append(('placement_frontier',attachment_digest(geometry),is_floor,state['checked'],
                     state['checked']-len(state['accepted']),cursor.ranking.region_width,
                     not cursor.exhausted,[p.slot_id for p in ordered]))
                 state['accepted'],state['checked'] = [],0
@@ -149,7 +200,7 @@ class PreparationCandidateSource:
             # another placement stream may resume it after this yield.
             yield None
 
-    def target_groups(self, contact, placement, rank):
+    def target_groups(self, contact, placement, rank, prepared):
         """Keep the first choice, then explore frontier and interior together.
 
         A contact is measured at pickup. Rebinding it to another target
@@ -164,34 +215,100 @@ class PreparationCandidateSource:
             rows = (self.floor_regions if self.floor(placement) else self.upper_regions).get(key, ())
             self.coverage_cache[key] = self.timing.call('placement_coverage',
                 lambda:tuple(progressive_placements(rows)))
+            if self.priority and self.frontier_ranking is not None:
+                from .layout_bounds import FiniteLayoutBound
+                self.coverage_bounds[key] = self.timing.call('retained_group_bound',
+                    FiniteLayoutBound.from_placements, self.coverage_cache[key],
+                    self.nominal_prefix, namespace='retained-group')
         def retained():
+            # Every member is known and frozen. Recheck the live
+            # incumbent; no cached rejection or geometric claim.
+            bound = self.coverage_bounds.get(key)
+            if bound is not None and self.owner.search_policy.rejects_layout_group(
+                    self.source, bound.prefix, bound.group_id, group_size=bound.count,
+                    required_prefixes=(), stage='retained_group_pre_binding'):
+                return
             yield from ((p,) for p in self.coverage_cache[key])
-        geometry = self.bind(contact, placement, rank).predicted_attachment
-        def compact_groups():
-            proposals = iter(self.owner.search_policy.compact_placements(placement, geometry,
-                self.inputs.placement_admission, self.frontier_ranking, stop_requested=self.check_stop))
+        geometry = self.bind(prepared, placement).predicted_attachment
+        def compact_groups_with_stop(producer_stop):
+            # Exact producer inputs plus the existing downstream
+            # binding duplicate identity. Query IDs do not participate
+            # in tried_bound; a changed contact witness still must run.
+            pose = placement.container_from_box
+            group_key = (attachment_digest(geometry), contact.quality.evidence_sha256,
+                pose.translation[2], pose.quaternion_xyzw,
+                self.frontier_ranking.region_key(placement))
+            proposals = iter(self.compact_groups_completed.rows(group_key,
+                lambda stop:self.owner.search_policy.compact_placements(placement, geometry,
+                    self.inputs.placement_admission, self.frontier_ranking, stop_requested=stop),
+                producer_stop))
             sentinel = object()
-            while True:
-                first = self.timing.call('compact_placements', next, proposals, sentinel)
-                if first is sentinel:
-                    break
-                second = self.timing.call('compact_placements', next, proposals, None)
-                yield (first,) if second is None else (first, second)
-        yield from interleave_work((compact_groups(), retained(),
-                                     self.frontier_groups(contact, placement, rank)))
+            try:
+                while True:
+                    first = self.timing.call('compact_placements', next, proposals, sentinel)
+                    if first is sentinel:
+                        break
+                    second = self.timing.call('compact_placements', next, proposals, None)
+                    yield (first,) if second is None else (first, second)
+            finally:
+                proposals.close()
+        if self.demand_groups is None:
+            yield from interleave_work((compact_groups_with_stop(self.check_stop), retained(),
+                                         self.frontier_groups(contact, placement, rank, prepared)))
+        else:
+            # Compact producers depend on z/quaternion/region, while
+            # retained/frontier producers use the complete region pool.
+            # Include the exact downstream binding duplicate identity.
+            shared = (attachment_digest(geometry), contact.quality.evidence_sha256, key)
+            pose = placement.container_from_box
+            compact_key = ('compact', shared, pose.translation[2], pose.quaternion_xyzw)
+            yield from interleave_work((
+                self.demand_groups.rows(('retained', shared), lambda stop:retained(), self.check_stop),
+                self.demand_groups.rows(compact_key, lambda stop:
+                    compact_groups_with_stop(stop), self.check_stop),
+                self.demand_groups.rows(('frontier', shared), lambda stop:
+                    self.frontier_groups(contact, placement, rank, prepared), self.check_stop)))
 
-    def admitted_candidates(self, contact, targets, rank):
+    def admitted_candidates(self, contact, targets, rank, prepared):
         admitted = []
         for target in targets:
             self.register(target)
             if self.stopped() or self.owner.clock() >= self.planning_deadline:return
-            candidate = self.bind(contact,target,rank)
-            bound_key = (candidate.predicted_attachment.digest(), contact.quality.evidence_sha256,
-                         target.container_from_box)
+            # Validate/reuse the frozen contact part before allocating
+            # any target transforms. This is exactly the old bound key.
+            bound_key = prepared.duplicate_key(target)
             if self.inputs.placement_admission is not None and bound_key in self.tried_bound:
                 yield None
                 continue
             self.tried_bound.add(bound_key)
+            # The nominal prefix needs no grasp or attachment. Avoid
+            # constructing a binding already proven unable to improve.
+            # Unsupported orientations retain their existing rejection path.
+            if self.owner.search_policy.allows(target) and self.reject_nominal(
+                    target, stage="pre_binding"):
+                yield None
+                continue
+            candidate = self.bind(prepared,target)
+            # The lazy producer runs only after source construction and
+            # planner-owned incumbent wiring. Apply the identical bound
+            # before geometric admission and its replay evidence cost.
+            if self.owner.search_policy.rejects_layout_before_admission(self.source, (candidate, target)):
+                yield None
+                continue
+            # Only a fully bound target has the exact attachment-aware
+            # eight-dimensional score. A nominal proposal can generate
+            # better compact/frontier children, so never prune its
+            # producer or contact stream using this target's score.
+            if (self.priority and self.frontier_ranking is not None
+                    and getattr(self.source, 'prune_certified_layout_ties', False)
+                    and not self.source.adjacent_regions
+                    and self.source.incumbent_score() is not None
+                    and self.owner.search_policy.allows(target)
+                    and self.source.reject_certified_layout(
+                        self.solution_score(candidate, stage='pre_admission'),
+                        candidate.candidate_id, stage='pre_admission')):
+                yield None
+                continue
             if self.inputs.placement_admission is not None:
                 verdict = self.timing.call('bound_placement_admission',self.inputs.placement_admission,candidate)
                 self.trace.append(('bound_placement_admission',candidate.candidate_id,verdict))
@@ -268,7 +385,7 @@ class PreparationCandidateSource:
                 break
             self.trace.append(('contact_round',placement.slot_id,contact_round,
                 placement.container_from_box.translation))
-            evidence = self.timing.call('contact_quality',self.owner.contacts.evaluate,self.domain,self.request.detection,
+            evidence = self.timing.call('contact_quality',self.quality_port.evaluate,self.domain,self.request.detection,
                 [p.to_message() for p in proposed],self.owner.model,
                 deadline=min(self.schedule.active_deadline,self.schedule.production_deadline),cancelled=self.cancelled,
                 retained_observation=self.inputs.retained_observation)
@@ -279,16 +396,19 @@ class PreparationCandidateSource:
                 continue
             if self.inputs.placement_admission is None:
                 for rank,contact in enumerate(evidence.contacts):
-                    yield from self.admitted_candidates(contact,(placement,),rank)
+                    prepared = self.timing.call('contact_binding', self.binding.for_contact, contact, rank=rank)
+                    yield from self.admitted_candidates(contact,(placement,),rank,prepared)
                 continue
             # Contact and target associations never make atomic work groups.
             def contact_work(contact, rank):
-                for targets in self.target_groups(contact, placement, rank):
+                if self.stopped() or self.owner.clock() >= self.planning_deadline:return
+                prepared = self.timing.call('contact_binding', self.binding.for_contact, contact, rank=rank)
+                for targets in self.target_groups(contact, placement, rank, prepared):
                     if self.stopped() or self.owner.clock() >= self.planning_deadline:return
                     if targets is None:
                         yield None
                     else:
-                        yield from self.admitted_candidates(contact, targets, rank)
+                        yield from self.admitted_candidates(contact, targets, rank, prepared)
             from luggage_planning.joint_operation.search_schedule import interleave_work
             yield from interleave_work(contact_work(contact, rank)
                 for rank, contact in enumerate(evidence.contacts))
@@ -302,7 +422,7 @@ class PreparationCandidateSource:
                 transverse = min(2, max(0, int(3 * (pose.translation[1] +
                     self.frontier_ranking.hull.half_y) / (2 * self.frontier_ranking.hull.half_y))))
                 return pose_key(pose)[3:], transverse
-            remaining = iter(diverse_members(members, category))
+            remaining = iter(members if self.demand_groups is not None else diverse_members(members, category))
             pending = deque()
             exhausted = False
             try:
@@ -390,7 +510,6 @@ class PreparationCandidateSource:
         self.selected = candidate
         self.accounting.branch(candidate, target, status='native_candidate')
         self.owner.search_policy.native_opportunity(self.schedule, self.region(target))
-        from luggage_planning.joint_operation.orientations import horizontal_orientation
         self.schedule.candidate_groups[candidate.candidate_id] = (*self.region(target), horizontal_orientation(target.container_from_box).value)
         self.search_evidence.candidate_yielded()
         self.trace.append(('candidate_scheduled', candidate.candidate_id,
@@ -400,11 +519,18 @@ class PreparationCandidateSource:
                       pose_key(target.container_from_box)))
         return candidate
 
-    def solution_score(self, candidate, *, stage="certified"):
+    def scored_placement(self, candidate):
+        # Both optimistic prefix and final score consume this exact
+        # reconstruction, including floating-point cell boundaries.
         pose = self.snapshot.world_from_container.inverse().compose(candidate.world_from_settled_box)
+        return PlacementCandidate(candidate.candidate_id, pose)
+
+    def solution_score(self, candidate, *, stage="certified"):
+        placement = self.scored_placement(candidate)
+        pose = placement.container_from_box
         if self.priority:
             score, detail = self.frontier_ranking.evaluate(
-                PlacementCandidate(candidate.candidate_id, pose), candidate.predicted_attachment,
+                placement, candidate.predicted_attachment,
                 self.inputs.placement_admission)
             self.trace.append(('placement_policy_score', stage, candidate.candidate_id, detail))
             return score

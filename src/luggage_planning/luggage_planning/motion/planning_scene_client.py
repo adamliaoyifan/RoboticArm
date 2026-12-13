@@ -45,8 +45,6 @@ DEFAULT_ATTACH_LINK = "suction_contact_frame"
 DEFAULT_TOUCH_LINKS = (
     "suction_panel",
     "suction_contact_frame",
-    "elfin_link6",
-    "elfin_link5",
 )
 
 

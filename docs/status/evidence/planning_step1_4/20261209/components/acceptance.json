@@ -1,0 +1,151 @@
+{
+  "ordered_equal": true,
+  "counts": {
+    "candidates": 150,
+    "scores": 150,
+    "admissions": 165,
+    "batches": 3
+  },
+  "rounds": [
+    {
+      "mode": "old",
+      "cpu_s": 8.92736825,
+      "wall_s": 8.88753592595458,
+      "native_calls": 0,
+      "peak_rss_kib": 637696,
+      "counts": {
+        "candidates": 150,
+        "scores": 150,
+        "admissions": 165,
+        "batches": 3
+      },
+      "ordered_sha256": "322e9468ff4314bdae07180327ee5eff11225fd92f081e3421930b5d1bbe7712",
+      "imported": {
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py": "e7a7df781786a39b8e0d8aeee8e16a51e27323ff6ef944b5bc7160f94706c733",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py": "152d1fb9e720c7ed05d933eee480bd23e1b2971188e11d276e0fef7e2505ed1a",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/position_batches.py": "20f6a55ee620b4c6f06358780a4e1d7edfa33b6b6d880f72954cc23ee64a8cc9",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/target_geometry_prefilter.py": "e600e9d0c27e6c38a37f3dd1510070fd32b83bddc27b996fb79b867b21396ddc"
+      },
+      "scheduling_clock": "real; fixture visit_s1200 so existing raw-item bound closes batches",
+      "scope": "complete batches until at least128 screenings"
+    },
+    {
+      "mode": "new",
+      "cpu_s": 6.589583352,
+      "wall_s": 6.555819239467382,
+      "native_calls": 0,
+      "peak_rss_kib": 638524,
+      "counts": {
+        "candidates": 150,
+        "scores": 150,
+        "admissions": 165,
+        "batches": 3
+      },
+      "ordered_sha256": "e9f662e771fc53c3062f1af1e3027d935ba9f99c3e846be7abf4bf5c876fd1dc",
+      "imported": {
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py": "e7a7df781786a39b8e0d8aeee8e16a51e27323ff6ef944b5bc7160f94706c733",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py": "152d1fb9e720c7ed05d933eee480bd23e1b2971188e11d276e0fef7e2505ed1a",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/position_batches.py": "20f6a55ee620b4c6f06358780a4e1d7edfa33b6b6d880f72954cc23ee64a8cc9",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/target_geometry_prefilter.py": "e600e9d0c27e6c38a37f3dd1510070fd32b83bddc27b996fb79b867b21396ddc"
+      },
+      "scheduling_clock": "real; fixture visit_s1200 so existing raw-item bound closes batches",
+      "scope": "complete batches until at least128 screenings"
+    },
+    {
+      "mode": "new",
+      "cpu_s": 6.6616285799999995,
+      "wall_s": 6.625653606839478,
+      "native_calls": 0,
+      "peak_rss_kib": 638428,
+      "counts": {
+        "candidates": 150,
+        "scores": 150,
+        "admissions": 165,
+        "batches": 3
+      },
+      "ordered_sha256": "ca7e19675057b299aaeec610501c12e6aa1bddc665bb9ada1b354d62be1c2654",
+      "imported": {
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py": "e7a7df781786a39b8e0d8aeee8e16a51e27323ff6ef944b5bc7160f94706c733",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py": "152d1fb9e720c7ed05d933eee480bd23e1b2971188e11d276e0fef7e2505ed1a",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/position_batches.py": "20f6a55ee620b4c6f06358780a4e1d7edfa33b6b6d880f72954cc23ee64a8cc9",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/target_geometry_prefilter.py": "e600e9d0c27e6c38a37f3dd1510070fd32b83bddc27b996fb79b867b21396ddc"
+      },
+      "scheduling_clock": "real; fixture visit_s1200 so existing raw-item bound closes batches",
+      "scope": "complete batches until at least128 screenings"
+    },
+    {
+      "mode": "old",
+      "cpu_s": 8.958449641,
+      "wall_s": 8.914777666330338,
+      "native_calls": 0,
+      "peak_rss_kib": 637224,
+      "counts": {
+        "candidates": 150,
+        "scores": 150,
+        "admissions": 165,
+        "batches": 3
+      },
+      "ordered_sha256": "a00bf86ff965350bf99927851d2eab661960d8c39d63ee23882f46dc97c0fb0a",
+      "imported": {
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py": "e7a7df781786a39b8e0d8aeee8e16a51e27323ff6ef944b5bc7160f94706c733",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py": "152d1fb9e720c7ed05d933eee480bd23e1b2971188e11d276e0fef7e2505ed1a",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/position_batches.py": "20f6a55ee620b4c6f06358780a4e1d7edfa33b6b6d880f72954cc23ee64a8cc9",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/target_geometry_prefilter.py": "e600e9d0c27e6c38a37f3dd1510070fd32b83bddc27b996fb79b867b21396ddc"
+      },
+      "scheduling_clock": "real; fixture visit_s1200 so existing raw-item bound closes batches",
+      "scope": "complete batches until at least128 screenings"
+    },
+    {
+      "mode": "old",
+      "cpu_s": 9.026762778,
+      "wall_s": 8.986252315342426,
+      "native_calls": 0,
+      "peak_rss_kib": 637548,
+      "counts": {
+        "candidates": 150,
+        "scores": 150,
+        "admissions": 165,
+        "batches": 3
+      },
+      "ordered_sha256": "99c470f4df46138ea9bca8560b2f335c8fb8803fc6a90e689b9aaa3bbb1e7c23",
+      "imported": {
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py": "e7a7df781786a39b8e0d8aeee8e16a51e27323ff6ef944b5bc7160f94706c733",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py": "152d1fb9e720c7ed05d933eee480bd23e1b2971188e11d276e0fef7e2505ed1a",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/position_batches.py": "20f6a55ee620b4c6f06358780a4e1d7edfa33b6b6d880f72954cc23ee64a8cc9",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/target_geometry_prefilter.py": "e600e9d0c27e6c38a37f3dd1510070fd32b83bddc27b996fb79b867b21396ddc"
+      },
+      "scheduling_clock": "real; fixture visit_s1200 so existing raw-item bound closes batches",
+      "scope": "complete batches until at least128 screenings"
+    },
+    {
+      "mode": "new",
+      "cpu_s": 6.573248973999999,
+      "wall_s": 6.53703451436013,
+      "native_calls": 0,
+      "peak_rss_kib": 639068,
+      "counts": {
+        "candidates": 150,
+        "scores": 150,
+        "admissions": 165,
+        "batches": 3
+      },
+      "ordered_sha256": "bb1cbd9f1402925060122918259d64cad93536944ed9bd746d2928596c216193",
+      "imported": {
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/preparation.py": "e7a7df781786a39b8e0d8aeee8e16a51e27323ff6ef944b5bc7160f94706c733",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/placement_frontier.py": "152d1fb9e720c7ed05d933eee480bd23e1b2971188e11d276e0fef7e2505ed1a",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/position_batches.py": "20f6a55ee620b4c6f06358780a4e1d7edfa33b6b6d880f72954cc23ee64a8cc9",
+        "/tmp/elfin-planning-step1-4/install-plan-opt/luggage_planning/local/lib/python3.10/dist-packages/luggage_planning/joint_operation/target_geometry_prefilter.py": "e600e9d0c27e6c38a37f3dd1510070fd32b83bddc27b996fb79b867b21396ddc"
+      },
+      "scheduling_clock": "real; fixture visit_s1200 so existing raw-item bound closes batches",
+      "scope": "complete batches until at least128 screenings"
+    }
+  ],
+  "median_cpu_s": {
+    "old": 8.958449641,
+    "new": 6.589583352
+  },
+  "max_rss_kib": {
+    "old": 637696,
+    "new": 639068
+  }
+}

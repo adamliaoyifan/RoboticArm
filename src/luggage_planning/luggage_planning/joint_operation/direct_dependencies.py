@@ -4,16 +4,18 @@ The scheduler records dispatch responses and composites explicitly inherit only
 their selected inputs. Weak identities prevent diagnostics from extending native
 payload ownership; identity checks reject reused ids after a response dies.
 """
+from .tracked_memory import TrackedDict, TrackedRecord
+
 
 from dataclasses import dataclass, field
 import weakref
 
 
 @dataclass
-class DirectDependencies:
-    responses: dict = field(default_factory=dict)
-    branches: dict = field(default_factory=dict)
-    seeds: dict = field(default_factory=dict)
+class DirectDependencies(TrackedRecord):
+    responses: dict = field(default_factory=TrackedDict)
+    branches: dict = field(default_factory=TrackedDict)
+    seeds: dict = field(default_factory=TrackedDict)
 
     def record(self, value, result_ref, role):
         if value is not None and result_ref:

@@ -99,3 +99,59 @@ def test_successful_duration_conversion_included_once_in_receipt():
         certify=lambda value,limit:'new-cert',duration=duration)
     assert result.adopted and reads==['new']
     assert result.elapsed_s==1. and budget.remaining_s==14.
+
+
+def test_observation_freshness_does_not_consume_generation_window():
+    clock = [0.]
+    calls = []
+    budget = PostprocessBudget(5., clock=lambda: clock[0])
+    def current():
+        clock[0] += 1.1
+        return True
+    def generate(limit):
+        calls.append((clock[0], limit))
+        clock[0] += .1
+        return 'new'
+    result = budget.improve('old', 'cert', original_duration_s=30.,
+        per_call_s=2., generation_s=1., deadline=100., cancelled=lambda:False,
+        current=current, generate=generate, certify=lambda *_:'new-cert',
+        duration=lambda _:10., generation_after_current=True)
+    assert calls == [(1.1, 2.1)]
+    # Final freshness is still charged: no adoption beyond the call window.
+    assert result.reason == 'CERTIFICATION_DEADLINE'
+    assert not result.adopted and result.trajectory == 'old'
+    assert abs(budget.remaining_s - (5. - result.elapsed_s)) < 1e-12
+
+
+def test_observation_freshness_cannot_extend_shared_or_global_budget():
+    for deadline in (2., 100.):
+        clock = [0.]
+        budget = PostprocessBudget(3., clock=lambda:clock[0])
+        def current():
+            clock[0] += 1.1
+            return True
+        result = budget.improve('old', 'cert', original_duration_s=30.,
+            per_call_s=2., generation_s=1., deadline=deadline,
+            cancelled=lambda:False, current=current,
+            generate=lambda _: (_ for _ in ()).throw(AssertionError('must not dispatch')),
+            certify=lambda *_:None, duration=lambda _:10., generation_after_current=True)
+        assert not result.attempted and not result.adopted
+
+
+def test_observation_worker_can_be_adopted_after_slow_initial_freshness():
+    clock, reads, dispatch = [0.], [0], []
+    budget = PostprocessBudget(5., clock=lambda:clock[0])
+    def current():
+        reads[0] += 1
+        clock[0] += 1.1 if reads[0] == 1 else .1
+        return True
+    def generate(limit):
+        dispatch.append(limit)
+        clock[0] += .1
+        return 'new'
+    result = budget.improve('old','cert', original_duration_s=30.,
+        per_call_s=2., generation_s=1., deadline=100., cancelled=lambda:False,
+        current=current, generate=generate, certify=lambda *_:'new-cert',
+        duration=lambda _:10., generation_after_current=True)
+    assert dispatch == [2.1] and result.adopted
+    assert abs(result.elapsed_s - 1.4) < 1e-12

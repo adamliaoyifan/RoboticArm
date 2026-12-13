@@ -1,0 +1,25 @@
+{
+  "samples": 1024,
+  "rounds": [
+    {
+      "old": 5.111207773,
+      "new": 0.10988571599999997
+    },
+    {
+      "new": 0.10941297900000002,
+      "old": 5.075769815
+    },
+    {
+      "old": 5.0840789499999985,
+      "new": 0.10892929200000268
+    }
+  ],
+  "exact_result_equality": true,
+  "median_cpu_s": {
+    "old": 5.0840789499999985,
+    "new": 0.10941297900000002
+  },
+  "fixture_sha256": "70cde743961528dcec8bf56ebdd0ca711916fc4b92e8bffa6342377c7cfb6b2d",
+  "scope": "1024 authentic bound prefilters with frozen index; repeated calls, no native",
+  "baseline_source_sha256": "8ab60d649b86191a4fb0c6ccd1b8ad4d10c5a00baae07dccad4c7421deb77dd6"
+}

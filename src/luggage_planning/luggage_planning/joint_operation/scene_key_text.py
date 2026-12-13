@@ -5,6 +5,8 @@ CollisionObject. Other fields use the original canonicalizer in full. Cached
 subtrees are serialized and byte-compared, so changed geometry never aliases a
 reused object ID. This affects CPU work only, not the key preimage.
 """
+from .tracked_memory import TrackedOrderedDict
+
 import hashlib
 from collections import OrderedDict
 
@@ -16,7 +18,7 @@ def tuple_text(parts):
 
 class SceneKeyText:
     def __init__(self, max_bytes=16*1024*1024):
-        self.objects = OrderedDict()
+        self.objects = TrackedOrderedDict()
         self.hits = 0
         self.bytes = 0
         self.max_bytes = max_bytes

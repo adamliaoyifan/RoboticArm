@@ -47,6 +47,7 @@ install(PROGRAMS
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(luggage_description_pytest test
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../.."
     TIMEOUT 180
   )
 endif()

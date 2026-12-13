@@ -3,6 +3,8 @@
 A work yield (including a refusal) is a scheduling opportunity, not exhaustion.
 Neither finite caps nor an empty Atlas result proves geometric infeasibility.
 """
+from .tracked_memory import TrackedList
+
 from collections import deque
 import math
 
@@ -75,7 +77,7 @@ class SearchSchedule:
         self.candidate_groups = {}
         self.phase_yield_requested = False
         self.work_sequence = 0
-        self.work_grants = []
+        self.work_grants = TrackedList()
         self.certification_deadline = planning_deadline
 
     def request_phase_yield(self, reason):

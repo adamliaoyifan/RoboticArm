@@ -1,0 +1,15 @@
+{
+  "exact_results": true,
+  "median_cpu_s": {
+    "old": 86.00766992,
+    "new": 1.2635442829999999
+  },
+  "max_rss_kib": {
+    "old": 132536,
+    "new": 132600
+  },
+  "rss_delta_kib": 64,
+  "resource_gate_pass": true,
+  "capture_complete": true,
+  "replay_possible": true
+}

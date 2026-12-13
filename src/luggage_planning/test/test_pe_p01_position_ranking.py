@@ -1,4 +1,4 @@
-"""Native orders and identities sampled through next_batch on d762121a."""
+"""Native orders from d762121a and search configuration identities from 218103a9."""
 from dataclasses import FrozenInstanceError
 
 import pytest
@@ -7,10 +7,10 @@ from position_ranking_fixture import CONFIGURATIONS, SIZES, bindings, drain, fix
 
 
 IDENTITIES = {
-    ('batched', 'legacy'): 'b3023de564fdc597618e31c315ec08f2a617bc7deabb6dfcd0ef9b99e7731c28',
-    ('batched', 'priority'): '3687534b66b4fe006f4c5db5262815eae9bdb1b0b6ec58f21262aacaea8bd73b',
-    ('canonical', 'legacy'): 'adb8c789aa895f6fda65c79fc8e45d5d1e051ed1c947f6dc051e31bf3f09d4b3',
-    ('canonical', 'priority'): 'd243e2b422944c00aa9e25a6ca1a3521636456d95804cd3dc9fdc15bf3565ad2',
+    ('batched', 'legacy'): 'a3115e9b7fd8a5e2482b56c284a2dbf64b07a217a44ad73803f6ab78d14861c7',
+    ('batched', 'priority'): '37ac7992906ecf465ee076c7d70acb83366e278091f6a6b45bf61b7645ba1edf',
+    ('canonical', 'legacy'): 'f700990b6d82aa0dda89aa24dd0f9485452a70c922c1f2a6233252c7064e4c04',
+    ('canonical', 'priority'): '698fb0e368551b9ebe51790890bef8e5d3ad40681a0cd0a2af41ddc5ecce3182',
 }
 ORDER = {
     'legacy': [6, 4, 5, 2, 0, 1, 14, 12, 13, 10, 8, 9, 16, 7, 3, 15, 11],

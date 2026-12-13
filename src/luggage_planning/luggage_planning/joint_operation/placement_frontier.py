@@ -5,6 +5,8 @@ are floor-relative. Size fields are dimensions. Hull erosion
 uses the actual frozen attachment at release; every new target goes through the
 existing bound admission. Old finite-domain targets survive every geometry.
 """
+from .frontier_inputs import attachment_digest, reuse_bounds
+
 from dataclasses import dataclass
 import hashlib
 import heapq
@@ -53,6 +55,7 @@ def common_region_width(measured_dimensions):
     return max(dimensions[:2])
 
 
+@reuse_bounds
 def eroded_xy_bounds(descriptor, geometry, yaw, settled_z_container, release_gap_m,
                      *, nominal_hull_margin_m=0.):
     """Exact XY translation interval for this hull and fixed directed pose.
@@ -91,10 +94,19 @@ def _components(mask):
             parent[index] = parent[parent[index]]
             index = parent[index]
         return index
-    for row in mask:
-        changes = np.diff(np.r_[False, row, False].astype(np.int8))
+    # Extract all horizontal runs in one NumPy pass. Padding columns delimit
+    # each row independently; no diagonal or row-wrap connectivity is added.
+    padded = np.zeros((mask.shape[0], mask.shape[1]+2), dtype=np.int8)
+    padded[:, 1:-1] = mask
+    changes = np.diff(padded, axis=1)
+    row_ids, starts = np.nonzero(changes == 1)
+    _, stops = np.nonzero(changes == -1)
+    cursor = 0
+    for row_index in range(mask.shape[0]):
         runs = []
-        for first, stop in zip(np.flatnonzero(changes == 1), np.flatnonzero(changes == -1)):
+        while cursor < len(starts) and row_ids[cursor] == row_index:
+            first, stop = int(starts[cursor]), int(stops[cursor])
+            cursor += 1
             index = len(parent); parent.append(index); sizes.append(int(stop-first))
             for pfirst, pstop, other in previous:
                 if pfirst >= stop: break
@@ -199,6 +211,17 @@ class FrontierRanking:
             self.rectangles[layer] = rows
         return self.rectangles[layer]
 
+    def region_key(self, placement):
+        """Floor/layer/depth membership without computing footprint topology.
+
+        These are exactly the first three ranking fields. Membership does not
+        depend on orientation, remaining-space components or side-gap scores.
+        """
+        x, _, z = placement.container_from_box.translation
+        bottom = z-self.dimensions[2]/2-self.hull.floor_z
+        return (abs(bottom) > 1e-8, round(bottom, 9),
+                math.floor((self.hull.half_x-x)/self.region_width+1e-9))
+
     def key(self, placement, index):
         pose = placement.container_from_box
         x, y, z = pose.translation
@@ -289,6 +312,9 @@ class FrontierBatch:
     buffered_count: int
     exhausted: bool
     region_width_m: float
+    preference_pruned_count: int = 0
+    pruned_in_visit: int = 0
+    group_pruned_in_visit: int = 0
 
     @property
     def search_incomplete(self):
@@ -308,19 +334,25 @@ class FrontierCursor:
     A tied row must finish hashing before any member can be selected; that work
     is resumable too. There is no full Cartesian list or sort.
     """
-    def __init__(self, placements, geometry, admission, *, ranking=None, region=None):
+    def __init__(self, placements, geometry, admission, *, ranking=None, region=None, reject_candidate=None, reject_group=None):
         self.placements = tuple(placements)
         self.geometry, self.admission = geometry, admission
         self.region = region
+        self.reject_candidate = reject_candidate
+        self.reject_group = reject_group
+        self.group_pruned_count = 0
+        self.preference_pruned_count = 0
         self.surface, self.hull = _surface(
             admission.surface if admission.surface is not None else admission.confirmed)
         if admission.surface is None:
             admission.surface = self.surface
         self.dimensions = geometry.measured_dimensions_wdh
-        self.geometry_digest = geometry.digest()
+        self.geometry_digest = attachment_digest(geometry)
         self.ranking = ranking if ranking is not None else FrontierRanking(self.dimensions, self.surface)
         if self.ranking.surface is not self.surface or self.ranking.dimensions != self.dimensions:
             raise ValueError('FRONTIER_RANKING_SNAPSHOT_MISMATCH')
+        # Private comparison bytes retain exact floating sign bits. These are
+        # never deserialized; they are only a faster complete tamper signature.
         self._binding = self._snapshot_binding()
         self.raw_generated_count = self.admission_count = self.work_count = 0
         self.buffered_count = 0
@@ -330,13 +362,17 @@ class FrontierCursor:
         self.exhausted = False
 
     def _snapshot_binding(self):
+        import pickle
         admission, surface = self.admission, self.surface
-        return (id(admission.confirmed), repr(admission.confirmed.identity),
+        # One complete byte signature also catches signed zero in policy
+        # values and sub-repr precision changes in NumPy origins. Comparing a
+        # tuple of floats would erase sign; NumPy repr can round changed bits.
+        return pickle.dumps((id(admission.confirmed), admission.confirmed.identity,
                 id(admission.surface), id(surface['height']), id(surface['state']),
-                repr(surface['geometry_descriptor']), repr(surface.get('origin_local')),
-                repr(surface.get('origin_xy')), float(surface['resolution']),
+                surface['geometry_descriptor'], surface.get('origin_local'),
+                surface.get('origin_xy'), float(surface['resolution']),
                 id(admission.volume), admission.container, admission.release_gap_m,
-                tuple(admission.margin), self.geometry.digest())
+                tuple(admission.margin), id(self.geometry), self.geometry), protocol=5)
 
     def _priority(self, z, x):
         return (round(z-self.dimensions[2]/2-self.hull.floor_z, 9),
@@ -375,14 +411,21 @@ class FrontierCursor:
                 region_high = self.hull.half_x-self.region*self.ranking.region_width
                 # Region faces are search proposals, not new physical margins.
                 xs.update((max(low[0], region_low), min(high[0], region_high)))
+            # Keep each work/cancellation boundary and the original arithmetic
+            # order. Scalar NumPy operations avoid three temporary arrays per
+            # occupied cell; the frozen slice constants need only be read once.
+            heights, origin = self.ranking.heights, self.ranking.origin
+            resolution, floor_z = self.ranking.resolution, self.hull.floor_z
+            support_limit = z-self.dimensions[2]/2+1e-9
+            margin_x, margin_y = self.admission.margin[:2]
             for ix, iy in occupied:
-                if self.ranking.heights[ix,iy]+self.hull.floor_z > z-self.dimensions[2]/2+1e-9:
-                    cell_low = self.ranking.origin+np.array((ix, iy))*self.ranking.resolution
-                    cell_high = cell_low+self.ranking.resolution
-                    xs.add(float(cell_low[0]-envelope_high[0]-self.admission.margin[0]))
-                    xs.add(float(cell_high[0]-envelope_low[0]+self.admission.margin[0]))
-                    ys.add(float(cell_low[1]-envelope_high[1]-self.admission.margin[1]))
-                    ys.add(float(cell_high[1]-envelope_low[1]+self.admission.margin[1]))
+                if heights[ix,iy]+floor_z > support_limit:
+                    cell_x = origin[0]+ix*resolution
+                    cell_y = origin[1]+iy*resolution
+                    xs.add(float(cell_x-envelope_high[0]-margin_x))
+                    xs.add(float((cell_x+resolution)-envelope_low[0]+margin_x))
+                    ys.add(float(cell_y-envelope_high[1]-margin_y))
+                    ys.add(float((cell_y+resolution)-envelope_low[1]+margin_y))
                 yield 'work', None
             # Negated out-of-bound tests exactly match the historical tolerance.
             xs = sorted(x for x in xs if not (x < low[0]-1e-9 or x > high[0]+1e-9))
@@ -421,6 +464,12 @@ class FrontierCursor:
             # Python's stable hash tie sorting is the old raw dictionary order:
             # equal-priority slices were inserted in sorted (z, quaternion) order.
             row.sort(key=lambda p: p.slot_id)
+            # A group proof uses every exact member, not a representative pose.
+            # Raw construction already yielded once per point; only the shared
+            # preference decision and its evidence are combined here.
+            if row and self.reject_group is not None and self.reject_group(tuple(row)):
+                yield 'pruned_group', len(row)
+                continue
             for candidate in row:
                 yield 'ready', candidate
 
@@ -441,7 +490,9 @@ class FrontierCursor:
         stop_requested = stop_requested or (lambda: False)
         checked, accepted = [], []
         begin_work = self.work_count
-        while not self.exhausted and len(checked) < proposal_limit:
+        begin_pruned = self.preference_pruned_count
+        begin_group_pruned = self.group_pruned_count
+        while not self.exhausted and len(checked)+self.preference_pruned_count-begin_pruned < proposal_limit:
             if stop_requested() or self.work_count-begin_work >= work_limit:
                 break
             if self._next_check is None:
@@ -451,6 +502,11 @@ class FrontierCursor:
                     self.exhausted = True
                     break
                 self.work_count += 1
+                if kind == 'pruned_group':
+                    self.preference_pruned_count += candidate
+                    self.group_pruned_count += candidate
+                    self.buffered_count -= candidate
+                    continue
                 if kind == 'raw':
                     self.raw_generated_count += 1
                     self.buffered_count += candidate is not None
@@ -461,6 +517,11 @@ class FrontierCursor:
             if stop_requested():
                 break
             candidate = self._next_check
+            if self.reject_candidate is not None and self.reject_candidate(candidate):
+                self._next_check = None
+                self.preference_pruned_count += 1
+                self.buffered_count -= 1
+                continue
             verdict = self.admission.check(self.geometry, candidate.container_from_box,
                                            candidate_id=candidate.slot_id)
             self._next_check = None
@@ -469,14 +530,16 @@ class FrontierCursor:
             checked.append(candidate)
             if verdict['accepted']:
                 accepted.append(candidate)
-            self.exhausted = self.admission_count == self._total_proposals
-        pending = (None if self._total_proposals is None else self._total_proposals-self.admission_count)
+            self.exhausted = self.admission_count+self.preference_pruned_count == self._total_proposals
+        pending = (None if self._total_proposals is None else self._total_proposals-self.admission_count-self.preference_pruned_count)
         if pending == 0:
             self.exhausted = True
         new = rank_placements(accepted, self.dimensions, self.surface, ranking=self.ranking)
         return FrontierBatch(new, tuple(checked), len(checked), len(checked)-len(new),
             self.raw_generated_count, self.admission_count, self.work_count, pending,
-            self.buffered_count, self.exhausted, self.ranking.region_width)
+            self.buffered_count, self.exhausted, self.ranking.region_width,
+            self.preference_pruned_count, self.preference_pruned_count-begin_pruned,
+            self.group_pruned_count-begin_group_pruned)
 
 
 def bound_frontier(placements, geometry, admission, *, proposal_limit=128, ranking=None,
@@ -507,7 +570,7 @@ def bound_frontier(placements, geometry, admission, *, proposal_limit=128, ranki
 
 
 def pair_boundary_groups(new_placements, old_placements, geometry, admission,
-                         *, ranking=None, stop_requested=None, seen_poses=None):
+                         *, ranking=None, stop_requested=None, seen_poses=None, reject_candidate=None):
     """Offer a retained interior target immediately after each new boundary.
 
     Boundary tangency is legal to hull admission, while native mesh collision
@@ -573,6 +636,8 @@ def pair_boundary_groups(new_placements, old_placements, geometry, admission,
             if candidate_region == region and candidate.container_from_box not in seen))
         for _, _, candidate in nearest:
             if stop_requested(): break
+            if reject_candidate is not None and reject_candidate(candidate):
+                continue
             candidate_pose = candidate.container_from_box
             if candidate_pose not in verdicts:
                 verdicts[candidate_pose] = admission.check(geometry, candidate_pose,
@@ -611,13 +676,18 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
     if bounds is None:
         return
     bottom = z-ranking.dimensions[2]/2-ranking.hull.floor_z
-    region = ranking.key(placement, 0)[2]
+    # Membership uses only the three existing region fields, not topology.
+    source_region = ranking.region_key(placement)
+    region = source_region[2]
+    geometry_digest = attachment_digest(geometry)
     region_low = ranking.hull.half_x-(region+1)*ranking.region_width
     region_high = ranking.hull.half_x-region*ranking.region_width
     bound = placement_geometry(geometry)
     center, axes = bound.at_release((0., 0., z), q, admission.release_gap_m)
     corners = box_corners(center, bound.conservative_dimensions_wdh, axes)
     extent_low, extent_high = corners.min(axis=0)[:2], corners.max(axis=0)[:2]
+    nominal_half = np.array((abs(math.cos(yaw))*ranking.dimensions[0]+abs(math.sin(yaw))*ranking.dimensions[1],
+                             abs(math.sin(yaw))*ranking.dimensions[0]+abs(math.cos(yaw))*ranking.dimensions[1]))/2
     proposals = {}
     for rectangle in ranking.free_rectangles(bottom, stop_requested):
         if stop_requested():
@@ -629,16 +699,14 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
         if np.any(low > high):
             continue
         if nominal_anchors:
-            half = np.array((abs(math.cos(yaw))*ranking.dimensions[0]+abs(math.sin(yaw))*ranking.dimensions[1],
-                             abs(math.sin(yaw))*ranking.dimensions[0]+abs(math.cos(yaw))*ranking.dimensions[1]))/2
-            nominal_low = ranking.origin+first*ranking.resolution+half
-            nominal_high = ranking.origin+stop*ranking.resolution-half
+            nominal_low = ranking.origin+first*ranking.resolution+nominal_half
+            nominal_high = ranking.origin+stop*ranking.resolution-nominal_half
             for xx in (nominal_low[0],nominal_high[0]):
                 for yy in (nominal_low[1],nominal_high[1]):
                     target = Transform((float(xx),float(yy),z),q)
                     if support is not None:target=support.rebind(target)
                     if target is None:continue
-                    identity=hashlib.sha256(repr((geometry.digest(),target)).encode()).hexdigest()[:20]
+                    identity=hashlib.sha256(repr((geometry_digest,target)).encode()).hexdigest()[:20]
                     proposals[target]=PlacementCandidate('nominal-anchor-'+identity,target)
         # Four supported edge alignments; no centering-only EMS rule.
         for x in (low[0], high[0]):
@@ -654,10 +722,10 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
                     if rebound_bounds is None or any(not rebound_bounds[0][i]-1e-9 <= target.translation[i]
                                                       <= rebound_bounds[1][i]+1e-9 for i in range(2)):
                         continue
-                identity = hashlib.sha256(repr((geometry.digest(), target)).encode()).hexdigest()[:20]
+                identity = hashlib.sha256(repr((geometry_digest, target)).encode()).hexdigest()[:20]
                 proposal = PlacementCandidate('compact-'+identity, target)
-                if ((support is not None and ranking.key(proposal, 0)[2] == region)
-                        or (support is None and ranking.key(proposal, 0)[:3] == ranking.key(placement, 0)[:3])):
+                if ((support is not None and ranking.region_key(proposal)[2] == region)
+                        or (support is None and ranking.region_key(proposal) == source_region)):
                     proposals[target] = proposal
     # Sorting is local to this slice. Do not use an empty/cancelled source to
     # infer a full bin; retained coverage and bound frontier are still pending.

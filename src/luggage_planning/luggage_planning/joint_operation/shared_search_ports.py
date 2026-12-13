@@ -1,10 +1,12 @@
 """Request-owned adapters; cached results retain their original RPC identity."""
+from .tracked_memory import TrackedDict
+
 from dataclasses import dataclass, replace
 
 from luggage_planning.joint_operation.connection import GeometricConnection
 from luggage_planning.joint_operation.phase_endpoints import build_phase_query
 from luggage_planning.joint_operation.planner import LocalEndpointEvidence, LocalJointBranch, _connection_rows
-from luggage_planning.joint_operation.search_keys import attempt_key, connection_key, phase_key
+from luggage_planning.joint_operation.search_keys import attempt_key, connection_key, phase_key, input_key
 from luggage_planning.joint_operation.search_session import WorkOutcome
 from luggage_planning.joint_operation.search_types import ResultState
 
@@ -21,7 +23,7 @@ def failed_backend_outcome(native, submitted_before, request_id, error):
 class PreparedPhaseInput:
     candidate: object
     phase: str
-    query_cdr: bytes
+    query_template: bytes
     witness: str
     entry_seeds: tuple
 
@@ -31,20 +33,26 @@ class SharedPhasePort:
         self.session, self.native = session, native
         self.max_query_s = native.max_query_s
         self.references = {}
-        self.prepared = {}
+        self.prepared = TrackedDict()
         session.retained_state['phase_inputs'] = self.prepared
 
     def _input(self, candidate, phase):
         from luggage_msgs.srv import CheckOperationLocalPhaseV1
-        from rclpy.serialization import serialize_message
+        from .frozen_scene import freeze
         key = (id(candidate), phase)
         old = self.prepared.get(key)
         if old is not None:
             assert old.candidate is candidate
             return old
-        query = build_phase_query(candidate, phase, request_id='prepared-input', budget_s=1.)
-        old = PreparedPhaseInput(candidate, phase, serialize_message(query),
-            phase_key(self.session.context_key, query), tuple(query.entry_seed_joints_flat))
+        options = ({'scene_identity': self.session.input_keys.scene_message}
+                   if self.session.input_keys.identity_reuse else {})
+        query = build_phase_query(candidate, phase, request_id='prepared-input', budget_s=1., **options)
+        # snapshot_id binds every field consumed by the local checker. Its v2
+        # scene component comes from the actual payload-stripped query scene.
+        witness = (input_key('local-phase-v2', self.session.context_key, query.snapshot_id)
+                   if options else phase_key(self.session.context_key, query))
+        old = PreparedPhaseInput(candidate, phase, freeze(query),
+            witness, tuple(query.entry_seed_joints_flat))
         self.prepared[key] = old
         return old
 
@@ -84,8 +92,8 @@ class SharedPhasePort:
                 options = {}
                 if getattr(self.native, 'accepts_prepared_query', False):
                     from luggage_msgs.srv import CheckOperationLocalPhaseV1
-                    from rclpy.serialization import deserialize_message
-                    query = deserialize_message(prepared.query_cdr, CheckOperationLocalPhaseV1.Request)
+                    from .frozen_scene import thaw
+                    query = thaw(prepared.query_template)
                     query.request_id, query.budget_s = producer_id, budget
                     query.seed_indices, query.max_branches = list(seed_indices), max_branches
                     options['prepared_query'] = query

@@ -1,0 +1,9 @@
+# Completed compact proposal groups
+
+The preceding pre-binding experiment reduced target geometry time to23.2s but spent104.1s in293,020 compact-generator next calls. Local speed alone increased the amount of repeated work/trace fitting the unchanged improvement window. This change skips only a compact group already consumed to normal completion by the same request.
+
+The key is the frozen attached-geometry digest, validated contact evidence hash, exact nominal height/quaternion and the exact three-field support/depth region. Ranking/surface/admission and policy are pinned by the enclosing preparation. The compact producer consumes no other seed XY fields after region classification. The downstream tried-bound identity already ignores query IDs and uses attachment digest/contact evidence/exact target pose. Therefore a completed identical group would produce only duplicate bindings. Alternate contact witnesses, geometry, height, orientation or region must run independently.
+
+The record has a256-entry LRU bound and stores keys/counters only, not proposals, scenes or collision validity. Eviction permits recomputation. A generator error, cancellation observation, consumer close or partial iteration never records completion. Concurrent unfinished consumers are not merged. Explicit close propagates through the compact iterator. An empty, normally completed source may be reused; it is not a statement that the container is full or a candidate infeasible. No safety rule, total quota or improvement window changes.
+
+Validation:24 focused controls pass, including actual compact output equivalence for different seed XY in the same region, support-rebinding/anchor variants, changed keys, concurrent consumers, interruption, close, errors and eviction. Installed regression3268passed/366skipped/157subtests, existing20failures unchanged, zeroadded. Native full preparation performance/resource acceptance pending. No production/default promotion.

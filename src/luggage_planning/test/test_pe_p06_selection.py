@@ -20,15 +20,17 @@ def test_bound_configuration_preserves_native_ids(mode, policy, tmp_path):
                     columns=['x_container_m', 'y_container_m', 'z_container_m', 'swapped_xy'],
                     geometry='scene', weights_sha256=hashlib.sha256(b'test').hexdigest(), dtype='float32')
     (tmp_path/'model.json').write_text(json.dumps(metadata))
-    identities = {base.identity}
+    identities = {base.identity, replace(base, prune_certified_layout_ties=True).identity}
     for variant in ('learned', 'hybrid'):
         params = dict(policy_weights=str(weights), position_ranker=variant)
         selection = resolve_prepare_selection(params.get, mode, 'scene')
         identity = (variant, selection.weights_sha256, selection.manifest_sha256)
-        identities.add(replace(base, ranker_identity=identity).identity)
+        ranked = replace(base, ranker_identity=identity)
+        identities.add(ranked.identity)
+        identities.add(replace(ranked, prune_certified_layout_ties=True).identity)
         with pytest.raises(ValueError, match='GEOMETRY'):
             resolve_prepare_selection(params.get, mode, 'other')
         params['policy_manifest_sha256'] = 'stale'
         with pytest.raises(ValueError, match='CHANGED_AFTER_LAUNCH'):
             resolve_prepare_selection(params.get, mode, 'scene')
-    assert len(identities) == 3
+    assert len(identities) == 6

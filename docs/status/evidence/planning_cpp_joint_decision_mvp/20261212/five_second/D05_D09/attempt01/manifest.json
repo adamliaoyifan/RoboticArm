@@ -1,0 +1,214 @@
+{
+  "schema": "planning-decision-d05-d09-offline-v1",
+  "branch": "feat/decision-d05-d09-20261213",
+  "parent": "8319527d1549e27fdcd5a22874259b4eb2cf7c0a",
+  "tested_head": "2a883fa88a916f6548fcde886817ac1f0655e2a3",
+  "changes": [
+    "07b962a1106d99494e2cac6652d52ce195b125a3 test(decision): map S20 release distance across two station fixtures (D05.0)",
+    "61a1847844c1a4c20a2e913400ae75f4072cb04d feat(decision): exclude out-of-reach release grips before allocating beam slots (D05.1)",
+    "571910e489b865068af925193be210d93742863a feat(decision): offer a lateral turn above the pedestal before descending (D05.2)",
+    "fbffa7abb78b40117aa442820599b623e83e3fb0 perf(decision): restrict nominal checks to the active support layer (D05.2)",
+    "c20529b1c8efe44c702523d5e619425b37de4123 feat(decision): separate upper passage, entry and withdrawal and preserve voxel poses (D05.3)",
+    "69691c0ac9ff92f6272f2213469f4bbf5bc09889 feat(decision): screen disconnected cargo height bands and clear the door before shifting (D05.4)",
+    "472234761694699fa1dbb1df9add218809c5e828 fix(decision): separate door sweep from interior translation (D05.4)",
+    "aa5326b998c53f67f7b1a83c3276cd807eb4ee8f feat(decision): search raw multi-turn IK layers on rejected carries (D06)",
+    "19aa1f857515fffd13e84f1cb1e442b04c6f12d5 perf(decision): group identical physical inputs within a deterministic request round (D07)",
+    "3476db61488b5b5a5e02075992e1f7aaea9212a1 feat(decision): conserve floor slots on equal-volume buffer forecasts (D08)",
+    "fd82e88de5cdc4675c100f91ea4f790e62e78012 feat(decision): try shorter timed carries with a five-centimetre door reserve (D09)",
+    "6724b446ce5ab2ba5477c336547f5b48b544b4fd fix(decision): recover empty return from high raw shoulder turns (D06)",
+    "c1b7885182e28f2525a001af117a8745d3695759 fix(decision): only predict stacking advantage on grid-aligned usable tops (D08)",
+    "2a883fa88a916f6548fcde886817ac1f0655e2a3 fix(decision): scope voxel pose restoration and bind size receipts to D08 config"
+  ],
+  "run_root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_cpp_joint_decision_mvp/20261212/five_second/D05_D09/attempt01",
+  "report": "docs/status/PLANNING_CPP_DECISION_D05_D09_20261213.md",
+  "scoring": false,
+  "execution_authority": false,
+  "overall": "BLOCKED",
+  "reason": "Both sequences stop on no admissible terminal rectangle. No motion attempt or certificate on either terminal step.",
+  "configuration": {
+    "backend": "traditional",
+    "cpus": [
+      10,
+      11
+    ],
+    "domain": 224,
+    "atlas": false,
+    "hard_limit_s": 10,
+    "preferred_s": 5,
+    "tilt_deg": 10,
+    "planner_margin_m": 0.002,
+    "acceptance_raw_min_m": 0,
+    "native_sample_ms": 10,
+    "session_max_bytes": 2147483648,
+    "campaign_height_m": 2.01,
+    "G404_height_m": 2.117,
+    "world_from_container_xyz": [
+      -1.5,
+      0.6,
+      0.0
+    ],
+    "deploy_update_scope": "necessary geometry only"
+  },
+  "pins": {
+    "validator": {
+      "path": "/tmp/elfin-planning-demand-v2/install-p0a-closed/luggage_planning/lib/luggage_planning/validate_route_node",
+      "sha256": "25c8f8b90f0bc9e9798e2ac98241cbe2d3a8506875a2d1c6a67a6b37142f6484"
+    },
+    "libdecision_core": {
+      "path": "/tmp/elfin-decision-d05-d09/install-cpp-joint-mvp/luggage_decision_core/lib/libdecision_core.so",
+      "sha256": "6f466fe6110afb9da2c5fdbc28eeb812d292e5868841ed9790ab76d23909ac06"
+    },
+    "docs/plans/PLANNING_CPP_JOINT_DECISION_MVP_INPUTS_20261211.json": "67a4aebfd52c91c3edd66d6d68e6b89d3c13ab736069e1576a13ac70b06ffd7a",
+    "src/luggage_decision_core/config/search_config.json": "307e4e6b159f1f6690a0b7f7c8c97e3e7ad8f013ec0555b4ff625b510ac76ae0"
+  },
+  "inventory": {
+    "path": "inventory.tsv",
+    "sha256": "001dbb51d35b31069920d91053c2431ee4c4a29b8f08d5c45bca3b628b25dc44",
+    "files": 29012,
+    "links": 271,
+    "bytes": 2054485339,
+    "scope": "All files except this root manifest and inventory. Symlinks bind link text only, never dereferenced."
+  },
+  "gates": {
+    "ctest": 3,
+    "pytest": 238,
+    "archived_bindings": 19,
+    "S3": 3,
+    "D14": 14,
+    "G404_same_contact_two_tool_orientations": 2,
+    "second_steps": 2,
+    "ten_of_ten_campaigns": 0,
+    "ten_second_deadline": "PASS",
+    "complete_routes_safety": "PASS",
+    "preferred_5s_all": "NOT_MET",
+    "deploy_update_native": "NOT_EVALUATED",
+    "physical_hardware": "NOT_EVALUATED"
+  },
+  "facts": {
+    "accepted_decisions": 36,
+    "unique_ids": 36,
+    "preferred_5s": 34,
+    "decision_s": {
+      "min": 1.6231720875948668,
+      "median": 2.0141452280804515,
+      "max": 8.151759065687656
+    },
+    "campaign_success_s": {
+      "min": 1.6231720875948668,
+      "median": 2.2090096110478044,
+      "max": 3.6849557496607304
+    },
+    "campaign_methods": {
+      "GENERATED": 7,
+      "SHORTER_CARRY": 6,
+      "RAW_BRANCH_GRAPH": 4
+    },
+    "controller_samples": 277165,
+    "max_interval_ns": 9999898.0,
+    "raw_signed_m": {
+      "min": 0.002869325812080045,
+      "median": 0.04496151051464603,
+      "max": 0.06434158557255171
+    },
+    "tilt_deg": {
+      "min": 8.175540834911816,
+      "median": 9.721097731443233,
+      "max": 9.994862537442163
+    },
+    "max_derivative_envelopes": [
+      0.2999997475854804,
+      0.4999999964663873,
+      19.809099470758937
+    ],
+    "large_supports": 7,
+    "blocked_cells": 4324
+  },
+  "campaigns": {
+    "A": {
+      "placed": 8,
+      "baseline_placed": 1,
+      "volume_m3": 0.400670897,
+      "baseline_volume_m3": 0.06189335999999999,
+      "remaining": [
+        "synthetic-box-01",
+        "synthetic-box-05"
+      ],
+      "stop": "NO_CERTIFIED_PLAN_IN_BOUNDED_CANDIDATES",
+      "stop_s": 1.108305829577148,
+      "median_s": 2.1350594190880656,
+      "max_s": 3.3337218668311834,
+      "success_time_s": 18.18508785404265,
+      "on_top": 0
+    },
+    "B": {
+      "placed": 9,
+      "baseline_placed": 1,
+      "volume_m3": 0.7374239999999999,
+      "baseline_volume_m3": 0.07711200000000001,
+      "remaining": [
+        "four-tier-box-03-inch22"
+      ],
+      "stop": "NO_CERTIFIED_PLAN_IN_BOUNDED_CANDIDATES",
+      "stop_s": 1.1471328511834145,
+      "median_s": 2.7078771479427814,
+      "max_s": 3.6849557496607304,
+      "success_time_s": 24.17143915127963,
+      "on_top": 4
+    }
+  },
+  "evidence_sha256": {
+    "verification.json": "d9d68b6aff8d8e3c23c4fcc41b96092363e2ae69669974d9809f177b149a03ad",
+    "decisions.tsv": "06f2a63c00993c313bd5a07c34156f13886794227f80ff2637683c45ceaa1753",
+    "report.md": "b6cf9da8c729f0977bcf6d4b0e35dec1723d562e33ac3fd7697a08a0e19b9263",
+    "review_check.json": "abc87c765d64567a83a3856b221e4bb693a4da22aa466c71c80d9ab3dc12c380",
+    "workflow.md": "062f6abc147774c934ed6545dd649161c3fc759494dfe18928c84add6bdd5e44",
+    "closure.json": "38d1b6dd369a4a68a0c9318d95beaf8e9f3e52d9c21d6ce724a3e151a27eb83d",
+    "path_check.json": "51a1156d2ef799749e4ebd9b9b5b46879135e6d655e8cdeebe6c3b9a2dfda811",
+    "trace_followup.log": "597163ea8ff26dfce4ff8617339e28c9889dec0b634daf95579da47a716bbe50",
+    "final02/controls.log": "e6b2740ff3355f2f253b176f140ce40ed351b51d244f646debb5f2d24026d261",
+    "final02/unit/pytest.xml": "34a09689697deb5ae5b0ce8b7b8c630cda10a9e15a0b86f9c3d241d4cc227c6b",
+    "final02/reach.json": "38cc68fceced732f5b75764450b8d0f8b13dd8ea372288972b19b37469e80bda",
+    "final02/checks/progress.log": "1b4146253a7a7b6a398faf0d7bdf88936dd9e9b19ddba376ce4da5b4a33c4b14",
+    "final02/status": "e355a27154dec91513ecf0e7eed000f5a8e4ff1ac1d163bccc9959e75221cec9",
+    "final02/upper/decision/result.json": "4bb298621483a6548a95243b0398db53a24e70ed1983a9de479b88561e5fbe9c",
+    "final02/alternative/decision/result.json": "c5278fe6eb97814f61e33e383b258972fb689041225ead97bb3380aa10a25133",
+    "integrated03/rectangles.json": "96921cdbef090d711399b008020f08bd1b088ba6df4e6745daa4a2f391a4242b",
+    "integrated03/surface.json": "75797d8d0015027991d88204d464e914d1c13018cc4dd37fede22876050238cc",
+    "integrated03/layers.json": "e30ea5892f58ca2835d220ae3c8576946552f5b4695b67e3cd3256453e32fdc5",
+    "quality_final.json": "9303d559c5ee2729896164390e4b10a70d793022ab56f51f3a5e4d9c60f0c785",
+    "safety_final.json": "b18f019248e1924b367eb8e1d61c926aca21afa3b6204d0c53a11f2c8aba99f9",
+    "regression.json": "b0a37999aaf4a8086be6b00824a4ee5b577adb9aafef5e994cfb74a50566f271",
+    "path_pairs.json": "f805f32e5d8fe53cb9aafad9c0ed298c6fd19abb443d2b2693c484feb74625b5",
+    "D050/grid02/summary.json": "d97209ecb7b0bff28c9372094cbafe68ecfd85c0ad099d329362734031722430",
+    "D050/judge/findings.json": "2cb68bf4e722d2aec4a9b7597cd2421e6a1b7177b5eac0b9afa2eccab5af3a8a",
+    "D050/independent/verification.json": "ec1ccd56e14d2f724e9e18ea732344b9e5523b970885d75a60fc0c7d04b19b75",
+    "D053_02/local.json": "f2150f16696111dc1ac9c93ccd8cd7331457f79d5696b804e8bfbbd2c51f1fb3",
+    "D07_01/groups.json": "903bd9023a0a19addded73c49c59e050982b83f3482185f40d86372e80cb159c",
+    "derived01/derive.json": "8e5935e08ec19bdb9eea8f37f0012c0082149cc66e236950e96556d603d2653d",
+    "D06_01/replayA08/decision/result.json": "efa75279d671071fd4cdba736e6b4fdea018f7ee97ae4c07d5a0de6c46990d06",
+    "D06_return01/replayB07/decision/result.json": "b839cd62df68e1161261f7648bf38d9b3260551e2861fe31bbb5e8aa4a16f40a",
+    "D054_03/retryB/decision/result.json": "3a9dca23316ab56b944c5d970b6ec4f7a2b296221e86bda8d777d0bf6b1cb23c",
+    "D08_01/controls.log": "150b99bf3792c6b37c981972ea505973db30ffc685c74f1cb4c7fb99fb551d9c",
+    "D09_01/controls.log": "1b87a1672f7ad81c187ee564bc403436e1a3b0cabeefa0d3b19577919b32db4d",
+    "final01/controls.log": "68b6c2efddd20721278ccd22706d47d7d605615bb86d273658e1dbe5b336aa47",
+    "baseline/audit01/verified.json": "c001fdefa9afeaae47e110c15a5a994b0d8c25127a71ba16dbd2cf5ac85f1a68",
+    "D052_01/audit01/verified.json": "2ee3c5743d67f45bdcb6b1af8b5796f5717e9dec48adcfd9cc667ed8b7698960",
+    "D052_perf01/audit02/verified.json": "0bcbf42d57484dcf222f579cb769e931b9214732c401c598d9b0c24b795c252c",
+    "D054_03/audit01/verified.json": "4b04b0be2be741e9a2dd03290a0f2573b6443946cb016f88de19ddf5ade64c37",
+    "integrated01/audit01/verified.json": "360333e5b9167e5a8f9b070fc0226c7044b7b5c013f74e8b28b97e58abfcd61c",
+    "integrated02/audit01/verified.json": "54f81b4c61b0838c86726d31b9daea36d3726411b01851b310cf0bb6d25f1f26",
+    "integrated03/audit01/verified.json": "7aaec83efbd1f69b9cd79e84af648855a5094622859ea28542772bfc99f01231"
+  },
+  "excluded": [
+    "intermediate experiments",
+    "auxiliary S3 import smoke",
+    "historical comparisons",
+    "offline independent verification from online clock"
+  ],
+  "limitations": [
+    "no physical run or new station certificate",
+    "G404 shares one scene and contact location",
+    "one empty auxiliary process end trace, no per-import log for nested runs",
+    "No claim of global infeasibility or path optimality"
+  ]
+}

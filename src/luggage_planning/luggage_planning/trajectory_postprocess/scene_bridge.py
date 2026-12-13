@@ -9,6 +9,7 @@ import itertools
 import xml.etree.ElementTree as ET
 
 import numpy as np
+from luggage_planning.joint_operation.tool_arm_acm_policy import validate_tool_arm_acm
 from scipy.spatial.transform import Rotation
 
 
@@ -75,6 +76,7 @@ def object_geometry(link, obj, directory, prefix):
 
 def export_scene(robot_xml, semantic_xml, scene, directory, *, robot_mesh_policy="exact", exact_robot_links=(), decomposition_manifest=""):
     """Return standalone URDF/SRDF and original-id -> generated-link mapping."""
+    validate_tool_arm_acm(scene.allowed_collision_matrix)
     from ament_index_python.packages import get_package_share_directory
     if robot_mesh_policy not in ("exact", "convex"):
         raise ValueError("POSTPROCESS_UNKNOWN_ROBOT_MESH_POLICY")

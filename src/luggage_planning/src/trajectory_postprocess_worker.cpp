@@ -1,4 +1,5 @@
 #include <luggage_planning/collision_policy.hpp>
+#include <luggage_planning/tool_arm_acm_policy.hpp>
 // Standalone computation only. Full input scenes, no ROS nodes or world writes.
 // Output is an uncertified candidate; the caller must check the controller curve.
 #include "luggage_planning/trajectory_derivative_bounds.hpp"
@@ -67,6 +68,7 @@ int main(int argc,char** argv) {
     if(message.is_diff)throw std::runtime_error("FULL_SCENE_REQUIRED");
     planning_scene::PlanningScene scene(model);
     if(!scene.setPlanningSceneMsg(message))throw std::runtime_error("SCENE_LOAD_FAILED");
+    luggage_planning::requireToolArmSelfCollisionChecked(scene);
     kinematic_constraints::KinematicConstraintSet constraints(model);
     auto input=load<trajectory_msgs::msg::JointTrajectory>(dir+"/seed.cdr");
     if(input.joint_names!=joints||input.points.size()<2||input.points.size()>50000)

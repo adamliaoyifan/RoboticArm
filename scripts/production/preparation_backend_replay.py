@@ -21,7 +21,7 @@ from types import SimpleNamespace
 from connection_backend_replay import ROOT, LOG_LIMIT_BYTES, payload, stop, process_memory
 from connection_model_resources import verify_resources
 from preparation_replay_fixture import build_fixture, parameters, create_prepare_node
-from preparation_replay_metrics import trace_metrics, boundary_metrics, memory_metrics, plan_metrics, process_affinities, decision_metrics
+from preparation_replay_metrics import trace_metrics, boundary_metrics, memory_metrics, plan_metrics, process_affinities, decision_metrics, capture_failures
 from preparation_replay_context import replay_ros_stamp_ns
 
 
@@ -34,7 +34,12 @@ def main():
     parser.add_argument('--seed',type=int,required=True)
     parser.add_argument('--backend',choices=('legacy','rrt_connect','lazy_prm','eit_star','eirm_star'),required=True)
     parser.add_argument('--pipeline-mode',choices=('reference','deduplicated','prefetched'),default='reference')
+    parser.add_argument('--identity-reuse',action='store_true')
+    parser.add_argument('--candidate-expansion',choices=('reference','demand'),default='reference')
+    parser.add_argument('--contact-quality-reuse',action='store_true')
     parser.add_argument('--placement-policy',choices=['legacy','priority'],default='legacy')
+    parser.add_argument('--prune-certified-layout-ties',action='store_true',
+                        help='Opt in to complete certified eight-field layout tie pruning')
     parser.add_argument('--search-mode',choices=('legacy','shared','joint','batched','canonical'),
                         help='Explicit search organization override; otherwise frozen input profile')
     parser.add_argument('--cargo-inputs',type=Path,
@@ -139,6 +144,12 @@ def main():
         common, prepare = parameters(folder,inputs,fixture,evidence,configuration,repair=args.repair=='on')
         prepare['pipeline_mode']=args.pipeline_mode
         prepare['placement_policy']=args.placement_policy
+        prepare['search_identity_reuse']=args.identity_reuse
+        prepare['candidate_expansion']=args.candidate_expansion
+        prepare['contact_quality_reuse']=args.contact_quality_reuse
+        # B0 predates this parameter. Keep its frozen OFF parameter set intact.
+        if args.prune_certified_layout_ties:
+            prepare['prune_certified_layout_ties']=True
         if args.search_mode is not None: prepare['search_mode']=args.search_mode
         if args.session_max_bytes is not None:
             if args.session_max_bytes < 1: raise ValueError('POSITIVE_SESSION_RESOURCE_LIMIT_REQUIRED')
@@ -150,10 +161,12 @@ def main():
         report['preparation_policy_sha256']=hashlib.sha256(
             json.dumps(policy,sort_keys=True,separators=(',',':')).encode()).hexdigest()
         report['search_profile']=dict(budget_s=fixture['request'].budget_s,
+            prune_certified_layout_ties=args.prune_certified_layout_ties,
             candidate_limit=fixture['request'].candidate_limit,
             **{name:prepare[name] for name in ('search_mode','pipeline_mode','placement_policy','max_native_candidates',
                 'max_branch_attempts','max_branch_attempts_per_candidate','placement_batch_size',
-                'connection_max_edge_s','search_allowed_orientations','search_session_max_bytes')})
+                'connection_max_edge_s','search_allowed_orientations','search_session_max_bytes',
+                'search_identity_reuse','candidate_expansion','contact_quality_reuse')})
 
         kinematics=Path(get_package_share_directory('elfin_moveit_config'))/'config/kinematics.yaml'
         native=dict(common,robot_description_kinematics=yaml.safe_load(kinematics.read_text()))
@@ -239,6 +252,7 @@ def main():
             retain('prepare_response.cdr.gz',serialize_message(response))
             trace=json.loads(response.trace_json)
             incumbents=[row for row in trace if isinstance(row,list) and row and row[0]=='incumbent']
+            report['capture_failures']=capture_failures(trace)
             report['timings']=trace_metrics(trace)
             report['decision_metrics']=decision_metrics(trace,response.plan if response.success else None)
             if response.success:
@@ -250,11 +264,19 @@ def main():
                 incumbent_count=len(incumbents),candidate_id=response.plan.candidate_id,
                 plan_id=response.plan.plan_id if hasattr(response.plan,'plan_id') else None,
                 native_certification='complete production port' if response.success else 'no executable plan')
-        report['capture_complete']=True
+        report['capture_complete']=not report.get('capture_failures')
+        if not report['capture_complete']:
+            report['errors'].append('CAPTURE_INCOMPLETE: admission replay budget exhausted')
     except Exception as error:
         report['errors'].append(type(error).__name__+': '+str(error))
         (evidence/'failure.log').write_text(traceback.format_exc())
     finally:
+        from planning_capture_integrity import verify_capture
+        integrity = verify_capture(evidence, report['payload_inventory'])
+        report.update(integrity)
+        if integrity['raw_sha_errors']:
+            report['capture_complete'] = False
+            report['errors'].append('DURABLE_CAPTURE_INTEGRITY_FAILED')
         monitoring.set()
         if monitor:monitor.join(timeout=6.)
         for process,row in zip(processes,report['processes']):
@@ -267,6 +289,7 @@ def main():
         report['boundary_metrics']=boundary_metrics(evidence/'prepare')
         report['memory_metrics']=memory_metrics(evidence/'memory.jsonl')
         report['total_wall_s']=time.monotonic()-began
+        report['capture_verdict']='PASS' if report['capture_complete'] else 'FAIL'
         report['readiness_verdict']=('PASS' if report['capture_complete'] else 'FAIL') if args.readiness_only else None
         write()
         if args.result_json:

@@ -5,6 +5,7 @@ or authorize execution. The execution barriers still need their own live checks.
 The native checker sees controller-interpolated samples and original knots in
 three complete private scenes; this port independently checks endpoint FK.
 """
+from .frozen_scene import decode_scene
 from luggage_description.collision_policy import PENETRATION_TOLERANCE_M
 import hashlib
 import json
@@ -199,8 +200,7 @@ class NativeOperationCertificationPort:
         request.request_id, request.scene_revision = draft.identity.request_id, draft.identity.scene_revision
         request.route_digest = operation_digest(draft)
         request.scene_digest = hashlib.sha256(json.dumps(candidate.scenes.digests).encode()).hexdigest()
-        request.load_state_scenes = [deserialize_message(candidate.scenes.for_phase(p).scene_cdr,
-                                                        PlanningScene) for p in PHASES]
+        request.load_state_scenes = [decode_scene(candidate.scenes.for_phase(p).scene_cdr) for p in PHASES]
         try:
             validate_phase_payloads(request.load_state_scenes,
                 pickup_object_id=candidate.scenes.pickup_object_id, geometry=draft.predicted_attachment,

@@ -1,0 +1,342 @@
+{
+  "root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_cpp_joint_decision_mvp/20261212/five_second/D01_D04/attempt01",
+  "source": {
+    "parent": {
+      "head": "a0c8bbafd064ff3519c48bea3269f9b27b419f3b",
+      "branch": "feat/traj-T05",
+      "root": "/tmp/elfin-traj-T05-candidate",
+      "installed_verified": 131,
+      "matrix": "67a4aebfd52c91c3edd66d6d68e6b89d3c13ab736069e1576a13ac70b06ffd7a"
+    },
+    "candidate": {
+      "head": "1eb174c320dcc4624c45b591049e88d12a9e90dc",
+      "branch": "feat/decision-d01-d04-20261213",
+      "root": "/tmp/elfin-decision-d01-d04",
+      "installed_verified": 133,
+      "matrix": "67a4aebfd52c91c3edd66d6d68e6b89d3c13ab736069e1576a13ac70b06ffd7a"
+    },
+    "native": "/tmp/elfin-planning-demand-v2/install-p0a-closed/luggage_planning/lib/luggage_planning/validate_route_node",
+    "native_sha256": "25c8f8b90f0bc9e9798e2ac98241cbe2d3a8506875a2d1c6a67a6b37142f6484",
+    "cpus": [
+      10,
+      11
+    ],
+    "domain": 224,
+    "scoring": false
+  },
+  "status": "BLOCKED_FOR_INTEGRATION",
+  "scope": "D01-D04r traditional offline candidate only",
+  "release": false,
+  "scoring": false,
+  "coverage": {
+    "geometry": 24,
+    "initial": 34,
+    "pairs": 35,
+    "continuous": "A 1/10, B 1/10",
+    "secondary": "B02, B05 single controls"
+  },
+  "inventory": {
+    "path": "inventory.json",
+    "sha256": "c774e5c2b3a3e15dcfad6fb99910e9ca34b119359e4ded5477c66683c40510a7",
+    "entries": 22154,
+    "bytes": 1618834791,
+    "excludes": [
+      "inventory.json",
+      "manifest.json"
+    ]
+  },
+  "artifacts": {
+    "analysis/A_scene_fields.json": [
+      734,
+      "14cecce120136f8243911a8b85a13e158c98c9c47e184eaa37b44cb258ecd089"
+    ],
+    "analysis/A_scene_metadata.json": [
+      752,
+      "70ea853e0f3aed17114ae4b19eb67df8931b01f7575015a0f89e6810240b1bf8"
+    ],
+    "analysis/A_step01_verified.json": [
+      2961,
+      "266d87751212560d502b1fd17cf58d399321a1017230427376401659fa727f17"
+    ],
+    "analysis/B_step01_verified.json": [
+      3102,
+      "76820d77b669eaf654ffd6c0394d7970ac6b5f5db380913913ceea07a5def47d"
+    ],
+    "analysis/cleanup.json": [
+      314,
+      "b0ba03d892588ccc3c8c9c993e48df387eccabd4f8680c5894b5ee55cefb758e"
+    ],
+    "analysis/coverage_boundary.json": [
+      2884,
+      "7bf9628b6741831d562c094b069fc29b6f377b0556c2680b4a2e0469527e96ab"
+    ],
+    "analysis/layout.json": [
+      25231,
+      "8670f146ae929ee1386c4bd3d44882d6cd9e0709addb1669f86ada58f2ee1834"
+    ],
+    "analysis/outside.json": [
+      140273,
+      "68dba1d77868eb2b18f73bbea6b5483a4279a3fb7127c5e6cc9af52e67cf2dd8"
+    ],
+    "analysis/path_effect.json": [
+      25002,
+      "c0340df1cc9b1b95578fe8eb7acf0e4f29996f738af2d7259dd5ebff9cc9b617"
+    ],
+    "analysis/schedule.json": [
+      24366,
+      "688f333cc9eb7d0316fb4cf6413bcf2b44d90b462484488b3431822ec044a806"
+    ],
+    "analysis/second_steps.json": [
+      119939,
+      "b205033c8fc9fe03d381c1f99bf7280f2df9c12836a07c5279f82dc6603f6a97"
+    ],
+    "analysis/sequences.json": [
+      34043,
+      "edebe2d34a3dd6eb7587e9c476e8c567d189c4af36c53bc83a6b811637d2265e"
+    ],
+    "analysis/sequences_v2.json": [
+      37085,
+      "cc93d336216847f104ae0cbe3a35b7112fddec869b9d2c555e7864abeaa95098"
+    ],
+    "analysis/tcp_sensitivity.json": [
+      561,
+      "81f7a310ef6b4ab4e0e51c144b21e8df68bbabc8079b0379c88227ab19ea77ff"
+    ],
+    "grok_baseline/check.py": [
+      23744,
+      "e1284eee21f47f528f31933e87289d8f5a110ac9270f71fc29128663413cc730"
+    ],
+    "grok_baseline/outside_crosscheck.json": [
+      3734,
+      "e4a1fb0bb19a2cf0d1fea0e3fed11f259962c4a908152a97299e9fe8d167b956"
+    ],
+    "grok_baseline/outside_crosscheck.py": [
+      10713,
+      "d47107913b06aa5d98d213dbb76bcbee04c78457a02af897d66e28184b9a57d1"
+    ],
+    "grok_baseline/receipt_D01.json": [
+      36392,
+      "2316f4573e6b42ae4ad53b44399070c7e1301af1da6b5b59df4bd79509f5cc6b"
+    ],
+    "grok_baseline/receipt_D02.json": [
+      41889,
+      "bd3400230f77c20a13a2bb4a9ab08686dd21e06160f454b944ee4fcb4774b261"
+    ],
+    "grok_baseline/receipt_D03.json": [
+      45487,
+      "a19d9b78ae0639913af0278d0bd9fb8a3319718684896cc80452eceea16ed4fa"
+    ],
+    "grok_baseline/receipt_D04.json": [
+      45425,
+      "a136420108c90429bb409304ec624a364c132f390caa79077dbcc7aa0d439774"
+    ],
+    "grok_baseline/receipt_D04r.json": [
+      45501,
+      "20afe94034c57ae68ee85792d4b2f94581ed019cc99d44ec3008cd3c672a4564"
+    ],
+    "grok_baseline/receipt_T05.json": [
+      33596,
+      "3adaa728e28f17295a380a96660512b88666257d5328827cff3f5d412cab6b87"
+    ],
+    "grok_baseline/run_D01.log": [
+      524,
+      "61ff2a2bea22b19c909211a33038516cbb7bce5ba696bddaa69036fefcc08f9e"
+    ],
+    "grok_baseline/run_D02.log": [
+      581,
+      "21ee49c656b1be449fbbf6fe642c79ae730fb413c2bac83729803ee1d56fea1b"
+    ],
+    "grok_baseline/run_D03.log": [
+      639,
+      "347b7ba9ae37e5def915de09d8cd34e42dc41164b64ef1ad9c0af3de5b8b35a1"
+    ],
+    "grok_baseline/run_D04.log": [
+      640,
+      "c3dc8e8b2132da9846203c3ddb4c33338d1aa39ff15a884958880babe3cd25f8"
+    ],
+    "grok_baseline/run_D04r.log": [
+      660,
+      "9422a94254d8a0d5ad1bd8e13ed43385823c5c24ec3889030f86ed6c8d053dae"
+    ],
+    "grok_baseline/run_T05.log": [
+      523,
+      "bea9fd33e2642d9ae481b90bcb66a55ab5975577b4e390427e66e46a47b6256d"
+    ],
+    "identity.json": [
+      824,
+      "cc133a16eb654c0f04a94146ebecd33feed29f61ce50b665ae6c3709c8a7038b"
+    ],
+    "installed/pytest.xml": [
+      38457,
+      "560fa236721073d3479f815a99374dda1dafa9047a9ba504808990383d76f90d"
+    ],
+    "installed02/controls.log": [
+      1389,
+      "9cb771cc0bbde1dcaacf2c57bf5dd051880ea45cb7d65485015251ed627d74d4"
+    ],
+    "installed02/pytest.xml": [
+      36356,
+      "4313eaed552b98b1c6d239801283a6065d9b81921742edf28ceac76acbd8e111"
+    ],
+    "live.jsonl": [
+      20844,
+      "1d9a7616867a975b5e435130ec7945733f1abcb152ae2e06547b12287719e1af"
+    ],
+    "live_metrics.json": [
+      213836,
+      "8ae11bc5e3323f9315bfd7e213bd86daa794dbc447c0ff9cb30af5ff3851d60a"
+    ],
+    "paired_metrics.json": [
+      452093,
+      "797ac2e8ca47790b962564212f1da17ad1027a09cc3a2dc11da0bd62894d9a14"
+    ],
+    "reviews/D01_worker_draft.patch": [
+      6138,
+      "84a0f704fba377cc45624cbdfc4be3d5b4a2dc703a2198a08e359895d052b887"
+    ],
+    "reviews/D04.json": [
+      4125,
+      "40dc50aaf289e000bc701e1ad32a577ed301bb134a59f84a6768c6902fb1f702"
+    ],
+    "reviews/GLM_D01_D03.json": [
+      1416,
+      "8dc0c736386d9fcfe9808a2c10fb6f30b27886cef63b6ae42f3ec1ed670243f2"
+    ],
+    "reviews/GLM_evidence.json": [
+      13875,
+      "8638259ace2d51ad0591260223f3d5a951d2110b9c264a985ac1934ace6f617d"
+    ],
+    "reviews/dispatch.json": [
+      835,
+      "4eb406da20e3fad27f1a6be4a1c0237cbc4e795c390f0bd4b2aaccdc887600ab"
+    ],
+    "reviews/grok_geometry.json": [
+      2433,
+      "9a367dba0108eb8ef450650f2563cb1c5cff0071c31131012ba91ab9b8fd4ddf"
+    ],
+    "reviews/grok_outside.json": [
+      3636,
+      "6f1af502031a2698d117d4d08a14c39911df03c19f6357e968f09c8d7663c5fe"
+    ],
+    "tools/compare.py": [
+      8273,
+      "01e0fd0a73685d99aa28e9a6d4e65b4b5efa63bf0c43ffc5a6138a7f2fb4d9fb"
+    ],
+    "tools/compare_order.py": [
+      1267,
+      "794e7b8637153404d8512fbb9c400b8dd68b24069d8c8f1c7a613971db1a12eb"
+    ],
+    "tools/coverage_boundary.py": [
+      1544,
+      "e8f3daef85557d8c977d6c7f75860f1d776b8aeff133ee6074cf617332b33bf0"
+    ],
+    "tools/finalize.py": [
+      6329,
+      "940ce32849fa81bd12dd94b3aa56d596ba1c52ddf8668dff424f473de9a9ebdb"
+    ],
+    "tools/guard/sitecustomize.py": [
+      1487,
+      "d19030ecf269307101659fbf79580ef3d76f00d1151c5e59a498c806678a98fd"
+    ],
+    "tools/layout.py": [
+      2198,
+      "4419456ff623d55f3be47fb2a266a54e083525e41677c9d1a60d36e0e54fd806"
+    ],
+    "tools/live.py": [
+      2641,
+      "c72c5aa286f26db2db1f594deb12fef9449cb7440139b79b1ba8abc6f8d8ea51"
+    ],
+    "tools/measure.py": [
+      3768,
+      "3273e0404185e6beecdd4db95840a7e436d98857cf22914ec2c871fe310ccf57"
+    ],
+    "tools/metrics.py": [
+      3759,
+      "1da7cdc7dcf0451392b497d65597f1496e36e7f4334abdbc0210b617f0ad94cc"
+    ],
+    "tools/orient.py": [
+      1303,
+      "d0054aa0041b5837f12e833f6a0dc0f6f03d3d5df54d28625a3ee3c2a4c15f02"
+    ],
+    "tools/outside.py": [
+      3059,
+      "746b929febf5f7baf768ba99d857004d0674efae4c7a156fa0fe365aec6c67e0"
+    ],
+    "tools/pairs.py": [
+      379,
+      "c7e07bb6968c36b7378c252b2dc86d23c7442a9d9bd42f97ef18e1590f9e9387"
+    ],
+    "tools/path_audit.py": [
+      1208,
+      "f39629bb1dd8879a07eb27ee1f7fc88ade4b6fd6866eb6799bb36654ccb0d368"
+    ],
+    "tools/phase": [
+      550,
+      "a24d6ddd08e1463a522073d5ad11c2af13851fcab1f94f133c99fd58101d2e6d"
+    ],
+    "tools/probe.py": [
+      15281,
+      "7828c7f45511d859e6555adaad4b5dcdf2d5e0809a176d4806f4d570d31bf05a"
+    ],
+    "tools/reconcile.py": [
+      2110,
+      "1c9c85a1faf0e16d718701aa78b2f4f8d41991b8f73ca45f2ab288dc7fbb254f"
+    ],
+    "tools/report.py": [
+      13640,
+      "2cddc3aea4c3eb8f163e6c710a1cede685599f43ec46834ecd7d36a7796c5fd4"
+    ],
+    "tools/rounds.py": [
+      2361,
+      "6432b9bd44bb43243daaab77d0cd3ce1e4104ba9a07a864f5451616b7255c70e"
+    ],
+    "tools/run": [
+      199,
+      "066b34b590c4a72ef78d5a22aa3f975a6c676a0e07c76e53feecf7aee646a03d"
+    ],
+    "tools/runtime": [
+      663,
+      "ff3419591c14506f89996bcd107167140978df552341d64ad3fc95777a97fc29"
+    ],
+    "tools/scene_difference.py": [
+      867,
+      "0b12e1b151c58e5111ed498a6d4872f7027b2da8eda6e39f2310cf62668320b6"
+    ],
+    "tools/scene_metadata.py": [
+      1125,
+      "7d6d180878fbcaa7ebd45a8a92d49f41ee839413c8e5cecc647c785a62469ddb"
+    ],
+    "tools/secondary.py": [
+      2622,
+      "530bf423884d7532cc513d1ba6f9f7784840793c12fa5c7c7a9f48f8c715db56"
+    ],
+    "tools/sensitivity.py": [
+      1578,
+      "f9c99fdd97233310d9a78c532e2bcb66e6a36ba22dad6a9f57270771c0399a80"
+    ],
+    "tools/side": [
+      251,
+      "fbf63613cc97118d176a6b100d2ea718c975c7d9e2496b325bf15d5ab5c7330a"
+    ],
+    "tools/side.sh": [
+      3975,
+      "4dacee062c4b5a94ca9a2a1db12abdb81b81fa31d1f19f4960f5da1cd5eed105"
+    ],
+    "tools/snapshot": [
+      299,
+      "a7c7e1b173bffc3451cf15a81fe2f3d20327b6b8f89c654609b3f76cfc6e95d2"
+    ],
+    "tools/verify_local.py": [
+      8878,
+      "35bcbb2703ef3add37883d34f37430ee991e5d438a0c6d4f032eb6a279928863"
+    ],
+    "tools/window.py": [
+      1527,
+      "526fdd4ab061e4630dde217b6c3f9580bdd230e9ca228f5233f57bceefc810a9"
+    ],
+    "verification.json": [
+      30014,
+      "47f6695a2c177fb3a56d25619b7749b61901b050ac17f13819b90dfc35eeb148"
+    ]
+  }
+}

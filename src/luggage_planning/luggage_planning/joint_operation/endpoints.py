@@ -5,6 +5,7 @@ only the caller-associated pickup object, then submit the frozen envelope in
 that checker's coordinates. Hints retain provenance but confer no validity.
 Output stays untimed and must pass the separate whole-operation certifier.
 """
+from .frozen_scene import decode_scene
 import hashlib
 import json
 import math
@@ -37,7 +38,7 @@ def build_local_query(candidate, *, service, request_id, budget_s, place_only=Fa
     from rclpy.serialization import deserialize_message
     if not request_id or not math.isfinite(budget_s) or not 0 < budget_s <= 10:
         raise ValueError('request identity and bounded local budget required')
-    scene = deserialize_message(candidate.scenes.pick.scene_cdr, PlanningScene)
+    scene = decode_scene(candidate.scenes.pick.scene_cdr)
     if (scene.is_diff or scene.robot_state.is_diff
             or scene.robot_state.attached_collision_objects):
         raise ValueError('full unloaded pickup phase required')

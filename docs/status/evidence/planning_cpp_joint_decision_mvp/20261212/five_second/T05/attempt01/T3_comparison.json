@@ -1,0 +1,124 @@
+{
+  "parent": {
+    "by_stage": {
+      "geometry": {
+        "checks": 1146,
+        "exact": 1096,
+        "bound": 50,
+        "tolerant": 0
+      },
+      "timed": {
+        "checks": 21326,
+        "exact": 2583,
+        "bound": 18743,
+        "tolerant": 0
+      }
+    },
+    "by_unit": {
+      "inputs03_seed0": {
+        "states": 5130,
+        "exact": 962,
+        "skips": 4168,
+        "min_proven_m": 0.0020401731478445332,
+        "min_exact_m": 0.044961465411988595,
+        "max_overestimate_m": 0.0
+      },
+      "A2_seed0": {
+        "states": 9298,
+        "exact": 1494,
+        "skips": 7804,
+        "min_proven_m": 0.0020018181542649075,
+        "min_exact_m": 0.04496151631940095,
+        "max_overestimate_m": 0.0
+      },
+      "B2_seed0": {
+        "states": 8044,
+        "exact": 1223,
+        "skips": 6821,
+        "min_proven_m": 0.0020034272841509535,
+        "min_exact_m": 0.06434158556785907,
+        "max_overestimate_m": 0.0
+      }
+    }
+  },
+  "candidate": {
+    "by_stage": {
+      "geometry": {
+        "checks": 1146,
+        "exact": 31,
+        "bound": 1115,
+        "tolerant": 0
+      },
+      "timed": {
+        "checks": 21326,
+        "exact": 25,
+        "bound": 21301,
+        "tolerant": 0
+      }
+    },
+    "by_unit": {
+      "inputs03_seed0": {
+        "states": 5130,
+        "exact": 22,
+        "skips": 5108,
+        "min_proven_m": 0.0020021838058486554,
+        "min_exact_m": 0.044961465411988595,
+        "max_overestimate_m": 0.0
+      },
+      "A2_seed0": {
+        "states": 9298,
+        "exact": 31,
+        "skips": 9267,
+        "min_proven_m": 0.0020015216521183906,
+        "min_exact_m": 0.04496151631940095,
+        "max_overestimate_m": 0.0
+      },
+      "B2_seed0": {
+        "states": 8044,
+        "exact": 3,
+        "skips": 8041,
+        "min_proven_m": 0.007831911170965301,
+        "min_exact_m": 0.06434158556785907,
+        "max_overestimate_m": 0.0
+      }
+    }
+  },
+  "original": {
+    "receipt": "candidate/pytest/test_lift_until_clear_then_des0/original/step67.json",
+    "reasons": [
+      "VALID",
+      "SCENE_COLLISION",
+      "SCENE_COLLISION"
+    ],
+    "counts": {
+      "boolean_queries": 3,
+      "distance_bound_hits": 1,
+      "exact_distance_queries": 2,
+      "tolerant_queries": 2
+    },
+    "completed": 6
+  },
+  "moved": {
+    "receipt": "candidate/pytest/test_lift_until_clear_then_des0/moved/step67.json",
+    "reasons": [
+      "VALID",
+      "VALID",
+      "VALID"
+    ],
+    "counts": {
+      "boolean_queries": 3,
+      "distance_bound_hits": 1,
+      "exact_distance_queries": 2,
+      "tolerant_queries": 0
+    },
+    "completed": 6
+  },
+  "fastpath": {
+    "pass": true,
+    "geometry_comparison_controls": true,
+    "sample_count": 106,
+    "tool_collision_witnesses": 4,
+    "local_bound_hits": 20,
+    "local_exact_queries": 0
+  }
+}

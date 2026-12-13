@@ -1,0 +1,9 @@
+# Exact retained-proposal group bounds
+
+The 440bc5f5 reference replay produced 378,266 pre-binding preference rejections: 11,450 compact and 1,023 nominal-anchor rows; most remaining rows came from repeated retained-position streams under different contacts. Its 35,337 accounting visits and 1,948,415 diagnostic rows failed the resource/client-time gates.
+
+This change computes the exact minimum nominal prefix once over every member of each frozen retained coverage group. The existing world/container roundtrip and original prefix function are used. A live-incumbent check skips the whole group only when that minimum strictly loses. Equal prefixes, an absent incumbent, empty groups or missing/nonfinite member bounds cannot prune. An independently competitive frontier continuation still uses the existing separate dependency bound. No geometric rejection, validity reuse, budget change or default promotion is introduced.
+
+FiniteLayoutBound stores only the minimum prefix, member count and SHA of ordered member IDs/prefixes. Full frozen inputs reconstruct membership. The rejection record identifies retained_group_pre_binding and proposal_group; it does not pretend skipped members were individually checked. Original retained ordering remains unchanged when a group can compete. The computation has its own retained_group_bound timer.
+
+Verification: 30 focused controls pass, including exact nextafter values, missing evidence, changing/cleared incumbent and preparation wiring. The first wiring fixture consumed all six native credits before reaching retained production; its failed log is preserved, and the corrected fixture suppresses seed work and cancels after the observed boundary. Installed regression: 3,276 passed, 366 skipped, 157 subtests; the same 20 existing failures, zero added. Frozen native SHA restored before regression and preserved in fa2_retained_native_parity.json. Full preparation performance remains unmeasured for this revision.

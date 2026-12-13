@@ -141,14 +141,13 @@ def layout_order(positions, *, adjacent_regions, area_tolerance_cells):
     Motion is unknown here. It cannot outrank layout. Stable candidate identity is
     the last tie break when all original geometric comparison fields agree.
     """
+    if not adjacent_regions:
+        return tuple(sorted(positions, key=lambda row: (row.score, row.ranking_id, row.order)))
     remaining, result = list(positions), []
     while remaining:
-        if adjacent_regions:
-            selector = CertifiedLayoutSelection(area_tolerance_cells=area_tolerance_cells)
-            for position in remaining:
-                _, selected = selector.retain((*position.score, 0, position.ranking_id), position)
-        else:
-            selected = min(remaining, key=lambda row: (row.score, row.ranking_id, row.order))
+        selector = CertifiedLayoutSelection(area_tolerance_cells=area_tolerance_cells)
+        for position in remaining:
+            _, selected = selector.retain((*position.score, 0, position.ranking_id), position)
         result.append(selected)
         remaining.remove(selected)
     return tuple(result)

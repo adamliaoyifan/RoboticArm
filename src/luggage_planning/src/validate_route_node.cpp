@@ -1,4 +1,5 @@
 #include <luggage_planning/collision_policy.hpp>
+#include <luggage_planning/tool_arm_acm_policy.hpp>
 // ST09-I: the batched route validation service (ValidateRouteV2).
 //
 // Certifies the GIVEN joint states of a whole route against a FROZEN
@@ -164,7 +165,9 @@ private:
       for (const auto &scene_msg : request->load_state_scenes) {
         scenes.push_back(
             std::make_shared<planning_scene::PlanningScene>(model_));
-        scenes.back()->setPlanningSceneMsg(scene_msg);
+        if (!scenes.back()->setPlanningSceneMsg(scene_msg))
+          throw std::invalid_argument("invalid full planning scene");
+        luggage_planning::requireToolArmSelfCollisionChecked(*scenes.back());
       }
     } catch (const std::exception &error) {
       response->result = 2;  // SCENE_LOAD_FAILED

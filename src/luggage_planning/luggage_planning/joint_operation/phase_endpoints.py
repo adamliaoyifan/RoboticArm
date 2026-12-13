@@ -28,7 +28,7 @@ def message_value(value):
 
 
 def build_phase_query(candidate, phase, *, request_id, budget_s,
-                      seed_indices=tuple(range(8)), max_branches=2):
+                      seed_indices=tuple(range(8)), max_branches=2, scene_identity=None):
     from luggage_msgs.srv import CheckGraspLocalPaths, CheckOperationLocalPhaseV1
     if phase not in ('PICK', 'PLACE'):
         raise ValueError('PICK_OR_PLACE_REQUIRED')
@@ -54,7 +54,8 @@ def build_phase_query(candidate, phase, *, request_id, budget_s,
         query.entry_seed_joints_flat = old.place_entry_seed_joints_flat
     query.seed_indices, query.max_branches, query.budget_s = list(indices), max_branches, budget_s
     # Seed/config/budget identify an attempt, not the validity of its witnesses.
-    consumed = tuple((name, message_value(getattr(query, name))) for name in (
+    consumed = tuple((name, ('semantic-scene-v2', scene_identity(query.scene))
+        if name == 'scene' and scene_identity is not None else message_value(getattr(query, name))) for name in (
         'model_sha256', 'phase', 'scene', 'box_world', 'box_from_tcp',
         'entry_world', 'exit_world', 'box_wdh', 'pickup_departure'))
     query.snapshot_id = hashlib.sha256(repr((candidate.scenes.base_identity, consumed)).encode()).hexdigest()

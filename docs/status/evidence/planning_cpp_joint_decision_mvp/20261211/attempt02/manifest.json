@@ -1,0 +1,234 @@
+{
+  "schema": "cpp-joint-mvp-m25-evidence-manifest-v1",
+  "evidence_root": "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_cpp_joint_decision_mvp/20261211/attempt02",
+  "worktree": "/tmp/elfin-planning-cpp-mvp",
+  "branch": "feat/planning-cpp-joint-mvp-20261211",
+  "base_revision": "58b7c736dfa2b2ad66011eefa05aa209ecb3e237",
+  "tested_source_commit": "78ae2d5c8b4d4dd39c34b4159ab2e1bb17a81f5b",
+  "source_was_clean": true,
+  "real_diagnostic_revision": "6966b1e9",
+  "offline_failure_capture_revision": "78ae2d5c8b4d4dd39c34b4159ab2e1bb17a81f5b",
+  "plan_sha256": "6a3e8dd17f96828b685b2eed45f8247556847c279f1f299b3f270ca71a59f003",
+  "input_matrix_sha256": "67a4aebfd52c91c3edd66d6d68e6b89d3c13ab736069e1576a13ac70b06ffd7a",
+  "config_sha256": "841785bc6b5b30c362ca4f9a379aa3379a26aaa3a037db0003515bc8286055c3",
+  "pinned_validator_sha256": "25c8f8b90f0bc9e9798e2ac98241cbe2d3a8506875a2d1c6a67a6b37142f6484",
+  "scoring": false,
+  "stage_verdict": "BLOCKED",
+  "gates": {
+    "G0_M": "PASS",
+    "G1_M": "PASS",
+    "WP_M25": "BLOCKED",
+    "G2_M": "not_evaluated",
+    "WP_M3": "not_evaluated_user_scope"
+  },
+  "controls": {
+    "M1": {
+      "verdict": "PASS",
+      "coverage": "frames/four directed yaws/invalid inputs/five frozen restores"
+    },
+    "M2": {
+      "verdict": "PASS",
+      "coverage": "native center grasp rejection and common successful pickup/release offset"
+    },
+    "M3": {
+      "verdict": "PASS",
+      "coverage": "floor/upper/rebind/gaps/unknown/occlusion/immutable prior cargo"
+    },
+    "M4": {
+      "verdict": "PASS",
+      "coverage": "10-degree actual polynomial interval proof, negative interior excursion, raw interpolation parity"
+    },
+    "M5": {
+      "verdict": "PASS",
+      "coverage": "deterministic IK, raw winding, finite failure does not poison later requests"
+    },
+    "M6": {
+      "verdict": "PASS",
+      "coverage": "scene/ACM/default/attachment/TF invalidation, exact FCL vs bounded queries, in-memory full rebuild parity"
+    },
+    "M7": {
+      "verdict": "PASS",
+      "coverage": "deadlines/join/accounting, real hanging and late service, exit races and failure capture"
+    },
+    "M8": {
+      "verdict": "PASS",
+      "coverage": "five visible boxes/refill/nonFIFO/no hidden future/independent hypothetical state"
+    },
+    "M9": {
+      "verdict": "PASS",
+      "coverage": "fresh pinned P0A C1-C5, seven boundaries, fourteen historical 9 reject/5 pass, actual RMW bytes"
+    },
+    "M10": {
+      "verdict": "PASS",
+      "coverage": "official audit CLI independent negatives, corrupt CDR/identity/tilt/deadline/changed cargo/fake success"
+    }
+  },
+  "pytest": {
+    "passed": 123,
+    "failed": 0
+  },
+  "ctest": {
+    "passed": 2,
+    "failed": 0
+  },
+  "historical_safety": {
+    "history_accepted": 5,
+    "history_rejected": 9,
+    "boundaries": "PASS",
+    "touch": "PASS",
+    "stale_acm": "PASS"
+  },
+  "real_scenarios": {
+    "inputs03_seed0": "BLOCKED",
+    "A2_seed0": "not_evaluated_after_stop",
+    "B2_seed0": "not_evaluated_after_stop"
+  },
+  "required_ready_count": 3,
+  "actual_ready_count": 0,
+  "real_input_summary": {
+    "attempts": 20,
+    "attempt_reasons": {
+      "carry:IK_LOCAL_ATTEMPT_FAILED:SCENE_COLLISION": 8,
+      "ENDPOINT_ATTEMPT_FAILED_NOT_INFEASIBILITY": 10,
+      "carry:IK_LOCAL_ATTEMPT_FAILED:ITERATION_LIMIT": 1,
+      "align:MOTION_DEADLINE": 1
+    },
+    "input_s": 0.4374907026067376,
+    "exclusive_core_stages": {
+      "cert_capture_s": 0.0,
+      "cert_rpc_s": 0.0,
+      "core_dispatch_s": 5.200685010291636,
+      "core_measured_residual_s": 0.3406432932242751,
+      "ik_prescreen_s": 0.004646932757539461,
+      "online_check_s": 4.845181094,
+      "synthesis_s": 0.010213690309821444
+    },
+    "core_closure_error_s": 0.0,
+    "core_observation_elapsed_s": 5.645752700045705,
+    "end_to_end_elapsed_s": null,
+    "end_to_end_closure": "not_evaluated_due_original_failure_handler_exception",
+    "native_certification_calls": 0,
+    "peak_rss_kib": 166768
+  },
+  "calibration": {
+    "per_scene": {
+      "sparse": {
+        "n": 10,
+        "p95_s": 1.503052613697946,
+        "maximum_s": 1.503052613697946
+      },
+      "dense": {
+        "n": 10,
+        "p95_s": 3.588300642557442,
+        "maximum_s": 3.588300642557442
+      }
+    },
+    "certification_reserve_s": 4.30596077106893,
+    "response_reserve_s": 0.05,
+    "rule": "10 calls per class including cold first; nearest-rank per-class P95 max times 1.2; finite-sample estimate",
+    "scope": "Retimed archived route validation only. Does not assert 10-degree feasibility or new placement."
+  },
+  "tiny_motion_fixture": {
+    "verdict": "PASS",
+    "elapsed_s": 0.6423970703035593,
+    "scope": "2 cm fixture; not a real placement qualification"
+  },
+  "stop_rule_applied": true,
+  "later_real_units_launched": false,
+  "supplemental_capture_scope": "One fixed first attempted binding; no native certification service; no real-matrix retry",
+  "original_real_failure_capture_incomplete": true,
+  "failure_capture_repair_verified": "final_controls03.xml; offline_failure_replay01",
+  "preserved_nonzero_commands": 8,
+  "integrity": {
+    "protected_changes": 0,
+    "task_src_delta": 0,
+    "remaining_task_processes": [],
+    "runtime_snapshot_count": 127
+  },
+  "artifacts": {
+    "verification.json": {
+      "bytes": 26869,
+      "sha256": "8a99d3f918be4fe01f45a8507d41467b3e01cf71461f2dea79917b64e47a9616"
+    },
+    "install_integrity_audit.json": {
+      "bytes": 18749,
+      "sha256": "d5fe89d6be0bb7bd0668fd30da37a6c7b81e1b3a3ba269f58e5ae494aaa79090"
+    },
+    "recorded_process_path_audit.json": {
+      "bytes": 15249,
+      "sha256": "4af4a2009d2d073052d6480b38071cf549ef2f26cf30e871f945a4a05fcab4ee"
+    },
+    "implementation_freeze03.json": {
+      "bytes": 124556,
+      "sha256": "5c306f6863cb42c8c2dbb6167231f57e09a7c74749c3e657e3247e9b7d09a530"
+    },
+    "final_suite03.json": {
+      "bytes": 1188,
+      "sha256": "1c8eac72338702f294c1395e40a64ac731478e4b649e97f553fc90f797ed6613"
+    },
+    "final_controls03.xml": {
+      "bytes": 19587,
+      "sha256": "36ff87017ca4dffd24ac51c118ccdfd671d90c76664f1435432bf13567defd5c"
+    },
+    "calibration02/result.json": {
+      "bytes": 23201,
+      "sha256": "f0e0c9a69d9116a56301b62499a5300702b048069e65dec7fa2dc6625e955df7"
+    },
+    "readiness01/result.json": {
+      "bytes": 965,
+      "sha256": "e7b3d2d7dd942e5c286b1ee2cb05d83f3e54df964cc470bdf1e66c52c16ef080"
+    },
+    "real_diagnostic_summary.json": {
+      "bytes": 1902,
+      "sha256": "2363bce30b973e14057f9e0e632c30d17300f690cbbfa5200387451b39d618d7"
+    },
+    "offline_failure_replay01/result.json": {
+      "bytes": 2162,
+      "sha256": "453532d148d1f625c1c13473bdc24926fd132f72a695381e289f7918a7497fe9"
+    },
+    "offline_failure_replay01/replay_bundle/manifest.json": {
+      "bytes": 3037,
+      "sha256": "cc710f7ec792e1e14f33a14b78a24752278e8b5040d0dd7cc2cee5fcd0d5c57a"
+    },
+    "offline_failure_replay01/source_input/manifest.json": {
+      "bytes": 15415,
+      "sha256": "cf2765d3a9bcc4b2b91b39ff906713fa02d32a793ebe21ff0279088107d04c6e"
+    },
+    "failed_attempts.json": {
+      "bytes": 7478,
+      "sha256": "598a3cf57475e215d00cc8864a174fbf68977ceae86af684b2107b24bc5cac3f"
+    },
+    "protected_comparison.json": {
+      "bytes": 1421,
+      "sha256": "5aa8cf414de6a214668daf27118f497e8a03886386e29e6ba99c996105384a47"
+    },
+    "task_command_ledger.json": {
+      "bytes": 30465,
+      "sha256": "a86e47222fa751511d6b94b1fd3c0bcd32058b8fee61dc9d6f40d0542d809e1f"
+    },
+    "execution_checklist.md": {
+      "bytes": 4081,
+      "sha256": "923c3209b0dab663d9a3e9240770cc22a55a4ca5645bd333d02fda9be4cf3b38"
+    }
+  },
+  "artifact_inventory": {
+    "path": "artifact_inventory.jsonl.gz",
+    "bytes": 127379,
+    "sha256": "afb99bf414598c6cf573d38af745e1c9152f2383ee122a854a7d36c9bef2ef74",
+    "regular_files": 3403,
+    "symlinks": 161,
+    "regular_bytes": 1021262534,
+    "excludes": [
+      "top-level manifest.json",
+      "artifact_inventory.jsonl.gz"
+    ],
+    "symlink_policy": "Record targets without following; pytest convenience links are not duplicate payloads"
+  },
+  "report": {
+    "path": "/tmp/elfin-planning-cpp-mvp/docs/status/PLANNING_CPP_JOINT_DECISION_MVP_M25_UNBLOCK_20261212.md",
+    "bytes": 16448,
+    "sha256": "3515a844aa46b7452b89a80b3f87dbc1280bf545935bc5824a800e6c9d90f087"
+  },
+  "production_integration_authorized": false,
+  "qualification": "Finite controls and archived-route calibration pass. Real constrained carry remains BLOCKED. No successful real return latency, three-scene or ten-box claim."
+}

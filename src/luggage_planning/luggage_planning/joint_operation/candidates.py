@@ -3,7 +3,7 @@
 Target hints select where to ask perception, never where to command a wrist.
 Only the returned actual contact pose defines G and the frozen payload.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import math
 
@@ -12,7 +12,7 @@ import numpy as np
 from luggage_perception.observed_contact_footprint import (
     check_observed_contact_footprint, project_contact_footprint,
 )
-from luggage_planning.joint_operation.contacts import grasp_for_contact
+from luggage_planning.joint_operation.contact_binding import ContactBindingCache, derive_contact_geometry
 from luggage_planning.joint_operation.contact_observation import contact_matrix as _contact_matrix, unresolved_probe
 from luggage_planning.placement_prior.contracts import PlacementCandidate, Transform
 from luggage_description.frame_transforms import rotate_vector
@@ -268,6 +268,7 @@ class CandidateBindingContext:
     limits: object
     pickup_object_id: str
     observation_id: str
+    _contact_bindings: object = field(init=False, compare=False, repr=False)
 
     def __post_init__(self):
         from luggage_perception.observed_suction_domain import ObservedSuctionDomain
@@ -275,14 +276,57 @@ class CandidateBindingContext:
         if type(self.snapshot) is not Snapshot or type(self.domain) is not ObservedSuctionDomain:
             raise ValueError('immutable pinned binding inputs required')
         admit_pickup_association(self.snapshot, self.domain, self.pickup_object_id)
+        object.__setattr__(self, "_contact_bindings", ContactBindingCache(
+            self.domain, self.limits, self.observation_id))
+
+    def for_contact(self, contact, *, rank, pick_clearances=None):
+        """Pin validated parts for one active contact generator's lifetime."""
+        prepared = self._contact_bindings.get(contact, rank, pick_clearances)
+        return _ContactBinding(self, contact, prepared)
 
     def bind(self, contact, placement, *, rank, pick_clearances=None,
              corridor_surface_max=None, pick_entry_seeds=(), place_entry_seeds=()):
-        return _bind_associated_geometry(self.snapshot, self.domain, contact, placement,
-            self.limits, pickup_object_id=self.pickup_object_id,
-            observation_id=self.observation_id, rank=rank, pick_clearances=pick_clearances,
+        if type(placement) is not PlacementCandidate:
+            raise ValueError('exact admitted placement required')
+        return self.for_contact(contact, rank=rank, pick_clearances=pick_clearances).bind(
+            placement, corridor_surface_max=corridor_surface_max,
+            pick_entry_seeds=pick_entry_seeds, place_entry_seeds=place_entry_seeds)
+
+    def contact_cache_stats(self):
+        return self._contact_bindings.stats()
+
+    def duplicate_key(self, contact, placement, *, rank):
+        if type(placement) is not PlacementCandidate:
+            raise ValueError('exact admitted placement required')
+        return self.for_contact(contact, rank=rank).duplicate_key(placement)
+
+
+@dataclass(frozen=True)
+class _ContactBinding:
+    """A generator-owned validated reference; no lookup/derivation per target.
+
+    The request retains no registry of these handles. Closing a contact cursor
+    releases its handle even when the small opportunistic cache has evicted it.
+    This object proposes bound geometry; it never authorizes motion.
+    """
+    owner: CandidateBindingContext
+    contact: object
+    prepared: object
+
+    def bind(self, placement, *, corridor_surface_max=None,
+             pick_entry_seeds=(), place_entry_seeds=()):
+        if type(placement) is not PlacementCandidate:
+            raise ValueError('exact admitted placement required')
+        return _bind_contact_geometry(self.owner.snapshot, self.owner.domain,
+            self.contact, placement, self.prepared, pickup_object_id=self.owner.pickup_object_id,
             corridor_surface_max=corridor_surface_max, pick_entry_seeds=pick_entry_seeds,
             place_entry_seeds=place_entry_seeds)
+
+    def duplicate_key(self, placement):
+        if type(placement) is not PlacementCandidate:
+            raise ValueError('exact admitted placement required')
+        return (self.prepared.geometry_digest, self.contact.quality.evidence_sha256,
+                placement.container_from_box)
 
 
 def _bind_associated_geometry(snapshot, domain, contact, placement, limits, *,
@@ -290,16 +334,20 @@ def _bind_associated_geometry(snapshot, domain, contact, placement, limits, *,
         corridor_surface_max, pick_entry_seeds, place_entry_seeds):
     if type(placement) is not PlacementCandidate:
         raise ValueError('exact admitted placement required')
-    grasp = grasp_for_contact(domain,contact,observation_id=observation_id,rank=rank,
-                              pick_clearances=pick_clearances)
-    tool_box = grasp.box_from_tcp.inverse()
-    geometry = freeze_geometry(domain.box_wdh,tool_box.translation,tool_box.quaternion_xyzw,limits)
-    pick_box = Transform(domain.box_xyz_world,domain.box_quaternion_xyzw)
+    prepared = derive_contact_geometry(domain, contact, limits, observation_id, rank, pick_clearances)
+    return _bind_contact_geometry(snapshot, domain, contact, placement, prepared,
+        pickup_object_id=pickup_object_id, corridor_surface_max=corridor_surface_max,
+        pick_entry_seeds=pick_entry_seeds, place_entry_seeds=place_entry_seeds)
+
+
+def _bind_contact_geometry(snapshot, domain, contact, placement, prepared, *,
+        pickup_object_id, corridor_surface_max, pick_entry_seeds, place_entry_seeds):
+    grasp, geometry, pick_box = prepared.grasp, prepared.geometry, prepared.pick_box
     from luggage_planning.joint_operation.place_targets import placement_waypoints
     settled,released,release_tool,entry,retreat = placement_waypoints(
         snapshot.world_from_container,placement.container_from_box,grasp.box_from_tcp,
         measured_height=domain.box_wdh[2],corridor_surface_max=corridor_surface_max)
-    material = (snapshot.identity,placement,contact.quality.evidence_sha256,geometry.digest(),
+    material = (snapshot.identity,placement,contact.quality.evidence_sha256,prepared.geometry_digest,
                 grasp.pick_references,entry,retreat,pickup_object_id)
     identifier = placement.slot_id+':'+contact.query_id+':'+hashlib.sha256(repr(material).encode()).hexdigest()[:16]
     from luggage_planning.joint_operation.candidate_geometry import BoundCandidateGeometry

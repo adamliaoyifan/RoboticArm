@@ -1,4 +1,5 @@
 #include <luggage_planning/collision_policy.hpp>
+#include <luggage_planning/tool_arm_acm_policy.hpp>
 // Joint connections for provisional whole-operation planning. Every request owns
 // a private full scene. No ApplyPlanningScene, controller or vacuum interfaces.
 #include "luggage_msgs/srv/plan_snapshot_joint_path_v2.hpp"
@@ -284,6 +285,7 @@ public:
       auto scene = std::make_shared<planning_scene::PlanningScene>(model_);
       if (!scene->setPlanningSceneMsg(snapshot))
         throw std::invalid_argument("invalid full planning scene");
+      luggage_planning::requireToolArmSelfCollisionChecked(*scene);
       kinematic_constraints::KinematicConstraintSet constraints(model_);
       if (!constraints.add(req.path_constraints, scene->getTransforms()))
         throw std::invalid_argument("invalid path constraints");

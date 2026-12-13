@@ -5,6 +5,8 @@ that owned object is replaced/removed. Other cargo, meshes, octomap, padding,
 robot state and ACM pairs survive. Historical payload contact allowances are
 reset for this object; only the existing suction interface is exempted.
 """
+from .frozen_scene import decode_scene, encode_scene
+from .tool_arm_acm_policy import validate_tool_arm_acm
 from dataclasses import dataclass, replace
 import copy
 import hashlib
@@ -76,6 +78,34 @@ def _reset_payload_contacts(scene, object_id, *, allow_suction_touch=True):
         acm.default_entry_names = list(acm.default_entry_names)+[object_id]
         defaults.append(False)
     acm.default_entry_values = defaults
+
+
+def _validate_payload_contacts(acm, object_id):
+    """Check the reset policy's fixed point without copying or modifying ACM.
+
+    Unrelated cells remain unrestricted, exactly as in _reset_payload_contacts.
+    Missing required names are not fixed points: resetting would append them.
+    """
+    validate_tool_arm_acm(acm)
+    names = acm.entry_names
+    if len(set(names)) != len(names) or len(acm.entry_values) != len(names):
+        raise ValueError('invalid baseline ACM')
+    if any(len(row.enabled) != len(names) for row in acm.entry_values):
+        raise ValueError('invalid baseline ACM dimensions')
+    if len(acm.default_entry_names) != len(acm.default_entry_values):
+        raise ValueError('invalid baseline default ACM')
+    if any(name not in names for name in (object_id,) + SUCTION_TOUCH_LINKS):
+        raise ValueError('payload contact policy differs from frozen phase policy')
+    index = names.index(object_id)
+    for other, name in enumerate(names):
+        expected = name in SUCTION_TOUCH_LINKS
+        if (acm.entry_values[index].enabled[other] != expected
+                or acm.entry_values[other].enabled[index] != expected):
+            raise ValueError('payload contact policy differs from frozen phase policy')
+    if (object_id not in acm.default_entry_names or any(
+            value for name, value in zip(acm.default_entry_names, acm.default_entry_values)
+            if name == object_id)):
+        raise ValueError('payload contact policy differs from frozen phase policy')
 
 
 def _box(object_id, dimensions, transform, frame):
@@ -176,11 +206,7 @@ def validate_phase_payloads(decoded_scenes, *, pickup_object_id, geometry,
             raise ValueError('full phase scene required')
         # Resetting this object's allowances must be a no-op. Otherwise a
         # historical broad ACM exemption could silently bypass certification.
-        from types import SimpleNamespace
-        checked_acm = SimpleNamespace(allowed_collision_matrix=copy.deepcopy(scene.allowed_collision_matrix))
-        _reset_payload_contacts(checked_acm, pickup_object_id)
-        if checked_acm.allowed_collision_matrix != scene.allowed_collision_matrix:
-            raise ValueError('payload contact policy differs from frozen phase policy')
+        _validate_payload_contacts(scene.allowed_collision_matrix, pickup_object_id)
         objects = [obj for obj in scene.world.collision_objects if obj.id == pickup_object_id]
         attached = scene.robot_state.attached_collision_objects
         if phase == 'carry':
@@ -214,7 +240,8 @@ def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
         raise ValueError("explicit measured pickup object association required")
     if not all(isinstance(p, Transform) for p in (world_from_pick_box, world_from_settled_box)):
         raise ValueError("world-frame nominal box poses required")
-    scene = deserialize_message(snapshot.scene_cdr, PlanningScene)
+    scene = decode_scene(snapshot.scene_cdr)
+    validate_tool_arm_acm(scene.allowed_collision_matrix)
     if scene.is_diff or scene.robot_state.is_diff or scene.robot_state.attached_collision_objects:
         raise ValueError("full unloaded baseline scene required")
     from luggage_planning.placement_prior.cargo_scene import AUTHORITY_DB, validate_object
@@ -258,7 +285,7 @@ def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
             payload = private.world.collision_objects[-1]
             validate_object(payload,released_authority[0],alias=pickup_object_id)
             private.world.collision_objects[-1] = collision_object(released_authority[0],alias=pickup_object_id)
-        raw = serialize_message(private)
+        raw = encode_scene(private)
         snapshots[phase] = replace(snapshot, scene_cdr=raw,
             scene_content_hash=hashlib.sha256(raw).hexdigest(), proposal_scene_hash="")
     return OperationScenes(snapshot.identity, pickup_object_id,

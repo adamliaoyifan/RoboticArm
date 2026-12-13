@@ -208,7 +208,7 @@ def test_binding_ranking_keeps_existing_cursor_indices_and_position_budget():
         key=lambda row:placement_position_key(row[0].world_from_settled_box),
         score=lambda row:(0 if row[0] is good else 1,))
     first=batches.next_batch()[0];first.first_spent_s=17.
-    first.cursors.append(SimpleNamespace(order=0))
+    first.append_cursor(SimpleNamespace(order=0))
     second=batches.next_batch()[0]
     assert second is first and second.first_spent_s==17.
     assert second.alternative_order==(1,0) and second.score==(0,)
@@ -227,3 +227,66 @@ def test_best_binding_runs_first_inside_one_position_and_keeps_full_pose():
     assert all(name=='better-binding' for name,_,_ in phases.calls)
     batch=next(row[2] for row in result.trace if row[0]=='position_batch')
     assert batch['positions']==1 and batch['ordered'][0]['bindings']==2
+
+
+def test_unused_positions_share_empty_storage_but_mutations_remain_isolated():
+    from luggage_planning.joint_operation.position_batches import PositionOptions
+    a, b = PositionOptions((1,), (0,), 0), PositionOptions((2,), (0,), 1)
+    assert a.cursors is b.cursors and a.restarted_indices is b.restarted_indices
+    cursor = object()
+    a.append_cursor(cursor)
+    a.mark_restarted(7)
+    assert tuple(a.cursors) == (cursor,) and not b.cursors
+    assert a.restarted_indices == {7} and not b.restarted_indices
+    a.mark_restarted(7)
+    assert a.restarted_indices == {7}
+    supplied = []
+    c = PositionOptions((3,), (0,), 2, cursors=supplied)
+    c.append_cursor(cursor)
+    assert c.cursors is supplied and supplied == [cursor]
+
+
+def test_priority_sort_matches_repeated_selection_and_decodes_each_id_once():
+    import random
+    from luggage_planning.joint_operation.position_batches import PositionOptions, layout_order
+    rng = random.Random(20261210)
+    class Alternatives:
+        def __init__(self, name):
+            self.name, self.reads = name, 0
+        def __getitem__(self, index):
+            self.reads += 1
+            return (SimpleNamespace(candidate_id=self.name), None)
+    positions = [PositionOptions((i,), (bool(i%3), rng.randrange(4), float(rng.randrange(5))),
+                                i, alternatives=Alternatives(str(i%7))) for i in range(200)]
+    remaining = list(positions)
+    expected = []
+    while remaining:
+        row = min(remaining, key=lambda r:(r.score,r.alternatives.name,r.order))
+        expected.append(row.order)
+        remaining.remove(row)
+    actual = layout_order(iter(positions), adjacent_regions=False, area_tolerance_cells=0)
+    assert [row.order for row in actual] == expected
+    assert all(row.alternatives.reads == 1 for row in positions)
+    assert layout_order([], adjacent_regions=False, area_tolerance_cells=0) == ()
+
+
+def test_strict_prefix_pruning_precedes_screen_but_equal_and_better_remain():
+    from luggage_planning.placement_prior.contracts import Transform
+    context,candidate,clock=context_fixture()
+    rows=[(replace(candidate,candidate_id=str(i),world_from_settled_box=Transform(
+        (float(i),0.,1.),(0.,0.,0.,1.))),None) for i in range(3)]
+    trace=[];seen=[]
+    batches=source(rows,clock,optimistic_score=lambda row:(False, int(row[0].candidate_id)))
+    batches.trace=trace
+    batches.screen=lambda row:seen.append(row[0].candidate_id) or True
+    incumbent=[(False,1,False,0.)]
+    batches.incumbent_score=lambda:incumbent[0]
+    result=batches.next_batch()
+    assert set(seen)=={'0','1'} and len(result)==2
+    assert batches.raw_count==3 and batches.admitted_count==2
+    pruned=[r for r in trace if r[0]=='position_layout_dominated']
+    assert len(pruned)==1 and pruned[0][1]['candidate_id']=='2'
+    assert pruned[0][1]['scope']=='strict_layout_dominance_not_infeasibility'
+    batches=source(rows,clock,optimistic_score=lambda row:(False,99))
+    batches.incumbent_score=lambda:None  # Invalidated/missing witness cannot prune.
+    assert len(batches.next_batch())==3

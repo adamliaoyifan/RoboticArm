@@ -3,10 +3,14 @@
 Attribution follows root order: shared objects belong to the first root visited.
 The traversal preserves the resource check's original Python-object semantics.
 """
+from .tracked_memory import TrackedDict
+from .trace_store import append_snapshot
+
 from collections import deque
 from dataclasses import fields, is_dataclass
 import sys
 import time
+from .immutable_joint_path import ImmutableJointPath
 
 
 def _visitor(seen):
@@ -15,7 +19,9 @@ def _visitor(seen):
             return 0
         seen.add(id(value))
         size = sys.getsizeof(value)
-        if is_dataclass(value):
+        if type(value) is ImmutableJointPath:
+            size += visit(value.buffer)
+        elif is_dataclass(value):
             if hasattr(value, '__dict__'):
                 size += sys.getsizeof(value.__dict__)
             size += sum(visit(getattr(value, field.name)) for field in fields(value))
@@ -56,8 +62,8 @@ class AccountingDiagnostics:
     MAX_SAMPLES = 32
 
     def __init__(self):
-        self.data = dict(scans=0, wall_s=0., thread_cpu_s=0., max_scan_s=0.,
-                         samples=0, by_reason={}, latest={})
+        self.data = TrackedDict(scans=0, wall_s=0., thread_cpu_s=0., max_scan_s=0.,
+                         samples=0, by_reason=TrackedDict(), latest=TrackedDict())
 
     def observe(self, scan, reason, trace, counts):
         data = self.data
@@ -65,7 +71,7 @@ class AccountingDiagnostics:
         data['wall_s'] += scan['wall_s']
         data['thread_cpu_s'] += scan['thread_cpu_s']
         data['max_scan_s'] = max(data['max_scan_s'], scan['wall_s'])
-        reason_row = data['by_reason'].setdefault(reason, dict(scans=0, wall_s=0., thread_cpu_s=0.))
+        reason_row = data['by_reason'].setdefault(reason, TrackedDict(scans=0, wall_s=0., thread_cpu_s=0.))
         reason_row['scans'] += 1
         reason_row['wall_s'] += scan['wall_s']
         reason_row['thread_cpu_s'] += scan['thread_cpu_s']
@@ -78,4 +84,4 @@ class AccountingDiagnostics:
                           scan['t_end'], scan['thread_cpu_s'], scan['process_cpu_s']))
         if data['samples'] < self.MAX_SAMPLES and (number == 1 or number % 128 == 0):
             data['samples'] += 1
-            trace.append(('resource_accounting', number, reason, dict(counts), scan))
+            append_snapshot(trace, ('resource_accounting', number, reason, dict(counts), scan))

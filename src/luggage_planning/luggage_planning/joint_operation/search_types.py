@@ -5,6 +5,7 @@ fields remain dimensions. Heavy snapshots, bound geometry and paths are held by
 reference; only SearchSession may replace records or change their lifecycle.
 """
 from dataclasses import dataclass
+from .immutable_joint_path import ImmutableJointPath
 from enum import Enum
 import hashlib
 import math
@@ -113,7 +114,7 @@ class LocalBranchWitness:
         if self.phase not in ('PICK', 'PLACE') or tuple(self.joint_names) != OPERATION_JOINTS:
             raise ValueError('LOCAL_WITNESS_PHASE_AND_CANONICAL_JOINTS_REQUIRED')
         for name in ('incoming', 'outgoing'):
-            object.__setattr__(self, name, geometric_rows(getattr(self, name)))
+            object.__setattr__(self, name, ImmutableJointPath(geometric_rows(getattr(self, name))))
         if self.incoming[-1] != self.outgoing[0]:
             raise ValueError('LOCAL_WITNESS_CONTACT_DISCONTINUITY')
         for name in ('joint_names', 'seed_indices', 'validation_sources'):
@@ -125,7 +126,7 @@ class LocalBranchWitness:
     @property
     def path_identity(self):
         # Never normalize winding or merge approximately equal contact q.
-        return self.phase, self.joint_names, self.incoming, self.outgoing
+        return self.phase, self.joint_names, tuple(self.incoming), tuple(self.outgoing)
 
 
 @dataclass(frozen=True)

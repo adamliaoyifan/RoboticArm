@@ -323,3 +323,55 @@ def test_continuation_skips_nearest_unknown_volume_for_next_admitted_original():
     assert admission.check(bound,boundary.container_from_box)['accepted']
     assert not admission.check(bound,nearest.container_from_box)['accepted']
     assert pair_boundary_continuations((boundary,),(nearest,farther),bound,admission) == (boundary,farther)
+
+
+def test_region_membership_matches_ranking_without_topology_work():
+    from luggage_planning.joint_operation.placement_frontier import FrontierRanking
+    from luggage_planning.joint_operation.priority_placement import PriorityRanking
+    surface, *_ = fixture()
+    # Both ranking policies inherit identical region membership. Include the
+    # floor tolerance and layer/depth boundaries, with multiple orientations.
+    for cls in (FrontierRanking, PriorityRanking):
+        ranker = cls((.2,.3,.1), surface)
+        for x in (-.3, 0., .3):
+            for bottom in (0., 1e-9, 2e-8, .1):
+                for yaw in (0., math.pi/2):
+                    placement = PlacementCandidate('region', Transform(
+                        (x,0.,.53+.05+bottom), (0.,0.,math.sin(yaw/2),math.cos(yaw/2))))
+                    assert ranker.region_key(placement) == ranker.key(placement,0)[:3]
+        # Region classification must not create topology cache entries.
+        ranker.cache.clear()
+        ranker.region_key(placement)
+        assert not ranker.cache
+
+
+def test_components_matches_independent_four_neighbor_flood_fill():
+    from luggage_planning.joint_operation.placement_frontier import _components
+    def oracle(mask):
+        todo = set(map(tuple, np.argwhere(mask)))
+        sizes = []
+        while todo:
+            stack = [todo.pop()]
+            size = 0
+            while stack:
+                x, y = stack.pop()
+                size += 1
+                for neighbor in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+                    if neighbor in todo:
+                        todo.remove(neighbor)
+                        stack.append(neighbor)
+            sizes.append(size)
+        return max(sizes, default=0), len(sizes)
+    cases = [np.array([(bits >> i) & 1 for i in range(9)], dtype=bool).reshape(3,3)
+             for bits in range(512)]
+    rng = np.random.default_rng(20261209)
+    for shape in ((0,0),(0,4),(4,0),(1,17),(17,1),(75,99)):
+        cases.extend([np.zeros(shape,dtype=bool),np.ones(shape,dtype=bool)])
+        for density in (.1,.5,.9):
+            cases.append(rng.random(shape)<density)
+    for mask in cases:
+        before = mask.copy()
+        assert _components(mask) == oracle(mask)
+        assert np.array_equal(mask,before)
+        assert _components(mask.T) == oracle(mask.T)
+        assert _components(mask[::-1,::2]) == oracle(mask[::-1,::2])

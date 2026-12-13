@@ -1,0 +1,1010 @@
+{
+  "checks": {
+    "synthetic_144": true,
+    "physical_288": true,
+    "C4_exact_fallback": true,
+    "T3_exact_and_bounded_unchanged": true,
+    "five_ordered_sweeps_no_overestimate": true,
+    "phases_and_shape_counts": true,
+    "lower_cost_A2_seed0": true,
+    "lower_cost_B2_seed0": true
+  },
+  "summary": {
+    "choice": "plain",
+    "metrics": {
+      "inputs03_seed0": {
+        "plain": {
+          "cost": 0.020715114999999822,
+          "saved": 1.6786819669999986,
+          "extra": 0.011938813000000001,
+          "net_avoided": 1.6668140049999987,
+          "total": 0.051458235999999824,
+          "margin_s": 1.6463929149999987,
+          "old_cost": 1.697524730999999,
+          "fallback_s": 0.030743121,
+          "setup": 0.002054399,
+          "runtime": 0.018732299999999823,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5111,
+          "G": 281110,
+          "M": 4200,
+          "U": 0,
+          "X": 0
+        },
+        "split": {
+          "cost": 0.031082279999999806,
+          "saved": 1.697524730999999,
+          "extra": 0,
+          "net_avoided": 1.697524730999999,
+          "total": 0.031082279999999806,
+          "margin_s": 1.6665876239999988,
+          "old_cost": 1.697524730999999,
+          "fallback_s": 0,
+          "setup": 0.00368152,
+          "runtime": 0.027400759999999805,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5130,
+          "G": 285310,
+          "M": 0,
+          "U": 0,
+          "X": 0
+        },
+        "split_faster": 5,
+        "old_exact": 962
+      },
+      "A2_seed0": {
+        "plain": {
+          "cost": 0.033622276999999916,
+          "saved": 3.044079469000001,
+          "extra": 0.016084440999999998,
+          "net_avoided": 3.028078369000001,
+          "total": 0.0787086029999999,
+          "margin_s": 2.9950953990000015,
+          "old_cost": 3.073185434000002,
+          "fallback_s": 0.045107064999999995,
+          "setup": 0.001969508,
+          "runtime": 0.03170950299999992,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9270,
+          "G": 492125,
+          "M": 4479,
+          "U": 0,
+          "X": 0
+        },
+        "split": {
+          "cost": 0.05274075400000049,
+          "saved": 3.073185434000002,
+          "extra": 0,
+          "net_avoided": 3.073185434000002,
+          "total": 0.05274075400000049,
+          "margin_s": 3.020809275000002,
+          "old_cost": 3.073185434000002,
+          "fallback_s": 0,
+          "setup": 0.0036895440000000003,
+          "runtime": 0.049116934000000494,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9298,
+          "G": 496604,
+          "M": 0,
+          "U": 0,
+          "X": 0
+        },
+        "split_faster": 5,
+        "old_exact": 1494
+      },
+      "B2_seed0": {
+        "plain": {
+          "cost": 0.025797949000000008,
+          "saved": 3.235574028000003,
+          "extra": 0,
+          "net_avoided": 3.235574028000003,
+          "total": 0.025797949000000008,
+          "margin_s": 3.2097471540000027,
+          "old_cost": 3.235574028000003,
+          "fallback_s": 0,
+          "setup": 0.002039681,
+          "runtime": 0.023777284000000166,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "G": 425992,
+          "M": 0,
+          "U": 0,
+          "X": 0
+        },
+        "split": {
+          "cost": 0.04666641700000016,
+          "saved": 3.235574028000003,
+          "extra": 0,
+          "net_avoided": 3.235574028000003,
+          "total": 0.04666641700000016,
+          "margin_s": 3.1890077040000024,
+          "old_cost": 3.235574028000003,
+          "fallback_s": 0,
+          "setup": 0.003672258,
+          "runtime": 0.042994159000000164,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "G": 425992,
+          "M": 0,
+          "U": 0,
+          "X": 0
+        },
+        "split_faster": 0,
+        "old_exact": 1223
+      }
+    }
+  },
+  "runs": [
+    {
+      "inputs03_seed0": {
+        "signature": "79876b21b72c20f4e01ae96c5fe5fb404f376546a8cf8e856a9486cdc533e67d",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.370181195969598e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "b5c8aa03e6ff789b1e1624fe230bb0172e8f8755371a406fa897fd4daa66f961"
+          },
+          "1": {
+            "common_axis_error": 7.590084285532223e-16,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "71cc179ca899c47fa92653d3a708af8a4405b3bbe8600eea93b963dcd2c05dc2"
+          },
+          "2": {
+            "common_axis_error": 8.282900424605762e-16,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "68c8c863d16ab96e126ff51a890d8ee9122aad500265345a21413e2d3d86bafa"
+          }
+        },
+        "old_exact": 962,
+        "plain": {
+          "G": 281110,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5111,
+          "setup": 0.002277071,
+          "runtime": 0.022108162000000032,
+          "old_cost": 1.85055785,
+          "saved": 1.8302754710000002,
+          "fallback_s": 0.033722724,
+          "M": 4200,
+          "extra": 0.013440345000000001,
+          "cost": 0.02438523300000003,
+          "net_avoided": 1.8168351260000002,
+          "margin_s": 1.7924498930000001,
+          "total": 0.05810795700000003
+        },
+        "split": {
+          "G": 285310,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5130,
+          "setup": 0.003947202,
+          "runtime": 0.03159680399999998,
+          "old_cost": 1.85055785,
+          "saved": 1.85055785,
+          "cost": 0.035544005999999975,
+          "net_avoided": 1.85055785,
+          "margin_s": 1.8150138439999999,
+          "total": 0.035544005999999975,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      },
+      "A2_seed0": {
+        "signature": "aea6d322ebbbcedced853fee1b122ce674b97128ace28eea3b0c55248ebcdc59",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.1226864442506762e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "4373f0bb6e33af44fd4d30c993174024e508d8579f4427f643fd835db8648ad9"
+          },
+          "1": {
+            "common_axis_error": 8.86550624783735e-16,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "617b271fe06f576f3f9f23dd7ca5fe3ac8a07a44145b5ceccca4218a5f124aaf"
+          },
+          "2": {
+            "common_axis_error": 1.2665334779152618e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "a12f6c3f50a5cf520b3729748ce2ed30a1f58d9b051c643de458574210f1140d"
+          }
+        },
+        "old_exact": 1494,
+        "plain": {
+          "G": 492125,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9270,
+          "setup": 0.0020937630000000002,
+          "runtime": 0.03781690099999998,
+          "old_cost": 3.364597459000004,
+          "saved": 3.333620438000004,
+          "fallback_s": 0.04802282799999999,
+          "M": 4479,
+          "extra": 0.017045807000000003,
+          "cost": 0.03991066399999998,
+          "net_avoided": 3.316574631000004,
+          "margin_s": 3.276663967000004,
+          "total": 0.08793349199999997
+        },
+        "split": {
+          "G": 496604,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9298,
+          "setup": 0.0039124369999999995,
+          "runtime": 0.057495249999999914,
+          "old_cost": 3.364597459000004,
+          "saved": 3.364597459000004,
+          "cost": 0.06140768699999991,
+          "net_avoided": 3.364597459000004,
+          "margin_s": 3.303189772000004,
+          "total": 0.06140768699999991,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      },
+      "B2_seed0": {
+        "signature": "b2072d43fa6514961c95c5ea028565028993b7081e6c45070ad22c171c8475fd",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.1358823081612015e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "df33c49603d59f9760aeb9ca6ffbd911220c0a853d87e78f7a96a32d137770f1"
+          },
+          "1": {
+            "common_axis_error": 1.0945431567124615e-15,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "63c9761fb98b093bdbd444e07ef83515aac20cb1c469e3df146f8d49f926d4a5"
+          },
+          "2": {
+            "common_axis_error": 1.2496368060991884e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "e61b00a223e9f52cf2a64c36dd13c94abdc2dac0e6fc050687add338d427ca64"
+          }
+        },
+        "old_exact": 1223,
+        "plain": {
+          "G": 425992,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "setup": 0.002039681,
+          "runtime": 0.02683552100000017,
+          "old_cost": 3.3743320059999995,
+          "saved": 3.3743320059999995,
+          "cost": 0.02887520200000017,
+          "net_avoided": 3.3743320059999995,
+          "margin_s": 3.3454568039999995,
+          "total": 0.02887520200000017,
+          "extra": 0,
+          "fallback_s": 0
+        },
+        "split": {
+          "G": 425992,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "setup": 0.004031643,
+          "runtime": 0.04739386900000044,
+          "old_cost": 3.3743320059999995,
+          "saved": 3.3743320059999995,
+          "cost": 0.051425512000000444,
+          "net_avoided": 3.3743320059999995,
+          "margin_s": 3.3229064939999993,
+          "total": 0.051425512000000444,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      }
+    },
+    {
+      "inputs03_seed0": {
+        "signature": "79876b21b72c20f4e01ae96c5fe5fb404f376546a8cf8e856a9486cdc533e67d",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.370181195969598e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "3ee21d9f86a16b9e9072e9fef0d0e1e9d92f32bdb87591191374cc7b9b2db7d9"
+          },
+          "1": {
+            "common_axis_error": 7.590084285532223e-16,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "71cc179ca899c47fa92653d3a708af8a4405b3bbe8600eea93b963dcd2c05dc2"
+          },
+          "2": {
+            "common_axis_error": 8.282900424605762e-16,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "d923fe4ba7ff634c169b6391bc68052e647847e22073212c85b9ad3e19adc22a"
+          }
+        },
+        "old_exact": 962,
+        "plain": {
+          "G": 281110,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5111,
+          "setup": 0.0024251100000000003,
+          "runtime": 0.01923364899999995,
+          "old_cost": 1.7250328650000024,
+          "saved": 1.7060344680000028,
+          "fallback_s": 0.03095367,
+          "M": 4200,
+          "extra": 0.011955273,
+          "cost": 0.02165875899999995,
+          "net_avoided": 1.6940791950000027,
+          "margin_s": 1.6724204360000028,
+          "total": 0.05261242899999995
+        },
+        "split": {
+          "G": 285310,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5130,
+          "setup": 0.003876248,
+          "runtime": 0.028143605000000037,
+          "old_cost": 1.7250328650000024,
+          "saved": 1.7250328650000024,
+          "cost": 0.032019853000000036,
+          "net_avoided": 1.7250328650000024,
+          "margin_s": 1.6930130120000024,
+          "total": 0.032019853000000036,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      },
+      "A2_seed0": {
+        "signature": "aea6d322ebbbcedced853fee1b122ce674b97128ace28eea3b0c55248ebcdc59",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.1226864442506762e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "f66d1ace58fac90e90419a32ffea4af7c53623da1062b132f9058d8f1677df47"
+          },
+          "1": {
+            "common_axis_error": 8.86550624783735e-16,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "617b271fe06f576f3f9f23dd7ca5fe3ac8a07a44145b5ceccca4218a5f124aaf"
+          },
+          "2": {
+            "common_axis_error": 1.2665334779152618e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "27d100c798a6850aaad21009af19b5ae23b13097b8638cb9f3a155f0f39a051b"
+          }
+        },
+        "old_exact": 1494,
+        "plain": {
+          "G": 492125,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9270,
+          "setup": 0.001969508,
+          "runtime": 0.0320731889999999,
+          "old_cost": 3.0747658880000044,
+          "saved": 3.0455494170000046,
+          "fallback_s": 0.045300912,
+          "M": 4479,
+          "extra": 0.016084440999999998,
+          "cost": 0.0340426969999999,
+          "net_avoided": 3.0294649760000048,
+          "margin_s": 2.995422279000005,
+          "total": 0.0793436089999999
+        },
+        "split": {
+          "G": 496604,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9298,
+          "setup": 0.0036895440000000003,
+          "runtime": 0.04980282600000105,
+          "old_cost": 3.0747658880000044,
+          "saved": 3.0747658880000044,
+          "cost": 0.05349237000000105,
+          "net_avoided": 3.0747658880000044,
+          "margin_s": 3.021273518000003,
+          "total": 0.05349237000000105,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      },
+      "B2_seed0": {
+        "signature": "b2072d43fa6514961c95c5ea028565028993b7081e6c45070ad22c171c8475fd",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.1358823081612015e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "15637f8c6b997c0d7787c2e0dda8844ac1a725c815b9c934b20e743b381696bf"
+          },
+          "1": {
+            "common_axis_error": 1.0945431567124615e-15,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "63c9761fb98b093bdbd444e07ef83515aac20cb1c469e3df146f8d49f926d4a5"
+          },
+          "2": {
+            "common_axis_error": 1.2496368060991884e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "335815d9a989a4db1b53981fc2ce1ef1ca9ce3dae56009cef65c9cd736afa7a7"
+          }
+        },
+        "old_exact": 1223,
+        "plain": {
+          "G": 425992,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "setup": 0.002255501,
+          "runtime": 0.02329266800000007,
+          "old_cost": 3.232322622999997,
+          "saved": 3.232322622999997,
+          "cost": 0.02554816900000007,
+          "net_avoided": 3.232322622999997,
+          "margin_s": 3.206774453999997,
+          "total": 0.02554816900000007,
+          "extra": 0,
+          "fallback_s": 0
+        },
+        "split": {
+          "G": 425992,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "setup": 0.0036729020000000005,
+          "runtime": 0.04211509900000083,
+          "old_cost": 3.232322622999997,
+          "saved": 3.232322622999997,
+          "cost": 0.04578800100000083,
+          "net_avoided": 3.232322622999997,
+          "margin_s": 3.186534621999996,
+          "total": 0.04578800100000083,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      }
+    },
+    {
+      "inputs03_seed0": {
+        "signature": "79876b21b72c20f4e01ae96c5fe5fb404f376546a8cf8e856a9486cdc533e67d",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.370181195969598e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "658357b364ef57547900f03031358469b484f63f76bb73ccb62fbb905b1fbbd7"
+          },
+          "1": {
+            "common_axis_error": 7.590084285532223e-16,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "71cc179ca899c47fa92653d3a708af8a4405b3bbe8600eea93b963dcd2c05dc2"
+          },
+          "2": {
+            "common_axis_error": 8.282900424605762e-16,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "19991d13da2712c6cf5ca183e1b8d4cd78e92ec82e8139e48217081aa9f454c9"
+          }
+        },
+        "old_exact": 962,
+        "plain": {
+          "G": 281110,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5111,
+          "setup": 0.002054399,
+          "runtime": 0.018540765999999813,
+          "old_cost": 1.6956181000000006,
+          "saved": 1.677053486000001,
+          "fallback_s": 0.030503426999999996,
+          "M": 4200,
+          "extra": 0.011938813000000001,
+          "cost": 0.02059516499999981,
+          "net_avoided": 1.665114673000001,
+          "margin_s": 1.6445195080000012,
+          "total": 0.051098591999999804
+        },
+        "split": {
+          "G": 285310,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5130,
+          "setup": 0.003637988,
+          "runtime": 0.027230045000000005,
+          "old_cost": 1.6956181000000006,
+          "saved": 1.6956181000000006,
+          "cost": 0.030868033000000003,
+          "net_avoided": 1.6956181000000006,
+          "margin_s": 1.6647500670000006,
+          "total": 0.030868033000000003,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      },
+      "A2_seed0": {
+        "signature": "aea6d322ebbbcedced853fee1b122ce674b97128ace28eea3b0c55248ebcdc59",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.1226864442506762e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "5519bc0736bd05fda048a46a45898b863c80e1949f4601c4c145ef5f1dfc5031"
+          },
+          "1": {
+            "common_axis_error": 8.86550624783735e-16,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "617b271fe06f576f3f9f23dd7ca5fe3ac8a07a44145b5ceccca4218a5f124aaf"
+          },
+          "2": {
+            "common_axis_error": 1.2665334779152618e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "b49c2870c87a55c8311704591a29687485669cd50080f4cc2875bb601ecf3146"
+          }
+        },
+        "old_exact": 1494,
+        "plain": {
+          "G": 492125,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9270,
+          "setup": 0.001987052,
+          "runtime": 0.031163020000000114,
+          "old_cost": 3.0540072909999982,
+          "saved": 3.025072494999997,
+          "fallback_s": 0.04499921700000001,
+          "M": 4479,
+          "extra": 0.016064421000000002,
+          "cost": 0.033150072000000114,
+          "net_avoided": 3.0090080739999974,
+          "margin_s": 2.975858001999997,
+          "total": 0.07814928900000012
+        },
+        "split": {
+          "G": 496604,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9298,
+          "setup": 0.0037418140000000004,
+          "runtime": 0.048309442000000626,
+          "old_cost": 3.0540072909999982,
+          "saved": 3.0540072909999982,
+          "cost": 0.05205125600000063,
+          "net_avoided": 3.0540072909999982,
+          "margin_s": 3.0019560349999974,
+          "total": 0.05205125600000063,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      },
+      "B2_seed0": {
+        "signature": "b2072d43fa6514961c95c5ea028565028993b7081e6c45070ad22c171c8475fd",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.1358823081612015e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "a33c89a51fbad83edfc50470fbe162b0bafe360e96fdaa4caecfd595d1fc1852"
+          },
+          "1": {
+            "common_axis_error": 1.0945431567124615e-15,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "63c9761fb98b093bdbd444e07ef83515aac20cb1c469e3df146f8d49f926d4a5"
+          },
+          "2": {
+            "common_axis_error": 1.2496368060991884e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "a52f11043888c32d49a4c09c2cef8e96a325edbc92a8fb48e9b9657e04162fa9"
+          }
+        },
+        "old_exact": 1223,
+        "plain": {
+          "G": 425992,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "setup": 0.00204959,
+          "runtime": 0.023777284000000166,
+          "old_cost": 3.235574028000003,
+          "saved": 3.235574028000003,
+          "cost": 0.025826874000000166,
+          "net_avoided": 3.235574028000003,
+          "margin_s": 3.2097471540000027,
+          "total": 0.025826874000000166,
+          "extra": 0,
+          "fallback_s": 0
+        },
+        "split": {
+          "G": 425992,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "setup": 0.0036710600000000003,
+          "runtime": 0.04289526400000068,
+          "old_cost": 3.235574028000003,
+          "saved": 3.235574028000003,
+          "cost": 0.046566324000000686,
+          "net_avoided": 3.235574028000003,
+          "margin_s": 3.1890077040000024,
+          "total": 0.046566324000000686,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      }
+    },
+    {
+      "inputs03_seed0": {
+        "signature": "79876b21b72c20f4e01ae96c5fe5fb404f376546a8cf8e856a9486cdc533e67d",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.370181195969598e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "492ec0c7a972ed4a40597f1fd6772be2c422817d6275ba8248095749794ac532"
+          },
+          "1": {
+            "common_axis_error": 7.590084285532223e-16,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "71cc179ca899c47fa92653d3a708af8a4405b3bbe8600eea93b963dcd2c05dc2"
+          },
+          "2": {
+            "common_axis_error": 8.282900424605762e-16,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "cd03e700298104cfbd980eadce8d1edc2af70b6c57a4936d921f74354e61df27"
+          }
+        },
+        "old_exact": 962,
+        "plain": {
+          "G": 281110,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5111,
+          "setup": 0.0019706029999999996,
+          "runtime": 0.01845048699999995,
+          "old_cost": 1.6974232919999988,
+          "saved": 1.6786819669999986,
+          "fallback_s": 0.030609287,
+          "M": 4200,
+          "extra": 0.011867962000000003,
+          "cost": 0.020421089999999947,
+          "net_avoided": 1.6668140049999987,
+          "margin_s": 1.6463929149999987,
+          "total": 0.051030376999999946
+        },
+        "split": {
+          "G": 285310,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5130,
+          "setup": 0.003640954,
+          "runtime": 0.027194713999999825,
+          "old_cost": 1.6974232919999988,
+          "saved": 1.6974232919999988,
+          "cost": 0.030835667999999823,
+          "net_avoided": 1.6974232919999988,
+          "margin_s": 1.6665876239999988,
+          "total": 0.030835667999999823,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      },
+      "A2_seed0": {
+        "signature": "aea6d322ebbbcedced853fee1b122ce674b97128ace28eea3b0c55248ebcdc59",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.1226864442506762e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "e3b10212f7e9a65d493eee0d144f8854a98a17090f8990aaedb27ecb4cae28f4"
+          },
+          "1": {
+            "common_axis_error": 8.86550624783735e-16,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "617b271fe06f576f3f9f23dd7ca5fe3ac8a07a44145b5ceccca4218a5f124aaf"
+          },
+          "2": {
+            "common_axis_error": 1.2665334779152618e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "ca0ace9e81d9be428771a7b97de8ce588ae3ba7d7b161779cb81fbd0a1dc09b7"
+          }
+        },
+        "old_exact": 1494,
+        "plain": {
+          "G": 492125,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9270,
+          "setup": 0.001912774,
+          "runtime": 0.03170950299999992,
+          "old_cost": 3.06929728599999,
+          "saved": 3.0403215679999915,
+          "fallback_s": 0.045086325999999996,
+          "M": 4479,
+          "extra": 0.016110608000000002,
+          "cost": 0.033622276999999916,
+          "net_avoided": 3.0242109599999916,
+          "margin_s": 2.9905886829999915,
+          "total": 0.0787086029999999
+        },
+        "split": {
+          "G": 496604,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9298,
+          "setup": 0.00362382,
+          "runtime": 0.049116934000000494,
+          "old_cost": 3.06929728599999,
+          "saved": 3.06929728599999,
+          "cost": 0.05274075400000049,
+          "net_avoided": 3.06929728599999,
+          "margin_s": 3.0165565319999894,
+          "total": 0.05274075400000049,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      },
+      "B2_seed0": {
+        "signature": "b2072d43fa6514961c95c5ea028565028993b7081e6c45070ad22c171c8475fd",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.1358823081612015e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "84f5b881d8413a1db6745ee5d14dc555eaedd374956ca280a213823907839b6b"
+          },
+          "1": {
+            "common_axis_error": 1.0945431567124615e-15,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "63c9761fb98b093bdbd444e07ef83515aac20cb1c469e3df146f8d49f926d4a5"
+          },
+          "2": {
+            "common_axis_error": 1.2496368060991884e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "4f3d65a8fe89b7e080c5d025a1619b66e9a3edd4b3eaa9c64c964a6b621aa9a7"
+          }
+        },
+        "old_exact": 1223,
+        "plain": {
+          "G": 425992,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "setup": 0.001944603,
+          "runtime": 0.023853346000000008,
+          "old_cost": 3.2483636229999995,
+          "saved": 3.2483636229999995,
+          "cost": 0.025797949000000008,
+          "net_avoided": 3.2483636229999995,
+          "margin_s": 3.2225656739999993,
+          "total": 0.025797949000000008,
+          "extra": 0,
+          "fallback_s": 0
+        },
+        "split": {
+          "G": 425992,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "setup": 0.003654712,
+          "runtime": 0.04312757400000086,
+          "old_cost": 3.2483636229999995,
+          "saved": 3.2483636229999995,
+          "cost": 0.04678228600000086,
+          "net_avoided": 3.2483636229999995,
+          "margin_s": 3.2015813369999986,
+          "total": 0.04678228600000086,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      }
+    },
+    {
+      "inputs03_seed0": {
+        "signature": "79876b21b72c20f4e01ae96c5fe5fb404f376546a8cf8e856a9486cdc533e67d",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.370181195969598e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "b7314f5151ae0582261281c277872b674d69e194490c2f87bb5857441b509681"
+          },
+          "1": {
+            "common_axis_error": 7.590084285532223e-16,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "71cc179ca899c47fa92653d3a708af8a4405b3bbe8600eea93b963dcd2c05dc2"
+          },
+          "2": {
+            "common_axis_error": 8.282900424605762e-16,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "8478d51ff48fb1c745994e6dcb7c9b5bae665119438d1f1650b7cbcadfc99883"
+          }
+        },
+        "old_exact": 962,
+        "plain": {
+          "G": 281110,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5111,
+          "setup": 0.001982815,
+          "runtime": 0.018732299999999823,
+          "old_cost": 1.697524730999999,
+          "saved": 1.6786341469999995,
+          "fallback_s": 0.030743121,
+          "M": 4200,
+          "extra": 0.011852537000000002,
+          "cost": 0.020715114999999822,
+          "net_avoided": 1.6667816099999995,
+          "margin_s": 1.6460664949999997,
+          "total": 0.051458235999999824
+        },
+        "split": {
+          "G": 285310,
+          "states": 5130,
+          "pairs": 285310,
+          "skip": 5130,
+          "setup": 0.00368152,
+          "runtime": 0.027400759999999805,
+          "old_cost": 1.697524730999999,
+          "saved": 1.697524730999999,
+          "cost": 0.031082279999999806,
+          "net_avoided": 1.697524730999999,
+          "margin_s": 1.666442450999999,
+          "total": 0.031082279999999806,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      },
+      "A2_seed0": {
+        "signature": "aea6d322ebbbcedced853fee1b122ce674b97128ace28eea3b0c55248ebcdc59",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.1226864442506762e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "0513c26eb8cf0ba23d40765947d7d517641d54027fe293d0738aeda681915e08"
+          },
+          "1": {
+            "common_axis_error": 8.86550624783735e-16,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "617b271fe06f576f3f9f23dd7ca5fe3ac8a07a44145b5ceccca4218a5f124aaf"
+          },
+          "2": {
+            "common_axis_error": 1.2665334779152618e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "f84cc1a8e5e7a24ce9b7f18e57c7798d55420779bf10dffec0ba61da4179d296"
+          }
+        },
+        "old_exact": 1494,
+        "plain": {
+          "G": 492125,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9270,
+          "setup": 0.001939108,
+          "runtime": 0.03104386199999961,
+          "old_cost": 3.073185434000002,
+          "saved": 3.044079469000001,
+          "fallback_s": 0.045107064999999995,
+          "M": 4479,
+          "extra": 0.016001099999999997,
+          "cost": 0.03298296999999961,
+          "net_avoided": 3.028078369000001,
+          "margin_s": 2.9950953990000015,
+          "total": 0.07809003499999961
+        },
+        "split": {
+          "G": 496604,
+          "states": 9298,
+          "pairs": 496604,
+          "skip": 9298,
+          "setup": 0.003644487,
+          "runtime": 0.0487316720000002,
+          "old_cost": 3.073185434000002,
+          "saved": 3.073185434000002,
+          "cost": 0.0523761590000002,
+          "net_avoided": 3.073185434000002,
+          "margin_s": 3.020809275000002,
+          "total": 0.0523761590000002,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      },
+      "B2_seed0": {
+        "signature": "b2072d43fa6514961c95c5ea028565028993b7081e6c45070ad22c171c8475fd",
+        "phases": {
+          "0": {
+            "common_axis_error": 1.1358823081612015e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "923ec35c9e3a7e0ed1ce9c25b8c091c9d587749a21a45677952ca7fe32a3872e"
+          },
+          "1": {
+            "common_axis_error": 1.0945431567124615e-15,
+            "triangles": 175590,
+            "pairs": 58,
+            "identity": "63c9761fb98b093bdbd444e07ef83515aac20cb1c469e3df146f8d49f926d4a5"
+          },
+          "2": {
+            "common_axis_error": 1.2496368060991884e-15,
+            "triangles": 175590,
+            "pairs": 48,
+            "identity": "3f6b44ca63e63db9f2278055f7f693f7b85d3637360578ee5b3022af00e27084"
+          }
+        },
+        "old_exact": 1223,
+        "plain": {
+          "G": 425992,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "setup": 0.0020177479999999998,
+          "runtime": 0.023647769000000134,
+          "old_cost": 3.2233063050000013,
+          "saved": 3.2233063050000013,
+          "cost": 0.025665517000000134,
+          "net_avoided": 3.2233063050000013,
+          "margin_s": 3.197640788000001,
+          "total": 0.025665517000000134,
+          "extra": 0,
+          "fallback_s": 0
+        },
+        "split": {
+          "G": 425992,
+          "states": 8044,
+          "pairs": 425992,
+          "skip": 8044,
+          "setup": 0.003672258,
+          "runtime": 0.042994159000000164,
+          "old_cost": 3.2233063050000013,
+          "saved": 3.2233063050000013,
+          "cost": 0.04666641700000016,
+          "net_avoided": 3.2233063050000013,
+          "margin_s": 3.1766398880000013,
+          "total": 0.04666641700000016,
+          "extra": 0,
+          "fallback_s": 0
+        }
+      }
+    }
+  ],
+  "timing": "seconds. Elapsed proof plus setup, compared with same-state global FCL net of existing skips. FCL was always measured. No online time inference.",
+  "split": "Adopt only on repeatable net win for all inputs including building covers and exact fallback. 4 of 5 and median.",
+  "proof": "keys per phase. U inconclusive, X unsupported, G box, M motion. lower_m - 0.002 is clearance over the gate. Null forces exact.",
+  "controls": "boundary_checks/manifest.json",
+  "T03": "d06ade6cdb1fc6a843960aa0088effa0a0df3b641c4581f8dade485d96c44464"
+}
