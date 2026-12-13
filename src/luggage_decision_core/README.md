@@ -201,3 +201,8 @@ overflow scores are refused. Equal keys retain insertion order.
 D02 retains the best continuation per first box at every depth. When the
 beam overflows, the worst duplicate yields its slot. Remaining sequences
 keep their score order. A box without a legal continuation has no guarantee.
+
+D03 uses spare slots first for the other horizontal orientation of a
+first box, then for another exact first pose, then for continuations.
+The two directions of a footprint remain distinct poses. Coverage affects
+retention only. The final order still uses the D01 score.

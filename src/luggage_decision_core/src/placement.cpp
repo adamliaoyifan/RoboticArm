@@ -6,6 +6,40 @@
 
 namespace luggage_decision_core {
 namespace {
+enum class Coverage { box, footprint, pose, continuation };
+
+template<typename Iterator>
+Coverage first_step_coverage(Iterator begin, Iterator current) {
+  const auto& first=current->selection.first.placement;
+  auto level=Coverage::box;
+  for (auto it=begin;it!=current;++it) {
+    const auto& prior=it->selection.first.placement;
+    if (first.box_id!=prior.box_id) continue;
+    if (first.container_from_box.matrix()==prior.container_from_box.matrix())
+      return Coverage::continuation;
+    if (first.directed_yaw_deg%180==prior.directed_yaw_deg%180)
+      level=Coverage::pose;
+    else if (level==Coverage::box)
+      level=Coverage::footprint;
+  }
+  return level;
+}
+
+template<typename Beam>
+void trim_beam(Beam& ranked, std::size_t width) {
+  if (ranked.size()<=width) return;
+  auto drop=ranked.begin();
+  auto weakest=Coverage::box;
+  for (auto it=ranked.begin();it!=ranked.end();++it) {
+    const auto coverage=first_step_coverage(ranked.begin(),it);
+    if (coverage>=weakest) {
+      drop=it;
+      weakest=coverage;
+    }
+  }
+  ranked.erase(drop);
+}
+
 // Exact union area of observed coplanar rectangular supports, clipped to footprint.
 double support_area(const SceneGeometry& scene, const Bounds& b, std::string& authority) {
   std::vector<Bounds> patches;
@@ -189,20 +223,7 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
         ++expanded;next.push_back(std::move(child));
         // Bounded beam storage at each admission, not after an unbounded Cartesian expansion.
         std::stable_sort(next.begin(),next.end(),less);
-        if (next.size()>config.beam_width) {
-          auto drop=next.end()-1;
-          for (auto it=next.end();it!=next.begin();) {
-            --it;
-            const auto& id=it->selection.first.placement.box_id;
-            if (std::any_of(next.begin(),it,[&](const State& prior) {
-                  return prior.selection.first.placement.box_id==id;
-                })) {
-              drop=it;
-              break;
-            }
-          }
-          next.erase(drop);
-        }
+        trim_beam(next,config.beam_width);
       }
     }
     if (next.empty()) break;

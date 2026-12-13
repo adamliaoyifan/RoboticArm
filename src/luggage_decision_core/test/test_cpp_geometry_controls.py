@@ -167,3 +167,13 @@ def test_d02_each_depth_preserves_first_box_representatives(core):
         assert {r['placement']['box_id'] for r in rows} == {item['id'] for item in items}
         assert [round(r['predicted_volume_m3'], 7) for r in rows] == sorted(
             (round(r['predicted_volume_m3'], 7) for r in rows), reverse=True)
+
+
+def test_d03_spare_slots_preserve_distinct_footprints(core):
+    request = dict(operation='select', scene=five_box_scene(), boxes=buffered_boxes())
+    rows = core.call(request)['selections']
+    footprint = {(r['placement']['box_id'], r['placement']['directed_yaw_deg'] % 180) for r in rows}
+    assert len(footprint) == 8
+    assert rows == core.call(request)['selections']
+    single = core.call(dict(request, boxes=request['boxes'][:1]))['selections']
+    assert {r['placement']['directed_yaw_deg'] for r in single} == {0, 90, 180, 270}
