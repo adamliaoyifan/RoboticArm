@@ -37,10 +37,15 @@ def inputs():
     choice.slot = pose_message(slot_record('prior', LIVE, [.3,.2,.5], 0.))
     choice.grasp.pose.position.x = .02  # predicted offset differs from actual
     prior.choices = [choice]
+    from luggage_mapping.source import OperationMapSource
+    map_source = OperationMapSource(scene_revision=LIVE, geometry_hash='hull', epoch='3',
+        map_revision=9, observed_revision=7, last_integrated_stamp_ns=10**9,
+        config_digest='a'*64, clock_domain='ros', validity_generation=1,
+        content_sha256='b'*64)
     return measured, dict(request_id='place', surface=surface, inner_size=[1.,1.,1.],
         start_tcp=tcp_record('place',LIVE,[.1,.2,.9],[1.,0.,0.,0.]),
         start_joints=[.1]*6, container_transform=('container_link','world',[1.,2.,3.],[0.,0.,0.,1.]),
-        prior=prior, selected_choice=choice)
+        map_source=map_source, prior=prior, selected_choice=choice)
 
 
 def test_full_select_uses_controller_offset_and_keeps_target_fixed():

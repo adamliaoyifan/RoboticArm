@@ -51,11 +51,13 @@ def attachment_from_response(response, *, request_id, box_id, generation, scene_
 
 
 def plan_attached_box(adapter, attachment, *, request_id, surface, inner_size,
-                      start_tcp, start_joints, container_transform,
+                      start_tcp, start_joints, container_transform, map_source,
                       prior=None, selected_choice=None, timeout_sec=60.):
     """Keep the chosen box target, but use actual attachment for full Select."""
     if surface.identity.scene_revision != attachment.scene_revision:
         raise ValueError('placement map and attachment scene mismatch')
+    if map_source is None:
+        raise ValueError('BOUND_MAP_SOURCE_REQUIRED')
     if len(start_joints) != 6:
         raise ValueError('complete measured six-joint start required')
     if attachment.geometry is None:
@@ -72,7 +74,8 @@ def plan_attached_box(adapter, attachment, *, request_id, surface, inner_size,
             box_wdh=attachment.box_wdh, height_measured=True,
             conservative_geometry=attachment.geometry,
             scene_revision=attachment.scene_revision, geometry_hash=surface.geometry_hash,
-            expected_map_revision=surface.map_revision, max_candidates=2000)
+            expected_map_revision=surface.map_revision, max_candidates=2000,
+            map_source=map_source)
         from luggage_planning.placement_prior.adoption import _pose_equal
         candidates = [] if placement is None or not placement.success else (
             list(placement.candidates) or [placement.slot])
@@ -83,7 +86,8 @@ def plan_attached_box(adapter, attachment, *, request_id, surface, inner_size,
             box_wdh=attachment.box_wdh, height_measured=True,
             conservative_geometry=attachment.geometry,
             scene_revision=attachment.scene_revision, geometry_hash=surface.geometry_hash,
-            expected_map_revision=surface.map_revision, max_candidates=2000)
+            expected_map_revision=surface.map_revision, max_candidates=2000,
+            map_source=map_source)
         if placement is None or not placement.success:
             raise ValueError('no placement candidates from authoritative planner')
         slots = list(placement.candidates) or [placement.slot]
@@ -100,7 +104,8 @@ def plan_attached_box(adapter, attachment, *, request_id, surface, inner_size,
         geometry_hash=surface.geometry_hash, map_revision=surface.map_revision,
         start_tcp=start, start_joints=start_joints, grasp=grasp,
         container_transform=container_transform, box_id=attachment.box_id,
-        generation=attachment.generation, timeout_sec=timeout_sec, placement_prior=prior)
+        generation=attachment.generation, timeout_sec=timeout_sec, placement_prior=prior,
+        map_source=map_source)
 
 
 class HardwarePlacePlanner:
@@ -243,12 +248,15 @@ class HardwarePlacePlanner:
             return (p.x,p.y,p.z), (q.x,q.y,q.z,q.w)
         tcp_xyz, tcp_q = components(tcp)
         container_xyz, container_q = components(container)
+        # The surface subscription carries no typed producer identity, so
+        # this planner cannot bind a map source yet and refuses here until
+        # one is wired from the mapper's provenance.
         result = plan_attached_box(self._adapter, attachment, request_id=request_id,
             surface=surface, inner_size=geometry['inner_size'],
             start_tcp=tcp_record(request_id, attachment.scene_revision, tcp_xyz, tcp_q),
             start_joints=start_joints,
             container_transform=('container_link','world',container_xyz,container_q),
-            prior=prior, selected_choice=selected_choice)
+            map_source=None, prior=prior, selected_choice=selected_choice)
         with self._lock:
             if self._surface != surface:
                 raise ValueError('OCC changed during place planning')

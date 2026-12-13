@@ -42,6 +42,10 @@ def replay_place(adapter, request, attachment_response, *, attachment_request, s
     else:
         choice = None
     p, q = request.start_tcp.pose.position, request.start_tcp.pose.orientation
+    # The recorded Select request supplies the map context, including its
+    # bound producer identity; captures from before the binding gate lack
+    # one and must refuse here, not dispatch an unbound request.
+    from luggage_mapping.source import map_source_from_message
     return plan_attached_box(adapter, attachment, request_id=request.request_id,
         surface=request.surface, inner_size=request.inner_size,
         start_tcp=tcp_record(request.request_id,scene_revision,
@@ -49,4 +53,5 @@ def replay_place(adapter, request, attachment_response, *, attachment_request, s
         start_joints=request.start_joints,
         container_transform=(request.container_source_frame,request.container_target_frame,
                              request.container_translation,request.container_quaternion_xyzw),
+        map_source=map_source_from_message(request.map_source),
         prior=prior, selected_choice=choice, timeout_sec=60.)

@@ -23,8 +23,9 @@ def test_sensor_domain_reaches_actual_prepare_subscription(tmp_path,monkeypatch)
     monkeypatch.setenv('ROS_DOMAIN_ID','87')
     context=Context();rclpy.init(context=context)
     model,semantic=robot_fixture()
+    scene=str(Path(get_package_share_directory('luggage_description'))/'config/scene_tf_deploy_update.yaml')
     owner=owner_configuration(backend='observer',artifact_root=tmp_path/'owner',
-        scene=str(Path(get_package_share_directory('luggage_description'))/'config/scene_tf_deploy_update.yaml'),
+        scene=scene,
         observer_config=str(Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'))
     class TransportProbe(JointOperationPrepareNode):
         received=None
@@ -32,7 +33,8 @@ def test_sensor_domain_reaches_actual_prepare_subscription(tmp_path,monkeypatch)
     parameters=dict(frame_scene_revision='transport-fixture',robot_description=model,
         robot_description_semantic=semantic,container_translation=[0.,0.,0.],
         container_quaternion_xyzw=[0.,0.,0.,1.],observer_geometry_file=owner.geometry_file,
-        observer_config_file=owner.observer_config_file)
+        observer_config_file=owner.observer_config_file,
+        scene_tf_config=scene)
     root=TransportProbe(context=context,parameter_overrides=[Parameter(name,value=value) for name,value in parameters.items()])
     source=Node('domain_sensor_fixture',context=context)
     publisher=source.create_publisher(SuctionTopDomainV2,'/luggage/suction_top_domain_v2',qos_profile_sensor_data)

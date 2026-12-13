@@ -54,13 +54,18 @@ def test_real_typed_adapter_uses_bound_prior_and_calls_full_selector_once():
     # Mutating the caller's hint after binding must not change the adopted hint.
     prior.choices.clear()
     grasp=dict(slot_record(),reference='suction_contact_frame',orientation_semantics='box')
+    from luggage_mapping.source import OperationMapSource
+    map_source=OperationMapSource(scene_revision='cal',geometry_hash='hull',epoch='3',
+        map_revision=3,observed_revision=7,last_integrated_stamp_ns=10**9,
+        config_digest='a'*64,clock_domain='ros',validity_generation=1,
+        content_sha256='b'*64)
     response=adapter.select_place_path(request_id='prior',box_wdh=request.box_wdh,
         slots=request.slots,slot_scores=request.slot_scores,surface_message=request.surface,
         inner_size=[3.,3.,3.],geometry_hash=request.geometry_hash,map_revision=request.map_revision,
         start_tcp=dict(slot_record(),frame_id='world',reference='suction_contact_frame',orientation_semantics='tool_quaternion'),
         start_joints=[1.,2.,3.,4.,5.,6.],grasp=grasp,
         container_transform=('container_link','world',[0.,0.,0.],[0.,0.,0.,1.]),
-        box_id='box',generation=2)
+        box_id='box',generation=2,map_source=map_source)
     assert len(calls)==1
     assert calls[0].slots[0]==request.slots[2]
     assert list(calls[0].start_joints)==[1.,2.,3.,4.,5.,6.]
