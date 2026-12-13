@@ -192,7 +192,7 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
       std::set<double> ys{scene.hull.lower.y()+size.y()/2., scene.hull.upper.y()-size.y()/2.};
       // Include interior representatives for the frozen conservative envelope.
       // Nominal hull equality is not evidence that the padded payload clears a wall.
-      double padding_x=std::max(.002,scene.hull_margin_m),padding_y=padding_x;
+      double padding_x=.002,padding_y=.002;
       for(const auto& contact : box.contacts) if((contact.collision_dimensions_wdh.array()>0.).all()) {
         auto envelope=oriented_bounds(contact.box_from_tool*contact.tool_from_collision_box,contact.collision_dimensions_wdh);
         const double px=std::max(-envelope.lower.x(),envelope.upper.x())-box.dimensions_wdh.x()/2.+.002;
@@ -200,8 +200,10 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
         padding_x=std::max(padding_x,(yaw==90 || yaw==270)?py:px);
         padding_y=std::max(padding_y,(yaw==90 || yaw==270)?px:py);
       }
-      xs.insert(scene.hull.lower.x()+size.x()/2.+padding_x);xs.insert(scene.hull.upper.x()-size.x()/2.-padding_x);
-      ys.insert(scene.hull.lower.y()+size.y()/2.+padding_y);ys.insert(scene.hull.upper.y()-size.y()/2.-padding_y);
+      const double wall_x=std::max(padding_x,scene.hull_margin_m);
+      const double wall_y=std::max(padding_y,scene.hull_margin_m);
+      xs.insert(scene.hull.lower.x()+size.x()/2.+wall_x);xs.insert(scene.hull.upper.x()-size.x()/2.-wall_x);
+      ys.insert(scene.hull.lower.y()+size.y()/2.+wall_y);ys.insert(scene.hull.upper.y()-size.y()/2.-wall_y);
       auto add_edges=[&](const Bounds& b) {
         for (double x : {b.lower.x(),b.upper.x()}) {xs.insert(x-size.x()/2.);xs.insert(x+size.x()/2.);}
         for (double y : {b.lower.y(),b.upper.y()}) {ys.insert(y-size.y()/2.);ys.insert(y+size.y()/2.);}
@@ -215,26 +217,46 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
         continue;
       }
       std::size_t region_emitted=0;
-      for (double x : xs) for (double y : ys) {
-        if(region_emitted>=region_cap) {result.truncated=true;break;}
-        if (!more()) {result.truncated=true;return result;}
-        Placement p; p.box_id=box.id;p.directed_yaw_deg=yaw;
-        // Cardinal matrices are exact, avoiding trigonometric corner drift at hull equality.
-        const int k=yaw/90; const double c[4]={1.,0.,-1.,0.}, s[4]={0.,1.,0.,-1.};
-        p.container_from_box.linear() << c[k],-s[k],0.,s[k],c[k],0.,0.,0.,1.;
-        p.container_from_box.translation()=Vector3(x,y,z+size.z()/2.);
-        p.envelope={Vector3(x-size.x()/2.,y-size.y()/2.,z),
-                    Vector3(x+size.x()/2.,y+size.y()/2.,z+size.z())};
-        ++result.considered;
-        if (!admit(layer,p)) {++result.rejected;continue;}
-        // Capacity belongs to usable (placement, contact) combinations. Nominal
-        // wall-flush boxes whose conservative payload envelopes all collide must
-        // not consume the region quota and hide the interior representatives.
-        if (bind_grasps(scene,box,p,1).empty()) {++result.rejected;continue;}
-        if (result.placements.size()==limit) {result.truncated=true;return result;}
-        result.placements.push_back(std::move(p));
-        ++region_emitted;
+      auto scan=[&](const auto& x_centers,const auto& y_centers) {
+        for (double x : x_centers) for (double y : y_centers) {
+          if(region_emitted>=region_cap) {result.truncated=true;return true;}
+          if (!more()) {result.truncated=true;return false;}
+          Placement p; p.box_id=box.id;p.directed_yaw_deg=yaw;
+          // Cardinal matrices are exact, avoiding trigonometric corner drift at hull equality.
+          const int k=yaw/90; const double c[4]={1.,0.,-1.,0.}, s[4]={0.,1.,0.,-1.};
+          p.container_from_box.linear() << c[k],-s[k],0.,s[k],c[k],0.,0.,0.,1.;
+          p.container_from_box.translation()=Vector3(x,y,z+size.z()/2.);
+          p.envelope={Vector3(x-size.x()/2.,y-size.y()/2.,z),
+                      Vector3(x+size.x()/2.,y+size.y()/2.,z+size.z())};
+          ++result.considered;
+          if (!admit(layer,p)) {++result.rejected;continue;}
+          // Capacity belongs to usable (placement, contact) combinations. Nominal
+          // wall-flush boxes whose conservative payload envelopes all collide must
+          // not consume the region quota and hide the interior representatives.
+          if (bind_grasps(scene,box,p,1).empty()) {++result.rejected;continue;}
+          if (result.placements.size()==limit) {result.truncated=true;return false;}
+          result.placements.push_back(std::move(p));
+          ++region_emitted;
+        }
+        return true;
+      };
+      if (!scan(xs,ys)) return result;
+      if (region_emitted || scene.placed.empty()) continue;
+
+      // A nominal edge can put the release envelope inside neighbouring cargo.
+      // Try the padded edges only for empty regions, preserving existing representatives.
+      std::set<double> extra_x,extra_y;
+      for (const auto& old : scene.placed) {
+        const auto b=old.collision ? oriented_bounds(old.collision->pose,old.collision->dimensions) : old.bounds;
+        if (b.upper.z()<=bottom || b.lower.z()>=top) continue;
+        for (double x : {b.lower.x()-size.x()/2.-padding_x,b.upper.x()+size.x()/2.+padding_x})
+          if (!xs.count(x)) extra_x.insert(x);
+        for (double y : {b.lower.y()-size.y()/2.-padding_y,b.upper.y()+size.y()/2.+padding_y})
+          if (!ys.count(y)) extra_y.insert(y);
       }
+      if (!scan(xs,extra_y)) return result;
+      ys.insert(extra_y.begin(),extra_y.end());
+      if (!scan(extra_x,ys)) return result;
     }
   }
   return result;
