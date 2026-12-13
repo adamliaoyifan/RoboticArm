@@ -1,5 +1,6 @@
 """The measured path accepts only the frozen scene and six unchanged legs."""
-from dataclasses import replace
+from dataclasses import asdict, replace
+from types import SimpleNamespace
 
 import pytest
 from moveit_msgs.msg import PlanningScene
@@ -70,3 +71,18 @@ def test_wrong_load_even_with_new_digest(draft):
     result['draft_sha256'] = live.sha256(raw)
     with pytest.raises(ValueError, match='CPP_LEG_IDENTITY'):
         live.checked_route(raw, result, identity, 'scene')
+
+
+@pytest.mark.parametrize('field', ['world_from_pick_tool', 'box_from_tool', 'world_from_release_tool'])
+def test_changed_binding(field):
+    box = live.Transform((.1, .2, .3), (0, 0, 0, 1))
+    offset = live.Transform((.04, 0, .15), (0, 1, 0, 0))
+    target = live.Transform((1., 0, .7), (0, 0, 1, 0))
+    bound = SimpleNamespace(world_from_pick_box=box, world_from_pick_tool=box.compose(offset),
+                            world_from_settled_box=target)
+    selected = dict(world_from_pick_tool=asdict(bound.world_from_pick_tool),
+                    box_from_tool=asdict(offset), world_from_release_tool=asdict(target.compose(offset)))
+    live.check_binding(bound, selected)
+    selected[field] = asdict(box)
+    with pytest.raises(ValueError, match='CPP_CONTACT_MISMATCH'):
+        live.check_binding(bound, selected)

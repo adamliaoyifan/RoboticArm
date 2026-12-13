@@ -68,9 +68,20 @@ def same_pose(left, right):
             and abs(np.dot(left.quaternion_xyzw, right.quaternion_xyzw)) >= 1 - 1e-10)
 
 
+def check_binding(bound, selected):
+    local = bound.world_from_pick_box.inverse().compose(bound.world_from_pick_tool)
+    # The core's binding is at the support height. Its release leg and the
+    # native certifier separately apply the vertical release gap.
+    if (not same_pose(bound.world_from_pick_tool, Transform(**selected['world_from_pick_tool']))
+            or not same_pose(local, Transform(**selected['box_from_tool']))
+            or not same_pose(bound.world_from_settled_box.compose(local),
+                             Transform(**selected['world_from_release_tool']))):
+        raise ValueError('CPP_CONTACT_MISMATCH')
+
+
 def measured_world(config, request, snapshot, measured):
     source = measured.source
-    if (source.scene_revision != snapshot.scene_revision or str(source.epoch) != request.expected_map_epoch
+    if (source.producer != 'observer' or source.scene_revision != snapshot.scene_revision or str(source.epoch) != request.expected_map_epoch
             or source.geometry_hash != snapshot.geometry_hash or source.geometry_hash != request.geometry_hash
             or source.geometry_hash != descriptor_from_scene_config(config).geometry_hash
             or source.map_revision != snapshot.map_revision or source.map_revision != request.expected_map_revision
@@ -179,14 +190,14 @@ class MeasuredDecision:
         legs = checked_route(raw, result, identity, payload['scene_sha256'])
         selected = result['selected']
         placement = selected['placement']
-        if (placement['box_id'] != domain.instance_id or set(placement['support_authority'].removesuffix(';').split(';')) != {geometry['identity']}
+        authorities = placement['support_authority'].removesuffix(';').split(';')
+        if (placement['box_id'] != domain.instance_id or set(authorities) != {geometry['identity']}
                 or selected['contact_sha256'] not in contacts):
             raise ValueError('CPP_SELECTION_IDENTITY')
         contact = contacts[selected['contact_sha256']]
         target = PlacementCandidate('cpp-'+result['draft_sha256'][:16], Transform(**placement['container_from_box']))
         bound = binding.bind(contact, target, rank=0, pick_clearances={'pre_grasp': .25})
-        if not same_pose(bound.world_from_pick_tool, Transform(**selected['world_from_pick_tool'])):
-            raise ValueError('CPP_CONTACT_MISMATCH')
+        check_binding(bound, selected)
         verdict = inputs.placement_admission(bound)
         trace.append(('bound_placement_admission', bound.candidate_id, verdict))
         if not verdict['accepted']:
