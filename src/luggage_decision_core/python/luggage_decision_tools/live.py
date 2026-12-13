@@ -157,7 +157,11 @@ class MeasuredDecision:
         box, contacts = self.contacts(request, inputs, contact_limit)
         scene, route = folder/'scene.cdr', folder/'draft.cdr'
         atomic_bytes(scene, snapshot.scene_cdr)
-        payload = dict(operation='decide', request_start_steady_s=started, request_id=request.request_id,
+        certifier = self.owner.planner.certification
+        # The core uses one conservative bound for all six axes.
+        timing = dict(velocity=min(certifier.velocity_limits),
+                      acceleration=min(certifier.acceleration_limits))
+        payload = dict(timing_limits=timing, operation='decide', request_start_steady_s=started, request_id=request.request_id,
                        scene_cdr_path=str(scene), scene_sha256=sha256(snapshot.scene_cdr),
                        model_sha256=snapshot.model_hash, observation_identity=request.observation_id,
                        geometry=geometry, opening=opening, boxes=[box], start=list(map(float, request.start_joints)),
@@ -197,7 +201,7 @@ class MeasuredDecision:
             candidate.world_from_settled_box, candidate.predicted_attachment,
             tuple(map(float, request.start_joints)), legs,
             (OperationBarrier(2, 'attachment_confirmed'), OperationBarrier(5, 'release_confirmed')), ''))
-        receipt = self.owner.planner.certification.certify(draft, candidate, deadline=deadline, cancelled=lambda: False)
+        receipt = certifier.certify(draft, candidate, deadline=deadline, cancelled=lambda: False)
         if not certificate_matches(receipt, draft, candidate):
             raise ValueError('CPP_CERTIFICATION_REFUSED:'+receipt.reason)
         plan = seal_operation_plan(replace(draft, certificate_id=receipt.certificate_id, plan_digest=''))

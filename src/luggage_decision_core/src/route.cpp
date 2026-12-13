@@ -52,7 +52,7 @@ MotionPath branch_fallback(const SceneOwner& scene,const Joints& start,const std
 constexpr const char* leg_names[]={"align","pick_contact","pick_lift","carry","place_release","place_retreat"};
 constexpr std::size_t phases[]={0,0,1,1,1,2};
 using Quintic = std::array<Joints,6>;
-constexpr double velocity_limit=.3, acceleration_limit=.5;
+
 constexpr double chord_tolerance_rad=.001;
 constexpr std::int64_t sample_period_ns=10000000;
 constexpr std::size_t sample_cap=100000;
@@ -97,11 +97,11 @@ std::pair<Quintic,Quintic> bisect(Quintic values) {
 }
 // The derivative of a Bernstein polynomial lies in its derivative-control hull.
 // Two subdivisions tighten this conservative bound without root-finding tolerances.
-double duration_scale(const Quintic& curve,double h,std::size_t depth=0) {
+double duration_scale(const Quintic& curve,double h,TimingLimits limits,std::size_t depth=0) {
   if (depth<2) {
     const auto halves=bisect(curve);
-    return std::max(duration_scale(halves.first,h*.5,depth+1),
-                    duration_scale(halves.second,h*.5,depth+1));
+    return std::max(duration_scale(halves.first,h*.5,limits,depth+1),
+                    duration_scale(halves.second,h*.5,limits,depth+1));
   }
   double velocity=0.,acceleration=0.;
   for (std::size_t j=0;j<6;++j) {
@@ -111,7 +111,7 @@ double duration_scale(const Quintic& curve,double h,std::size_t depth=0) {
       acceleration=std::max(acceleration,std::abs(20.*(
           (curve[k+2][j]-curve[k+1][j])-(curve[k+1][j]-curve[k][j]))/(h*h)));
   }
-  return std::max(velocity/velocity_limit,std::sqrt(acceleration/acceleration_limit));
+  return std::max(velocity/limits.velocity,std::sqrt(acceleration/limits.acceleration));
 }
 std::vector<Joints> simplify(const std::vector<Joints>& input,const std::function<bool()>& more,
                              double tolerance=chord_tolerance_rad) {
@@ -189,13 +189,16 @@ std::vector<trajectory_msgs::msg::JointTrajectoryPoint> make_points(
 }
 
 luggage_msgs::msg::RouteLegV2 time_parameterize(const MotionPath& path,std::size_t index,
-                                             const std::function<bool()>& more) {
+                                             const std::function<bool()>& more,TimingLimits limits) {
+  if (!(limits.velocity>0. && limits.velocity<=TimingLimits{}.velocity &&
+        limits.acceleration>0. && limits.acceleration<=TimingLimits{}.acceleration))
+    throw std::invalid_argument("INVALID_TIMING_LIMIT");
   if (index>=6) throw std::invalid_argument("INVALID_ROUTE_LEG");
   const auto knots=simplify(path.knots,more);
   std::vector<std::int64_t> durations;
   for (std::size_t i=1;i<knots.size();++i) {
     double delta=0.;for (std::size_t j=0;j<6;++j) delta=std::max(delta,std::abs(knots[i][j]-knots[i-1][j]));
-    const double seconds=std::max(.01,delta/velocity_limit);
+    const double seconds=std::max(.01,delta/limits.velocity);
     if (!std::isfinite(seconds) || seconds>1000.) throw std::invalid_argument("ROUTE_SAMPLE_CAP");
     durations.push_back(std::int64_t(std::ceil(seconds*1e9)));
   }
@@ -209,7 +212,7 @@ luggage_msgs::msg::RouteLegV2 time_parameterize(const MotionPath& path,std::size
     std::vector<double> scales(durations.size());double maximum=1.;
     for (std::size_t i=0;i<durations.size();++i) {
       if (i%256==0 && more && !more()) throw std::runtime_error("ROUTE_DEADLINE");
-      scales[i]=duration_scale(polynomial(points[i],points[i+1]),double(durations[i])*1e-9);
+      scales[i]=duration_scale(polynomial(points[i],points[i+1]),double(durations[i])*1e-9,limits);
       maximum=std::max(maximum,scales[i]);
     }
     if (maximum<=1.) {leg.knots.points=std::move(points);bounded=true;break;}
@@ -242,13 +245,13 @@ luggage_msgs::msg::RouteLegV2 time_parameterize(const MotionPath& path,std::size
   leg.n_samples=leg.sample_times_ns.size();return leg;
 }
 
-std::optional<MotionPath> shorter_carry(const MotionPath& original,const std::function<bool()>& more) {
+std::optional<MotionPath> shorter_carry(const MotionPath& original,const std::function<bool()>& more,TimingLimits limits) {
   if(!original.complete || original.knots.size()<4 || !more()) return std::nullopt;
   MotionPath candidate;
   candidate.knots=simplify(original.knots,more,.01);
   if(candidate.knots.size()>=original.knots.size()) return std::nullopt;
-  const auto before=time_parameterize(original,3,more);
-  const auto after=time_parameterize(candidate,3,more);
+  const auto before=time_parameterize(original,3,more,limits);
+  const auto after=time_parameterize(candidate,3,more,limits);
   const auto length=[](const auto& leg) {
     const auto& samples=leg.sample_positions_flat;
     double total=0.;
@@ -312,7 +315,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
                           const std::array<std::vector<Pose>,6>& targets,
                           const Joints& start,const Pose& binding,
                           const std::string& id,DeadlineOwner& deadline,
-                          const std::optional<Pose>& empty_exit,const MotionAttempt* motion) {
+                          const std::optional<Pose>& empty_exit,const MotionAttempt* motion,TimingLimits limits) {
   if (id.empty()) throw std::invalid_argument("REQUEST_ID_REQUIRED");
   // Reserve bounded wire, sample and knot storage before any route allocation.
   // This is search-owned storage accounting; process RSS is measured separately.
@@ -323,7 +326,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
   auto& request=result.request;
   request.request_id=id;request.scene_revision=scenes[0]->identity();
   request.max_sample_dt_ns=1e7;request.max_sample_step_m=.01;
-  request.joint_velocity_limits.assign(6,.3);request.joint_acceleration_limits.assign(6,.5);
+  request.joint_velocity_limits.assign(6,limits.velocity);request.joint_acceleration_limits.assign(6,limits.acceleration);
   request.distance_stride=1U<<30;
   for (std::size_t i=0;i<6;++i) {
     if (!more()) {result.reason="ROUTE_DEADLINE";return result;}
@@ -353,7 +356,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       }
       const double timing=DeadlineOwner::steady_seconds();
       luggage_msgs::msg::RouteLegV2 leg;
-      try {leg=time_parameterize(proposal,i,more);}
+      try {leg=time_parameterize(proposal,i,more,limits);}
       catch (const std::exception& error) {
         result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-timing;
         result.reason=error.what();return false;
@@ -411,7 +414,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       const double shortcut_start=DeadlineOwner::steady_seconds();
       std::optional<MotionPath> shorter;
       try {
-        shorter=shorter_carry(path,more);
+        shorter=shorter_carry(path,more,limits);
       } catch(const std::runtime_error&) {
         shorter.reset();
       } catch(const std::invalid_argument&) {

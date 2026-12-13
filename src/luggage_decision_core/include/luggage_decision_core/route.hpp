@@ -20,8 +20,8 @@ struct RouteDraft {
 // Raw joint coordinates are never normalized. The returned quintic Hermite
 // knots and <=10 ms samples describe the same curve; only final validation grants authority.
 luggage_msgs::msg::RouteLegV2 time_parameterize(const MotionPath&, std::size_t leg_index,
-                                             const std::function<bool()>& more={});
-std::optional<MotionPath> shorter_carry(const MotionPath&,const std::function<bool()>& more);
+                                             const std::function<bool()>& more={}, TimingLimits limits={});
+std::optional<MotionPath> shorter_carry(const MotionPath&,const std::function<bool()>& more, TimingLimits limits={});
 TiltProof prove_timed_leg_tilt(const luggage_msgs::msg::RouteLegV2&, const Pose& box_from_tool,
                               const std::function<Pose(const Joints&)>& fk,
                               const std::function<bool()>& more,
@@ -31,7 +31,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
                           const Joints& start, const Pose& box_from_tool,
                           const std::string& request_id, DeadlineOwner& deadline,
                           const std::optional<Pose>& empty_exit=std::nullopt,
-                          const MotionAttempt* motion=nullptr);
+                          const MotionAttempt* motion=nullptr, TimingLimits limits={});
 std::string serialize_route(const luggage_msgs::srv::ValidateRouteV2::Request&);
 luggage_msgs::srv::ValidateRouteV2::Request deserialize_route(const std::string&);
 void write_new_file(const std::string& path, const std::string& raw);

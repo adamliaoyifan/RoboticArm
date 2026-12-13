@@ -99,12 +99,17 @@ struct Binding {
   Pose world_from_pick_tool = Pose::Identity();
   Pose world_from_release_tool = Pose::Identity();
 };
+struct TimingLimits {
+  double velocity = .3;
+  double acceleration = .5;
+};
 struct SearchConfig {
   std::size_t beam_width = 8;
   std::size_t lookahead_depth = 3;
   std::size_t placements_per_box = 64;
   std::size_t contacts_per_box = 32;
   std::size_t memory_limit_bytes = 2147483648ULL;
+  TimingLimits timing{};
 };
 void require_pose(const Pose& value);
 void require_box(const Box& box);

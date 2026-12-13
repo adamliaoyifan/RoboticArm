@@ -51,7 +51,7 @@ Polynomial coefficients(const Point& a,const Point& b,std::size_t j) {
 double position(const Point& a,const Point& b,std::size_t j,double u) {
   return value(coefficients(a,b,j),u);
 }
-void check(const Leg& leg,const core::MotionPath& path) {
+void check(const Leg& leg,const core::MotionPath& path,core::TimingLimits limits={}) {
   const auto& points=leg.knots.points;
   require(points.size()>=2 && ns(points.front())==0,"timing endpoint contract");
   require(points.front().positions==std::vector<double>(path.knots.front().begin(),path.knots.front().end()),"exact raw start");
@@ -67,7 +67,7 @@ void check(const Leg& leg,const core::MotionPath& path) {
       const double h=double(ns(b)-ns(a))*1e-9;
       auto velocity=derivative(coefficients(a,b,j));for (double& v : velocity) v/=h;
       auto acceleration=derivative(velocity);for (double& v : acceleration) v/=h;
-      require(extremum(velocity)<=.3*(1.+1e-9) && extremum(acceleration)<=.5*(1.+1e-9),"independent continuous derivative extrema");
+      require(extremum(velocity)<=limits.velocity*(1.+1e-9) && extremum(acceleration)<=limits.acceleration*(1.+1e-9),"independent continuous derivative extrema");
     }
   }
   std::size_t interval=0;
@@ -111,6 +111,12 @@ int main(int argc,char** argv) {
       smooth.knots.push_back(q);
     }
     const auto leg=core::time_parameterize(smooth,0);check(leg,smooth);
+    const core::TimingLimits live{.25,.314};
+    check(core::time_parameterize(smooth,0,{},live),smooth,live);
+    bool rejected=false;
+    try {core::time_parameterize(smooth,0,{},{.3,0.});}
+    catch (const std::invalid_argument&) {rejected=true;}
+    require(rejected,"nonpositive acceleration must fail");
     bool continuous=false;
     for (std::size_t i=1;i+1<leg.knots.points.size();++i)
       for (double v : leg.knots.points[i].velocities) continuous=continuous || v!=0.;

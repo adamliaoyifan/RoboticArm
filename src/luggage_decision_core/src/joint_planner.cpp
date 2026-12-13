@@ -273,7 +273,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
             empty_exit_guide(alignment_scene,world_opening,opening,start,attempt.endpoints.front());
         const double synthesis_checks=check_seconds();
         auto route=generate_route(owners,targets,start,binding.contact.box_from_tool,id,deadline,exit,
-                                  &attempt_context);
+                                  &attempt_context,config.timing);
         const double route_check_s=check_seconds()-synthesis_checks;
         for(double seconds : route.synthesis_s)result.synthesis_s+=seconds;
         for(double seconds : route.sample_validation_s) {result.sample_validation_s+=seconds;result.synthesis_s+=seconds;}

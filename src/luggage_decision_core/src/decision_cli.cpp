@@ -153,6 +153,16 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       const core::MotionSelection motion{port.get()};
       core::JointDraft decision;
       core::SearchConfig config;
+      if (request.isMember("timing_limits")) {
+        const auto& limits=request["timing_limits"];
+        auto tighten=[&](const char* key,double& value) {
+          if (!limits[key].isNumeric() || !(limits[key].asDouble()>0.))
+            throw std::invalid_argument("INVALID_TIMING_LIMIT");
+          value=std::min(value,limits[key].asDouble());
+        };
+        tighten("velocity",config.timing.velocity);
+        tighten("acceleration",config.timing.acceleration);
+      }
       if (request.isMember("candidate_limit")) {
         const auto& limit=request["candidate_limit"];
         if (!limit.isUInt() || limit.asUInt()==0 || limit.asUInt()>config.placements_per_box)
