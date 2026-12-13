@@ -12,7 +12,7 @@ import time
 from module_layout import prune_relocated_modules
 
 ROOT = Path(__file__).resolve().parents[2]
-TARGETS = ('luggage_planning', 'luggage_packing', 'luggage_perception',
+TARGETS = ('luggage_decision_core', 'luggage_planning', 'luggage_packing', 'luggage_perception',
            'uld_occ_observer', 'luggage_gazebo', 'elfin_trajectory_executor',
            'luggage_orin_bringup', 'gz_ros2_control')
 

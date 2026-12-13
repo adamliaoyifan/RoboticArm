@@ -11,7 +11,10 @@ if [[ $# -eq 0 ]]; then
   echo 'Usage: scripts/production/run.sh COMMAND [ARGS...]' >&2
   exit 2
 fi
+# Ignition resolves shaders relative to a single resource root. Drop inherited overlays.
 exec env -u PYTHONPATH -u AMENT_PREFIX_PATH -u COLCON_PREFIX_PATH \
+  -u IGN_RENDERING_RESOURCE_PATH -u IGN_RENDERING_PLUGIN_PATH \
+  -u IGN_GAZEBO_RESOURCE_PATH -u GZ_SIM_RESOURCE_PATH \
   -u CMAKE_PREFIX_PATH -u LD_LIBRARY_PATH -u VIRTUAL_ENV -u CONDA_PREFIX \
   PATH=/usr/bin:/bin:/opt/ros/humble/bin \
   bash --noprofile --norc -c '

@@ -235,6 +235,7 @@ def operation_composition(config, robot_xml, semantic_xml):
     nodes.append(Node(package='luggage_planning', executable='joint_operation_prepare_node.py',
         name='joint_operation_prepare', output='screen', parameters=[common,dict(
             evidence_dir=str(folder/'prepare'),
+            simulation_cpp_decision=str(config.get('operation_cpp_decision','false')).lower()=='true',
             trajectory_postprocess_backend=str(config.get('trajectory_postprocess_backend','off')),
             **operation_search_parameters(config),
             **{key: ParameterValue(value, value_type=str) for key, value in binding.items()},

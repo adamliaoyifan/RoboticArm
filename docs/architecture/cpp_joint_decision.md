@@ -1,5 +1,7 @@
 # C++ joint decision shadow module
 
+The opt-in [live simulation adapter](live_decision.md) submits a draft to the existing Prepare owner. The following scope describes offline qualification.
+
 This document covers `luggage_decision_core`, an isolated shadow module under
 `PLANNING_CPP_JOINT_DECISION_MVP_20261211.md`. It does not replace production
 `PrepareJointOperationV2` or create an execution entry point. WP-M0–M2 permits
