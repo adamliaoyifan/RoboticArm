@@ -1050,6 +1050,8 @@ int main(int argc, char** argv) {
       return 0;
     }
     const auto cfg = load_configuration(opt.at("--geometry"), opt.at("--config"));
+    if (cfg.lidar_ray_policy != RayPolicy::Recorded)
+      throw Error("RECORDED_RAY_POLICY_REQUIRED");
     const auto gate = opt.at("--gate");
     const auto out = opt.at("--out");
     const int seeds = std::stoi(opt.count("--seeds") ? opt["--seeds"] : "10");

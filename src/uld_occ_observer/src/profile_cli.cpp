@@ -52,6 +52,8 @@ int main(int argc, char** argv) {
       mode_name=="detailed" ? ProfileMode::Detailed : throw Error("INVALID_PROFILE_MODE");
     if (!manifest["frames"].IsSequence() || !manifest["frames"].size()) throw Error("NO_FRAMES");
     const auto cfg = load_configuration(opt.at("--geometry"),opt.at("--config"));
+    if (cfg.lidar_ray_policy != RayPolicy::Recorded)
+      throw Error("RECORDED_RAY_POLICY_REQUIRED");
     interface_trace_configure_from_env();
     ObservationStore store(cfg.geometry,cfg.resolution,cfg.depth,cfg.clock_domain,cfg.digest,
                            cfg.discretize_endpoints, cfg.structure, cfg.free_ray_pullback_m,

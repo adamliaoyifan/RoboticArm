@@ -28,8 +28,10 @@ int main(int argc, char** argv) {
     const auto config = load_configuration(options.at("--geometry"), options.at("--config"));
     ObservationStore store(config.geometry,config.resolution,config.depth,config.clock_domain,config.digest,
                            config.discretize_endpoints, config.structure, config.free_ray_pullback_m,
-                           config.lidar_free_ray_pullback_m.value_or(0.0), config.model, std::nullopt,
-                           config.lidar_local_surface);
+                           config.lidar_free_ray_pullback_m.value_or(0.0), config.model,
+                           config.lidar_ray_policy == RayPolicy::BoundedSurface
+                               ? config.cargo_support_z_max_m : std::nullopt,
+                           config.lidar_local_surface, config.lidar_ray_policy);
     SnapshotRepository repository(store);
     const auto commands = YAML::LoadFile(options.at("--commands"));
     if (!commands.IsSequence()) throw Error("INVALID_COMMAND_SEQUENCE");
@@ -150,8 +152,12 @@ int main(int argc, char** argv) {
         } else if (operation == "release") repository.release(command["handle"].as<std::string>(last_handle));
         else if (operation == "reset") response["epoch"] = store.reset(command["expected_epoch"].as<std::uint64_t>());
         else if (operation == "checkpoint") write_checkpoint(store.checkpoint(),command["path"].as<std::string>());
-        else if (operation == "restore") response["epoch"] = store.restore(read_checkpoint(command["path"].as<std::string>()),command["expected_epoch"].as<std::uint64_t>());
-        else if (operation == "diagnostics") {
+        else if (operation == "restore") {
+          if (config.lidar_ray_policy != RayPolicy::Recorded)
+            throw Error("RAY_POLICY_CHECKPOINT_UNSUPPORTED");
+          response["epoch"] = store.restore(read_checkpoint(command["path"].as<std::string>()),
+                                            command["expected_epoch"].as<std::uint64_t>());
+        } else if (operation == "diagnostics") {
           const auto d = store.diagnostics(); response["identity"] = identity_to_yaml(d.identity);
           response["tree_nodes"] = d.tree_nodes; response["known_cells"] = d.known_cells;
           response["blocks"] = d.blocks; response["estimated_tree_bytes"] = d.estimated_tree_bytes;

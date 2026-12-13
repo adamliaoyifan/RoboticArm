@@ -30,12 +30,19 @@ std::string sha256(const std::string& bytes) {
     stream << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(digest[i]);
   return stream.str();
 }
+void validate_lidar_ray_policy(RayPolicy policy, bool discretize_endpoints, bool local_surface) {
+  if (policy == RayPolicy::Recorded) return;
+  if (policy != RayPolicy::BoundedSurface) throw Error("INVALID_LIDAR_RAY_POLICY");
+  if (discretize_endpoints) throw Error("RAY_POLICY_REQUIRES_MEASURED_ENDPOINTS");
+  if (local_surface) throw Error("CONFLICTING_LIDAR_SURFACE_POLICIES");
+}
+
 ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolution,
     DepthZConfig depth, std::string clock_domain, std::string config_digest,
     bool discretize_endpoints, StructuralOccupancy structure,
     double free_ray_pullback_m, double lidar_free_ray_pullback_m,
     OccupancyModelConfig model, std::optional<double> cargo_support_z_max_m,
-    bool lidar_local_surface)
+    bool lidar_local_surface, RayPolicy lidar_ray_policy)
     : domain_(std::make_shared<const UldDomain>(std::move(descriptor), resolution)),
       preprocessor_(depth), clock_domain_(std::move(clock_domain)),
       config_digest_(std::move(config_digest)), discretize_endpoints_(discretize_endpoints),
@@ -43,8 +50,9 @@ ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolut
       free_ray_pullback_m_(free_ray_pullback_m),
       lidar_free_ray_pullback_m_(lidar_free_ray_pullback_m),
       cargo_support_z_max_m_(cargo_support_z_max_m),
-      lidar_local_surface_(lidar_local_surface),
+      lidar_local_surface_(lidar_local_surface), lidar_ray_policy_(lidar_ray_policy),
       grid_(resolution, 64U * 1024U * 1024U, model) {
+  validate_lidar_ray_policy(lidar_ray_policy_, discretize_endpoints_, lidar_local_surface_);
   if (!std::isfinite(free_ray_pullback_m_) || free_ray_pullback_m_ < 0.0 ||
       !std::isfinite(lidar_free_ray_pullback_m_) || lidar_free_ray_pullback_m_ < 0.0)
     throw Error("INVALID_FREE_RAY_PULLBACK");
@@ -104,6 +112,8 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
     const auto& id = observation.identity;
     { auto span = diagnostic.span(ProfileStage::Validation);
       if (id.epoch != epoch_) throw Error("EPOCH_MISMATCH");
+      if (lidar_ray_policy_ == RayPolicy::BoundedSurface && !observation.lidar_xyz)
+        throw Error("BOUNDED_SURFACE_REQUIRES_LIDAR");
       if (initialization_stamp_ns_ && id.stamp_ns < initialization_stamp_ns_)
         throw Error("OBSERVATION_PREDATES_INITIALIZATION");
       if (id.geometry_hash != domain_->descriptor().geometry_hash) throw Error("GEOMETRY_MISMATCH");
@@ -178,7 +188,8 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
                   OccupancyScanOptions{discretize_endpoints_,
                                        structure_terminal.empty() ? nullptr : &structure_terminal,
                                        pullback_m,
-                                       observation.lidar_xyz && lidar_local_surface_},
+                                       observation.lidar_xyz && lidar_local_surface_,
+                                       lidar_ray_policy_},
                   diagnostic);
     receipt.free_keys = scan.free_cells.size();
     receipt.hit_keys = scan.occupied_cells.size();
@@ -328,6 +339,7 @@ std::uint64_t ObservationStore::reset(std::uint64_t expected_epoch) {
 }
 Checkpoint ObservationStore::checkpoint() const {
   std::lock_guard<std::mutex> lock(mutex_);
+  if (lidar_ray_policy_ != RayPolicy::Recorded) throw Error("RAY_POLICY_CHECKPOINT_UNSUPPORTED");
   if (!cargo_geometry_.empty()) throw Error("CARGO_GEOMETRY_CHECKPOINT_UNSUPPORTED");
   ++full_serializations_;
   Checkpoint result{identity_unlocked(), grid_.serialize(), sensor_stamps_, fingerprints_, fingerprint_order_};
@@ -336,6 +348,7 @@ Checkpoint ObservationStore::checkpoint() const {
 }
 std::uint64_t ObservationStore::restore(const Checkpoint& checkpoint, std::uint64_t expected_epoch) {
   std::lock_guard<std::mutex> lock(mutex_);
+  if (lidar_ray_policy_ != RayPolicy::Recorded) throw Error("RAY_POLICY_CHECKPOINT_UNSUPPORTED");
   if (!cargo_geometry_.empty()) throw Error("CARGO_GEOMETRY_RESTORE_ACTIVE_OBJECTS");
   if (expected_epoch != epoch_) throw Error("EPOCH_MISMATCH");
   const auto& id = checkpoint.identity;

@@ -50,9 +50,13 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
                                        "clamping_min", "clamping_max",
                                        "structure_file", "structure_sha256",
                                        "scene_revision", "calibration_sha256", "verification_history_file",
-                                       "cargo_support_z_max_m", "lidar_local_surface"};
-    for (const auto& item : config)
-      if (!allowed.count(item.first.as<std::string>())) throw Error("UNKNOWN_CONFIG_FIELD");
+                                       "cargo_support_z_max_m", "lidar_local_surface", "lidar_ray_policy"};
+    std::set<std::string> seen;
+    for (const auto& item : config) {
+      const auto key = item.first.as<std::string>();
+      if (!allowed.count(key)) throw Error("UNKNOWN_CONFIG_FIELD");
+      if (!seen.insert(key).second) throw Error("DUPLICATE_CONFIG_FIELD");
+    }
     result.resolution = config["resolution_m"].as<double>();
     result.depth = {config["depth_z_min_m"].as<double>(), config["depth_z_max_m"].as<double>()};
     if (config["discretize_endpoints"])
@@ -83,6 +87,13 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
     }
     if (config["lidar_local_surface"])
       result.lidar_local_surface = config["lidar_local_surface"].as<bool>();
+    if (config["lidar_ray_policy"]) {
+      const auto policy = config["lidar_ray_policy"].as<std::string>();
+      if (policy == "bounded_surface") result.lidar_ray_policy = RayPolicy::BoundedSurface;
+      else if (policy != "recorded") throw Error("INVALID_LIDAR_RAY_POLICY");
+      validate_lidar_ray_policy(result.lidar_ray_policy, result.discretize_endpoints,
+                                result.lidar_local_surface);
+    }
     result.clock_domain = config["clock_domain"].as<std::string>();
     if (result.clock_domain.empty()) throw Error("INVALID_CLOCK_DOMAIN");
     auto identity_bytes = config_bytes;

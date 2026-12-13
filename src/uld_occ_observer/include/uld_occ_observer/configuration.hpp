@@ -23,6 +23,7 @@ struct ObserverConfiguration {
   // Opt-in lidar-only local anti-clearing of grazing misses on supported
   // horizontal surface voxels. Default false.
   bool lidar_local_surface{false};
+  RayPolicy lidar_ray_policy{RayPolicy::Recorded};
 };
 ObserverConfiguration load_configuration(const std::string& geometry_file,
                                          const std::string& config_file);
