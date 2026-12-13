@@ -51,30 +51,32 @@ bool cargo_passage(const SceneGeometry& geometry,const Contact& contact,const Bo
     return std::nullopt;
   };
   const auto h=height(sweep);
-  if(!h) return false;
+  const Vector3 normal=(local*gate).linear().col(0);
+  const double depth=normal.dot(entry.translation()-plane.translation());
+  const double tail=.02-oriented_bounds(gate.inverse()*carry[1]*contact.tool_from_collision_box,
+                                        contact.collision_dimensions_wdh).lower.x();
+  const double distance=std::max(tail,.35*depth);
   Pose overhead=entry, portal=plane;
   portal.translation().z()=ceiling;
-  overhead.translation().z()=*h;
   std::vector<Pose> path{*turn,geometry.world_from_container*portal};
-  if(const auto inner=height(b);inner && *inner<*h-.01) {
-    Pose bend=overhead;
-    const Vector3 normal=(local*gate).linear().col(0);
-    const double depth=normal.dot(entry.translation()-plane.translation());
-    const double tail=.02-oriented_bounds(gate.inverse()*carry[1]*contact.tool_from_collision_box,
-                                          contact.collision_dimensions_wdh).lower.x();
-    const double distance=std::max(tail,.35*depth);
+  const auto inner=height(b);
+  if((!h || (inner && *inner<*h-.01)) && distance<depth) {
+    Pose bend=entry, inside=plane;
     bend.translation()-=(depth-distance)*normal;
-    const Bounds corner=envelope(bend);
-    const auto second=height({corner.lower.cwiseMin(b.lower),corner.upper.cwiseMax(b.upper)});
-    if(second && distance<depth && *second<*h-.01) {
-      Pose inside=portal;
-      inside.translation()+=distance*normal;
-      inside.translation().z()=*h;
-      path.push_back(geometry.world_from_container*inside);
-      path.push_back(geometry.world_from_container*bend);
-      overhead.translation().z()=*second;
-    }
-  }
+    inside.translation()+=distance*normal;
+    const auto c=envelope(inside), d=envelope(bend);
+    const auto region=[](const Bounds& x,const Bounds& y) {
+      return Bounds{x.lower.cwiseMin(y.lower),x.upper.cwiseMax(y.upper)};
+    };
+    const auto first=height(region(a,c)), cross=height(region(c,d)), last=height(region(d,b));
+    if(!first || !cross || !last) return false;
+    inside.translation().z()=bend.translation().z()=std::max({*first,*cross,*last});
+    overhead.translation().z()=*last;
+    path.push_back(geometry.world_from_container*inside);
+    path.push_back(geometry.world_from_container*bend);
+  } else if(h) {
+    overhead.translation().z()=*h;
+  } else return false;
   path.push_back(geometry.world_from_container*overhead);
   path.push_back(carry.back());
   carry=std::move(path);
