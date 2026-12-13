@@ -160,6 +160,10 @@ def lease_age_admitted(lease, max_age_ms, *, static_environment=False):
         declaration_only=declaration_only(identity_record(lease.identity))))
 
 
+class ObservationPageHandleLost(ValueError):
+    """The owner no longer holds the snapshot. Discard every page of this read."""
+
+
 def admit_response(response, identity, generation):
     if (response.status != 'OK' or identity_record(response.identity) != normalize_identity(identity)
             or response.validity.state != 'VALID' or response.validity.epoch != identity['epoch']
@@ -539,6 +543,8 @@ class ObserverSnapshotPort:
             if name == 'read_cells':
                 args.update(begin=list(region.begin),end=list(region.end))
             page = self.call(self.clients[name],self.services[name].Request(**args),deadline,'observer_'+name)
+            if page.status == 'INVALID_OR_EXPIRED_HANDLE':
+                raise ObservationPageHandleLost(page.status)
             admit_response(page,identity,generation)
             if name == 'read_cells':
                 chunk = page.states

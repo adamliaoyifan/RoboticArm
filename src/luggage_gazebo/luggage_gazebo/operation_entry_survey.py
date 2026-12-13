@@ -160,9 +160,16 @@ class EntrySurveyPorts:
         return self._acquire_integrated_view(context, deadline)
 
     def _acquire_integrated_view(self, context, deadline):
+        from luggage_mapping.observer import ObservationPageHandleLost
         self._wait_for_receipt(context, deadline)
         for read in range(2):
-            snapshot = self.capture(deadline)
+            try:
+                snapshot = self.capture(deadline)
+            except ObservationPageHandleLost:
+                # Use the existing second read for a full new lease, never a page splice.
+                if read == 0 and time.monotonic() < deadline:
+                    continue
+                raise
             if snapshot is None:
                 if read == 0:
                     continue
