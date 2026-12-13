@@ -98,3 +98,20 @@ def test_rotation_tie_uses_tool_axis_in_opening_frame(core, noise, wrist, expect
                              box_from_tool=pose(noise, 0., .17, wrist))]
     rows = core.call(dict(operation='select', scene=data, boxes=[item]))['selections']
     assert [p['placement']['directed_yaw_deg'] for p in rows] == [expected, 180-expected]
+
+
+@pytest.mark.parametrize('center,expected', [(1.303, .53), (1.6, 1.10)])
+def test_equal_volume_does_not_reward_stacking_across_opening_center(core, center, expected):
+    data = scene()
+    data.update(surface_pitch_m=.02, surface_origin_xy=[0., 0.], opening_center_z=center)
+    data['supports'] = [
+        dict(lower=[0.,0.,1.10], upper=[.4,.3,1.10], z_container=1.10,
+             observed=True, authority='upper'),
+        dict(lower=[.70,0.,.53], upper=[1.10,.3,.53], z_container=.53,
+             observed=True, authority='floor')]
+    data['placed'] = [dict(id='retained',lower=[0.,0.,.53],upper=[.4,.3,1.10])]
+    items = [box(str(i), (.4,.3,.25)) for i in range(2)]
+    rows = core.call(dict(operation='select', scene=data, boxes=items))['selections']
+    assert rows[0]['predicted_count'] == 2
+    assert rows[0]['placement']['lower'][2] == pytest.approx(expected)
+    assert {row['placement']['lower'][2] for row in rows} == {.53, 1.10}
