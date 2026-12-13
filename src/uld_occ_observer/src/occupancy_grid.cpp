@@ -97,6 +97,24 @@ float OccupancyGrid::occupancy_threshold_log_odds() const {
   return octomap::logodds(static_cast<float>(model_.occupancy_threshold));
 }
 
+void OccupancyGrid::recordRay(OccupancyScan& scan, const octomap::OcTreeKey& key,
+                              const UldDomain& domain, Vec3 delta, Vec3 endpoint,
+                              bool cargo_return, const ray_evidence::Signature& signature) const {
+  const auto prior = measured_z_.find(key);
+  if (prior == measured_z_.end() && !ray_evidence::repeat(scan.policy_)) return;
+  auto kind = ray_evidence::Miss::Through;
+  if (prior != measured_z_.end()) {
+    if (scan.policy_ == RayPolicy::ConfirmedSurface &&
+        !ray_evidence::corroborated(measured_z_, key, prior->second)) return;
+    kind = ray_evidence::classify(scan.origin_, delta, endpoint,
+                                  domain.center(cell_index_from_key(key)), resolution_ / 2,
+                                  prior->second, cargo_return);
+  }
+  const ray_evidence::Evidence observation{kind, signature};
+  auto [it, inserted] = scan.misses_.try_emplace(key, observation);
+  if (!inserted && it->second < observation) it->second = observation;
+}
+
 void OccupancyGrid::castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagnostic,
                                 const UldDomain& domain, const octomap::point3d& origin, octomap::KeyRay& ray,
                                 const Vec3& endpoint_uld, const octomap::point3d& endpoint_om,
@@ -123,6 +141,12 @@ void OccupancyGrid::castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagno
           static_cast<float>(static_cast<double>(origin.z()) + dz * scale));
     }
   }
+  const Vec3 start = scan.origin_;
+  const Vec3 delta{endpoint_uld.x-start.x, endpoint_uld.y-start.y, endpoint_uld.z-start.z};
+  const bool record_surface = ray_evidence::surface(scan.policy_);
+  const bool record_repeat = ray_evidence::repeat(scan.policy_);
+  const auto signature = record_repeat ? ray_evidence::signature(start, delta)
+                                       : ray_evidence::Signature{};
   if (!skip_free) {
     { auto ray_span = diagnostic.detail(ProfileStage::RayGeneration);
       if (!tree_->computeRayKeys(origin, free_target, ray)) throw Error("RAY_PREPARATION_FAILED");
@@ -137,6 +161,8 @@ void OccupancyGrid::castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagno
       if (visit != Visit::Inactive) {
         const bool inserted = visit == Visit::FirstActive;
         if (inserted) scan.free_cells.push_back(key);
+        if (record_surface || record_repeat)
+          recordRay(scan, key, domain, delta, endpoint_uld, admit_occupied, signature);
         if (diagnose) {
           saw_active = true;
           diagnostic.active_visit(inserted);
@@ -174,7 +200,13 @@ void OccupancyGrid::castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagno
   }
   if (admit_occupied && domain.contains(endpoint_uld)) {
     const auto index = cell_index_from_key(endpoint_key);
-    if (domain.active(index)) scan.occupied_cells.insert(endpoint_key);
+    if (domain.active(index)) {
+      scan.occupied_cells.insert(endpoint_key);
+      if (record_surface) {
+        auto entry = scan.hit_z_.emplace(endpoint_key, endpoint_uld.z);
+        entry.first->second = std::max(entry.first->second, endpoint_uld.z);
+      }
+    }
   }
 }
 
@@ -191,7 +223,15 @@ void OccupancyGrid::collect(OccupancyScan& scan, const Vec3& origin_uld,
                                 OccupancyScanOptions options, OccupancyDiagnostic& diagnostic) {
   scan.complete_ = false;
   clear_scan(scan);
-  scan.local_surface_ = options.local_surface;
+  if (applied_policy_ && *applied_policy_ != options.ray_policy)
+    throw Error("RAY_POLICY_CHANGED_WITHOUT_RESET");
+  scan.policy_ = options.ray_policy;
+  scan.local_surface_ = options.local_surface && options.ray_policy == RayPolicy::Recorded;
+  scan.hit_z_.clear();
+  scan.misses_.clear();
+  scan.origin_ = origin_uld;
+  if (scan.policy_ != RayPolicy::Recorded && options.discretize_endpoints)
+    throw Error("RAY_POLICY_REQUIRES_MEASURED_ENDPOINTS");
   if (!std::isfinite(options.free_ray_pullback_m) || options.free_ray_pullback_m < 0.0)
     throw Error("INVALID_FREE_RAY_PULLBACK");
   if (options.structure_terminal && options.structure_terminal->size() != endpoints_uld.size())
@@ -289,6 +329,40 @@ static bool observedPatch(const octomap::KeySet& hits, const octomap::OcTreeKey&
   return false;
 }
 
+void OccupancyGrid::integrateMiss(octomap::OcTreeNode& node, const octomap::OcTreeKey& key,
+                                  const OccupancyScan& scan, bool old_occupied) {
+  // Preserve the archived live profile as a separate control. Experimental
+  // policies replace this rule completely, including Repeat on its own.
+  if (scan.policy_ == RayPolicy::Recorded) {
+    if (scan.local_surface_ && old_occupied && observedPatch(scan.occupied_cells, key))
+      node.setLogOdds(std::max(tree_->getClampingThresMinLog(),
+                               node.getLogOdds() + tree_->getProbMissLog() / 8.0f));
+    else
+      tree_->integrateMiss(&node);
+    return;
+  }
+  const auto observation = scan.misses_.find(key);
+  if (observation == scan.misses_.end()) {
+    tree_->integrateMiss(&node);
+    return;
+  }
+  const auto& evidence = observation->second;
+  if (old_occupied && evidence.kind == ray_evidence::Miss::Grazing) return;
+  if (ray_evidence::repeat(scan.policy_)) {
+    const auto previous = last_miss_.find(key);
+    if (previous != last_miss_.end() && previous->second == evidence.signature) return;
+    last_miss_[key] = evidence.signature;
+  }
+  if (old_occupied && evidence.kind == ray_evidence::Miss::Uncertain) {
+    const float floor = occupancy_threshold_log_odds() + .15f;
+    // A negative observation can never raise occupancy.
+    node.setLogOdds(std::min(node.getLogOdds(),
+        std::max(floor, node.getLogOdds() + tree_->getProbMissLog() / 16.f)));
+    return;
+  }
+  tree_->integrateMiss(&node);
+}
+
 void OccupancyGrid::applyKey(const octomap::OcTreeKey& key, bool hit, const OccupancyScan& scan,
                              std::vector<OccupancyMutation>& mutations) {
   const auto* before = tree_->search(key);
@@ -302,16 +376,21 @@ void OccupancyGrid::applyKey(const octomap::OcTreeKey& key, bool hit, const Occu
   // lookup. Never update the borrowed node: it may cover multiple finest cells.
   octomap::OcTreeNode value;
   value.setLogOdds(old_log_odds);
-  if (hit) tree_->integrateHit(&value);
-  else if (scan.local_surface_ && old_occupied && observedPatch(scan.occupied_cells, key))
-    // Finite evidence even inside a patch. An isolated through ray keeps full weight.
-    value.setLogOdds(std::max(tree_->getClampingThresMinLog(),
-                              old_log_odds + tree_->getProbMissLog() / 8.0f));
-  else tree_->integrateMiss(&value);
+  if (hit) {
+    tree_->integrateHit(&value);
+    if (ray_evidence::repeat(scan.policy_)) last_miss_.erase(key);
+    if (ray_evidence::surface(scan.policy_) &&
+        (scan.policy_ != RayPolicy::ConfirmedSurface ||
+         value.getLogOdds() >= tree_->getClampingThresMaxLog() || measured_z_.count(key)))
+      measured_z_[key] = scan.hit_z_.at(key);
+  } else {
+    integrateMiss(value, key, scan, old_occupied);
+  }
   const float new_log_odds = value.getLogOdds();
   const bool classified = model_.hysteresis_enabled() && old_occupied
       ? new_log_odds > octomap::logodds(static_cast<float>(model_.free_threshold()))
       : tree_->isNodeOccupied(value);
+  if (!classified && ray_evidence::surface(scan.policy_)) measured_z_.erase(key);
   if (existed && old_log_odds == new_log_odds && old_occupied == classified) return;
 
   if (classified && !tree_->isNodeOccupied(value)) retained_occupied_.insert(index);
@@ -325,6 +404,9 @@ void OccupancyGrid::applyKey(const octomap::OcTreeKey& key, bool hit, const Occu
 std::vector<OccupancyMutation> OccupancyGrid::apply(const OccupancyScan& scan,
                                                     OccupancyDiagnostic& diagnostic) {
   if (!scan.complete_) throw Error("INCOMPLETE_OCCUPANCY_SCAN");
+  if (applied_policy_ && *applied_policy_ != scan.policy_)
+    throw Error("RAY_POLICY_CHANGED_WITHOUT_RESET");
+  applied_policy_ = scan.policy_;
   std::vector<OccupancyMutation> mutations;
   {
     auto write_span = diagnostic.apply_span(ApplyPhase::WriteLoop);
@@ -349,10 +431,16 @@ void OccupancyGrid::reset() {
   tree_ = std::make_unique<octomap::OcTree>(resolution_);
   frame_visits_.clear();
   retained_occupied_.clear();
+  applied_policy_.reset();
+  measured_z_.clear();
+  last_miss_.clear();
   configure();
 }
 
 std::string OccupancyGrid::serialize() const {
+  // Historical ray evidence has no field in the production checkpoint.
+  if (applied_policy_ && *applied_policy_ != RayPolicy::Recorded)
+    throw Error("OFFLINE_RAY_POLICY_NOT_SERIALIZABLE");
   std::ostringstream stream(std::ios::binary);
   if (!tree_->write(stream)) throw Error("CHECKPOINT_FAILED");
   if (!model_.hysteresis_enabled()) return stream.str();
@@ -404,6 +492,7 @@ OccupancyGrid OccupancyGrid::fromCheckpointBytes(const std::string& tree_bytes,
   raw.release();
   OccupancyGrid grid(expected_resolution, 64U * 1024U * 1024U, model);
   grid.tree_.reset(restored);
+  grid.applied_policy_ = RayPolicy::Recorded;
   grid.configure();
   for (const auto& i : retained) {
     const auto* node = grid.tree_->search(key_from_cell_index(i));

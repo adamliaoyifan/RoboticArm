@@ -463,3 +463,37 @@ of the usual miss log odds if four or more distinct same-scan hits within two
 cells on its Z layer span both sides of both axes. Without those hits normal
 clearing resumes immediately. This never adds a hit or qualifies support.
 The factor is experimental. It delays clearing around a persistent small hole.
+
+### Offline LiDAR miss ablations
+
+Use a fresh OccupancyGrid for each RayPolicy. Set the last member of
+OccupancyScanOptions when replaying measured LiDAR endpoints in container_link.
+The default Recorded policy keeps the existing configuration and checkpoint
+contract. None of the following experiments use its four-sided stencil or
+one-eighth factor. They have no launch flag or execution authority.
+
+| RayPolicy | Negative evidence |
+|---|---|
+| Surface | Compare the ray exit and endpoint to the last measured horizontal height in an occupied voxel. |
+| Repeat | Count a signature once until the signature changes or the voxel gets a hit. |
+| SurfaceRepeat | Classify first, then suppress matching negative signatures. |
+| ConfirmedSurface | Use Surface only after occupancy has reached the existing upper clamp and two orthogonal, adjacent cells corroborate the measured height. |
+
+The height is the highest measured hit in the most recent hit frame. The model
+assumes a horizontal local plane. Preserve the most conclusive ray per voxel
+per scan, preferring penetration over ambiguity over grazing. Hits override all
+three. An exit more than 10 mm below the measured surface or a return more
+than 25 mm below it gets a full miss. A cargo ray terminating within 8 mm of
+the plane and 40 mm horizontally of the exit gets no miss. Other rays on the
+measured voxel get one sixteenth of a miss, bounded below by the occupied log
+odds threshold plus 0.15 without raising a lower value. Unknown voxels get no
+inferred evidence. The signature quantizes position, azimuth and elevation,
+and range to 5 mm, 0.2 degrees, and 30 mm respectively. Same-frame ties use
+the lexicographically greatest signature.
+
+These experiments require original endpoints and sequential collect/apply
+pairs. They refuse policy changes without reset and do not support checkpoints.
+Repeat can suppress repeated genuine clearing rays indefinitely. Surface can
+retain isolated clutter. Even ConfirmedSurface can delay removal near a
+persistent plane. Evaluate obstruction removal and real corridor regressions
+before considering online use. The focused CTest is observer_ray_evidence_checks.
