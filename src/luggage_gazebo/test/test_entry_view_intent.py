@@ -113,3 +113,65 @@ def test_lidar_entry_pool_adds_inverted_roll_and_demotes_box_collisions(monkeypa
     by_name = {c['name']: c for c in records[-1]['candidates']}
     assert by_name['colliding_high']['scene_box_collision'] == 'mid360_mount_frame->pickup_platform'
     assert by_name['clear_flip']['scene_box_collision'] is None
+
+
+@pytest.mark.parametrize('gains, expected', [
+    ((851, 863, 841), 'shorter'),
+    ((810, 863, 841), 'highest'),
+    ((851, 900, 880), 'highest'),
+])
+def test_lidar_shorter_travel_only_near_best_gain(monkeypatch, gains, expected):
+    # F2 view two. The third view is near the runner-up but outside the best band.
+    pool = [('shorter', 5.76), ('highest', 6.03), ('low', 5.57)]
+    gain = dict(zip((pose for _, pose in pool), gains))
+    inputs = NS(corners=None, axes=None, record={},
+                visibility=lambda hint, **kw: np.ones(gain[hint[0]]))
+    monkeypatch.setattr(selector, 'ObservationViewInputs', lambda *a, **kw: inputs)
+    monkeypatch.setattr(selector, 'entry_intent_pool', lambda *a, **kw: pool)
+    monkeypatch.setattr(selector, 'refine', lambda m, n, s, p: ([p], {}))
+    context = EntryViewContext(1, object(), frozenset())
+    selector.select_entry_intent(
+        launch={'observer_inputs': {'integrated_sensors': ['lidar']}},
+        context=context, scene=None, model=None, intrinsics=None,
+        joint_names=['j'], measured=NS(name=['j'], position=[0.]),
+        baseline=None, deadline=10, clock=lambda: 0, record=lambda row: None)
+    assert context.selected == expected
+    # G ten-box: retain full-gain dual-sensor ordering even for a close pair.
+    context = EntryViewContext(1, object(), frozenset())
+    selector.select_entry_intent(
+        launch={'observer_inputs': {'integrated_sensors': ['rgbd', 'lidar']}},
+        context=context, scene=None, model=None, intrinsics=None,
+        joint_names=['j'], measured=NS(name=['j'], position=[0.]),
+        baseline=None, deadline=10, clock=lambda: 0, record=lambda row: None)
+    assert context.selected == 'highest'
+
+
+def test_first_lidar_grazing_trial_uses_livox_origin_and_visible_downward_rays(monkeypatch):
+    from luggage_gazebo.entry_survey import EntrySurveySettings
+    config = EntrySurveySettings.load('scripts/production/config/entry_survey_grazing.json')
+    assert config.min_grazing_deg == 15.
+    assert EntrySurveySettings.load('scripts/production/config/entry_survey_discrete.json').min_grazing_deg == 0.
+    pool = [('low', .06), ('high', .3), ('hidden', .5)]
+    def fk(joints, path):
+        assert path == 'livox'
+        frame = np.eye(4)
+        frame[2, 3] = joints[0]
+        return frame
+    def visibility(hint, include_robot_occlusion=True):
+        if include_robot_occlusion and hint[0] == .5:
+            return np.zeros(3, dtype=bool)
+        return np.array([True, hint[0] != .3, True])
+    model = NS(robot=NS(tcp=fk))
+    inputs = NS(corners=None, axes=np.eye(3), record={}, visibility=visibility,
+                sensor_paths={'lidar': 'livox'}, targets=np.array([[1., 0, 0], [1., 0, .1], [1., 0, 1.]]))
+    monkeypatch.setattr(selector, 'ObservationViewInputs', lambda *a, **kw: inputs)
+    monkeypatch.setattr(selector, 'entry_intent_pool', lambda *a, **kw: pool)
+    monkeypatch.setattr(selector, 'refine', lambda m, n, s, p: ([p], {}))
+    for angle, expected in [(0., 'low'), (15., 'high')]:
+        context = EntryViewContext(1, object(), frozenset(), min_grazing_deg=angle)
+        selector.select_entry_intent(
+            launch={'observer_inputs': {'integrated_sensors': ['lidar']}},
+            context=context, scene=None, model=model, intrinsics=None,
+            joint_names=['j'], measured=NS(name=['j'], position=[0.]),
+            baseline=None, deadline=10, clock=lambda: 0, record=lambda row: None)
+        assert context.selected == expected
