@@ -167,3 +167,59 @@ def test_measured_wall_blocks_transit_gain_without_changing_unknown(monkeypatch)
                                     dict(collision=True), dict(missing_hint=True)])
 def test_path_gain_respects_visibility_grazing_and_endpoint_admission(monkeypatch, options):
     assert path_choice(monkeypatch, **options)['selected'] == 'short'
+
+
+def test_high_lateral_proposal_combines_only_offsets_at_the_same_standoff():
+    corners = np.array([[5., y, z] for y in (1., 3.) for z in (2., 3.)])
+    pose = NS(pose=NS(position=NS(), orientation=NS()))
+    views = ((.2, -.1, .3), (.3, .4, .2), (.2, 0., .4))
+    proposals = selector.sweep_proposals(pose, corners, np.eye(3), views)
+    assert len(proposals) == 4
+    p = proposals[-1][1].pose.position
+    assert [p.x, p.y, p.z] == pytest.approx([5.4, 1.8, 2.9])
+    for configured in (views[:2], views + ((.2, -.1, .4),), views * 4):
+        assert len(selector.sweep_proposals(pose, corners, np.eye(3), configured)) == len(configured)
+
+
+@pytest.mark.parametrize('collision', [False, True])
+def test_high_lateral_view_reaches_shadow_only_when_admitted(monkeypatch, collision):
+    from luggage_description import scene_tf_config_utils as scene_tf
+    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_planning.geometry.observation_visibility import through_aperture
+
+    monkeypatch.setattr(scene_tf, 'load_scene_tf_config', lambda _: {})
+    monkeypatch.setattr(scene_tf, 'world_transform', lambda *_: (np.zeros(3), np.zeros(3)))
+    corners = np.array([[0., y, z] for y in (-.5, .5) for z in (0., 1.)])
+    keys = np.array([[0, 0, 5], [0, 8, 5]])
+    volume = NS(states=bytes(200), active=(True,)*200, dimensions_xyz=(2, 10, 10),
+                resolution_m=.1, origin_container=(-.2, 0., 0.))
+    targets = volume.origin_container + (keys + .5)*volume.resolution_m
+
+    # Cartesian joints put the LiDAR at the proposed eye. The high central
+    # ray clips the jamb and the low lateral ray misses the grazing threshold.
+    def tcp(q, path):
+        transform = np.eye(4)
+        transform[:3, 3] = q
+        return transform
+
+    def refine(model, names, measured, pose):
+        p = pose.pose.position
+        return [p.x, p.y, p.z], {}
+
+    inputs = NS(corners=corners, axes=np.eye(3), targets=targets, keys=keys, record={},
+                sensor_paths={'lidar': ()},
+                visibility=lambda q, **kw: through_aperture(q, targets, corners, np.eye(3)),
+                scene_box_collision=lambda q: 'box' if collision and q[1] < 0 and q[2] > .8 else None)
+    monkeypatch.setattr(selector, 'ObservationViewInputs', lambda *a, **kw: inputs)
+    monkeypatch.setattr(selector, 'refine', refine)
+    context = EntryViewContext(1, NS(volume=volume), frozenset(), min_grazing_deg=15.,
+                               lidar_sweep_views=((.25, -.25, .2), (.25, 0., .4)))
+    *_, detail = selector.select_entry_intent(
+        launch={'observer_inputs': {'integrated_sensors': ['lidar']},
+                'resolved': {'scene_tf_config': 'scene'}},
+        context=context, scene=None, model=NS(robot=NS(tcp=tcp)), intrinsics=None,
+        joint_names=list('xyz'), measured=NS(name=list('xyz'), position=[.75, 0., .7]),
+        baseline=NS(pose=NS(position=NS(), orientation=NS())),
+        deadline=1., clock=lambda: 0., record=lambda _: None)
+    assert detail['best_predicted_gain'] == (1 if collision else 2)
+    assert detail['selected'] == ('lidar_sweep_1' if collision else 'lidar_sweep_2')

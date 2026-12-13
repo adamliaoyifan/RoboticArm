@@ -20,6 +20,15 @@ def sweep_proposals(baseline, corners, axes, views):
     normal, lateral, up = axes
     width = np.ptp((corners-center) @ lateral)
     height = np.ptp((corners-center) @ up)
+    # Pair the highest eye with the widest configured lateral offset at
+    # that standoff. Keep the original proposals and the 12-view pool bound.
+    if 1 < len(views) < 12:
+        distance, _, elevation = max(views, key=lambda view: view[2])
+        offset = max((y for d, y, _ in views if d == distance), key=abs)
+        combined = (distance, offset, elevation)
+        if combined not in views:
+            views = (*views, combined)
+
     proposals = []
     for index, (distance, offset, elevation) in enumerate(views):
         eye = center + width*(distance*normal + offset*lateral) + height*elevation*up
