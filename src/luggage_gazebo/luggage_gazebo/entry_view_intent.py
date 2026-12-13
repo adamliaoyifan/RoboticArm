@@ -9,6 +9,9 @@ from luggage_planning.geometry.observation_intents import entry_intent_pool, ref
 from luggage_planning.geometry.observation_view_inputs import ObservationViewInputs
 
 
+SWEEP_PATH_FRACTIONS = (.25, .5, .75, 1.)
+
+
 def sweep_proposals(baseline, corners, axes, views):
     """Generate outside optical poses from aperture-relative fractions."""
     from luggage_planning.geometry.container_aim_utils import look_at_quaternion
@@ -70,9 +73,7 @@ def select_entry_intent(*, launch, context, scene, model, intrinsics,
     lidar_only = tuple(enabled_sensors) == ('lidar',)
     grazing = context.min_grazing_deg if lidar_only else 0.
 
-    def predicted_gain(hint, *, coarse=False, diagnostics=None):
-        if hint is None:
-            return 0
+    def predicted_visibility(hint, *, coarse=False, diagnostics=None):
         visible = (inputs.visibility(hint, include_robot_occlusion=False)
                    if coarse else inputs.visibility(hint))
         if grazing:
@@ -84,9 +85,28 @@ def select_entry_intent(*, launch, context, scene, model, intrinsics,
             eye_world = model.robot.tcp(hint, inputs.sensor_paths['lidar'])[:3, 3]
             eye_container = inverse.apply(eye_world - translation)
             clear = visible_through_occ(context.snapshot.volume, eye_container, inputs.keys)
-            diagnostics['occluded_by_map'] = int(np.count_nonzero(visible & ~clear))
+            if diagnostics is not None:
+                diagnostics['occluded_by_map'] = int(np.count_nonzero(visible & ~clear))
             visible = visible & clear
-        return int(visible.sum())
+        return visible
+
+    def predicted_gain(hint, *, coarse=False, diagnostics=None):
+        if hint is None:
+            return 0
+        if not sweep:
+            return int(predicted_visibility(hint, coarse=coarse).sum())
+        union = np.zeros(len(inputs.keys), dtype=bool)
+        for fraction in SWEEP_PATH_FRACTIONS:
+            check()
+            joints = measured_values + fraction * (np.asarray(hint) - measured_values)
+            visible = predicted_visibility(joints, coarse=coarse,
+                                           diagnostics=diagnostics if fraction == 1. else None)
+            union |= visible
+        gain = int(union.sum())
+        if diagnostics is not None:
+            diagnostics.update(endpoint_predicted_gain=int(visible.sum()),
+                               path_only_predicted_gain=int(np.count_nonzero(union & ~visible)))
+        return gain
 
     choices, rows = [], []
     for index, (name, pose) in enumerate(pool):
@@ -108,7 +128,7 @@ def select_entry_intent(*, launch, context, scene, model, intrinsics,
     if not choices:
         raise NoRemainingEntryView('ENTRY_SURVEY_VIEW_POOL_EXHAUSTED')
     record(dict(stage='coarse_ranked', candidates=rows, inputs=inputs.record, prediction_only=True))
-    if context.prefer_surface_views and context.tried:
+    if context.prefer_surface_views and context.tried and not sweep:
         center = inputs.corners.mean(axis=0)
         up = inputs.axes[2]
         lateral = inputs.axes[1]
@@ -167,6 +187,10 @@ def select_entry_intent(*, launch, context, scene, model, intrinsics,
     context.selected = name
     detail = dict(selected=name, candidates=rows, inputs=inputs.record, prediction_only=True)
     detail.update(min_grazing_deg=grazing, best_predicted_gain=best_gain, minimum_competing_gain=minimum)
+    if sweep:
+        detail['path_prediction'] = dict(model='joint_linear_union', fractions=list(SWEEP_PATH_FRACTIONS),
+                                         measured_seed=measured_values.tolist(),
+                                         joint_names=list(joint_names))
     if context.prefer_surface_views:
         detail['surface_roi'] = dict(unknown_count=context.surface_roi_count,
                                      sampled_targets=len(context.target_keys),

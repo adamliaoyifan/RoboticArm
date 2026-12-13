@@ -273,3 +273,24 @@ For these proposals the ranking clips predicted lines of sight to the current
 O grid and rejects rays through measured occupied voxels before the target.
 It leaves UNKNOWN unchanged. The trial is configured in
 `scripts/production/config/entry_survey_single_sweep.json`.
+
+The single-sweep trial scores the union of visible sampled UNKNOWN keys at
+25%, 50%, 75%, and 100% of joint interpolation from the measured seed to each
+refined goal. The coarse bound uses the same samples, so an endpoint with
+less gain cannot hide a better approach. Each key counts once. Each sample
+uses the calibrated sensor FK, aperture, FOV, configured grazing angle, robot
+occlusion, and measured OCC sightlines. Ordinary entry ranking is unchanged.
+
+The four samples predict opportunities on one motion. They are not waypoints
+or an executable path, and they do not establish visibility on the planned
+return. The trial adds one proposal `[0.22, 0, 0.40]` to the existing pool.
+`max_views=1`, strict arrival evidence, and the mandatory return remain in
+force. The 15 degree grazing angle remains an unvalidated trial setting.
+No sensor extrinsic or scan pattern changes.
+
+The selection record includes `path_prediction` with fractions, joint names,
+and measured seed. Candidate `predicted_gain` counts the union;
+`endpoint_predicted_gain` counts the endpoint; `path_only_predicted_gain`
+counts keys visible only in transit. `occluded_by_map` still describes the
+endpoint. All counts are predictions over the bounded UNKNOWN sample.
+Only new sensor integrations can change the map or establish coverage.
