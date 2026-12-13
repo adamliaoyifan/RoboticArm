@@ -1,0 +1,212 @@
+"""Measured simulation drafts. The Prepare owner retains certification and issuance."""
+from dataclasses import asdict, replace
+from pathlib import Path
+import math
+import time
+
+import numpy as np
+from ament_index_python.packages import get_package_prefix
+from rclpy.serialization import deserialize_message
+from luggage_description.container_geometry import descriptor_from_scene_config
+from luggage_msgs.msg import DirectedSuctionQueryV2
+from luggage_msgs.srv import ValidateRouteV2
+from luggage_planning.joint_operation.adapters import operation_plan_to_message
+from luggage_planning.joint_operation.candidates import CandidateBindingContext
+from luggage_planning.joint_operation.candidate_geometry import materialize_candidate
+from luggage_planning.joint_operation.contact_binding import derive_contact_geometry
+from luggage_planning.joint_operation.contracts import (
+    JointKnot, JointOperationPlan, OperationBarrier, OperationIdentity, OperationLeg,
+    OPERATION_JOINTS, seal_operation_plan,
+)
+from luggage_planning.joint_operation.planner import certificate_matches
+from luggage_planning.placement_prior.contracts import PlacementCandidate, Transform
+
+from .core_client import CoreClient
+from .evidence import atomic_bytes, atomic_json, sha256
+from .input_geometry import observed_geometry
+
+
+LEG_NAMES = ('align', 'pick_contact', 'pick_lift', 'carry', 'place_release', 'place_retreat')
+LOAD_STATES = (0, 0, 1, 1, 1, 2)
+
+
+def checked_route(raw, result, identity, scene_sha):
+    if sha256(raw) != result['draft_sha256']:
+        raise ValueError('CPP_ROUTE_DIGEST')
+    key = f'{identity.model_sha256}:{identity.observation_id}:{scene_sha}'
+    expected = sha256(key.encode())
+    route = deserialize_message(raw, ValidateRouteV2.Request)
+    # The route starts in the pick phase, a private diff of the base scene.
+    phases = result['phase_identities']
+    if (result['scene_identity'] != expected or len(phases) != 3 or len(set(phases)) != 3
+            or len(route.load_state_scenes) != 3 or route.scene_revision != phases[0]
+            or route.scene_digest != sha256(''.join(phases).encode())):
+        raise ValueError('CPP_ROUTE_SCENE')
+    return route_legs(route, identity)
+
+
+def route_legs(route, identity):
+    if route.request_id != identity.request_id or len(route.legs) != 6:
+        raise ValueError('CPP_ROUTE_IDENTITY')
+    legs = []
+    for leg, name, state in zip(route.legs, LEG_NAMES, LOAD_STATES):
+        if (leg.edge_id != name or leg.load_state_index != state or leg.carrying != (state == 1)
+                or tuple(leg.joint_names) != OPERATION_JOINTS
+                or tuple(leg.knots.joint_names) != OPERATION_JOINTS):
+            raise ValueError('CPP_LEG_IDENTITY')
+        knots = tuple(JointKnot(p.positions, p.velocities, p.accelerations, p.effort,
+                                p.time_from_start.sec * 10**9 + p.time_from_start.nanosec)
+                      for p in leg.knots.points)
+        legs.append(OperationLeg(name, ('pick', 'carry', 'retreat')[state], identity.request_id,
+                                 identity.scene_revision, identity.robot_state_stamp_ns,
+                                 OPERATION_JOINTS, knots))
+    return tuple(legs)
+
+
+def same_pose(left, right):
+    return (np.allclose(left.translation, right.translation, atol=1e-8, rtol=0)
+            and abs(np.dot(left.quaternion_xyzw, right.quaternion_xyzw)) >= 1 - 1e-10)
+
+
+def measured_world(config, request, snapshot, measured):
+    source = measured.source
+    if (source.scene_revision != snapshot.scene_revision or str(source.epoch) != request.expected_map_epoch
+            or source.geometry_hash != snapshot.geometry_hash or source.geometry_hash != request.geometry_hash
+            or source.geometry_hash != descriptor_from_scene_config(config).geometry_hash
+            or source.map_revision != snapshot.map_revision or source.map_revision != request.expected_map_revision
+            or snapshot.model_hash != request.expected_model_sha256
+            or snapshot.surface_content_hash != sha256(measured.surface.record_json)):
+        raise ValueError('CPP_WORLD_IDENTITY_MISMATCH')
+    geometry, opening = observed_geometry(config, measured, snapshot.scene_cdr)
+    if not same_pose(snapshot.world_from_container, Transform(**geometry['world_from_container'])):
+        raise ValueError('CPP_CONTAINER_POSE_MISMATCH')
+    return geometry, opening
+
+
+def process_identity(pid):
+    return dict(pid=pid, executable=str(Path(f'/proc/{pid}/exe').resolve(strict=True)))
+
+
+class MeasuredDecision:
+    def __init__(self, root, config, xml, semantic, preparation):
+        self.root, self.config, self.owner = root, config, preparation
+        root.mkdir()
+        urdf, srdf = root/'robot.urdf', root/'robot.srdf'
+        atomic_bytes(urdf, xml.encode())
+        atomic_bytes(srdf, semantic.encode())
+        prefix = Path(get_package_prefix('luggage_decision_core')).parent
+        self.core = CoreClient(prefix, root/'process', urdf=urdf, srdf=srdf,
+                               snapshot_process=process_identity).__enter__()
+        if self.core.ready['model_sha256'] != sha256((xml+semantic).encode()):
+            self.close()
+            raise ValueError('CPP_ROBOT_MODEL_MISMATCH')
+
+    def close(self):
+        if self.core is not None:
+            self.core.__exit__(None, None, None)
+            self.core = None
+
+    def contacts(self, request, inputs, limit):
+        domain = inputs.domain
+        sample = dict(cell_size_m=domain.cell_size_m, shape=domain.shape,
+                      origin_uv_top_m=domain.origin_uv_top_m)
+        result = self.core.call(dict(operation='contact_proposals', domain=sample), deadline=limit)
+        queries = [DirectedSuctionQueryV2(**q) for q in result['queries']]
+        accepted = {}
+        for i in range(0, len(queries), 8):
+            evidence = self.owner.contacts.evaluate(
+                domain, request.detection, queries[i:i+8], self.owner.model, deadline=limit,
+                cancelled=lambda: False, retained_observation=inputs.retained_observation)
+            if not evidence.complete:
+                raise ValueError(evidence.reason)
+            for contact in evidence.contacts:
+                accepted[contact.quality.evidence_sha256] = contact
+        if not accepted:
+            raise ValueError('CPP_NO_MEASURED_CONTACT')
+        rows = []
+        for key, contact in accepted.items():
+            fitted = derive_contact_geometry(domain, contact, self.owner.limits, request.observation_id, 0, None)
+            offset = fitted.grasp.box_from_tcp
+            conservative = fitted.geometry.conservative
+            collision = Transform(conservative.t_tcp_box_translation, conservative.t_tcp_box_quaternion_xyzw)
+            rows.append(dict(observation_id=key, offset_box_m=offset.translation, box_from_tool=asdict(offset),
+                             collision_dimensions_wdh=conservative.dimensions_wdh,
+                             tool_from_collision_box=asdict(collision)))
+        return dict(id=domain.instance_id, pickup_object_id=inputs.pickup_object_id,
+                    dimensions_wdh=domain.box_wdh, contacts=rows,
+                    world_from_pick_box=asdict(fitted.pick_box)), accepted
+
+    def prepare(self, request, response, inputs, measured, started, deadline, finalize, trace):
+        response.success = False
+        deadline = min(deadline, started + 10.)
+        domain, snapshot = inputs.domain, inputs.snapshot
+        if (not request.robot_state_stamp_valid or inputs.retained_observation is None
+                or domain.generation != request.generation or not math.isfinite(deadline)):
+            raise ValueError('CPP_OBSERVATION_REQUIRED')
+        identity = OperationIdentity(request.request_id, snapshot.scene_revision,
+            sha256(repr(snapshot.identity).encode()), snapshot.geometry_hash, snapshot.model_hash,
+            snapshot.map_revision, request.observation_id, domain.stamp_ns, int(request.robot_state_stamp_ns),
+            domain.box_id, domain.generation, domain.contact_model_hash)
+        binding = CandidateBindingContext(snapshot, domain, self.owner.limits,
+                                          inputs.pickup_object_id, request.observation_id)
+        folder = self.root/sha256(request.request_id.encode())
+        folder.mkdir()
+        atomic_json(folder/'identity.json', dict(operation=asdict(identity), source=asdict(measured.source)))
+        geometry, opening = measured_world(self.config, request, snapshot, measured)
+        contact_limit = deadline - self.core.ready['certification_reserve_s'] - self.core.ready['response_reserve_s']
+        box, contacts = self.contacts(request, inputs, contact_limit)
+        scene, route = folder/'scene.cdr', folder/'draft.cdr'
+        atomic_bytes(scene, snapshot.scene_cdr)
+        payload = dict(operation='decide', request_start_steady_s=started, request_id=request.request_id,
+                       scene_cdr_path=str(scene), scene_sha256=sha256(snapshot.scene_cdr),
+                       model_sha256=snapshot.model_hash, observation_identity=request.observation_id,
+                       geometry=geometry, opening=opening, boxes=[box], start=list(map(float, request.start_joints)),
+                       candidate_limit=request.candidate_limit,
+                       draft_path=str(route))
+        atomic_json(folder/'input.json', payload)
+        result = self.core.call(payload, deadline=deadline)
+        atomic_json(folder/'result.json', result)
+        trace.append(('cpp_decision', request.request_id, measured.source.content_sha256,
+                      len(contacts), result.get('reason'), result.get('draft_sha256')))
+        if result.get('complete') is not True:
+            response.reason = 'CPP_DECISION_REFUSED:' + result.get('reason', 'NO_DRAFT')
+            return
+        raw = route.read_bytes()
+        legs = checked_route(raw, result, identity, payload['scene_sha256'])
+        selected = result['selected']
+        placement = selected['placement']
+        if (placement['box_id'] != domain.instance_id or set(placement['support_authority'].removesuffix(';').split(';')) != {geometry['identity']}
+                or selected['contact_sha256'] not in contacts):
+            raise ValueError('CPP_SELECTION_IDENTITY')
+        contact = contacts[selected['contact_sha256']]
+        target = PlacementCandidate('cpp-'+result['draft_sha256'][:16], Transform(**placement['container_from_box']))
+        bound = binding.bind(contact, target, rank=0, pick_clearances={'pre_grasp': .25})
+        if not same_pose(bound.world_from_pick_tool, Transform(**selected['world_from_pick_tool'])):
+            raise ValueError('CPP_CONTACT_MISMATCH')
+        verdict = inputs.placement_admission(bound)
+        trace.append(('bound_placement_admission', bound.candidate_id, verdict))
+        if not verdict['accepted']:
+            raise ValueError('CPP_PLACEMENT_REFUSED:'+verdict['reason'])
+        bound = replace(bound, place_entry=Transform(**selected['place_entry']),
+                        place_retreat=Transform(**selected['place_retreat']))
+        candidate = materialize_candidate(snapshot, bound, pickup_object_id=inputs.pickup_object_id)
+        draft = seal_operation_plan(JointOperationPlan(
+            identity, candidate.candidate_id, 'pending-native-certification',
+            candidate.world_from_pick_box, candidate.world_from_pick_tool,
+            candidate.world_from_release_box, candidate.world_from_release_tool,
+            candidate.world_from_settled_box, candidate.predicted_attachment,
+            tuple(map(float, request.start_joints)), legs,
+            (OperationBarrier(2, 'attachment_confirmed'), OperationBarrier(5, 'release_confirmed')), ''))
+        receipt = self.owner.planner.certification.certify(draft, candidate, deadline=deadline, cancelled=lambda: False)
+        if not certificate_matches(receipt, draft, candidate):
+            raise ValueError('CPP_CERTIFICATION_REFUSED:'+receipt.reason)
+        plan = seal_operation_plan(replace(draft, certificate_id=receipt.certificate_id, plan_digest=''))
+        final = finalize(plan, candidate, inputs, deadline)
+        trace.extend(final.trace)
+        if final.plan is None:
+            response.reason = final.reason
+            return
+        message = operation_plan_to_message(final.plan, final.plan.identity, final.plan.plan_digest)
+        if time.monotonic() >= deadline:
+            raise TimeoutError('CPP_PREPARE_DEADLINE')
+        response.plan, response.success, response.reason = message, True, 'PLAN_READY'

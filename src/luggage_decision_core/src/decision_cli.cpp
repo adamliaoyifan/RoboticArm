@@ -152,9 +152,16 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       auto port=explicit_backend ? core::configure_motion(request,result) : nullptr;
       const core::MotionSelection motion{port.get()};
       core::JointDraft decision;
+      core::SearchConfig config;
+      if (request.isMember("candidate_limit")) {
+        const auto& limit=request["candidate_limit"];
+        if (!limit.isUInt() || limit.asUInt()==0 || limit.asUInt()>config.placements_per_box)
+          throw std::invalid_argument("INVALID_CANDIDATE_LIMIT");
+        config.placements_per_box=limit.asUInt();
+      }
       try {
         decision=core::decide(*scene,geometry,boxes,opening,core::read_joints(request["start"]),
-                              request["request_id"].asString(),deadline,replay,motion);
+                              request["request_id"].asString(),deadline,replay,motion,config);
       } catch(const core::MotionProtocolError& error) {
         result["status"]="INPUT_INVALID";result["reason"]=error.what();result["complete"]=false;
         return result;
@@ -212,6 +219,10 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       }
       if(decision.complete && !replay) {
         result["selected"]=core::write_binding(decision.selected);result["predicted_volume_m3"]=decision.predicted_volume_m3;
+        for (const auto& phase : decision.phase_identities) result["phase_identities"].append(phase);
+        result["selected"]["contact_sha256"]=decision.selected.contact.observation_id;
+        result["selected"]["place_entry"]=core::write_pose(decision.entry);
+        result["selected"]["place_retreat"]=core::write_pose(decision.retreat);
         if(request.get("direct_certification",false).asBool()) {
           if(!certification)throw std::invalid_argument("DIRECT_CERTIFICATION_NOT_READY");
           result["certificate"]=write_certificate(certification->certify(decision.route.request,deadline,request["capture_folder"].asString(),scene->model_sha()));

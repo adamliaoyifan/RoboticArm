@@ -234,6 +234,16 @@ class JointOperationPrepareNode(Node):
             placement_batch_size=param('placement_batch_size',4),
             max_contact_proposals_per_direction=param('max_contact_proposals_per_direction',2),atlas=atlas,
             atlas_unavailable_reason=atlas_reason,budget=self.budget)
+        self.cpp_decision = None
+        if param('simulation_cpp_decision', False):
+            if (not self.get_parameter('use_sim_time').value or not self._evidence
+                    or search_mode != 'canonical' or ranker_identity or self.postprocess_backend != 'off'
+                    or mode != 'disabled'):
+                raise ValueError('CPP_SIMULATION_PROFILE_REQUIRED')
+            from luggage_decision_tools.live import MeasuredDecision
+            self.cpp_decision = MeasuredDecision(Path(self._evidence)/'cpp', scene_config, xml, semantic,
+                                                 self.preparation)
+            self.context.on_shutdown(self.cpp_decision.close)
         self.scene_client = self.create_client(GetPlanningScene,'/get_planning_scene')
         self.map_backend = str(param('map_backend','observer'))
         canonical_geometry = param('canonical_phase_geometry', search_configuration.mode == 'canonical')
@@ -294,6 +304,8 @@ class JointOperationPrepareNode(Node):
         return response
 
     def destroy_node(self):
+        if getattr(self, 'cpp_decision', None) is not None:
+            self.cpp_decision.close()
         ranker = getattr(self, '_position_ranker', None)
         if ranker is not None:
             ranker.close()
@@ -573,10 +585,15 @@ class JointOperationPrepareNode(Node):
                 confirmed,baseline,self.model.model_sha256,self.container,
                                               collision_margin_m=self.margin,volume=volume,
                                               vertical_collision_margin_m=self.vertical_margin)
-            from luggage_planning.joint_operation.candidates import centered_ranking_geometry
-            ranking_geometry = centered_ranking_geometry(domain,self.limits)
-            placements = timing.call('placement_candidates',self._placements,request,confirmed,volume,
-                                     ranking_geometry=ranking_geometry,ranking_snapshot=snapshot)
+            if self.cpp_decision is not None:
+                if request.slots or request.placement_task_mode:
+                    raise ValueError('CPP_EXPLICIT_PLACEMENT_TASK_UNSUPPORTED')
+                placements = ()
+            else:
+                from luggage_planning.joint_operation.candidates import centered_ranking_geometry
+                ranking_geometry = centered_ranking_geometry(domain,self.limits)
+                placements = timing.call('placement_candidates',self._placements,request,confirmed,volume,
+                                         ranking_geometry=ranking_geometry,ranking_snapshot=snapshot)
             reference = Transform.from_matrix(self.model.urdf.tcp(list(request.start_joints),self.model.path))
             from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
             bound_admission=BoundPlacementAdmission(confirmed,volume,self.container,
@@ -643,7 +660,11 @@ class JointOperationPrepareNode(Node):
                     plan,candidate,spans,deadline=limit,cancelled=lambda:False,
                     current=lambda end:revalidate(inputs,end),trace=trace)
 
-            timing.call('whole_preparation',self.preparation.prepare,request,response,inputs,**kwargs)
+            if self.cpp_decision is None:
+                timing.call('whole_preparation',self.preparation.prepare,request,response,inputs,**kwargs)
+            else:
+                timing.call('measured_cpp', self.cpp_decision.prepare, request, response, inputs,
+                            captured_maps[map_source], started, deadline, finalize, root_trace)
             if response.success:
                 # Internal owner output, before publication; external check
                 # requests instead decode against the retained owner identity.

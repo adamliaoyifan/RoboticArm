@@ -143,7 +143,7 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
 }
 JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vector<Box>& boxes,
                   const Opening& opening,const Joints& start,const std::string& id,DeadlineOwner& deadline,
-                  bool replay_first_attempt_only,const MotionSelection& motion) {
+                  bool replay_first_attempt_only,const MotionSelection& motion,const SearchConfig& config) {
   require_pose(opening.container_from_opening);
   if(!opening.lower_uv.allFinite() || !opening.upper_uv.allFinite() ||
      (opening.lower_uv.array()>=opening.upper_uv.array()).any()) throw std::invalid_argument("OPENING_BOUNDS");
@@ -151,7 +151,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
   JointDraft result;
   const auto pedestal=base.pedestal_bounds_world();
   geometry.release_reach=base.wrist_reach();
-  const auto selections=select_lookahead(geometry,boxes,SearchConfig{},more);
+  const auto selections=select_lookahead(geometry,boxes,config,more);
   const auto rounds=binding_rounds(geometry,boxes,selections,more);
   for (const auto& round : rounds) {
     if (!more()) break;
@@ -287,6 +287,8 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         result.attempts.push_back(std::move(attempt));
         if(route.complete) {
           result.route=std::move(route);result.selected=binding;
+          for (std::size_t i=0;i<owners.size();++i) result.phase_identities[i]=owners[i]->identity();
+          result.entry=targets[3].back();result.retreat=targets[5].back();
           result.predicted_volume_m3=job.predicted_volume_m3;result.complete=true;
           result.reason="DRAFT_REQUIRES_PINNED_NATIVE_CERTIFICATE";return result;
         }

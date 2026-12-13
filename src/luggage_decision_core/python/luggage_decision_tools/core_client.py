@@ -11,7 +11,9 @@ from .native_runtime import process_snapshot
 
 
 class CoreClient:
-    def __init__(self, prefix, folder, *, urdf=None, srdf=None, startup_timeout_s=20., curobo=None):
+    def __init__(self, prefix, folder, *, urdf=None, srdf=None, startup_timeout_s=20., curobo=None,
+                 snapshot_process=process_snapshot):
+        self.snapshot_process = snapshot_process
         self.prefix, self.folder = Path(prefix), Path(folder)
         self.urdf, self.srdf = urdf, srdf
         self.process = None
@@ -54,7 +56,7 @@ class CoreClient:
                 from .curobo_peer import NATIVE_SHA
                 if self.ready.get('model_sha256') != NATIVE_SHA:
                     raise RuntimeError('CORE_NATIVE_MODEL_DRIFT')
-            atomic_json(self.folder/'ready.json',dict(processes=[process_snapshot(os.getpid()),process_snapshot(self.process.pid)]))
+            atomic_json(self.folder/'ready.json',dict(processes=[self.snapshot_process(os.getpid()),self.snapshot_process(self.process.pid)]))
             return self
         except BaseException:
             self.__exit__(None, None, None)
@@ -124,9 +126,9 @@ class CoreClient:
             # SIGTERM/SIGKILL do not run a child's atexit observer. Its owner
             # captures the live end boundary before signalling, including hangs.
             if not (self.folder/'end.json').exists():
-                parent = process_snapshot(os.getpid())
+                parent = self.snapshot_process(os.getpid())
                 try:
-                    child = process_snapshot(self.process.pid)
+                    child = self.snapshot_process(self.process.pid)
                 except (FileNotFoundError,ProcessLookupError,PermissionError) as error:
                     # /proc can disappear or refuse environ while the child
                     # exits. Only waitpid confirmation permits an absent record.

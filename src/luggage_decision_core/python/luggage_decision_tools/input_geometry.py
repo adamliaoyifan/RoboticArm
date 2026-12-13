@@ -31,7 +31,13 @@ def rectangles(values):
 
 
 def geometry_dto(fixture):
-    from luggage_description.scene_tf_config_utils import load_scene_tf_config,world_transform
+    from luggage_description.scene_tf_config_utils import load_scene_tf_config
+    return observed_geometry(load_scene_tf_config(fixture['launch']['resolved']['scene_tf_config']),
+                             fixture['snapshot'], fixture['raw_scene'])
+
+
+def observed_geometry(config, snapshot, raw_scene):
+    from luggage_description.scene_tf_config_utils import world_transform
     from luggage_description.container_geometry import descriptor_from_scene_config,require_horizontal_rotation
     from luggage_packing.cargo_constraints import CargoConstraints
     from luggage_mapping.snapshot import require_surface_volume_binding
@@ -41,26 +47,25 @@ def geometry_dto(fixture):
     from rclpy.serialization import deserialize_message
     from luggage_planning.placement_prior.contracts import Transform
     from luggage_planning.joint_operation.aperture_geometry import ApertureGeometry
-    config=load_scene_tf_config(fixture['launch']['resolved']['scene_tf_config'])
     xyz,rpy=world_transform(config,'container_link');require_horizontal_rotation(rpy)
     transform=np.eye(4);transform[:3,:3]=Rotation.from_euler('xyz',rpy).as_matrix();transform[:3,3]=xyz
-    hull=descriptor_from_scene_config(config);volume=fixture['snapshot'].volume
-    require_surface_volume_binding(fixture['snapshot'].surface,volume)
-    if volume.source!=fixture['snapshot'].source:
+    hull=descriptor_from_scene_config(config);volume=snapshot.volume
+    require_surface_volume_binding(snapshot.surface,volume)
+    if volume.source!=snapshot.source:
         raise ValueError('CARGO_SNAPSHOT_SOURCE_MISMATCH')
-    surface=fixture['snapshot'].surface.record();r=float(surface['resolution_m']);origin=surface['origin_xy_container']
+    surface=snapshot.surface.record();r=float(surface['resolution_m']);origin=surface['origin_xy_container']
     values=[]
     for heights,states,confidence in zip(surface['surface_z_container'],surface['state'],surface['confidence']):
         values.append([float(h) if h is not None and math.isfinite(h) and state in ('free','occupied') and source=='sensor' else None
                        for h,state,source in zip(heights,states,confidence)])
     supports=[dict(lower=[origin[0]+x0*r,origin[1]+y0*r,z],upper=[origin[0]+x1*r,origin[1]+y1*r,z],
-                   z_container=z,observed=True,authority=fixture['snapshot'].source.content_sha256)
+                   z_container=z,observed=True,authority=snapshot.source.content_sha256)
               for x0,x1,y0,y1,z in rectangles(values)]
     # Unknown/inactive cells inside the declared hull remain blockers. Run-length
     # encoding is exact and is not a geometric inference or a prior-free claim.
     nx,ny,nz=volume.dimensions_xyz;vr=volume.resolution_m;vo=np.asarray(volume.origin_container)
     cargo=CargoConstraints(volume.cargo_geometry_json)
-    scene=deserialize_message(fixture['raw_scene'],PlanningScene)
+    scene=deserialize_message(raw_scene,PlanningScene)
     ids=[obj.id for obj in scene.world.collision_objects]
     if len(set(ids))!=len(ids):
         raise ValueError('DUPLICATE_WORLD_OBJECT_ID')
@@ -92,13 +97,13 @@ def geometry_dto(fixture):
     aperture=ApertureGeometry.from_scene(config);opening=np.eye(4);opening[:3,:3]=aperture.axes;opening[:3,3]=aperture.origin
     from luggage_packing.placement_solver import _default_params,_resolved_hull_margin
     safety=_default_params()
-    result=dict(identity=fixture['snapshot'].source.content_sha256,frame='container_absolute',
+    result=dict(identity=snapshot.source.content_sha256,frame='container_absolute',
         world_from_container=pose(transform),hull=dict(lower=[-hull.half_x,-hull.half_y,hull.floor_z],
         upper=[hull.half_x,hull.half_y,hull.ceiling_z]),hull_planes=planes,supports=supports,blocked=blocked,placed=placed,
         opening_center_z=float(aperture.origin[2]),surface_pitch_m=r,surface_origin_xy=list(origin),
         hull_margin_m=_resolved_hull_margin(safety,r),top_clearance_m=safety['clearance_margin'])
     if placed:
-        result['cargo_scene_sha256']=sha256(fixture['raw_scene'])
+        result['cargo_scene_sha256']=sha256(raw_scene)
     return result,dict(container_from_opening=pose(opening),lower_uv=aperture.lower.tolist(),upper_uv=aperture.upper.tolist())
 
 

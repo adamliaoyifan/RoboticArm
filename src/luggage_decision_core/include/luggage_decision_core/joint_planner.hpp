@@ -32,6 +32,8 @@ struct JointAttempt {
 struct JointDraft {
   RouteDraft route;
   Binding selected;
+  std::array<std::string,3> phase_identities;
+  Pose entry=Pose::Identity(), retreat=Pose::Identity();
   double predicted_volume_m3=0.;
   double ik_prescreen_s=0.;
   double synthesis_s=0., sample_validation_s=0.;
@@ -43,5 +45,6 @@ struct JointDraft {
 };
 JointDraft decide(const SceneOwner&,SceneGeometry,const std::vector<Box>&,
                   const Opening&,const Joints&,const std::string&,DeadlineOwner&,
-                  bool replay_first_attempt_only,const MotionSelection& motion);
+                  bool replay_first_attempt_only,const MotionSelection& motion,
+                  const SearchConfig& config = {});
 }  // namespace luggage_decision_core
