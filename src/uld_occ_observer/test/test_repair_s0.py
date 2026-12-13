@@ -12,16 +12,19 @@ import repair_s0_judge as judge  # noqa: E402
 import repair_s0_manifest as manifest  # noqa: E402
 import repair_s0_replay as replay  # noqa: E402
 
-HISTORICAL_SEEDS = Path(
-    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run03/o6/groups/"
-    "r02_b00_chamfer_c30000_o50_x00/load/load_manifest.json")
-
 
 def test_frame_seed_matches_emitted_schedule():
-    historical = json.loads(HISTORICAL_SEEDS.read_text())
-    schedule = manifest.frame_schedule(historical["group_id"])
-    assert [(frame["index"], frame["seed"]) for frame in schedule] == [
-        (frame["index"], frame["seed"]) for frame in historical["frames"]]
+    # Frozen from observer_eval_native --gate emit-window --cloud 30000 --warmup 3 --repeat 30.
+    schedule = manifest.frame_schedule("r02_b00_chamfer_c30000_o50_x00")
+    emitted_seeds = [
+        414527763, 2448877147, 1651065525, 3301301853, 336273254, 3583396547,
+        517139197, 3024474953, 2829800317, 1796168656, 1442277126, 3530209401,
+        2872807283, 4232433573, 3307811851, 1190367235, 4101977414, 2557723484,
+        517798264, 506156068, 4008661459, 3837911865, 4270705661, 1246322398,
+        2084499898, 4266738234, 979452973, 1881738572, 422873325, 874683769,
+        2802657285, 582421560, 3110869464,
+    ]
+    assert [(frame["index"], frame["seed"]) for frame in schedule] == list(enumerate(emitted_seeds))
 
 
 def test_manifest_keeps_96_groups_and_excludes_1cm():

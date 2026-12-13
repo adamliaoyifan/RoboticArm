@@ -1,0 +1,3 @@
+descriptor_json: '{"ceiling_z":2.01,"floor_z":0.53,"frame_id":"container_link","geometry_hash":"30a9914e50249d6abb42fcd6e861a977a83986c728525cc8d1345f942ad48a4a","length":1.49,"schema_version":1,"width":1.97}'
+descriptor_sha256: 8a44bd9d13d27ce31e51e7f15db610a02c24779fb189dc756a20ef353a824447
+schema: uld_geometry_export_v1

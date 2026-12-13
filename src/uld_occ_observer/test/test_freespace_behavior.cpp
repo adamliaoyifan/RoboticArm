@@ -38,8 +38,8 @@ void expect(bool value, const char* message) {
 ObserverConfiguration load() {
   const char* geometry = std::getenv("OCC_FS_GEOMETRY");
   const char* config = std::getenv("OCC_FS_CONFIG");
-  if (!geometry) geometry = "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run01/fixtures/geometry_chamfer.yaml";
-  if (!config) config = "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run01/fixtures/config_chamfer_r0p02.yaml";
+  if (!geometry) geometry = OCC_FIXTURE_DIR "/geometry_chamfer.yaml";
+  if (!config) config = OCC_FIXTURE_DIR "/config_r0p02.yaml";
   return load_configuration(geometry, config);
 }
 const std::array<double, 9> kDown = {1, 0, 0, 0, -1, 0, 0, 0, -1};

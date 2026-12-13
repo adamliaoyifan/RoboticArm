@@ -19,10 +19,9 @@ import freespace_contract as contract  # noqa: E402
 import freespace_judge as judge  # noqa: E402
 import freespace_oracle as oracle  # noqa: E402
 
-FIXTURES = Path("/home/adamliao/work/elfin_humble_ws/docs/status/evidence/"
-                "occ_o6_o7_20261029/run01/fixtures")
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 GEOMETRY = str(FIXTURES / "geometry_chamfer.yaml")
-CONFIG = str(FIXTURES / "config_chamfer_r0p02.yaml")
+CONFIG = str(FIXTURES / "config_r0p02.yaml")
 CLI = Path("/tmp/observer-fsi-g1-core/observer_cli")
 DESCRIPTOR = cases.load_descriptor(GEOMETRY)
 CONFIG_DICT = cases.load_config(CONFIG)

@@ -1,0 +1,199 @@
+{
+  "schema": "occ_observer_fixture_manifest_v1",
+  "generator_version": "o6-load-v1",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "scenes": [
+    {
+      "id": "r0.01_b0_cuboid",
+      "resolution": 0.01,
+      "boxes": 0,
+      "hull": "cuboid",
+      "geometry_file": "geometry_cuboid.yaml",
+      "config_file": "config_r0p01.yaml",
+      "geometry_sha256": "490b8e565df1d65dc51da60a776477414fd8458b036f73f09b26a2883a5d8848",
+      "config_sha256": "8cb50b78a220e3c490824a87dad718c3a06ebd901ec84822e6d51d27db8ec785"
+    },
+    {
+      "id": "r0.01_b5_cuboid",
+      "resolution": 0.01,
+      "boxes": 5,
+      "hull": "cuboid",
+      "geometry_file": "geometry_cuboid.yaml",
+      "config_file": "config_r0p01.yaml",
+      "geometry_sha256": "490b8e565df1d65dc51da60a776477414fd8458b036f73f09b26a2883a5d8848",
+      "config_sha256": "8cb50b78a220e3c490824a87dad718c3a06ebd901ec84822e6d51d27db8ec785"
+    },
+    {
+      "id": "r0.01_b20_cuboid",
+      "resolution": 0.01,
+      "boxes": 20,
+      "hull": "cuboid",
+      "geometry_file": "geometry_cuboid.yaml",
+      "config_file": "config_r0p01.yaml",
+      "geometry_sha256": "490b8e565df1d65dc51da60a776477414fd8458b036f73f09b26a2883a5d8848",
+      "config_sha256": "8cb50b78a220e3c490824a87dad718c3a06ebd901ec84822e6d51d27db8ec785"
+    },
+    {
+      "id": "r0.02_b0_cuboid",
+      "resolution": 0.02,
+      "boxes": 0,
+      "hull": "cuboid",
+      "geometry_file": "geometry_cuboid.yaml",
+      "config_file": "config_r0p02.yaml",
+      "geometry_sha256": "490b8e565df1d65dc51da60a776477414fd8458b036f73f09b26a2883a5d8848",
+      "config_sha256": "c5c58ffc0f32ee73d15356fd074f722b8395dca4a8438e0f233f50c411fc9a6b"
+    },
+    {
+      "id": "r0.02_b5_cuboid",
+      "resolution": 0.02,
+      "boxes": 5,
+      "hull": "cuboid",
+      "geometry_file": "geometry_cuboid.yaml",
+      "config_file": "config_r0p02.yaml",
+      "geometry_sha256": "490b8e565df1d65dc51da60a776477414fd8458b036f73f09b26a2883a5d8848",
+      "config_sha256": "c5c58ffc0f32ee73d15356fd074f722b8395dca4a8438e0f233f50c411fc9a6b"
+    },
+    {
+      "id": "r0.02_b20_cuboid",
+      "resolution": 0.02,
+      "boxes": 20,
+      "hull": "cuboid",
+      "geometry_file": "geometry_cuboid.yaml",
+      "config_file": "config_r0p02.yaml",
+      "geometry_sha256": "490b8e565df1d65dc51da60a776477414fd8458b036f73f09b26a2883a5d8848",
+      "config_sha256": "c5c58ffc0f32ee73d15356fd074f722b8395dca4a8438e0f233f50c411fc9a6b"
+    },
+    {
+      "id": "r0.05_b0_cuboid",
+      "resolution": 0.05,
+      "boxes": 0,
+      "hull": "cuboid",
+      "geometry_file": "geometry_cuboid.yaml",
+      "config_file": "config_r0p05.yaml",
+      "geometry_sha256": "490b8e565df1d65dc51da60a776477414fd8458b036f73f09b26a2883a5d8848",
+      "config_sha256": "6baae25d29e01d175517f1d50043c60210651e5a65a8c403c523f028d4fcbb5a"
+    },
+    {
+      "id": "r0.05_b5_cuboid",
+      "resolution": 0.05,
+      "boxes": 5,
+      "hull": "cuboid",
+      "geometry_file": "geometry_cuboid.yaml",
+      "config_file": "config_r0p05.yaml",
+      "geometry_sha256": "490b8e565df1d65dc51da60a776477414fd8458b036f73f09b26a2883a5d8848",
+      "config_sha256": "6baae25d29e01d175517f1d50043c60210651e5a65a8c403c523f028d4fcbb5a"
+    },
+    {
+      "id": "r0.05_b20_cuboid",
+      "resolution": 0.05,
+      "boxes": 20,
+      "hull": "cuboid",
+      "geometry_file": "geometry_cuboid.yaml",
+      "config_file": "config_r0p05.yaml",
+      "geometry_sha256": "490b8e565df1d65dc51da60a776477414fd8458b036f73f09b26a2883a5d8848",
+      "config_sha256": "6baae25d29e01d175517f1d50043c60210651e5a65a8c403c523f028d4fcbb5a"
+    },
+    {
+      "id": "r0.01_b0_chamfer",
+      "resolution": 0.01,
+      "boxes": 0,
+      "hull": "chamfer",
+      "geometry_file": "geometry_chamfer.yaml",
+      "config_file": "config_r0p01.yaml",
+      "geometry_sha256": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+      "config_sha256": "8cb50b78a220e3c490824a87dad718c3a06ebd901ec84822e6d51d27db8ec785"
+    },
+    {
+      "id": "r0.01_b5_chamfer",
+      "resolution": 0.01,
+      "boxes": 5,
+      "hull": "chamfer",
+      "geometry_file": "geometry_chamfer.yaml",
+      "config_file": "config_r0p01.yaml",
+      "geometry_sha256": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+      "config_sha256": "8cb50b78a220e3c490824a87dad718c3a06ebd901ec84822e6d51d27db8ec785"
+    },
+    {
+      "id": "r0.01_b20_chamfer",
+      "resolution": 0.01,
+      "boxes": 20,
+      "hull": "chamfer",
+      "geometry_file": "geometry_chamfer.yaml",
+      "config_file": "config_r0p01.yaml",
+      "geometry_sha256": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+      "config_sha256": "8cb50b78a220e3c490824a87dad718c3a06ebd901ec84822e6d51d27db8ec785"
+    },
+    {
+      "id": "r0.02_b0_chamfer",
+      "resolution": 0.02,
+      "boxes": 0,
+      "hull": "chamfer",
+      "geometry_file": "geometry_chamfer.yaml",
+      "config_file": "config_r0p02.yaml",
+      "geometry_sha256": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+      "config_sha256": "c5c58ffc0f32ee73d15356fd074f722b8395dca4a8438e0f233f50c411fc9a6b"
+    },
+    {
+      "id": "r0.02_b5_chamfer",
+      "resolution": 0.02,
+      "boxes": 5,
+      "hull": "chamfer",
+      "geometry_file": "geometry_chamfer.yaml",
+      "config_file": "config_r0p02.yaml",
+      "geometry_sha256": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+      "config_sha256": "c5c58ffc0f32ee73d15356fd074f722b8395dca4a8438e0f233f50c411fc9a6b"
+    },
+    {
+      "id": "r0.02_b20_chamfer",
+      "resolution": 0.02,
+      "boxes": 20,
+      "hull": "chamfer",
+      "geometry_file": "geometry_chamfer.yaml",
+      "config_file": "config_r0p02.yaml",
+      "geometry_sha256": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+      "config_sha256": "c5c58ffc0f32ee73d15356fd074f722b8395dca4a8438e0f233f50c411fc9a6b"
+    },
+    {
+      "id": "r0.05_b0_chamfer",
+      "resolution": 0.05,
+      "boxes": 0,
+      "hull": "chamfer",
+      "geometry_file": "geometry_chamfer.yaml",
+      "config_file": "config_r0p05.yaml",
+      "geometry_sha256": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+      "config_sha256": "6baae25d29e01d175517f1d50043c60210651e5a65a8c403c523f028d4fcbb5a"
+    },
+    {
+      "id": "r0.05_b5_chamfer",
+      "resolution": 0.05,
+      "boxes": 5,
+      "hull": "chamfer",
+      "geometry_file": "geometry_chamfer.yaml",
+      "config_file": "config_r0p05.yaml",
+      "geometry_sha256": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+      "config_sha256": "6baae25d29e01d175517f1d50043c60210651e5a65a8c403c523f028d4fcbb5a"
+    },
+    {
+      "id": "r0.05_b20_chamfer",
+      "resolution": 0.05,
+      "boxes": 20,
+      "hull": "chamfer",
+      "geometry_file": "geometry_chamfer.yaml",
+      "config_file": "config_r0p05.yaml",
+      "geometry_sha256": "c2912984be7de04c10ba1ec26a29cfb2d509d9fab2e4f7d27ba13183f99f5972",
+      "config_sha256": "6baae25d29e01d175517f1d50043c60210651e5a65a8c403c523f028d4fcbb5a"
+    }
+  ],
+  "raw_input_hash_policy": "optical_xyz_sha256_before_filter"
+}
