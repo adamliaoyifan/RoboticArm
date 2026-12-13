@@ -11,16 +11,20 @@ namespace uld_occ_observer {
 
 // Experimental policies are selected by offline callers only. An unset policy
 // preserves the recorded observer's local_surface behaviour for the control.
-enum class RayPolicy { Recorded, Surface, Repeat, SurfaceRepeat, ConfirmedSurface };
+enum class RayPolicy { Recorded, Surface, Repeat, SurfaceRepeat, ConfirmedSurface, BoundedSurface };
 
 namespace ray_evidence {
 using Signature = std::array<int, 6>;
 template<class T>
 using Cells = std::unordered_map<octomap::OcTreeKey, T, octomap::OcTreeKey::KeyHash>;
 
+inline bool needs_confirmation(RayPolicy policy) {
+  return policy == RayPolicy::ConfirmedSurface || policy == RayPolicy::BoundedSurface;
+}
+
 inline bool surface(RayPolicy policy) {
   return policy == RayPolicy::Surface || policy == RayPolicy::SurfaceRepeat ||
-         policy == RayPolicy::ConfirmedSurface;
+         needs_confirmation(policy);
 }
 inline bool repeat(RayPolicy policy) {
   return policy == RayPolicy::Repeat || policy == RayPolicy::SurfaceRepeat;
@@ -38,6 +42,28 @@ inline bool corroborated(const Cells<double>& heights, const octomap::OcTreeKey&
     return other != heights.end() && std::abs(other->second - height) <= same_surface_m;
   };
   return (same(1,0) || same(-1,0)) && (same(0,1) || same(0,-1));
+}
+
+// Opposing current returns on both horizontal axes contradict a clear ray.
+// Exclude diagonal clutter and require measured heights to agree across the patch.
+inline bool contested(const Cells<double>& hits, const octomap::OcTreeKey& key) {
+  double low = INFINITY;
+  double high = -INFINITY;
+  for (int axis : {0, 1}) {
+    for (int sign : {-1, 1}) {
+      auto neighbor = key;
+      neighbor[axis] += sign;
+      auto hit = hits.find(neighbor);
+      if (hit == hits.end()) {
+        neighbor[axis] += sign;
+        hit = hits.find(neighbor);
+      }
+      if (hit == hits.end()) return false;
+      low = std::min(low, hit->second);
+      high = std::max(high, hit->second);
+    }
+  }
+  return high - low <= same_surface_m;
 }
 
 // In a single frame a through ray outweighs weak evidence. Ties pick a

@@ -478,6 +478,7 @@ one-eighth factor. They have no launch flag or execution authority.
 | Repeat | Count a signature once until the signature changes or the voxel gets a hit. |
 | SurfaceRepeat | Classify first, then suppress matching negative signatures. |
 | ConfirmedSurface | Use Surface only after occupancy has reached the existing upper clamp and two orthogonal, adjacent cells corroborate the measured height. |
+| BoundedSurface | Suppress only grazing misses on a confirmed surface. Give a contested clear ray half weight and all other misses full weight. |
 
 The height is the highest measured hit in the most recent hit frame. The model
 assumes a horizontal local plane. Preserve the most conclusive ray per voxel
@@ -490,6 +491,17 @@ odds threshold plus 0.15 without raising a lower value. Unknown voxels get no
 inferred evidence. The signature quantizes position, azimuth and elevation,
 and range to 5 mm, 0.2 degrees, and 30 mm respectively. Same-frame ties use
 the lexicographically greatest signature.
+
+BoundedSurface uses the same saturation and two-axis history test as
+ConfirmedSurface for grazing. A clear ray is contested when this frame hits
+both sides of both horizontal axes, within two cells on the same layer,
+and the four nearest measured heights span at most 8 mm. Each contested
+scan still reduces log odds. With the default model one isolated hit survives
+four half misses and clears on the fifth. This is a synthetic regression
+condition. It makes no timing guarantee for removing actual cargo. The
+experimental policy has no probability floor and never deduplicates
+successive penetrations. A per-frame key filter only skips absent historical
+heights. Positive matches always require the original full-key check.
 
 These experiments require original endpoints and sequential collect/apply
 pairs. They refuse policy changes without reset and do not support checkpoints.

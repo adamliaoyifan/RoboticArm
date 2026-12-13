@@ -3,6 +3,7 @@
 #include "uld_occ_observer/profiling.hpp"
 #include "uld_occ_observer/types.hpp"
 #include "uld_occ_observer/ray_evidence.hpp"
+#include <bitset>
 #include <octomap/OcTree.h>
 #include <functional>
 #include <memory>
@@ -50,6 +51,8 @@ struct OccupancyScan {
   bool local_surface_ = false;
   RayPolicy policy_ = RayPolicy::Recorded;
   Vec3 origin_{};
+  // Negative membership test only. A collision still requires the full key lookup.
+  std::bitset<65536> surface_keys_;
   ray_evidence::Cells<double> hit_z_;
   ray_evidence::Cells<ray_evidence::Evidence> misses_;
 };

@@ -97,6 +97,10 @@ float OccupancyGrid::occupancy_threshold_log_odds() const {
   return octomap::logodds(static_cast<float>(model_.occupancy_threshold));
 }
 
+static std::uint16_t surface_slot(const octomap::OcTreeKey& key) {
+  return static_cast<std::uint16_t>(octomap::OcTreeKey::KeyHash{}(key));
+}
+
 void OccupancyGrid::recordRay(OccupancyScan& scan, const octomap::OcTreeKey& key,
                               const UldDomain& domain, Vec3 delta, Vec3 endpoint,
                               bool cargo_return, const ray_evidence::Signature& signature) const {
@@ -104,7 +108,7 @@ void OccupancyGrid::recordRay(OccupancyScan& scan, const octomap::OcTreeKey& key
   if (prior == measured_z_.end() && !ray_evidence::repeat(scan.policy_)) return;
   auto kind = ray_evidence::Miss::Through;
   if (prior != measured_z_.end()) {
-    if (scan.policy_ == RayPolicy::ConfirmedSurface &&
+    if (ray_evidence::needs_confirmation(scan.policy_) &&
         !ray_evidence::corroborated(measured_z_, key, prior->second)) return;
     kind = ray_evidence::classify(scan.origin_, delta, endpoint,
                                   domain.center(cell_index_from_key(key)), resolution_ / 2,
@@ -161,7 +165,7 @@ void OccupancyGrid::castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagno
       if (visit != Visit::Inactive) {
         const bool inserted = visit == Visit::FirstActive;
         if (inserted) scan.free_cells.push_back(key);
-        if (record_surface || record_repeat)
+        if (record_repeat || (record_surface && scan.surface_keys_[surface_slot(key)]))
           recordRay(scan, key, domain, delta, endpoint_uld, admit_occupied, signature);
         if (diagnose) {
           saw_active = true;
@@ -229,6 +233,10 @@ void OccupancyGrid::collect(OccupancyScan& scan, const Vec3& origin_uld,
   scan.local_surface_ = options.local_surface && options.ray_policy == RayPolicy::Recorded;
   scan.hit_z_.clear();
   scan.misses_.clear();
+  if (ray_evidence::surface(scan.policy_)) {
+    scan.surface_keys_.reset();
+    for (const auto& measured : measured_z_) scan.surface_keys_.set(surface_slot(measured.first));
+  }
   scan.origin_ = origin_uld;
   if (scan.policy_ != RayPolicy::Recorded && options.discretize_endpoints)
     throw Error("RAY_POLICY_REQUIRES_MEASURED_ENDPOINTS");
@@ -341,7 +349,23 @@ void OccupancyGrid::integrateMiss(octomap::OcTreeNode& node, const octomap::OcTr
       tree_->integrateMiss(&node);
     return;
   }
+  if (!old_occupied && scan.policy_ == RayPolicy::BoundedSurface) {
+    tree_->integrateMiss(&node);
+    return;
+  }
   const auto observation = scan.misses_.find(key);
+  if (scan.policy_ == RayPolicy::BoundedSurface) {
+    if (observation != scan.misses_.end() &&
+        observation->second.kind == ray_evidence::Miss::Grazing) return;
+    // Conflicting current evidence halves one miss. No floor or signature
+    // suppression: repeated traversals must still be able to clear the cell.
+    if (ray_evidence::contested(scan.hit_z_, key))
+      node.setLogOdds(std::max(tree_->getClampingThresMinLog(),
+                               node.getLogOdds() + tree_->getProbMissLog() * .5f));
+    else
+      tree_->integrateMiss(&node);
+    return;
+  }
   if (observation == scan.misses_.end()) {
     tree_->integrateMiss(&node);
     return;
@@ -380,7 +404,7 @@ void OccupancyGrid::applyKey(const octomap::OcTreeKey& key, bool hit, const Occu
     tree_->integrateHit(&value);
     if (ray_evidence::repeat(scan.policy_)) last_miss_.erase(key);
     if (ray_evidence::surface(scan.policy_) &&
-        (scan.policy_ != RayPolicy::ConfirmedSurface ||
+        (!ray_evidence::needs_confirmation(scan.policy_) ||
          value.getLogOdds() >= tree_->getClampingThresMaxLog() || measured_z_.count(key)))
       measured_z_[key] = scan.hit_z_.at(key);
   } else {
@@ -390,7 +414,7 @@ void OccupancyGrid::applyKey(const octomap::OcTreeKey& key, bool hit, const Occu
   const bool classified = model_.hysteresis_enabled() && old_occupied
       ? new_log_odds > octomap::logodds(static_cast<float>(model_.free_threshold()))
       : tree_->isNodeOccupied(value);
-  if (!classified && ray_evidence::surface(scan.policy_)) measured_z_.erase(key);
+  if ((hit || old_occupied) && !classified && ray_evidence::surface(scan.policy_)) measured_z_.erase(key);
   if (existed && old_log_odds == new_log_odds && old_occupied == classified) return;
 
   if (classified && !tree_->isNodeOccupied(value)) retained_occupied_.insert(index);

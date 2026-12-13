@@ -64,8 +64,8 @@ void uncertain_floor_and_order() {
   }
 }
 
-void confirmed_surface() {
-  Fixture f(RayPolicy::ConfirmedSurface);
+void confirmed_surface(RayPolicy policy) {
+  Fixture f(policy);
   const Vec3 neighbor_x{.03,.01,.51}, neighbor_y{.01,.03,.51};
   for (int i=0; i<8; ++i) f.update(f.origin,{f.target,neighbor_x,neighbor_y});
   const auto saturated=f.odds();
@@ -75,14 +75,14 @@ void confirmed_surface() {
   for (int i=0; i<9; ++i) f.update(above,{through});
   require(!f.grid.occupied(f.centre),"confirmed top remained after repeated penetration");
 
-  Fixture isolated(RayPolicy::ConfirmedSurface);
+  Fixture isolated(policy);
   isolated.update(f.origin,{f.target});
   for (int i=0; i<4; ++i) isolated.update(f.origin,{neighbor_x});
   require(!isolated.grid.occupied(f.centre),"isolated endpoint incorrectly protected");
 }
 
 void contested_clearance() {
-  Fixture f(RayPolicy::ConfirmedSurface);
+  Fixture f(RayPolicy::BoundedSurface);
   const Vec3 above{.01,.01,.85}, through{.01,.01,.2};
   const std::vector<Vec3> contested{through,{.05,.01,.51},{-.03,.01,.51},
                                     {.01,.05,.51},{.01,-.03,.51}};
@@ -92,7 +92,16 @@ void contested_clearance() {
   for (int i=4; i<28; ++i) f.update(above,contested);
   require(!f.grid.occupied(f.centre),"persistent penetration failed to clear a contested voxel");
 
-  Fixture horizontal(RayPolicy::ConfirmedSurface);
+  for (const auto& border : std::vector<std::vector<Vec3>>{
+          {through,{.05,.01,.51},{-.03,.01,.51},{.01,.05,.51}},
+          {through,{.05,.01,.51},{-.03,.01,.51},{.01,.05,.519},{.01,-.03,.501}}}) {
+    Fixture gap(RayPolicy::BoundedSurface);
+    gap.update(above,{f.target});
+    for (int i=0; i<3; ++i) gap.update(above,border);
+    require(!gap.grid.occupied(gap.centre),"partial or uneven neighbors delayed clearance");
+  }
+
+  Fixture horizontal(RayPolicy::BoundedSurface);
   const Vec3 side{-.35,.01,.51}, beyond{.35,.01,.51};
   for (int i=0; i<8; ++i)
     horizontal.update(above,{f.target,{.03,.01,.51},{.01,.03,.51}});
@@ -147,7 +156,8 @@ int main() {
   grazing_and_clear();
   uncertain_floor_and_order();
   bucket_changes();
-  confirmed_surface();
+  confirmed_surface(RayPolicy::ConfirmedSurface);
+  confirmed_surface(RayPolicy::BoundedSurface);
   contested_clearance();
   policy_boundaries();
   std::cout << "ray evidence checks passed\n";
