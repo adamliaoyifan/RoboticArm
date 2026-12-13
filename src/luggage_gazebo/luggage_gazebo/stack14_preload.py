@@ -153,9 +153,9 @@ def freeze_stack14(selector, fixture_path, profile, folder, *, dynamic=False):
     folder.mkdir(exist_ok=False)
     world = folder / (_digest(sdf) + '.sdf')
     world.write_bytes(sdf)
-    verify_preload_world(world, {'world_sdf': '', 'scene_tf_config': str(scene_path)})
     (folder / 'selector.json').write_bytes(raw)
     (folder / 'fixture.json').write_bytes(fixture_raw)
+    verify_preload_world(world, {'world_sdf': '', 'scene_tf_config': str(scene_path)})
     return {'case': spec['case'], 'dynamic': dynamic, 'old_count': COUNTS[spec['case']],
             'selector_sha256': _digest(raw), 'fixture_sha256': _digest(fixture_raw),
             'source_git_blob': SOURCE_BLOB, 'scene_sha256': _digest(scene_path.read_bytes()),

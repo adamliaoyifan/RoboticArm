@@ -26,6 +26,18 @@ separate [synthetic caliper readings](gauges.json). New fixture versions
 require reviewing both files and updating the checksum in `manifest.sha256`.
 The checksum is over the file bytes including the final newline.
 
+## Scene identity
+
+The scene path in the C2 manifest records the original deployment path.
+[scene_tf_c2.yaml](scene_tf_c2.yaml) preserves those exact bytes for offline
+checks and G1 v1 replay. A v1 selector requires that scene in the profile.
+
+G1 v2 selectors pin the current deployment and the original C2 manifest.
+[g1_scene.json](g1_scene.json) binds their hashes to the current WORLD
+transform. The hull and box poses in `container_link` stay fixed. Keep the
+selector, manifest, and G1 binding beside the staged SDF for launch checks.
+Only the requested first task layer goes to planning.
+
 ## Neutral physics input
 
 A consumer can read `manifest.json` with a JSON decoder alone. Positions are

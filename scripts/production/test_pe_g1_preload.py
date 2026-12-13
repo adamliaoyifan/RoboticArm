@@ -118,7 +118,7 @@ def test_invalid_physical_initial_state_refused(damage):
         initial_world(data, 'F2', load_scene_tf_config(FROZEN_SCENE))
 
 
-@pytest.mark.parametrize('fault', ['observation', 'wrong_task', 'digest', 'scene', 'declared'])
+@pytest.mark.parametrize('fault', ['observation', 'wrong_task', 'digest', 'scene', 'repinned', 'declared'])
 def test_invalid_selector_and_truth_injection_precede_discovery(tmp_path, monkeypatch, fault):
     spec = json.loads((CONFIG / 'preload_f1.json').read_bytes())
     flags = []
@@ -128,9 +128,11 @@ def test_invalid_selector_and_truth_injection_precede_discovery(tmp_path, monkey
         spec['first_task'] = 'stack'
     elif fault == 'digest':
         spec['c2_sha256'] = '0'*64
-    elif fault == 'scene':
+    elif fault in ('scene', 'repinned'):
         scene = tmp_path / 'scene.yaml'
         scene.write_bytes(Path(default_scene_tf_config_path()).read_bytes() + b'\n# changed\n')
+        if fault == 'repinned':
+            spec['scene_sha256'] = hashlib.sha256(scene.read_bytes()).hexdigest()
         profile = tmp_path / 'profile.yaml'
         profile.write_text(PROFILE.read_text() + '\nscene_tf_config: ' + str(scene) + '\n')
         flags = ['--profile-config', str(profile)]
@@ -140,7 +142,9 @@ def test_invalid_selector_and_truth_injection_precede_discovery(tmp_path, monkey
     selector.write_text(json.dumps(spec))
     status, result = preflight(monkeypatch, tmp_path / 'run', selector, flags=flags)
     assert status == 2 and result['outcome'] == 'PRELOAD_REFUSED' and result['nodes_started'] == 0
-    assert 'preload_case' not in result
+    assert 'preload_case' not in result and not (tmp_path / 'run/preload').exists()
+    if fault in ('scene', 'repinned'):
+        assert result['exception'] == 'ValueError:PRELOAD_SCENE_MISMATCH'
 
 
 def test_driver_receives_only_the_requested_first_layer(tmp_path):
@@ -155,3 +159,25 @@ def test_driver_receives_only_the_requested_first_layer(tmp_path):
         survey = simulation.client_command('/runtime', '/driver', **dict(common, start=start, box_count=1),
                                            entry_survey_only=start, first_placement_task='stack')
         assert '--first-placement-task' not in survey
+
+
+@pytest.mark.parametrize('damage', ['manifest', 'binding', 'transform', 'selector', 'wrong_schema'])
+def test_launch_refuses_incomplete_or_inconsistent_preload(tmp_path, damage):
+    folder = tmp_path / 'reset'
+    case = freeze_preload(CONFIG / 'preload_f2.json', C2, PROFILE, folder)
+    if damage == 'manifest':
+        (folder / 'manifest.json').rename(folder / 'missing.json')
+    elif damage == 'selector':
+        (folder / 'selector.json').rename(folder / 'missing.json')
+    elif damage == 'wrong_schema':
+        (folder / 'selector.json').write_bytes((CONFIG / 'stack14_a.json').read_bytes())
+    else:
+        path = folder / 'g1_scene.json'
+        site = json.loads(path.read_bytes())
+        if damage == 'binding':
+            site['c2_sha256'] = '0' * 64
+        else:
+            site['world_from_container']['translation'][0] += .001
+        path.write_text(json.dumps(site))
+    with pytest.raises(ValueError, match='PRELOAD_'):
+        verify_preload_world(case['world'], {'world_sdf': '', 'scene_tf_config': default_scene_tf_config_path()})

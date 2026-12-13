@@ -105,20 +105,21 @@ def initial_world(data, layout, scene):
     return ET.tostring(root, encoding='utf-8', xml_declaration=True)
 
 
-def freeze_preload(selector, manifest, profile, folder):
-    """Validate a G1 selector and persist the isolated reset world and scoring inputs."""
-    raw = Path(selector).read_bytes()
-    spec = json.loads(raw)
-    if not isinstance(spec, dict) or set(spec) != {
-            'schema', 'layout', 'first_task', 'arrivals', 'c2_sha256'}:
+def _g1_fixture(spec, manifest, scene_path):
+    """Resolve the same pinned layout and scene at staging and launch."""
+    fields = {'schema', 'layout', 'first_task', 'arrivals', 'c2_sha256'}
+    if not isinstance(spec, dict) or spec.get('schema') not in ('gazebo-preload-v1', 'gazebo-preload-v2'):
+        raise ValueError('PRELOAD_CASE_INVALID')
+    if spec['schema'] == 'gazebo-preload-v2':
+        fields.add('scene_sha256')
+    if set(spec) != fields:
         raise ValueError('PRELOAD_CASE_FIELDS')
     layout = spec['layout']
-    if (spec['schema'] != 'gazebo-preload-v1' or layout not in _FIRST_TASK
+    if (layout not in _FIRST_TASK
             or spec['first_task'] != _FIRST_TASK[layout] or spec['arrivals'] != list(ARRIVALS)):
         raise ValueError('PRELOAD_CASE_INVALID')
-    neutral = Path(manifest).read_bytes()
-    pinned = Path(manifest).with_suffix('.sha256').read_text().split()[0]
-    if _sha(neutral) != spec['c2_sha256'] or spec['c2_sha256'] != pinned:
+    neutral = manifest.read_bytes()
+    if _sha(neutral) != spec['c2_sha256']:
         raise ValueError('PRELOAD_C2_DIGEST')
     data = json.loads(neutral)
     fixture = data['fixtures'][layout]
@@ -126,16 +127,38 @@ def freeze_preload(selector, manifest, profile, folder):
             or data['units'] != 'SI' or fixture['new_body'] != ARRIVALS[0]
             or fixture['actions'][0]['expected'] != 'stable_' + spec['first_task']):
         raise ValueError('PRELOAD_C2_MISMATCH')
+    # V1 keeps the recorded C2 world. V2 reuses only its container-local layout and hull.
+    binding = None
+    if spec['schema'] == 'gazebo-preload-v2':
+        binding = manifest.with_name('g1_scene.json').read_bytes()
+        site = json.loads(binding)
+        if site['c2_sha256'] != spec['c2_sha256'] or site['sha256'] != spec['scene_sha256']:
+            raise ValueError('PRELOAD_SCENE_MISMATCH')
+        data['scene'] = dict(data['scene'], sha256=site['sha256'],
+                             world_from_container=site['world_from_container'])
+    if _sha(scene_path.read_bytes()) != data['scene']['sha256']:
+        raise ValueError('PRELOAD_SCENE_MISMATCH')
+    return data, neutral, binding
+
+
+def freeze_preload(selector, manifest, profile, folder):
+    """Validate a G1 selector and persist the isolated reset world and scoring inputs."""
+    raw = Path(selector).read_bytes()
+    spec = json.loads(raw)
     settings = load_profile(profile)
     if (settings.get('world_sdf') or settings.get('size_mode', 'catalog') != 'catalog'
             or str(settings.get('eval_declared_size', False)).lower() not in ('false', '0', 'off', 'no')):
         raise ValueError('PRELOAD_PROFILE_CONFLICT')
     scene_path = Path(settings.get('scene_tf_config') or default_scene_tf_config_path())
     catalog = Path(settings.get('box_catalog_config') or default_box_catalog_path())
-    if _sha(scene_path.read_bytes()) != data['scene']['sha256']:
-        raise ValueError('PRELOAD_SCENE_MISMATCH')
+    manifest = Path(manifest)
+    data, neutral, binding = _g1_fixture(spec, manifest, scene_path)
+    if spec['c2_sha256'] != manifest.with_suffix('.sha256').read_text().split()[0]:
+        raise ValueError('PRELOAD_C2_DIGEST')
     if _sha(catalog.read_bytes()) != data['catalog']['sha256']:
         raise ValueError('PRELOAD_CATALOG_MISMATCH')
+    layout = spec['layout']
+    fixture = data['fixtures'][layout]
     sdf = initial_world(data, layout, load_scene_tf_config(str(scene_path)))
     folder = Path(folder)
     folder.mkdir(exist_ok=False)
@@ -143,6 +166,8 @@ def freeze_preload(selector, manifest, profile, folder):
     world.write_bytes(sdf)
     (folder / 'selector.json').write_bytes(raw)
     (folder / 'manifest.json').write_bytes(neutral)
+    if binding is not None:
+        (folder / 'g1_scene.json').write_bytes(binding)
     return dict(spec, provenance='C2 synthetic', selector_sha256=_sha(raw),
                 scene_sha256=data['scene']['sha256'], catalog_sha256=data['catalog']['sha256'],
                 world=str(world), world_sha256=_sha(sdf), old_count=len(fixture['old_boxes']))
@@ -154,7 +179,19 @@ def verify_preload_world(path, config):
     raw = path.read_bytes()
     if path.stem != _sha(raw) or config['world_sdf']:
         raise ValueError('PRELOAD_WORLD_MISMATCH')
-    scene = load_scene_tf_config(config['scene_tf_config'])
+    scene_path = Path(config['scene_tf_config'])
+    try:
+        spec = json.loads(path.with_name('selector.json').read_bytes())
+        stack14 = (isinstance(spec, dict) and spec.get('schema') == 'stack14-case-v1'
+                   and path.with_name('fixture.json').is_file())
+        if not stack14:
+            data, _, _ = _g1_fixture(spec, path.with_name('manifest.json'), scene_path)
+            if initial_world(data, spec['layout'], load_scene_tf_config(scene_path)) != raw:
+                raise ValueError('PRELOAD_WORLD_MISMATCH')
+            return
+    except FileNotFoundError as error:
+        raise ValueError('PRELOAD_INPUT_MISSING') from error
+    scene = load_scene_tf_config(scene_path)
     model = gazebo_container_model(scene)
     containers = ET.fromstring(raw).findall(f"./world/model[@name='{model}']")
     xyz, rpy = origin_in_world(scene)

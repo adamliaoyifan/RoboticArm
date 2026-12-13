@@ -1,7 +1,8 @@
 {
-  "schema": "gazebo-preload-v1",
+  "schema": "gazebo-preload-v2",
   "layout": "F2",
   "first_task": "stack",
   "arrivals": ["inch20", "carryon"],
+  "scene_sha256": "47806ca64e8346622e357d490bd03d69d7b0ae843bd47ee00fff7652fdde53aa",
   "c2_sha256": "7bea8aa47bbf4bf44793d97bd3a3b16312eed1b8b975f80b5bd2df9299f53ab8"
 }

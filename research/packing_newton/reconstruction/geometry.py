@@ -17,12 +17,14 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def checked_hull(manifest):
-    """Compare the neutral snapshot to the pinned deployment and catalog owners."""
+    """Check the original C2 scene and catalog even after the deployment moves."""
     scene = manifest['scene']
-    for source in (scene, manifest['catalog']):
-        if digest((ROOT / source['path']).read_bytes()) != source['sha256']:
-            raise ValueError('C2_SOURCE_DRIFT')
-    config = load_scene_tf_config(ROOT / scene['path'])
+    scene_path = Path(__file__).resolve().parents[1] / 'fixtures/scene_tf_c2.yaml'
+    catalog_path = ROOT / manifest['catalog']['path']
+    if (digest(scene_path.read_bytes()) != scene['sha256']
+            or digest(catalog_path.read_bytes()) != manifest['catalog']['sha256']):
+        raise ValueError('C2_SOURCE_DRIFT')
+    config = load_scene_tf_config(scene_path)
     hull = descriptor_from_scene_config(config)
     xyz, rpy = origin_in_world(config)
     transform = scene['world_from_container']
@@ -30,7 +32,7 @@ def checked_hull(manifest):
             or not np.allclose(rotation(transform['quaternion_xyzw']),
                                Rotation.from_euler('xyz', rpy).as_matrix(), atol=1e-12, rtol=0)):
         raise ValueError('C2_SCENE_MISMATCH')
-    entries = load_box_catalog(ROOT / manifest['catalog']['path'])['box_catalog']
+    entries = load_box_catalog(catalog_path)['box_catalog']
     catalog = {row['id']: row for row in entries}
     for key, body in manifest['bodies'].items():
         if (catalog[key]['size'] != body['dimensions'] or catalog[key]['mass_kg'] != body['mass_kg']
