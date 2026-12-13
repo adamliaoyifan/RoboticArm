@@ -1,15 +1,18 @@
 """Controller attachment -> hardware planning -> real typed Select encoding."""
 from copy import deepcopy
+from functools import partial
 from types import SimpleNamespace
 
 import pytest
 from luggage_msgs.msg import PlacementPriorChoiceV2, SurfaceContractV2
-from luggage_msgs.srv import VacuumCommandV2, PreparePlacementPriorV2, SelectPlacePathV2
+from luggage_msgs.srv import ComputePlacementV2, VacuumCommandV2, PreparePlacementPriorV2, SelectPlacePathV2
+from luggage_mapping.source import map_source_from_message
 from luggage_planning.attachment.attachment_frame_adapters import handle_vacuum_command_v2
 from luggage_planning.deploy.hardware_place_planning import attachment_from_response, plan_attached_box
 from luggage_planning.place.place_service import pose_message
 from luggage_planning.deploy.typed_driver_adapter import TypedDriverAdapter, slot_record, tcp_record
 from test_attachment_revision_propagation import _request, _tool, LIVE
+from test_placement_prior_requests import placement_source
 
 
 def attachment():
@@ -37,26 +40,47 @@ def inputs():
     choice.slot = pose_message(slot_record('prior', LIVE, [.3,.2,.5], 0.))
     choice.grasp.pose.position.x = .02  # predicted offset differs from actual
     prior.choices = [choice]
-    from luggage_mapping.source import OperationMapSource
-    map_source = OperationMapSource(scene_revision=LIVE, geometry_hash='hull', epoch='3',
-        map_revision=9, observed_revision=7, last_integrated_stamp_ns=10**9,
-        config_digest='a'*64, clock_domain='ros', validity_generation=1,
-        content_sha256='b'*64)
     return measured, dict(request_id='place', surface=surface, inner_size=[1.,1.,1.],
         start_tcp=tcp_record('place',LIVE,[.1,.2,.9],[1.,0.,0.,0.]),
         start_joints=[.1]*6, container_transform=('container_link','world',[1.,2.,3.],[0.,0.,0.,1.]),
-        map_source=map_source, prior=prior, selected_choice=choice)
+        prior=prior, selected_choice=choice)
+
+
+def bound_adapter(surface, slot, calls):
+    """Bind the fixture's map to both real encoders and replace only ROS dispatch."""
+    source = placement_source(surface)
+    adapter = object.__new__(TypedDriverAdapter)
+    adapter._compute = object()
+    adapter._select = object()
+    adapter.compute_placement = partial(adapter.compute_placement, map_source=source)
+    adapter.select_place_path = partial(adapter.select_place_path, map_source=source)
+
+    def dispatch(client, request, timeout):
+        assert map_source_from_message(request.map_source) == source
+        if client is adapter._compute:
+            assert request.expected_map_revision == source.map_revision
+            assert request.geometry_hash == source.geometry_hash
+            return ComputePlacementV2.Response(success=True, candidates=[deepcopy(slot)])
+        assert client is adapter._select
+        calls.append(deepcopy(request))
+        return SelectPlacePathV2.Response(success=True, slot_index=0)
+
+    adapter._call = dispatch
+    return adapter
+
+
+def test_unbound_adapter_refuses_before_dispatch():
+    measured, kwargs = inputs()
+    adapter = object.__new__(TypedDriverAdapter)
+    adapter._call = lambda *args: pytest.fail('unbound placement must not dispatch')
+    with pytest.raises(ValueError, match='BOUND_MAP_SOURCE_REQUIRED'):
+        plan_attached_box(adapter, measured, **kwargs)
 
 
 def test_full_select_uses_controller_offset_and_keeps_target_fixed():
     measured, kwargs = inputs()
     calls = []
-    adapter = object.__new__(TypedDriverAdapter)
-    adapter.compute_placement = lambda **values: SimpleNamespace(
-        success=True, candidates=[deepcopy(kwargs['selected_choice'].slot)])
-    adapter._select = object()
-    adapter._call = lambda client, request, timeout: (
-        calls.append(deepcopy(request)) or SelectPlacePathV2.Response(success=True,slot_index=0))
+    adapter = bound_adapter(kwargs['surface'], kwargs['selected_choice'].slot, calls)
     target_before = deepcopy(kwargs['selected_choice'].slot.pose)
     response = plan_attached_box(adapter, measured, **kwargs)
     assert response.success and len(calls) == 1

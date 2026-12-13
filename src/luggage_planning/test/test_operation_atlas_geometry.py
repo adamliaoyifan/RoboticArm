@@ -12,9 +12,12 @@ from luggage_planning.joint_operation.atlas import load_operation_atlas,AtlasOpe
 from luggage_planning.placement_prior.contracts import Transform
 
 
-def binding():
+# The reviewed atlas was sampled with the scene at 97d444ab.
+REVIEWED_SCENE = Path(__file__).parent / 'data/scene_tf_atlas_413055f4.yaml'
+
+
+def binding(scene):
     folder=Path(get_package_share_directory('luggage_planning'))/'data/reachability_atlas_deploy_update_gazebo'
-    scene=Path(get_package_share_directory('luggage_description'))/'config/scene_tf_deploy_update.yaml'
     xml=(folder/'robot_description.xml').read_text();srdf=(folder/'robot_description_semantic.xml').read_text()
     config=load_scene_tf_config(str(scene));xyz,rpy=world_transform(config,'container_link')
     world=Transform(tuple(xyz),tuple(Rotation.from_euler('xyz',rpy).as_quat()))
@@ -25,9 +28,15 @@ def binding():
     return reader,world,revision,model,descriptor_from_scene_config(config).geometry_hash
 
 
+def test_reviewed_atlas_refuses_changed_deploy_scene():
+    scene = Path(get_package_share_directory('luggage_description')) / 'config/scene_tf_deploy_update.yaml'
+    with pytest.raises(ValueError, match='atlas reviewed runtime identity mismatch'):
+        binding(scene)
+
+
 @pytest.mark.parametrize('changed',['none','geometry','model','scene'])
 def test_distinct_hash_contracts_allow_query_but_changed_operation_identity_refuses(changed):
-    reader,world,revision,model,geometry=binding()
+    reader,world,revision,model,geometry=binding(REVIEWED_SCENE)
     assert reader.source.geometry_hash != geometry
     provider=AtlasOperationHints(reader,None,None,scene_revision=revision,model_sha256=model,
         operation_geometry_hash=geometry)

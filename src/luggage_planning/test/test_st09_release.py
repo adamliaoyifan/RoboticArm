@@ -129,8 +129,7 @@ def test_attach_locks_live_tool_not_detection_stamp():
         request, VacuumCommandV2.Response(), scene_revision="scene",
         generation=3, resolve_tool=resolve_tool, backend=backend)
     assert result.success, result.message
-    # Both reads are live: the pre-admission contact pose and the
-    # post-seal confirmation; the detection stamp is never resolved.
+    # Contact admission and post-seal confirmation both read the live pose.
     assert stamps == [None, None]
     record = captured[0]["attach_record"]
     box_world, _ = compose_box_world(record, place_tcp, tool_quat)

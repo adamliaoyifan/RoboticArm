@@ -35,7 +35,7 @@ def test_ambiguous_intent_is_refused(mode,slots):
         JointOperationPrepareNode._placements(SimpleNamespace(),request,None,None)
 
 
-def test_automatic_membership_pool_admits_and_retains_interior(tmp_path):
+def test_automatic_membership_matches_request_budget_and_retains_interior(tmp_path):
     cfg,_,_=configuration(tmp_path,size=(.8,.8,1.),floor=.53,resolution=.02)
     captured=snapshot(cfg,[1]*math.prod(cfg.dimensions_xyz))
     owner=SimpleNamespace(limits=load_attachment_geometry_policy(),margin=.02,
@@ -43,11 +43,19 @@ def test_automatic_membership_pool_admits_and_retains_interior(tmp_path):
     request=SimpleNamespace(placement_task_mode='',slots=[],candidate_limit=8,
         detection=SimpleNamespace(width=.2,depth=.14,height=.12))
     pool=JointOperationPrepareNode._placements(owner,request,captured.surface,captured.volume)
-    # The provider returns the whole admitted proposal pool; preparation
-    # ranks it and slices to request.candidate_limit downstream.
-    assert len(pool)>=8
-    xy=[p.container_from_box.translation[:2] for p in pool]
+    # The preferred slots precede the remaining proposals for later batches.
+    assert len(pool) > request.candidate_limit
+    selected=pool[:request.candidate_limit]
+    assert len({p.slot_id for p in selected}) == 8
+    xy=[p.container_from_box.translation[:2] for p in selected]
     assert min(math.hypot(*p) for p in xy)<.04
     assert max(math.hypot(*p) for p in xy)>.2
+
+    # With four slots, the four headings use the whole preference budget.
+    request.candidate_limit=4
+    smaller=JointOperationPrepareNode._placements(owner,request,captured.surface,captured.volume)
+    assert {p.slot_id for p in smaller} == {p.slot_id for p in pool}
+    assert smaller[:4] == selected[:4]
+    assert smaller[:8] != selected
     assert all(admit_placement_targets(captured.surface,(.2,.14,.12),
         tuple(p.container_from_box for p in pool),volume=captured.volume))

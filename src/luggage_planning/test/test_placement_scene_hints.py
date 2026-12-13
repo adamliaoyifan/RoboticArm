@@ -90,7 +90,8 @@ def test_production_slot_provider_uses_frozen_scene_when_reserving_fallbacks():
     current=provider(owner,request,confirmed_grid(),confirmed_volume(),ranking_snapshot=snapshot)
     def nearest(rows):
         return min(sum(v*v for v in r.container_from_box.translation[:2]) for r in rows)
-    # The provider returns the whole admitted proposal pool; preparation
-    # ranks it and slices to request.candidate_limit downstream.
-    assert old and current and nearest(current)>nearest(old)
+    # Scene hints reorder the preferred slots without vetoing any proposal.
+    assert {p.slot_id for p in old} == {p.slot_id for p in current}
+    assert len(old) == len(current) > request.candidate_limit
+    assert nearest(current[:request.candidate_limit]) > nearest(old[:request.candidate_limit])
     assert all(r.container_from_box.translation[2]==pytest.approx(.35) for r in current)

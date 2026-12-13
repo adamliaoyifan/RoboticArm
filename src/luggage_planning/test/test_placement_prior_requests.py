@@ -3,6 +3,7 @@ from dataclasses import replace
 import json
 import pytest
 from geometry_msgs.msg import Pose
+from luggage_mapping.source import OperationMapSource
 from luggage_msgs.srv import PreparePlacementPriorV2
 from luggage_planning.place.place_service import pose_message, _admit_grasp
 from luggage_planning.placement_prior.contracts import Snapshot, Transform
@@ -11,6 +12,14 @@ from luggage_planning.placement_prior.requests import decode_request, encode_cho
 from luggage_planning.placement_prior.core import compute_prior, CollisionVerdict
 
 I=Transform((0,0,0),(0,0,0,1))
+
+
+def placement_source(surface):
+    return OperationMapSource(
+        scene_revision=surface.identity.scene_revision, geometry_hash=surface.geometry_hash,
+        epoch='3', map_revision=surface.map_revision, observed_revision=7,
+        last_integrated_stamp_ns=10**9, config_digest='a'*64, clock_domain='ros',
+        validity_generation=1, content_sha256='b'*64)
 
 
 def slot_record():
