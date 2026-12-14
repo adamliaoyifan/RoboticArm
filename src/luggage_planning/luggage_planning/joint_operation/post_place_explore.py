@@ -203,7 +203,7 @@ class PostPlaceExplorer:
         if not ports.released:raise ValueError('POST_PLACE_EXPLORATION_BEFORE_RELEASE')
         camera_ready = False
         tried=set();executed=0;captured=initial
-        carry_attempts=0
+        carry_attempts=0;carry_executed=False
         while executed<self.max_views and not ports.cancelled() and time.monotonic()<ports.deadline:
             accepted,_=ports.observed_target(captured)
             coverage=ports.last_release_coverage
@@ -289,7 +289,10 @@ class PostPlaceExplorer:
                     distance=float(np.linalg.norm(np.asarray(camera.translation)-current_camera.translation))
                     carry_seeds[name]=seed
                     ranked.append((-count,distance,name,camera))
-                if carry_seeds:
+                # The from-above carry poses stay the sole candidates until
+                # one has executed and been measured; afterwards configured
+                # views compete on the shared projection count again.
+                if carry_seeds and not carry_executed:
                     ranked=[row for row in ranked if row[2] in carry_seeds]
             self.record('explore_view_ranking.json',json.dumps([dict(name=row[2],
                 projected_missing_columns=-row[0],camera_distance_m=row[1],world_from_camera=row[3].__dict__)
@@ -321,6 +324,7 @@ class PostPlaceExplorer:
             self.checkpoint('post_place_explore:'+name)
             if not self.move(leg,path.constraint_spans):continue
             executed+=1;receipt['executed_views']=executed;settled_stamp=self.settled()
+            if name in carry_seeds:carry_executed=True
             # Bounded integrations, not synthetic free cells or guessed waits.
             # Every capture contains several actual sensor updates in this cell.
             for capture_index in range(3):

@@ -116,3 +116,100 @@ def test_lidar_revisit_requires_above_top_visible_untried_pose(monkeypatch):
     count, name, camera, seed = views[0]
     assert (count, name, camera.translation[2], seed) == (1, 'carry_lidar_2', 1.1, knots[2].positions)
     assert not explore.carry_lidar_views(ports, [], identity, identity, set())
+
+
+def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
+    """lidar/top_fresh explorer where configured probes project every missing
+    column (the phantom case the carry preference guards against) while each
+    carry knot projects exactly one."""
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    identity = Transform((0., 0., 0.), (0., 0., 0., 1.))
+
+    def tcp(q, path):
+        pose = np.eye(4)
+        pose[2, 3] = q[0]
+        return pose
+
+    knots = [NS(positions=(h,) * 6) for h in (.9, 1., 1.1, 1.2, 1.3)]
+    records, motion, checkpoints = [], [], []
+    ports = NS(
+        released=True, release_stamp_ns=1, deadline=time.monotonic() + 10,
+        cancelled=lambda: False, container=identity, revision='scene', snapshot=object(),
+        joints=lambda: NS(positions=(0.,) * 6, stamp_ns=1), capture=None,
+        model=NS(urdf=NS(tcp=tcp), path=()),
+        plan=NS(identity=NS(request_id='operation'), legs=[None, None, None, NS(knots=knots)]),
+    )
+
+    def target(captured):
+        ports.last_release_coverage = dict(
+            accepted=captured.accepted, expected_columns=475,
+            matched_columns=captured.matched,
+            missing_points_container=[(0., 0., .5)] * captured.missing)
+        return captured.accepted, 1
+
+    def mask(points, container, pose):
+        if pose.translation[2] >= 1.5:
+            return [True] * len(points)
+        return [i == 0 for i in range(len(points))]
+
+    def refine(*args, request_id='', **kwargs):
+        return NS(success=not any(n in request_id for n in ik_fails_carry_names),
+                  joints=(.01, 0., 0., 0., 0., 0.))
+
+    ports.observed_target = target
+    explorer = object.__new__(PostPlaceExplorer)
+    explorer.ports, explorer.config = ports, {}
+    explorer.completion_policy = 'top_fresh'
+    explorer.map_sources = 'lidar'
+    explorer.lidar_frame = 'livox_frame'
+    explorer.max_views, explorer.velocity_scale, explorer.acceleration_scale = 3, .2, .1
+    explorer.lidar_geometry = lambda: (identity, identity, identity)
+    explorer.ik = NS(refine=refine)
+    explorer.connection = NS(connect=lambda *a, **k: NS(success=True, constraint_spans=(),
+        positions=((0.,) * 6, (.01, 0., 0., 0., 0., 0.))))
+    explorer.checkpoint = lambda stage: checkpoints.append(stage)
+    explorer.settled = lambda: 10
+    explorer.record = lambda name, data: records.append(name)
+    explorer.move = lambda leg, spans: motion.append(leg) or True
+    monkeypatch.setattr(module.time, 'monotonic', lambda: 0.)
+    monkeypatch.setattr(module, 'projected_missing_mask_lidar', mask)
+    monkeypatch.setattr(module, 'generate_interior_downward_views', lambda config: [
+        dict(name='interior_probe', valid_geometry=True, camera_xyz=(0., 0., 1.5),
+             orientation_quat=(1., 0., 0., 0.)),
+        dict(name='interior_other', valid_geometry=True, camera_xyz=(0., 0., 2.5),
+             orientation_quat=(1., 0., 0., 0.))])
+    return explorer, checkpoints
+
+
+def test_configured_views_resume_after_a_measured_carry_view(monkeypatch):
+    # Base ranking: carry veto holds even though the probe projects all
+    # missing columns and the carry knot projects one. Once a carry view has
+    # executed, the veto must not force another near-empty carry view over a
+    # full-projection configured view.
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    def cap(m, n):
+        return NS(source=NS(last_integrated_stamp_ns=11), accepted=False, matched=m, missing=n)
+    explorer.ports.capture = iter([cap(35, 440), cap(120, 355), cap(35, 440),
+                                   cap(174, 301), cap(35, 440), cap(174, 301)]).__next__
+    with pytest.raises(ValueError, match='BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'):
+        explorer.observe(NS(source=NS(last_integrated_stamp_ns=5), accepted=False, matched=35, missing=440), 2)
+    assert checkpoints == ['post_place_explore:carry_lidar_0',
+                           'post_place_explore:interior_probe',
+                           'post_place_explore:interior_other']
+
+
+def test_carry_priority_survives_a_failed_carry_attempt(monkeypatch):
+    # A carry pose that fails IK has not been measured, so the from-above
+    # preference stays until some carry view executes.
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch,
+                                                     ik_fails_carry_names=('carry_lidar_0',))
+    def cap(m, n):
+        return NS(source=NS(last_integrated_stamp_ns=11), accepted=False, matched=m, missing=n)
+    explorer.ports.capture = iter([cap(35, 440), cap(35, 440), cap(120, 355), cap(35, 440),
+                                   cap(174, 301), cap(35, 440), cap(174, 301)]).__next__
+    with pytest.raises(ValueError, match='BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'):
+        explorer.observe(NS(source=NS(last_integrated_stamp_ns=5), accepted=False, matched=35, missing=440), 2)
+    assert checkpoints == ['post_place_explore:carry_lidar_1',
+                           'post_place_explore:interior_probe',
+                           'post_place_explore:interior_other']
