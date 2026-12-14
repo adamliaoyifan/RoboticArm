@@ -102,11 +102,76 @@ Box read_box(const Json::Value& value) {
   }
   require_box(box);return box;
 }
+VerticalPolicy read_vertical_policy(const Json::Value& request) {
+  VerticalPolicy policy;
+  if (!request.isMember("vertical_policy")) {
+    if (request.isMember("policy_digest")) throw std::invalid_argument("POLICY_DIGEST_WITHOUT_VERTICAL_POLICY");
+    return policy;
+  }
+  const auto& value=request["vertical_policy"];
+  if (!value.isObject()) throw std::invalid_argument("VERTICAL_POLICY_OBJECT_REQUIRED");
+  static const char* allowed[]={"mode","guide_family","release_gap_candidates_m","profiles"};
+  for (const auto& key : value.getMemberNames()) {
+    bool known=false;
+    for (const char* name : allowed) if (key==name) {known=true;break;}
+    if (!known) throw std::invalid_argument("UNKNOWN_VERTICAL_POLICY_FIELD:"+key);
+  }
+  const auto& mode=value["mode"];
+  if (!mode.isString() || mode.asString()!="adaptive")
+    throw std::invalid_argument("UNSUPPORTED_VERTICAL_POLICY_MODE");
+  policy.adaptive=true;
+  policy.guide_family="adaptive";
+  const auto& family=value["guide_family"];
+  if (family && (!family.isString() || family.asString()!="adaptive"))
+    throw std::invalid_argument("UNSUPPORTED_VERTICAL_GUIDE_FAMILY");
+  const auto& digest=request["policy_digest"];
+  if (!digest.isString() || digest.asString().size()!=64 ||
+      digest.asString().find_first_not_of("0123456789abcdef")!=std::string::npos)
+    throw std::invalid_argument("INVALID_POLICY_DIGEST");
+  policy.digest=digest.asString();
+  const auto& gaps=value["release_gap_candidates_m"];
+  if (!gaps.isArray() || gaps.empty() || gaps.size()>8)
+    throw std::invalid_argument("RELEASE_GAP_CANDIDATES_REQUIRED_UPTO_8");
+  std::set<double> unique;
+  for (const auto& gap : gaps) {
+    const double g=number(gap);
+    if (g<=0. || g>.05) throw std::invalid_argument("RELEASE_GAP_OUT_OF_RANGE");
+    if (!unique.insert(g).second) throw std::invalid_argument("DUPLICATE_RELEASE_GAP");
+    policy.release_gap_candidates_m.push_back(g);
+  }
+  if (!unique.count(.05)) throw std::invalid_argument("RELEASE_GAP_50MM_REQUIRED");
+  const auto& profiles=value["profiles"];
+  if (!profiles.isArray() || profiles.empty() || profiles.size()>16)
+    throw std::invalid_argument("VERTICAL_PROFILES_REQUIRED_UPTO_16");
+  for (const auto& profile : profiles) {
+    if (!profile.isObject()) throw std::invalid_argument("VERTICAL_PROFILE_OBJECT_REQUIRED");
+    static const char* profile_keys[]={"crossing_above_settled_m","entry_above_release_m","retreat_above_release_m"};
+    for (const auto& key : profile.getMemberNames()) {
+      bool known=false;
+      for (const char* name : profile_keys) if (key==name) {known=true;break;}
+      if (!known) throw std::invalid_argument("UNKNOWN_VERTICAL_PROFILE_FIELD:"+key);
+    }
+    RequestedVerticalProfile item;
+    item.crossing_above_settled_m=number(profile["crossing_above_settled_m"]);
+    item.entry_above_release_m=number(profile["entry_above_release_m"]);
+    item.retreat_above_release_m=number(profile["retreat_above_release_m"]);
+    if (item.crossing_above_settled_m<=0.) throw std::invalid_argument("CROSSING_ABOVE_SETTLED_POSITIVE_REQUIRED");
+    if (item.entry_above_release_m<.02-1e-12 || item.retreat_above_release_m<.02-1e-12)
+      throw std::invalid_argument("ENTRY_RETREAT_BELOW_20MM");
+    policy.profiles.push_back(item);
+  }
+  return policy;
+}
 Json::Value write_placement(const Placement& p) {
   Json::Value value;value["box_id"]=p.box_id;value["container_from_box"]=write_pose(p.container_from_box);
   value["lower"]=vector3(p.envelope.lower);value["upper"]=vector3(p.envelope.upper);
   value["directed_yaw_deg"]=p.directed_yaw_deg;value["support_ratio"]=p.support_ratio;
-  value["support_authority"]=p.support_authority;return value;
+  value["support_authority"]=p.support_authority;
+  if (!p.admissible_gaps_m.empty()) {
+    value["admissible_gaps_m"]=Json::Value(Json::arrayValue);
+    for (double gap : p.admissible_gaps_m) value["admissible_gaps_m"].append(gap);
+  }
+  return value;
 }
 Json::Value write_binding(const Binding& b) {
   Json::Value result;result["placement"]=write_placement(b.placement);
@@ -114,7 +179,9 @@ Json::Value write_binding(const Binding& b) {
   result["contact_point_tool_m"]=vector3(b.contact.contact_point_tool_m);
   result["box_from_tool"]=write_pose(b.contact.box_from_tool);
   result["world_from_pick_tool"]=write_pose(b.world_from_pick_tool);
-  result["world_from_release_tool"]=write_pose(b.world_from_release_tool);return result;
+  result["world_from_release_tool"]=write_pose(b.world_from_release_tool);
+  if (b.release_gap_m!=.05) result["release_gap_m"]=b.release_gap_m;
+  return result;
 }
 std::string read_file(const std::string& name, std::size_t cap) {
   std::ifstream file(name,std::ios::binary|std::ios::ate);

@@ -93,12 +93,46 @@ struct Placement {
   int directed_yaw_deg = 0;
   double support_ratio = 0.;
   std::string support_authority;
+  // Adaptive only: release gaps that passed admission and contact binding.
+  // Empty means the legacy single 50 mm release offset.
+  std::vector<double> admissible_gaps_m;
 };
 struct Binding {
   Placement placement;
   Contact contact;
   Pose world_from_pick_tool = Pose::Identity();
+  // Settled-baseline tool pose. The actual release pose is this pose lifted
+  // by release_gap_m along container +Z.
   Pose world_from_release_tool = Pose::Identity();
+  double release_gap_m = .05;
+};
+// Requested per-guide offsets. Crossing is relative to the settled tool pose;
+// entry and retreat are relative to the actual release tool pose.
+struct RequestedVerticalProfile {
+  double crossing_above_settled_m = 0.;
+  double entry_above_release_m = 0.;
+  double retreat_above_release_m = 0.;
+};
+struct VerticalPolicy {
+  // Absent request field means legacy: single 50 mm gap and the built-in
+  // guide ladder. There is no explicit legacy mode value.
+  bool adaptive = false;
+  std::string guide_family = "legacy";
+  std::string digest;
+  std::vector<double> release_gap_candidates_m;
+  std::vector<RequestedVerticalProfile> profiles;
+};
+struct ChosenVertical {
+  double release_gap_m = 0.;
+  double crossing_above_settled_m = 0.;
+  double entry_above_release_m = 0.;
+  double retreat_above_release_m = 0.;
+  // "p<N>" requested profile N (0-based request order); "g<N>" legacy-position
+  // nominal fallback N in fixed order [curve_clearance+overflight,
+  // curve_clearance, inset+overflight, inset, preferred+overflight, preferred,
+  // centered+overflight, centered]; "c<N>" cargo guide N in order
+  // [curve_clearance, preferred, centered].
+  std::string guide_id;
 };
 struct TimingLimits {
   double velocity = .3;
@@ -112,6 +146,7 @@ struct SearchConfig {
   std::size_t memory_limit_bytes = 2147483648ULL;
   TimingLimits timing{};
   bool require_opening_knot=false;
+  VerticalPolicy vertical{};
 };
 void require_pose(const Pose& value);
 void require_box(const Box& box);

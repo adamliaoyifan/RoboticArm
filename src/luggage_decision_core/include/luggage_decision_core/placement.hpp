@@ -10,12 +10,14 @@ struct PlacementBatch {
 };
 class PlacementRegions {
  public:
+  // Empty release_gap_candidates_m means the legacy single 50 mm release offset.
   PlacementBatch generate(const SceneGeometry&, const Box&, std::size_t limit,
-                          const std::function<bool()>& may_continue) const;
+                          const std::function<bool()>& may_continue,
+                          const std::vector<double>& release_gap_candidates_m = {}) const;
   bool admit(const SceneGeometry&, Placement&) const;
 };
 std::vector<Binding> bind_grasps(const SceneGeometry&, const Box&, const Placement&,
-                               std::size_t contact_limit);
+                               std::size_t contact_limit, double release_gap_m=.05);
 Bounds complete_top_cells(const SceneGeometry& scene, const Bounds& nominal);
 void forecast_placement(SceneGeometry& scene, const Binding& binding);
 struct Selection {

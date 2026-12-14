@@ -1,0 +1,240 @@
+#include "luggage_decision_core/json_adapter.hpp"
+#include "luggage_decision_core/placement.hpp"
+#include "luggage_decision_core/binding_rounds.hpp"
+#include "luggage_decision_core/joint_planner.hpp"
+#include <json/json.h>
+#include <iostream>
+#include <sstream>
+
+namespace core=luggage_decision_core;
+void require(bool value, const char* reason) { if (!value) throw std::runtime_error(reason); }
+bool throws_invalid(const std::function<void()>& body) {
+  try { body(); } catch (const std::invalid_argument&) { return true; }
+  return false;
+}
+Json::Value parse_json(const std::string& raw) {
+  Json::Value value;std::string errors;
+  std::istringstream input(raw);
+  Json::CharReaderBuilder reader;
+  if (!Json::parseFromStream(reader,input,&value,&errors)) throw std::runtime_error("test json broken");
+  return value;
+}
+const char* adaptive_request=R"({
+  "vertical_policy":{"mode":"adaptive","guide_family":"adaptive",
+    "release_gap_candidates_m":[0.05,0.015,0.01],
+    "profiles":[
+      {"crossing_above_settled_m":0.01,"entry_above_release_m":0.02,"retreat_above_release_m":0.02},
+      {"crossing_above_settled_m":0.005,"entry_above_release_m":0.02,"retreat_above_release_m":0.02}]},
+  "policy_digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"})";
+
+void check_policy_parse() {
+  auto request=parse_json(adaptive_request);
+  const auto policy=core::read_vertical_policy(request);
+  require(policy.adaptive,"adaptive flag");
+  require(policy.guide_family=="adaptive","family");
+  require(policy.digest=="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","digest echo");
+  require(policy.release_gap_candidates_m==std::vector<double>{.05,.015,.01},"gap order preserved");
+  require(policy.profiles.size()==2 && policy.profiles[0].crossing_above_settled_m==.01 &&
+          policy.profiles[0].entry_above_release_m==.02 && policy.profiles[0].retreat_above_release_m==.02,
+          "profile values");
+  const auto legacy=core::read_vertical_policy(parse_json("{}"));
+  require(!legacy.adaptive && legacy.guide_family=="legacy" && legacy.digest.empty() &&
+          legacy.release_gap_candidates_m.empty() && legacy.profiles.empty(),"absent field is legacy");
+  auto mutate=[&](const std::function<void(Json::Value&)>& change) {
+    auto request=parse_json(adaptive_request);change(request);
+    return throws_invalid([&]{core::read_vertical_policy(request);});
+  };
+  auto policy_change=[&](const std::function<void(Json::Value&)>& change) {
+    return mutate([&](Json::Value& request){change(request["vertical_policy"]);});
+  };
+  auto gaps=[&](std::initializer_list<double> values) {
+    return policy_change([&](Json::Value& policy) {
+      policy["release_gap_candidates_m"]=Json::Value(Json::arrayValue);
+      for (double v : values) policy["release_gap_candidates_m"].append(v);
+    });
+  };
+  auto profile_rows=[&](int count,const std::function<void(Json::Value&)>& change) {
+    return policy_change([&](Json::Value& policy) {
+      policy["profiles"]=Json::Value(Json::arrayValue);
+      for (int i=0;i<count;++i) {
+        Json::Value row;row["crossing_above_settled_m"]=.01;row["entry_above_release_m"]=.02;
+        row["retreat_above_release_m"]=.02;
+        change(row);policy["profiles"].append(row);
+      }
+    });
+  };
+  auto profile_value=[&](const std::function<void(Json::Value&)>& change) {
+    return profile_rows(1,change);
+  };
+  require(mutate([&](Json::Value& request){request["policy_digest"]="ABCD";}),"digest format");
+  require(mutate([&](Json::Value& request){request.removeMember("policy_digest");}),"digest required");
+  require(mutate([&](Json::Value& request){request.removeMember("vertical_policy");}),"stray digest rejected");
+  require(policy_change([](Json::Value& policy){policy["mode"]="legacy";}),"no legacy mode value");
+  require(gaps({.05,.015,.01,.02,.03,.04,.025,.035,.045}),"nine gaps rejected");
+  require(gaps({.05,.05}),"duplicate gap");
+  require(gaps({.05,.06}),"gap above 50mm");
+  require(gaps({.05,0.}),"non-positive gap");
+  require(gaps({.02}),"50mm required");
+  require(policy_change([](Json::Value& policy){
+      policy["release_gap_candidates_m"]=Json::Value(Json::arrayValue);}),"empty gaps");
+  require(profile_rows(17,[](Json::Value&){}),"seventeen profiles");
+  require(profile_value([](Json::Value& row){row["entry_above_release_m"]=.015;}),"entry below 20mm");
+  require(profile_value([](Json::Value& row){row["retreat_above_release_m"]=.015;}),"retreat below 20mm");
+  require(profile_value([](Json::Value& row){row["crossing_above_settled_m"]=0.;}),
+          "crossing must be positive");
+  require(policy_change([](Json::Value& policy){policy["profiles"]=Json::Value(Json::arrayValue);}),
+          "empty profiles");
+  require(policy_change([](Json::Value& policy){policy["unknown_field"]=1;}),"unknown policy field");
+  require(profile_value([](Json::Value& row){row["name"]="x";}),"unknown profile field");
+  require(policy_change([](Json::Value& policy){policy["guide_family"]="deep";}),"unknown family");
+}
+core::SceneGeometry admission_scene() {
+  core::SceneGeometry scene;
+  scene.identity="controls";scene.hull={{0.,0.,0.},{1.,1.,1.}};
+  scene.supports.push_back({{{.35,.35,0.},{.65,.65,.1}},.1,true,"support"});
+  scene.placed.push_back({"block",{{.4,.4,.32},{.6,.6,.45}},std::nullopt});
+  return scene;
+}
+core::Placement admission_placement() {
+  core::Placement p;p.box_id="box";
+  p.envelope={{.4,.4,.1},{.6,.6,.3}};
+  p.container_from_box.translation()=core::Vector3(.5,.5,.2);
+  return p;
+}
+void check_gap_admission() {
+  auto scene=admission_scene();
+  auto placement=admission_placement();
+  core::Box box;box.id="box";box.dimensions_wdh={.2,.2,.2};
+  core::Contact contact;contact.observation_id="c0";
+  contact.offset_box_m={0.,0.,.1};contact.contact_point_tool_m={0.,0.,.1};
+  box.contacts.push_back(contact);
+  // The placed block sits between the settled top and the 50 mm release top,
+  // so only the 10 mm release clears it.
+  placement.admissible_gaps_m={.05,.01};
+  require(core::PlacementRegions().admit(scene,placement),"10mm must admit");
+  require(placement.admissible_gaps_m.size()==1 &&
+          std::abs(placement.admissible_gaps_m.front()-.01)<1e-12,"only the clearing gap survives");
+  auto blocked=admission_placement();
+  blocked.admissible_gaps_m={.05,.02};
+  auto taller=admission_scene();
+  taller.placed.front().bounds={{.4,.4,.3005},{.6,.6,.36}};
+  require(!core::PlacementRegions().admit(taller,blocked),"empty gap set rejects");
+  const core::PlacementBatch batch=
+      core::PlacementRegions().generate(scene,box,64,[]{return true;},{.05,.01});
+  require(!batch.placements.empty(),"generate admits through the clearing gap");
+  for (const auto& kept : batch.placements)
+    require(kept.admissible_gaps_m==std::vector<double>{.01},"every survivor carries only the 10mm gap");
+  const core::PlacementBatch legacy_batch=core::PlacementRegions().generate(scene,box,64,[]{return true;});
+  for (const auto& kept : legacy_batch.placements)
+    require(kept.admissible_gaps_m.empty(),"legacy generate leaves no gap set");
+  auto legacy_scene=admission_scene();
+  auto legacy_placement=admission_placement();
+  require(!core::PlacementRegions().admit(legacy_scene,legacy_placement),"legacy 50mm still rejects");
+  require(legacy_placement.admissible_gaps_m.empty(),"legacy admit leaves no gap set");
+}
+void check_binding_gap() {
+  auto scene=admission_scene();
+  scene.release_reach=core::WristReach{core::Vector3(.5,.5,0.),core::Vector3::Zero(),.23};
+  core::Box box;box.id="box";box.dimensions_wdh={.2,.2,.2};
+  core::Contact contact;contact.observation_id="c0";
+  contact.offset_box_m={0.,0.,.1};contact.contact_point_tool_m={0.,0.,.1};
+  box.contacts.push_back(contact);
+  auto placement=admission_placement();
+  auto lifted=core::bind_grasps(scene,box,placement,32,.01);
+  require(lifted.size()==1 && lifted.front().release_gap_m==.01,"gap recorded on binding");
+  require(lifted.front().world_from_release_tool.matrix()==
+          (scene.world_from_container*placement.container_from_box*core::Pose::Identity()).matrix(),
+          "binding keeps the settled release pose");
+  require(core::bind_grasps(scene,box,placement,32).empty(),"default stays the legacy 50mm check");
+  auto placement_2=admission_placement();
+  placement_2.admissible_gaps_m={.05,.01};
+  require(core::bind_grasps(scene,box,placement_2,32,.05).empty() &&
+          !core::bind_grasps(scene,box,placement_2,32,.01).empty(),"reach checked at each gap");
+}
+void check_binding_rounds() {
+  auto scene=admission_scene();
+  scene.release_reach=std::nullopt;
+  core::Box box_a;box_a.id="a";box_a.pickup_object_id="shared";box_a.dimensions_wdh={.2,.2,.2};
+  core::Box box_b;box_b.id="b";box_b.pickup_object_id="shared";box_b.dimensions_wdh={.2,.2,.2};
+  core::Contact first;first.observation_id="c0";
+  first.offset_box_m={0.,0.,.1};first.contact_point_tool_m={0.,0.,.1};
+  core::Contact second=first;second.observation_id="c1";
+  second.box_from_tool.translation().x()=.01;
+  second.offset_box_m={.01,0.,.1};
+  box_a.contacts={first,second};box_b.contacts={first,second};
+  core::Selection selection_a,selection_b;
+  selection_a.first.placement=admission_placement();selection_a.first.placement.box_id="a";
+  selection_a.first.placement.admissible_gaps_m={.05,.01};
+  selection_a.first.world_from_release_tool=scene.world_from_container*
+      selection_a.first.placement.container_from_box*core::Pose::Identity();
+  selection_a.first.release_gap_m=.05;
+  selection_b.first.placement=admission_placement();selection_b.first.placement.box_id="b";
+  selection_b.first.placement.container_from_box.translation().y()+=.3;
+  selection_b.first.placement.envelope.lower.y()+=.3;selection_b.first.placement.envelope.upper.y()+=.3;
+  selection_b.first.placement.admissible_gaps_m={.05,.01};
+  selection_b.first.world_from_release_tool=scene.world_from_container*
+      selection_b.first.placement.container_from_box*core::Pose::Identity();
+  selection_b.first.release_gap_m=.05;
+  core::VerticalPolicy policy;policy.adaptive=true;
+  policy.release_gap_candidates_m={.05,.01};
+  const auto rounds=core::binding_rounds(scene,{box_a,box_b},{selection_a,selection_b},[]{return true;},policy);
+  require(rounds.size()==2,"two contact ranks");
+  const auto& round=rounds.front();
+  require(round.size()==4,"every placement and gap in round zero");
+  require(round[0].binding.release_gap_m==.05 && round[0].binding.placement.box_id=="a",
+          "compatible gap keeps the first slot");
+  require(round[1].binding.release_gap_m==.01 && round[1].binding.placement.box_id=="b",
+          "rotation reaches the second gap inside round zero");
+  require(round[2].binding.release_gap_m==.01 && round[2].binding.placement.box_id=="a",
+          "no gap starved within a round");
+  require(round[3].binding.release_gap_m==.05 && round[3].binding.placement.box_id=="b","rotation covers all pairs");
+  require(rounds.back().front().binding.release_gap_m==.05,"second contact rank");
+  const auto legacy_rounds=core::binding_rounds(scene,{box_a,box_b},{selection_a,selection_b},[]{return true;});
+  require(legacy_rounds.size()==2 && legacy_rounds.front().size()==2 &&
+          legacy_rounds.front()[0].binding.release_gap_m==.05,"legacy keeps one gap per placement");
+  require(core::binding_rounds(scene,{box_a,box_b},{selection_a,selection_b},[]{return false;},policy).empty(),
+          "deadline stops rounds");
+  auto twin=selection_a.first;twin.placement.box_id="b";twin.release_gap_m=.01;
+  require(!core::identical_motion(box_a,selection_a.first,box_b,twin),"different gaps never share motion");
+  twin.release_gap_m=.05;
+  require(core::identical_motion(box_a,selection_a.first,box_b,twin),"identical bindings share motion");
+}
+void check_guide_targets() {
+  core::SceneGeometry scene;scene.world_from_container=core::Pose::Identity();
+  core::Binding binding;
+  binding.world_from_pick_tool=core::Pose::Identity();
+  binding.world_from_release_tool.translation()=core::Vector3(0.,0.,1.0);
+  binding.release_gap_m=.01;
+  binding.contact.collision_dimensions_wdh={.3,.2,.2};
+  core::Opening opening;
+  opening.container_from_opening.translation()=core::Vector3(0.,0.,1.0);
+  opening.lower_uv={-.5,-.5};opening.upper_uv={.5,.5};
+  const core::Vector3 up=core::Vector3::UnitZ();
+  auto adaptive=core::guide_targets(scene,binding,opening,core::GuidePosition::preferred,{.02,.02,0.});
+  require(adaptive.has_value(),"adaptive guide builds");
+  require(((*adaptive)[4].front().translation()-binding.world_from_release_tool.translation()
+           -(.01*up)).norm()<1e-12,"release target at the chosen gap");
+  require(((*adaptive)[3].back().translation()-(*adaptive)[4].front().translation()
+           -(.02*up)).norm()<1e-12,"entry above the actual release");
+  require(((*adaptive)[5].front().translation()-(*adaptive)[4].front().translation()
+           -(.02*up)).norm()<1e-12,"retreat above the actual release");
+  require(std::abs((*adaptive)[3].front().translation().z()-(1.0+.01))<1e-12,
+          "crossing gate at the settled offset");
+  binding.release_gap_m=.05;
+  auto legacy=core::guide_targets(scene,binding,opening,core::GuidePosition::preferred,{.15,.25,.15});
+  require(legacy.has_value(),"legacy guide builds");
+  require(((*legacy)[4].front().translation()-binding.world_from_release_tool.translation()
+           -(.05*up)).norm()<1e-12,"legacy release stays settled+50mm");
+}
+int main() {
+  try {
+    check_policy_parse();
+    check_gap_admission();
+    check_binding_gap();
+    check_binding_rounds();
+    check_guide_targets();
+    std::cout<<"{\"pass\":true,\"controls\":[\"vertical_policy_parse\",\"gap_admission\","
+        "\"binding_gap\",\"binding_round_rotation\",\"guide_targets\"]}"<<std::endl;
+    return 0;
+  } catch(const std::exception& error) {std::cerr<<error.what()<<std::endl;return 1;}
+}

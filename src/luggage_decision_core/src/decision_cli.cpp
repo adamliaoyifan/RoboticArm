@@ -157,6 +157,8 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       const core::MotionSelection motion{port.get()};
       core::JointDraft decision;
       core::SearchConfig config;
+      config.vertical=core::read_vertical_policy(request);
+      if(config.vertical.adaptive) result["policy_digest"]=config.vertical.digest;
       if (request.isMember("timing_limits")) {
         const auto& limits=request["timing_limits"];
         auto tighten=[&](const char* key,double& value) {
@@ -208,6 +210,7 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         row["failed_motion_knots"]=Json::arrayValue;
         for(const auto& q : attempt.failed_motion.knots)row["failed_motion_knots"].append(core::write_joints(q));
         row["pedestal_overflight"]=attempt.pedestal_overflight;
+        if(!attempt.guide_id.empty())row["guide_id"]=attempt.guide_id;
         row["stage_timings"]=Json::arrayValue;
         for(std::size_t i=0;i<6;++i) {
           Json::Value stage;stage["leg_index"]=Json::UInt64(i);stage["synthesis_s"]=attempt.synthesis_s[i];
@@ -234,6 +237,21 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       }
       if(decision.complete && !replay) {
         result["selected"]=core::write_binding(decision.selected);result["predicted_volume_m3"]=decision.predicted_volume_m3;
+        if(config.vertical.adaptive) {
+          const auto& chosen=*decision.chosen_vertical;
+          auto& sel=result["selected"];
+          sel["world_from_settled_tool"]=sel["world_from_release_tool"];
+          core::Pose actual=decision.selected.world_from_release_tool;
+          actual.translation()+=decision.selected.release_gap_m*geometry.world_from_container.linear().col(2);
+          sel["world_from_release_tool"]=core::write_pose(actual);
+          Json::Value vertical;
+          vertical["release_gap_m"]=chosen.release_gap_m;
+          vertical["crossing_above_settled_m"]=chosen.crossing_above_settled_m;
+          vertical["entry_above_release_m"]=chosen.entry_above_release_m;
+          vertical["retreat_above_release_m"]=chosen.retreat_above_release_m;
+          vertical["guide_id"]=chosen.guide_id;
+          sel["chosen_vertical"]=vertical;
+        }
         for (const auto& phase : decision.phase_identities) result["phase_identities"].append(phase);
         result["selected"]["contact_sha256"]=decision.selected.contact.observation_id;
         result["selected"]["place_entry"]=core::write_pose(decision.entry);

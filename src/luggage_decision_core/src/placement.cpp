@@ -145,10 +145,27 @@ bool PlacementRegions::admit(const SceneGeometry& scene, Placement& placement) c
   }
   // Frozen admission checks nominal settling AND the conservative release
   // envelope. Unknown volume in the bottom 50 mm must not disappear at lift.
-  Bounds release=b;release.lower.z()+=.05;release.upper.z()+=.05;
-  for (const auto& old : scene.placed)
-    if (old.overlaps(b) || old.overlaps(release)) return false;
-  for (const auto& blocker : scene.blocked) if (blocker.overlaps(b) || blocker.overlaps(release)) return false;
+  if (placement.admissible_gaps_m.empty()) {
+    Bounds release=b;release.lower.z()+=.05;release.upper.z()+=.05;
+    for (const auto& old : scene.placed)
+      if (old.overlaps(b) || old.overlaps(release)) return false;
+    for (const auto& blocker : scene.blocked) if (blocker.overlaps(b) || blocker.overlaps(release)) return false;
+  } else {
+    // Each candidate gap must clear the occupied volume at its own release
+    // height. A gap that fails only removes itself; an empty set rejects.
+    std::vector<double> clear;
+    for (double gap : placement.admissible_gaps_m) {
+      Bounds release=b;release.lower.z()+=gap;release.upper.z()+=gap;
+      bool blocked=false;
+      for (const auto& old : scene.placed)
+        if (old.overlaps(b) || old.overlaps(release)) {blocked=true;break;}
+      for (const auto& blocker : scene.blocked)
+        if (!blocked && (blocker.overlaps(b) || blocker.overlaps(release))) {blocked=true;break;}
+      if (!blocked) clear.push_back(gap);
+    }
+    if (clear.empty()) return false;
+    placement.admissible_gaps_m=std::move(clear);
+  }
   placement.support_authority.clear();
   std::vector<Bounds> contact, known;
   for (const auto& patch : scene.supports) {
@@ -175,7 +192,8 @@ bool PlacementRegions::admit(const SceneGeometry& scene, Placement& placement) c
          union_area(known)>=footprint*(1.-1e-12);
 }
 PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box& box,
-                                          std::size_t limit, const std::function<bool()>& more) const {
+                                          std::size_t limit, const std::function<bool()>& more,
+                                          const std::vector<double>& release_gap_candidates_m) const {
   require_box(box);
   if (scene.identity.empty() || limit == 0) throw std::invalid_argument("INVALID_SCENE_OR_CAPACITY");
   PlacementBatch result;
@@ -190,7 +208,10 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
     layer.blocked.clear();
     const double half_height=box.dimensions_wdh.z()/2.;
     const double bottom=(z+half_height)-half_height;
-    const double top=(z+half_height)+half_height+.05;
+    double gap_top=.05;
+    if (!release_gap_candidates_m.empty())
+      gap_top=*std::max_element(release_gap_candidates_m.begin(),release_gap_candidates_m.end());
+    const double top=(z+half_height)+half_height+gap_top;
     double support_upper_area=0.;
     for (const auto& patch : scene.supports) {
       if (!patch.usable() || patch.authority.empty() || std::abs(patch.z_container-bottom)>contact_epsilon_m) continue;
@@ -247,6 +268,7 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
           }
           if (!more()) {result.truncated=true;return false;}
           Placement p; p.box_id=box.id;p.directed_yaw_deg=yaw;
+          p.admissible_gaps_m=release_gap_candidates_m;
           // Cardinal matrices are exact, avoiding trigonometric corner drift at hull equality.
           const int k=yaw/90; const double c[4]={1.,0.,-1.,0.}, s[4]={0.,1.,0.,-1.};
           p.container_from_box.linear() << c[k],-s[k],0.,s[k],c[k],0.,0.,0.,1.;
@@ -258,7 +280,18 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
           // Capacity belongs to usable (placement, contact) combinations. Nominal
           // wall-flush boxes whose conservative payload envelopes all collide must
           // not consume the region quota and hide the interior representatives.
-          if (bind_grasps(scene,box,p,1).empty()) {++result.rejected;continue;}
+          bool bound=false;
+          if (!p.admissible_gaps_m.empty()) {
+            // Keep only gaps that leave at least one usable contact at their
+            // own release pose; the rest would starve later rounds.
+            std::vector<double> bindable;
+            for (double gap : p.admissible_gaps_m)
+              if (!bind_grasps(scene,box,p,1,gap).empty()) bindable.push_back(gap);
+            if (bindable.empty()) {++result.rejected;continue;}
+            p.admissible_gaps_m=std::move(bindable);
+            bound=true;
+          }
+          if (!bound && bind_grasps(scene,box,p,1).empty()) {++result.rejected;continue;}
           if (spare_lanes) {
             const double lane=std::floor((y-scene.hull.lower.y())/size.y());
             // This distance only ranks extra poses. bind_grasps and full
@@ -322,13 +355,14 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
 }
 
 std::vector<Binding> bind_grasps(const SceneGeometry& scene, const Box& box,
-                               const Placement& placement, std::size_t limit) {
+                               const Placement& placement, std::size_t limit,
+                               double release_gap_m) {
   require_box(box);
   std::vector<Binding> result;
   for (const auto& contact : box.contacts) {
     if (result.size() == limit) break;
     Pose release=placement.container_from_box;
-    release.translation().z()+=.05;
+    release.translation().z()+=release_gap_m;
     if (scene.release_reach &&
         !scene.release_reach->permits(scene.world_from_container*release*contact.box_from_tool)) continue;
     if((contact.collision_dimensions_wdh.array()>0.).all()) {
@@ -343,7 +377,8 @@ std::vector<Binding> bind_grasps(const SceneGeometry& scene, const Box& box,
       if(blocked)continue;
     }
     result.push_back({placement,contact,box.world_from_pick_box*contact.box_from_tool,
-                     scene.world_from_container*placement.container_from_box*contact.box_from_tool});
+                     scene.world_from_container*placement.container_from_box*contact.box_from_tool,
+                     release_gap_m});
   }
   return result;
 }
@@ -365,16 +400,22 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
   auto less=[](const State& a,const State& b) {
     return a.key < b.key;
   };
+  const std::vector<double> gaps=config.vertical.adaptive ? config.vertical.release_gap_candidates_m
+                                                          : std::vector<double>{};
   std::size_t expanded=0;
   for (std::size_t depth=0; depth<config.lookahead_depth && more(); ++depth) {
     std::vector<State> next;
     for (const auto& parent : beam) for (std::size_t index=0;index<boxes.size() && more();++index) {
       if (std::find(parent.used.begin(),parent.used.end(),index)!=parent.used.end()) continue;
       const auto& box=boxes[index];
-      auto batch=PlacementRegions().generate(parent.scene,box,config.placements_per_box,more);
+      auto batch=PlacementRegions().generate(parent.scene,box,config.placements_per_box,more,gaps);
       for (const auto& placement : batch.placements) {
         if (!more()) break;
-        auto bindings=bind_grasps(parent.scene,box,placement,config.contacts_per_box);
+        // The beam proxy binds at the first admissible gap so the compatible
+        // 50 mm candidate ranks first when it survives admission.
+        auto bindings=bind_grasps(parent.scene,box,placement,config.contacts_per_box,
+                                  placement.admissible_gaps_m.empty() ? .05
+                                                                      : placement.admissible_gaps_m.front());
         if (bindings.empty()) continue;
         State child=parent; child.used.push_back(index);
         if (depth==0) {

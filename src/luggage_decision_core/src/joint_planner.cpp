@@ -27,7 +27,7 @@ std::optional<Pose> empty_exit_guide(const SceneOwner& scene,const Pose& world_o
   return via;
 }
 
-enum class GuidePosition { curve_clearance, inset, preferred, centered };
+}
 std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry& geometry,const Binding& binding,
                                             const Opening& opening,GuidePosition position,VerticalProfile profile) {
   std::array<std::vector<Pose>,6> targets;
@@ -36,7 +36,7 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
   Pose lift=pick;lift.translation()-=.35*pick.linear().col(2);
   Pose release=binding.world_from_release_tool;
   const Vector3 up=geometry.world_from_container.linear().col(2);
-  release.translation()+=.05*up;
+  release.translation()+=binding.release_gap_m*up;
   Pose entry=release;entry.translation()+=profile.entry_m*up;
   Pose retreat=release;retreat.translation()+=profile.retreat_m*up;
   targets[0]={approach};targets[1]={pick};targets[2]={lift};targets[4]={release};targets[5]={retreat};
@@ -140,7 +140,6 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
   }
   return true;
 }
-}
 JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vector<Box>& boxes,
                   const Opening& opening,const Joints& start,const std::string& id,DeadlineOwner& deadline,
                   bool replay_first_attempt_only,const MotionSelection& motion,const SearchConfig& config) {
@@ -152,7 +151,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
   const auto pedestal=base.pedestal_bounds_world();
   geometry.release_reach=base.wrist_reach();
   const auto selections=select_lookahead(geometry,boxes,config,more);
-  const auto rounds=binding_rounds(geometry,boxes,selections,more);
+  const auto rounds=binding_rounds(geometry,boxes,selections,more,config.vertical);
   for (const auto& round : rounds) {
     if (!more()) break;
     for (const auto& job : round) {
@@ -190,26 +189,66 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         bool overflight;
         VerticalProfile profile{.15,preferred_retreat_m,.15};
         bool cargo=false;
+        std::string guide_id;
+        double crossing_above_settled_m=.15;
       };
       std::vector<Guide> guides;
-      if(geometry.release_reach) {
-        const auto wrist=binding.world_from_release_tool*geometry.release_reach->wrist_in_tool;
-        const double free=geometry.hull.upper.z()-geometry.top_clearance_m-
-            (geometry.world_from_container.inverse()*wrist).z()-.05;
-        const auto alternatives=vertical_alternatives(free);
-        for(auto it=alternatives.rbegin();it!=alternatives.rend();++it)
-          guides.push_back({GuidePosition::preferred,true,*it});
-        for(const auto& profile : alternatives)
-          guides.push_back({GuidePosition::preferred,false,profile});
-      }
-      const Guide original[]={{GuidePosition::curve_clearance,true},{GuidePosition::curve_clearance,false},
-                                {GuidePosition::inset,true},{GuidePosition::inset,false},
-                                {GuidePosition::preferred,true},{GuidePosition::preferred,false},
-                                {GuidePosition::centered,true},{GuidePosition::centered,false}};
-      guides.insert(guides.end(),std::begin(original),std::end(original));
-      if(!geometry.placed.empty()) {
-        for(auto kind : {GuidePosition::curve_clearance,GuidePosition::preferred,GuidePosition::centered})
-          guides.push_back({kind,true,{.15,preferred_retreat_m,.15},true});
+      if(config.vertical.adaptive) {
+        // Requested profiles apply at every candidate gap, the compatible
+        // 50 mm gap included. One binding carries one gap, so the fair gap
+        // rotation happens across binding rounds, not within this list.
+        for(std::size_t j=0;j<config.vertical.profiles.size();++j) {
+          const auto& requested=config.vertical.profiles[j];
+          const VerticalProfile internal{requested.entry_above_release_m,requested.retreat_above_release_m,
+              requested.crossing_above_settled_m-binding.release_gap_m};
+          for(bool overflight : {true,false})
+            guides.push_back({GuidePosition::preferred,overflight,internal,false,
+                              "p"+std::to_string(j),requested.crossing_above_settled_m});
+        }
+        const Guide fallback[]={{GuidePosition::curve_clearance,true,{},{},{},{}},
+                                {GuidePosition::curve_clearance,false,{},{},{},{}},
+                                {GuidePosition::inset,true,{},{},{},{}},
+                                {GuidePosition::inset,false,{},{},{},{}},
+                                {GuidePosition::preferred,true,{},{},{},{}},
+                                {GuidePosition::preferred,false,{},{},{},{}},
+                                {GuidePosition::centered,true,{},{},{},{}},
+                                {GuidePosition::centered,false,{},{},{},{}}};
+        for(std::size_t i=0;i<8;++i) {
+          auto guide=fallback[i];guide.guide_id="g"+std::to_string(i);
+          guide.crossing_above_settled_m=guide.profile.crossing_m+binding.release_gap_m;
+          guides.push_back(guide);
+        }
+        if(!geometry.placed.empty())
+          for(std::size_t i=0;i<3;++i) {
+            const GuidePosition kinds[]={GuidePosition::curve_clearance,GuidePosition::preferred,
+                                         GuidePosition::centered};
+            guides.push_back({kinds[i],true,{.15,preferred_retreat_m,.15},true,
+                              "c"+std::to_string(i),.15+binding.release_gap_m});
+          }
+      } else {
+        if(geometry.release_reach) {
+          const auto wrist=binding.world_from_release_tool*geometry.release_reach->wrist_in_tool;
+          const double free=geometry.hull.upper.z()-geometry.top_clearance_m-
+              (geometry.world_from_container.inverse()*wrist).z()-.05;
+          const auto alternatives=vertical_alternatives(free);
+          for(auto it=alternatives.rbegin();it!=alternatives.rend();++it)
+            guides.push_back({GuidePosition::preferred,true,*it,{},{},{}});
+          for(const auto& profile : alternatives)
+            guides.push_back({GuidePosition::preferred,false,profile,{},{},{}});
+        }
+        const Guide original[]={{GuidePosition::curve_clearance,true,{},{},{},{}},
+                                  {GuidePosition::curve_clearance,false,{},{},{},{}},
+                                  {GuidePosition::inset,true,{},{},{},{}},
+                                  {GuidePosition::inset,false,{},{},{},{}},
+                                  {GuidePosition::preferred,true,{},{},{},{}},
+                                  {GuidePosition::preferred,false,{},{},{},{}},
+                                  {GuidePosition::centered,true,{},{},{},{}},
+                                  {GuidePosition::centered,false,{},{},{},{}}};
+        guides.insert(guides.end(),std::begin(original),std::end(original));
+        if(!geometry.placed.empty()) {
+          for(auto kind : {GuidePosition::curve_clearance,GuidePosition::preferred,GuidePosition::centered})
+            guides.push_back({kind,true,{.15,preferred_retreat_m,.15},true,{},{}});
+        }
       }
       for(const auto& guide : guides) {
         if(!more())break;
@@ -222,6 +261,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         }
         catch(const std::invalid_argument& error) {
           JointAttempt attempt;attempt.binding=binding;attempt.reason=error.what();
+          attempt.guide_id=guide.guide_id;
           result.attempts.push_back(std::move(attempt));
           if(replay_first_attempt_only) {
             capture_replay_scenes(result.route);result.reason="OFFLINE_FIRST_ATTEMPT_GUIDE_FAILURE";return result;
@@ -248,6 +288,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
           }
         }
         JointAttempt attempt;attempt.binding=binding;attempt.pedestal_overflight=guide.overflight;
+        attempt.guide_id=guide.guide_id;
         const double prescreen_start=DeadlineOwner::steady_seconds();
         const double prescreen_checks=check_seconds();
         AcceptedEndpoints accepted;
@@ -290,6 +331,20 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
           for (std::size_t i=0;i<owners.size();++i) result.phase_identities[i]=owners[i]->identity();
           result.entry=targets[3].back();result.retreat=targets[5].back();
           result.predicted_volume_m3=job.predicted_volume_m3;result.complete=true;
+          if(config.vertical.adaptive) {
+            // Echo the executed offsets. Entry and retreat come from the
+            // actual poses so the retreat fallback stays visible.
+            const Vector3 up=geometry.world_from_container.linear().col(2);
+            Pose release=binding.world_from_release_tool;
+            release.translation()+=binding.release_gap_m*up;
+            ChosenVertical chosen;
+            chosen.release_gap_m=binding.release_gap_m;
+            chosen.crossing_above_settled_m=guide.crossing_above_settled_m;
+            chosen.entry_above_release_m=(result.entry.translation()-release.translation()).dot(up);
+            chosen.retreat_above_release_m=(result.retreat.translation()-release.translation()).dot(up);
+            chosen.guide_id=guide.guide_id;
+            result.chosen_vertical=std::move(chosen);
+          }
           result.reason="DRAFT_REQUIRES_PINNED_NATIVE_CERTIFICATE";return result;
         }
         if(replay_first_attempt_only) {

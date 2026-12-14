@@ -1,5 +1,6 @@
 #pragma once
 #include "luggage_decision_core/placement.hpp"
+#include "luggage_decision_core/carry_guide.hpp"
 #include "luggage_decision_core/phase_scenes.hpp"
 #include "luggage_decision_core/route.hpp"
 
@@ -28,6 +29,7 @@ struct JointAttempt {
   std::size_t failed_leg_index=0;
   MotionPath failed_motion;
   std::array<double,6> synthesis_s{}, sample_validation_s{};
+  std::string guide_id;
 };
 struct JointDraft {
   RouteDraft route;
@@ -40,9 +42,16 @@ struct JointDraft {
   double online_check_s=0.;
   std::vector<JointAttempt> attempts;
   std::vector<std::pair<std::string,std::string>> grouped_bindings;
+  std::optional<ChosenVertical> chosen_vertical;
   bool complete=false;
   std::string reason;
 };
+enum class GuidePosition { curve_clearance, inset, preferred, centered };
+// Six-leg carry targets for one binding. Profile offsets are release-relative;
+// the release origin is the settled tool pose lifted by the binding's gap.
+std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry& geometry,
+                                            const Binding& binding, const Opening& opening,
+                                            GuidePosition position, VerticalProfile profile);
 JointDraft decide(const SceneOwner&,SceneGeometry,const std::vector<Box>&,
                   const Opening&,const Joints&,const std::string&,DeadlineOwner&,
                   bool replay_first_attempt_only,const MotionSelection& motion,

@@ -21,15 +21,24 @@ inline bool identical_motion(const Box& a,const Binding& x,const Box& b,const Bi
          x.placement.container_from_box.matrix()==y.placement.container_from_box.matrix() &&
          x.world_from_pick_tool.matrix()==y.world_from_pick_tool.matrix() &&
          x.world_from_release_tool.matrix()==y.world_from_release_tool.matrix() &&
+         x.release_gap_m==y.release_gap_m &&
          u.box_from_tool.matrix()==v.box_from_tool.matrix() && u.offset_box_m==v.offset_box_m &&
          u.contact_point_tool_m==v.contact_point_tool_m && u.collision_dimensions_wdh==v.collision_dimensions_wdh &&
          u.tool_from_collision_box.matrix()==v.tool_from_collision_box.matrix();
 }
 inline std::vector<BindingRound> binding_rounds(
     const SceneGeometry& geometry, const std::vector<Box>& boxes,
-    const std::vector<Selection>& selections, const std::function<bool()>& more) {
-  std::vector<BindingRound> rounds;
+    const std::vector<Selection>& selections, const std::function<bool()>& more,
+    const VerticalPolicy& policy = {}) {
+  struct Entry {
+    std::size_t box_index;
+    double predicted_volume_m3;
+    // Bindings per candidate release gap; a single entry in legacy mode.
+    std::vector<std::vector<Binding>> by_gap;
+  };
+  std::vector<Entry> entries;
   std::vector<const Placement*> seen;
+  const std::size_t contacts_per_box=SearchConfig{}.contacts_per_box;
   for (const auto& selection : selections) {
     if (!more()) break;
     const auto& placement=selection.first.placement;
@@ -43,10 +52,34 @@ inline std::vector<BindingRound> binding_rounds(
     });
     if (box==boxes.end()) throw std::logic_error("SELECTED_BOX_NOT_VISIBLE");
     const auto index=static_cast<std::size_t>(box-boxes.begin());
-    auto bindings=bind_grasps(geometry,*box,placement,SearchConfig{}.contacts_per_box);
-    if (rounds.size()<bindings.size()) rounds.resize(bindings.size());
-    for (std::size_t i=0;i<bindings.size();++i)
-      rounds[i].push_back({index,selection.predicted_volume_m3,std::move(bindings[i])});
+    Entry entry{index,selection.predicted_volume_m3,{}};
+    if (policy.adaptive && !placement.admissible_gaps_m.empty()) {
+      for (double gap : placement.admissible_gaps_m)
+        entry.by_gap.push_back(bind_grasps(geometry,*box,placement,contacts_per_box,gap));
+    } else {
+      entry.by_gap.push_back(bind_grasps(geometry,*box,placement,contacts_per_box));
+    }
+    entries.push_back(std::move(entry));
+  }
+  // Round c extends to contact rank c. Within a round the gap slot rotates per
+  // placement so every candidate gap gets early attempts and the compatible
+  // 50 mm gap cannot consume the whole budget.
+  std::vector<BindingRound> rounds;
+  std::size_t max_slots=1;
+  for (const auto& entry : entries)
+    max_slots=std::max(max_slots,entry.by_gap.size());
+  for (std::size_t c=0;c<contacts_per_box;++c) {
+    BindingRound round;
+    for (std::size_t slot=0;slot<max_slots;++slot)
+      for (std::size_t p=0;p<entries.size();++p) {
+        auto& entry=entries[p];
+        if (slot>=entry.by_gap.size()) continue;
+        const auto& bindings=entry.by_gap[(slot+p)%entry.by_gap.size()];
+        if (c>=bindings.size()) continue;
+        round.push_back({entry.box_index,entry.predicted_volume_m3,bindings[c]});
+      }
+    if (round.empty()) break;
+    rounds.push_back(std::move(round));
   }
   return rounds;
 }
