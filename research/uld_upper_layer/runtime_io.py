@@ -306,3 +306,11 @@ class RuntimeIO:
             try:self.launch.wait(timeout=10)
             except subprocess.TimeoutExpired:self.launch.terminate();self.launch.wait(timeout=5)
             self.launch_log.close()
+            launch_log = self.output / 'launch.log'
+            if launch_log.is_file() and launch_log.stat().st_size == 0:
+                launch_log.unlink()
+            ros_logs = self.output / 'ros_logs'
+            if ros_logs.is_dir():
+                for path in ros_logs.iterdir():
+                    if path.is_file() and path.suffix == '.log' and path.stat().st_size == 0:
+                        path.unlink()

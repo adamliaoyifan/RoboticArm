@@ -9,6 +9,7 @@ check counters and child details are alternative views of the same work.
 import argparse
 from functools import wraps
 import hashlib
+import io
 import json
 import math
 from pathlib import Path
@@ -418,7 +419,9 @@ def ledger(root):
     certified = passed and not late and not any('missing' in q for q in queries)
     windows = []
     if probe:
-        with (root/'core/core.stderr.log').open(errors='replace') as stream:
+        stderr_log = root/'core/core.stderr.log'
+        stream = stderr_log.open(errors='replace') if stderr_log.is_file() else io.StringIO('')
+        with stream:
             windows = _phase_windows(stream, timing['trajectory_clock'], children, parts,
                                      core_available=bool(timing['core_stages']))
         _equal_time(math.fsum(parts.values()), elapsed)

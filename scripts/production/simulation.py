@@ -30,6 +30,13 @@ ROOT = Path(__file__).resolve().parents[2]
 SENSOR_SNAPSHOT_CACHE_BYTES = 2*1024**3
 
 
+def drop_empty_log(path):
+    """A child that wrote nothing does not leave a log file."""
+    path = Path(path)
+    if path.is_file() and path.stat().st_size == 0:
+        path.unlink()
+
+
 def sensor_recorder_command(folder, topics):
     """One bounded native circular recorder; snapshots never authorize motion."""
     return ['ros2','bag','record','--snapshot-mode','--max-cache-size',
@@ -953,6 +960,8 @@ def main():
         finish_owned_launch(launch, pidfile, folder, manifest)
         stop(metrics)
         if metrics_log is not None:metrics_log.close()
+        for name in ('launch.log', 'metrics.log', 'bag.log', 'physics.log', 'readiness.log', 'driver.log'):
+            drop_empty_log(folder / name)
         if metrics is not None:
             try:
                 manifest['runtime_metrics']=json.loads((folder/'metrics/summary.json').read_text())

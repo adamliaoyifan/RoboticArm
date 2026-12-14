@@ -105,7 +105,8 @@ def classify_attempt(folder, returncode):
     if manifest.get('outcome') != 'INCOMPLETE':
         return 'UNRELATED_STARTUP_FAILURE'
     probe = read_json(folder / 'startup/controller_manager/result.json')
-    log = (folder / 'launch.log').read_text(errors='replace')
+    log_path = folder / 'launch.log'
+    log = log_path.read_text(errors='replace') if log_path.is_file() else ''
     # The repaired reader already shares bounded discovery/read retries. A
     # terminal refusal is evidence to repair, not the historical unbounded
     # future signature that could justify another unchanged-artifact launch.

@@ -11,6 +11,49 @@ def sha256(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def drop_empty_log(path) -> None:
+    """An untouched redirect is not evidence."""
+    path = Path(path)
+    if path.is_file() and path.stat().st_size == 0:
+        path.unlink()
+
+
+def drop_empty_logs(directory) -> None:
+    directory = Path(directory)
+    if not directory.is_dir():
+        return
+    for path in directory.iterdir():
+        if path.is_file() and path.suffix == '.log':
+            drop_empty_log(path)
+
+
+class CapturedLog:
+    """Child stdout/stderr target. Close removes the file when the child wrote nothing."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self._file = self.path.open('w')
+
+    @property
+    def closed(self):
+        return self._file.closed
+
+    def fileno(self):
+        return self._file.fileno()
+
+    def close(self):
+        if not self._file.closed:
+            self._file.flush()
+            self._file.close()
+        drop_empty_log(self.path)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
+
+
 def sync_directory(path: Path) -> None:
     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
     try:

@@ -691,6 +691,9 @@ def main():
         summary.append(entry)
     _write_json(args.out / "campaign.json", {
         "profile": args.profile, "runs": summary})
+    for path in (args.out / "roslog").rglob("*.log"):
+        if path.is_file() and path.stat().st_size == 0:
+            path.unlink()
     print(json.dumps({"profile": args.profile, "runs": summary}))
     return 0
 

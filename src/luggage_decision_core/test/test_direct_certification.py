@@ -12,7 +12,7 @@ from ament_index_python.packages import get_package_prefix
 from rclpy.serialization import deserialize_message,serialize_message
 from luggage_msgs.srv import ValidateRouteV2
 from luggage_decision_tools.decision_rehearsal import direct_core,preserve_certificate
-from luggage_decision_tools.evidence import EvidenceStore,read_cdr,sha256
+from luggage_decision_tools.evidence import CapturedLog,EvidenceStore,read_cdr,sha256
 from luggage_decision_tools.native_runtime import NativeCertificateRuntime
 
 BASE=Path('/tmp/elfin-planning-demand-v2/install-p0a-closed')
@@ -31,7 +31,7 @@ def query(core,root,request,*,remaining=10.):
 
 @contextmanager
 def peer(root,mode):
-    root.mkdir();log=(root/'peer.log').open('w')
+    root.mkdir();log=CapturedLog(root/'peer.log')
     model=sha256((MODEL/'model.urdf').read_bytes()+(MODEL/'model.srdf').read_bytes())
     child=subprocess.Popen([str(prefix()/'luggage_decision_core/lib/luggage_decision_core/decision_certification_peer'),
                             str(root),model,mode],stdout=log,stderr=subprocess.STDOUT,start_new_session=True)

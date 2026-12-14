@@ -6,7 +6,7 @@ import signal
 import subprocess
 import time
 import yaml
-from .evidence import atomic_json, sha256
+from .evidence import CapturedLog, atomic_json, sha256
 
 
 FORBIDDEN = ('/home/adamliao/work/elfin_humble_ws/src',
@@ -68,7 +68,7 @@ class NativeCertificateRuntime:
         params.write_text(yaml.safe_dump({'validate_route_v2': {'ros__parameters': {
             'robot_description': self.urdf, 'robot_description_semantic': self.srdf,
             'use_sim_time': False}}}))
-        self.log = (self.folder / 'native.log').open('w')
+        self.log = CapturedLog(self.folder / 'native.log')
         rclpy.init()
         self.node = rclpy.create_node('cpp_shadow_certificate_client')
         self.client = self.node.create_client(ValidateRouteV2, '/validate_route_v2')

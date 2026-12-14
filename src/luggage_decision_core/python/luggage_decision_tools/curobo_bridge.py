@@ -16,7 +16,7 @@ from .curobo_peer import (ASSETS_SHA, BINDING_SHA, NATIVE_SHA, PEER_REVISION, SO
 from .curobo_proposal import ProposalAdapter
 from .curobo_sections import solve_leg
 from .gpu_pair_index import PAIR_MODULE_SHA
-from .evidence import EvidenceStore, atomic_bytes, atomic_json, sha256
+from .evidence import EvidenceStore, atomic_bytes, atomic_json, drop_empty_log, sha256
 
 __all__ = ['CuroboConfig', 'MotionBroker', 'binding_sha256', 'load_motion_binding']
 
@@ -129,6 +129,7 @@ class MotionBroker:
                 self.client.close()
                 atomic_json(self.folder / 'teardown.json', dict(pid=worker.pid, exit_code=worker.returncode))
         finally:
+            drop_empty_log(self.folder / 'worker.log')
             self.temp.cleanup()
 
     def serve(self, outer, deadline):

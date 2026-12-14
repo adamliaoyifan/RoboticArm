@@ -6,7 +6,7 @@ import select
 import signal
 import subprocess
 import time
-from .evidence import atomic_json
+from .evidence import CapturedLog, atomic_json
 from .native_runtime import process_snapshot
 
 
@@ -32,7 +32,7 @@ class CoreClient:
         args = [str(executable)]
         if self.urdf is not None:
             args += [str(self.urdf), str(self.srdf)]
-        self.log = (self.folder/'core.stderr.log').open('w')
+        self.log = CapturedLog(self.folder/'core.stderr.log')
         self.pending = bytearray()
         try:
             env = os.environ.copy()
