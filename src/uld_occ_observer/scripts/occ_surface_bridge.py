@@ -136,6 +136,7 @@ def build_surface_map(columns, geometry, identity):
     height = [[0.0] * ny for _ in range(nx)]
     state = [["unknown"] * ny for _ in range(nx)]
     confidence = [["none"] * ny for _ in range(nx)]
+    measured_top = [[None] * ny for _ in range(nx)]
     for (x, y), column in by_index.items():
         if not column["known_count"]:
             continue  # unobserved column stays unknown/none/0.0
@@ -143,6 +144,9 @@ def build_surface_map(columns, geometry, identity):
             height[x][y] = float(column["top_z"]) - floor_z
             state[x][y] = "occupied"
             confidence[x][y] = "sensor"
+        if column.get("has_measured_top") and column.get("measured_top_z") is not None:
+            measured_top[x][y] = float(column["measured_top_z"])
+        if column["has_occupied"]:
             continue
         # Conservative free (adjudication 2026-11-08): free ONLY when
         # every ACTIVE voxel of the column is observed and none is
@@ -168,6 +172,9 @@ def build_surface_map(columns, geometry, identity):
         "height": height,
         "state": state,
         "confidence": confidence,
+        # ADDITIVE measured channel (cargo_grid.md): comparison-only, never
+        # support authority; existing solvers ignore unknown keys.
+        "measured_top_z": measured_top,
         "geometry_hash": identity["geometry_hash"],
         # Full hull descriptor VERBATIM (chamfer hulls carry the
         # chamfer block; readers validate the complete geometry).
@@ -246,7 +253,17 @@ def collect_columns(observer_prefix, timeout_s=5.0, max_age_ms=1000):
                     "config_digest": response.identity.config_digest,
                     "clock_domain": response.identity.clock_domain,
                 }
-                for i in range(len(response.x)):
+                measured_has = list(getattr(response, "has_measured_top", ()) or ())
+                measured_top = list(getattr(response, "measured_top_z", ()) or ())
+                page_n = len(response.x)
+                # Old servers/captures carry no measured arrays; absent stays absent.
+                if measured_has or measured_top:
+                    if len(measured_has) != page_n or len(measured_top) != page_n:
+                        raise RuntimeError("measured arrays shape mismatch")
+                else:
+                    measured_has = [False] * page_n
+                    measured_top = [0.0] * page_n
+                for i in range(page_n):
                     columns.append({
                         "x": response.x[i], "y": response.y[i],
                         "active_count": response.active_count[i],
@@ -254,6 +271,9 @@ def collect_columns(observer_prefix, timeout_s=5.0, max_age_ms=1000):
                         "sensor_known_count": response.sensor_known_count[i],
                         "has_occupied": response.has_occupied[i],
                         "top_z": response.top_z[i],
+                        "has_measured_top": bool(measured_has[i]),
+                        "measured_top_z": float(measured_top[i])
+                            if measured_has[i] else None,
                     })
                 cursor, done = response.next_cursor, response.done
         finally:

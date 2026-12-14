@@ -278,8 +278,16 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
     context = BoundaryContext('JOINT_O_OCC', 'uld_occ_observer', 'joint_operation', request_id,
         scene_revision, 'container_link', '', record['time_basis'], source.geometry_hash, source.map_revision)
     cdr = serialize_message(surface_to_message(record, context))
+    # Measured comparison channel (cargo_grid.md): container-absolute mirror of
+    # surface_z_container, absent (None) where the observer reported no height.
+    # Never enters record/content_digest; old captures read as absent.
+    measured_top_z_container = [[None]*ny for _ in range(nx)]
+    for (x, y), column in by_index.items():
+        if column.get('has_measured_top') and column.get('measured_top_z') is not None:
+            measured_top_z_container[x][y] = float(column['measured_top_z'])
     metadata = dict(legacy, source='observer', acquisition_stamp_ns=source.last_integrated_stamp_ns,
-                    observer_source=asdict(source))
+                    observer_source=asdict(source),
+                    measured_top_z_container=measured_top_z_container)
     surface = ConfirmedSurface(freeze(record), cdr, freeze(metadata))
     volume = ObserverVolume(source, config.resolution_m,
         (*record['origin_xy_container'], record['floor_z_container']), config.dimensions_xyz,
@@ -570,7 +578,18 @@ class ObserverSnapshotPort:
                 fields = ('x','y','active_count','known_count','has_occupied','top_z')
                 if len({len(getattr(page,field)) for field in fields}) != 1:
                     raise ValueError('OBSERVER_SURFACE_PAGE_SHAPE')
-                chunk = [dict(zip(fields,row)) for row in zip(*(getattr(page,f) for f in fields))]
+                # Trailing measured channel: absent on old captures, never implied.
+                measured_has = tuple(getattr(page,'has_measured_top',()) or ())
+                measured_top = tuple(getattr(page,'measured_top_z',()) or ())
+                page_n = len(page.x)
+                if bool(measured_has) != bool(measured_top) or (
+                        measured_has and (len(measured_has) != page_n or len(measured_top) != page_n)):
+                    raise ValueError('OBSERVER_SURFACE_PAGE_SHAPE')
+                if not measured_has:
+                    measured_has = (False,)*page_n
+                    measured_top = (float('nan'),)*page_n
+                all_fields = fields+('has_measured_top','measured_top_z')
+                chunk = [dict(zip(all_fields,row)) for row in zip(*(getattr(page,f) for f in all_fields))]
             if (not len(chunk) or len(chunk) > OBSERVER_PAGE_CELLS
                     or page.next_cursor != cursor+len(chunk) or cursor+len(chunk) > count
                     or page.done != (cursor+len(chunk) == count)):

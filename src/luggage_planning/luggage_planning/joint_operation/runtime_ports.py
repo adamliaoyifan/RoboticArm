@@ -569,8 +569,12 @@ class OperationRuntimePorts:
         """
         from luggage_planning.joint_operation.release_coverage import release_coverage
         target=self.container.inverse().compose(self.released_target or self.plan.world_from_settled_box)
+        # Additive measured channel from the capture's confirmation record
+        # (cargo_grid.md); absent on old captures, comparison-only here.
+        measured_top=captured.surface.confirmation().get('measured_top_z_container')
         coverage=release_coverage(captured.surface.record(),target,self.geometry.measured_dimensions_wdh,
-            min_observed_ratio=getattr(self,"release_observation_min_ratio",1.))
+            min_observed_ratio=getattr(self,"release_observation_min_ratio",1.),
+            measured_top=measured_top)
         self.last_release_coverage=coverage
         return coverage['accepted'],coverage['expected_columns']
 

@@ -90,6 +90,9 @@ class OccupancyGrid {
                                            double expected_resolution,
                                            OccupancyModelConfig model = {});
   const OccupancyModelConfig& model_config() const { return model_; }
+  // Last measured endpoint height per voxel (container_link), read-only for
+  // snapshot capture. Callers copy under the store's writer lock.
+  const ray_evidence::Cells<double>& measured_z() const { return measured_z_; }
   float occupancy_threshold_log_odds() const;
   bool occupied(CellIndex index) const;
   void validateLeaves(const UldDomain& domain) const;

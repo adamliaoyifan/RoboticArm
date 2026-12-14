@@ -28,6 +28,10 @@ class ConfirmedSurface:
     def record(self):
         return json.loads(self.record_json)
 
+    def confirmation(self):
+        """The capture-time metadata (additive measured channel lives here)."""
+        return json.loads(self.confirmation_json)
+
 
 class ConfirmedSurfaceStore:
     """Latest typed and confirmation messages only; asynchronous order is OK."""

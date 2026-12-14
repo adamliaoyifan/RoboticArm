@@ -92,3 +92,64 @@ def test_tilt_uses_rotated_top_plane_without_mutating_pose_or_sensor_map():
     assert s == before
     s['surface_z_container'] = [[.65]*40]
     assert not release_coverage(s, target, (.1, 1., .1))['accepted']
+
+
+def test_measured_height_rescues_one_voxel_high_voxel_top():
+    # Reconstructed from archived s1 box 7 (closed5-aPbDSA heights.json):
+    # expected top 1.277125 m, occupied voxel upper 1.290 m (one voxel above
+    # the true surface at .01 m resolution), measured endpoints ~1.271449 m.
+    target=Transform((0.,0.,1.277125-.05),(0.,0.,0.,1.));dimensions=(.04,.04,.10)
+    s=dict(resolution_m=.01,origin_xy_container=(-.02,-.02),
+        state=[['occupied']*2 for _ in range(2)],
+        surface_z_container=[[1.290]*2 for _ in range(2)])
+    baseline=release_coverage(s,target,dimensions)
+    assert not baseline['accepted']
+    measured=[[1.271449]*2 for _ in range(2)]
+    rescued=release_coverage(s,target,dimensions,measured_top=measured)
+    assert rescued['accepted'] and rescued['matched_columns']==4
+
+
+@pytest.mark.parametrize('state',('free','unknown'))
+def test_measured_height_never_grants_contact_without_top_voxel(state):
+    target=Transform((0.,0.,.55),(0.,0.,0.,1.));dimensions=(.04,.04,.10)
+    s=dict(resolution_m=.02,origin_xy_container=(-.02,-.02),
+        state=[['occupied','occupied'],['occupied',state]],
+        surface_z_container=[[.60,.60],[.60,None]])
+    measured=[[.60,.60],[.60,.60]]
+    result=release_coverage(s,target,dimensions,measured_top=measured)
+    assert not result['accepted'] and result['matched_columns']==3
+    # The measured height never drags the ratio over the missing column:
+    # three occupied columns match, the measured one without a top voxel does not.
+    assert release_coverage(s,target,dimensions,min_observed_ratio=.75,measured_top=measured)['accepted']
+
+
+def test_present_measured_height_decides_absent_falls_back_to_voxel():
+    target=Transform((0.,0.,.55),(0.,0.,0.,1.));dimensions=(.04,.04,.10)
+    s=dict(resolution_m=.02,origin_xy_container=(-.02,-.02),
+        state=[['occupied']*2 for _ in range(2)],surface_z_container=[[.60]*2 for _ in range(2)])
+    # Voxel top agrees; a present measured height outside tolerance overrules
+    # it (a low surface must not be passed by a stale voxel top).
+    assert release_coverage(s,target,dimensions)['accepted']
+    low=[[.55,.55],[.55,.55]]
+    assert not release_coverage(s,target,dimensions,measured_top=low)['accepted']
+    assert not release_coverage(s,target,dimensions,measured_top=[[.55,.55],[.55,None]])['accepted']
+    # Absent everywhere falls back to the voxel comparison exactly.
+    absent=[[None,None],[None,None]]
+    fallback=release_coverage(s,target,dimensions,measured_top=absent)
+    assert fallback['accepted']==release_coverage(s,target,dimensions)['accepted']
+    # A measured height only rescues its own column, not its neighbours'.
+    mixed=[[.60,.60],[.55,.60]]
+    assert release_coverage(s,target,dimensions,measured_top=mixed)['matched_columns']==3
+
+
+def test_absent_measured_grid_matches_voxel_baseline_and_shape_is_checked():
+    target=Transform((0.,0.,.55),(0.,0.,0.,1.));dimensions=(.04,.04,.10)
+    s=dict(resolution_m=.02,origin_xy_container=(-.02,-.02),
+        state=[['occupied']*2 for _ in range(2)],surface_z_container=[[.60]*2 for _ in range(2)])
+    absent=[[None,None],[None,None]]
+    with_absent=release_coverage(s,target,dimensions,measured_top=absent)
+    baseline=release_coverage(s,target,dimensions)
+    assert with_absent['accepted']==baseline['accepted']
+    assert with_absent['matched_columns']==baseline['matched_columns']
+    with pytest.raises(ValueError,match='MEASURED_TOP_GRID_SHAPE_MISMATCH'):
+        release_coverage(s,target,dimensions,measured_top=[[.6]*2])

@@ -797,6 +797,7 @@ class ObserverNode : public rclcpp::Node {
           response->sensor_known_count.reserve(count);
           response->active_count.reserve(count); response->known_count.reserve(count);
           response->has_occupied.reserve(count); response->top_z.reserve(count);
+          response->has_measured_top.reserve(count); response->measured_top_z.reserve(count);
           // Deterministic V1 injection boundaries: the page slice and the
           // payload serialization.
           test::gate_checkpoint("page_work");
@@ -821,11 +822,14 @@ class ObserverNode : public rclcpp::Node {
             response->sensor_known_count.push_back(column.sensor_known_count);
             response->active_count.push_back(column.active_count); response->known_count.push_back(column.known_count);
             response->has_occupied.push_back(column.has_occupied); response->top_z.push_back(column.top_z);
+            response->has_measured_top.push_back(column.has_measured);
+            response->measured_top_z.push_back(column.has_measured ? column.measured_top_z : 0.0);
           }
           inflight = repository_->begin_response(
               reserved_bytes(response->x) + reserved_bytes(response->y) +
               reserved_bytes(response->sensor_known_count) + reserved_bytes(response->active_count) + reserved_bytes(response->known_count) +
-              reserved_bytes(response->has_occupied) + reserved_bytes(response->top_z));
+              reserved_bytes(response->has_occupied) + reserved_bytes(response->top_z) +
+              reserved_bytes(response->has_measured_top) + reserved_bytes(response->measured_top_z));
           response->response_fill_ms = std::chrono::duration<double, std::milli>(
               std::chrono::steady_clock::now() - fill_started).count();
           response->identity = ros_identity(snapshot->identity());

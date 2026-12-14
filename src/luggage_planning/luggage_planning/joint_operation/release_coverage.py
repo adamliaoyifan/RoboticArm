@@ -11,7 +11,7 @@ from scipy.spatial.transform import Rotation
 # User-approved observation gate; not a collision or physical pose certificate.
 MAX_RELEASE_TOP_TILT_RAD = 0.1
 
-def release_coverage(surface,container_from_box,dimensions,*,min_observed_ratio=1.):
+def release_coverage(surface,container_from_box,dimensions,*,min_observed_ratio=1.,measured_top=None):
     if not np.isfinite(min_observed_ratio) or not 0<min_observed_ratio<=1:
         raise ValueError("RELEASE_OBSERVATION_RATIO_REQUIRED")
     rotation=Rotation.from_quat(container_from_box.quaternion_xyzw).as_matrix()
@@ -38,7 +38,24 @@ def release_coverage(surface,container_from_box,dimensions,*,min_observed_ratio=
     local=(points-np.asarray(container_from_box.translation))@rotation
     footprint=(abs(local[:,:,0])<=width/2)&(abs(local[:,:,1])<=depth/2)
     observed=np.asarray(surface['surface_z_container'],dtype=float)
-    matches=footprint&(states=='occupied')&np.isfinite(observed)&(abs(observed-expected_z)<=resolution+1e-9)
+    occupied=footprint&(states=='occupied')
+    voxel_match=np.isfinite(observed)&(abs(observed-expected_z)<=resolution+1e-9)
+    # Measured LiDAR endpoint height (cargo_grid.md): comparison-only against
+    # the expected top plane, on columns that already hold the occupied top
+    # voxel; it never grants contact. Where a measured height is present it
+    # decides the column (np.where, never an OR): a low measured surface must
+    # not be passed by a stale one-voxel-high voxel top. Absent (None/NaN)
+    # falls back to the voxel-top comparison.
+    if measured_top is not None:
+        measured=np.asarray(measured_top,dtype=float)
+        if measured.shape!=observed.shape:
+            raise ValueError('MEASURED_TOP_GRID_SHAPE_MISMATCH')
+        measured_present=np.isfinite(measured)
+        measured_match=(occupied&measured_present
+            &(abs(measured-expected_z)<=resolution+1e-9))
+        matches=occupied&np.where(measured_present,measured_match,voxel_match)
+    else:
+        matches=occupied&voxel_match
     count=int(footprint.sum());matched=int(matches.sum())
     return dict(accepted=count>0 and matched/count>=min_observed_ratio,
         min_observed_ratio=min_observed_ratio,observed_ratio=matched/count if count else 0.,

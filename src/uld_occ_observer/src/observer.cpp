@@ -13,6 +13,7 @@
 #include <locale>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace uld_occ_observer {
 namespace {
@@ -243,7 +244,14 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
       if (fingerprint_order_.size() > 4096) {
         fingerprints_.erase(fingerprint_order_.front()); fingerprint_order_.pop_front();
       }
-      if (receipt.changed_keys) cached_snapshot_.reset();
+      // A saturated hit refreshes measured_z_ in the grid while emitting no
+      // mutation (applyKey early-returns on unchanged log-odds). The cached
+      // snapshot's frozen measured columns must not outlive such a refresh,
+      // so surface-policy frames with endpoints never reuse it.
+      if (receipt.changed_keys ||
+          (scan.occupied_cells.size() &&
+          ray_evidence::surface(lidar_ray_policy_)))
+        cached_snapshot_.reset();
       else if (cached_snapshot_) cached_snapshot_ = cached_snapshot_->with_identity(identity_unlocked());
       receipt.status = "INTEGRATED";
     }
@@ -287,8 +295,23 @@ std::shared_ptr<const Snapshot> ObservationStore::snapshot_unlocked(std::int64_t
   for(const auto& entry:cargo_geometry_) {cargo.push_back(entry.second);records.push_back(entry.second.record_json);}
   std::vector<std::uint32_t> cargo_sensor_free;
   auto blocks = compose_cargo_geometry(*domain_, composed_blocks_unlocked(), cargo, &cargo_sensor_free);
+  // Measured heights leave the grid only inside this freeze: the same store
+  // lock that captured blocks reads the grid, so a snapshot never mixes
+  // blocks from one integration with heights from another.
+  auto measured = std::make_shared<std::vector<double>>();
+  const auto shape = domain_->shape();
+  measured->assign(static_cast<std::size_t>(shape.x) * shape.y,
+                   std::numeric_limits<double>::quiet_NaN());
+  for (const auto& [key, height] : grid_.measured_z()) {
+    const auto index = cell_index_from_key(key);
+    if (!domain_->active(index)) continue;
+    auto& top = (*measured)[static_cast<std::size_t>(index.y) * shape.x + index.x];
+    // NaN sentinel never wins a comparison: overwrite it, then keep the top
+    // cell's height (a lower return must not replace it).
+    if (std::isnan(top) || height > top) top = height;
+  }
   auto result = std::make_shared<const Snapshot>(identity_unlocked(), domain_, std::move(blocks),
-      nullptr, std::move(records), std::move(cargo_sensor_free));
+      nullptr, std::move(records), std::move(cargo_sensor_free), std::move(measured));
   cached_snapshot_ = result;
   return result;
 }

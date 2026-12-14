@@ -1,4 +1,5 @@
 #include "uld_occ_observer/snapshot.hpp"
+#include <cmath>
 #include "uld_occ_observer/interface_trace.hpp"
 #include "uld_occ_observer/block_storage.hpp"
 #include "uld_occ_observer/resource_usage.hpp"
@@ -28,13 +29,15 @@ Snapshot::~Snapshot() {
 Snapshot::Snapshot(SnapshotIdentity identity, std::shared_ptr<const UldDomain> domain,
                    BlockRegistry blocks, std::shared_ptr<SurfaceCache> surface_cache,
                    std::vector<std::string> cargo_geometry_records,
-                   std::vector<std::uint32_t> cargo_sensor_free_indices)
+                   std::vector<std::uint32_t> cargo_sensor_free_indices,
+                   std::shared_ptr<const std::vector<double>> measured_top_z)
     : identity_(std::move(identity)), domain_(std::move(domain)), blocks_(std::move(blocks)),
       cargo_geometry_records_(std::move(cargo_geometry_records)),
       cargo_sensor_free_indices_(std::move(cargo_sensor_free_indices)),
       fresh_surface_cache_(!surface_cache),
       surface_cache_(surface_cache ? std::move(surface_cache)
-                                   : std::make_shared<SurfaceCache>()) {
+                                   : std::make_shared<SurfaceCache>()),
+      measured_top_z_(std::move(measured_top_z)) {
   // Occupancy accounting: the snapshot object plus the registry copy's
   // nodes. A cache object is counted exactly once, at its creation — the
   // freshness flag is captured BEFORE the parameter is moved into the
@@ -64,7 +67,7 @@ std::shared_ptr<const Snapshot> Snapshot::with_identity(SnapshotIdentity identit
       identity.initialization_stamp_ns != identity_.initialization_stamp_ns ||
       identity.verified_empty_sha256 != identity_.verified_empty_sha256)
     throw Error("SNAPSHOT_IDENTITY_MISMATCH");
-  return std::make_shared<const Snapshot>(std::move(identity), domain_, blocks_, surface_cache_, cargo_geometry_records_, cargo_sensor_free_indices_);
+  return std::make_shared<const Snapshot>(std::move(identity), domain_, blocks_, surface_cache_, cargo_geometry_records_, cargo_sensor_free_indices_, measured_top_z_);
 }
 
 CellIndex Snapshot::block_index(CellIndex i) { return BlockLayout::block_coordinate(i); }
@@ -212,6 +215,13 @@ std::shared_ptr<const std::vector<SurfaceColumn>> Snapshot::surface(SurfaceProfi
       column.x = x;
       column.y = y;
       column.active_count = active_counts[column_index];
+      if (measured_top_z_ && column_index < measured_top_z_->size()) {
+        const double measured = (*measured_top_z_)[column_index];
+        if (std::isfinite(measured)) {
+          column.has_measured = true;
+          column.measured_top_z = measured;
+        }
+      }
     }
   }
   std::uint64_t scanned = 0;
