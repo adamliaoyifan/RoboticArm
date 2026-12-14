@@ -203,8 +203,15 @@ bool PlacementRegions::admit(const SceneGeometry& scene, Placement& placement) c
     placement.support_ratio=1.;
     return true;
   }
+  if (placement.support_ratio<scene.min_support_ratio-1e-9) return false;
+  for (const auto& patch : scene.clearance_columns) {
+    if (patch.lower.z()>b.lower.z()+1e-12) continue;
+    Bounds clipped{patch.lower.cwiseMax(b.lower),patch.upper.cwiseMin(b.upper)};
+    if (clipped.lower.x()<clipped.upper.x() && clipped.lower.y()<clipped.upper.y())
+      known.push_back(clipped);
+  }
   // A strict majority proves centre support. Lower faces cannot cover unknown gaps.
-  return scene.min_support_ratio<1. && placement.support_ratio>=scene.min_support_ratio-1e-9 &&
+  return scene.min_support_ratio<1. &&
          union_area(known)>=footprint*(1.-1e-12);
 }
 PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box& box,

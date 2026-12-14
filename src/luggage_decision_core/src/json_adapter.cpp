@@ -1,4 +1,5 @@
 #include "luggage_decision_core/json_adapter.hpp"
+#include <algorithm>
 #include <fstream>
 #include <set>
 
@@ -80,6 +81,43 @@ SceneGeometry read_geometry(const Json::Value& value) {
         throw std::invalid_argument("INVALID_CARGO_DIMENSIONS");
     }
     scene.placed.push_back(std::move(item));
+  }
+  if (value.isMember("clearance_columns")) {
+    const auto& columns=value["clearance_columns"];
+    const auto digest=value["cargo_scene_sha256"].asString();
+    if (!columns.isArray() || columns.empty() || scene.surface_pitch_m<=0. ||
+        scene.min_support_ratio<.6 || scene.placed.empty() ||
+        digest.size()!=64 || digest.find_first_not_of("0123456789abcdef")!=std::string::npos)
+      throw std::invalid_argument("INVALID_CLEARANCE_SOURCE");
+    const Vector3 origin(scene.surface_origin_xy.x(),scene.surface_origin_xy.y(),scene.hull.lower.z());
+    auto aligned=[&](const Vector3& point) {
+      const Vector3 index=(point-origin)/scene.surface_pitch_m;
+      return index.allFinite() && (index.array()-index.array().round()).abs().maxCoeff()<1e-9;
+    };
+    std::size_t cells=0;
+    const double pitch=scene.surface_pitch_m;
+    for (const auto& column : columns) {
+      const Bounds patch=bounds(column);
+      if (column["authority"].asString()!=scene.identity ||
+          !aligned(patch.lower) || !aligned(patch.upper) ||
+          patch.lower.z()!=patch.upper.z() || patch.lower.z()<=origin.z() ||
+          patch.upper.z()>=scene.hull.upper.z() ||
+          (patch.lower.head<2>().array()>=patch.upper.head<2>().array()).any())
+        throw std::invalid_argument("INVALID_CLEARANCE_COLUMN");
+      const auto extent=((patch.upper-patch.lower)/pitch).eval();
+      if (extent.x()*extent.y()>65536-cells || extent.x()<.5 || extent.y()<.5)
+        throw std::invalid_argument("INVALID_CLEARANCE_EXTENT");
+      for (int x=0;x<std::lround(extent.x());++x) for (int y=0;y<std::lround(extent.y());++y) {
+        const Vector3 low=patch.lower+Vector3(x,y,-1.)*pitch;
+        // Use the same closed projection boundary as CargoConstraints.sensor_states.
+        Bounds cell{low.array()-2e-12,low.array()+pitch+2e-12};
+        if (std::none_of(scene.placed.begin(),scene.placed.end(),
+                         [&](const PlacedBox& box){return box.collision && box.overlaps(cell);}))
+          throw std::invalid_argument("UNEXPLAINED_CLEARANCE_COLUMN");
+        ++cells;
+      }
+      scene.clearance_columns.push_back(patch);
+    }
   }
   for (const auto& blocked : value["blocked"]) scene.blocked.push_back(bounds(blocked));
   return scene;

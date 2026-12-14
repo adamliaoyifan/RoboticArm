@@ -81,6 +81,8 @@ struct SceneGeometry {
   std::vector<std::pair<Vector3, double>> hull_planes;
   Pose world_from_container = Pose::Identity();
   std::vector<SupportPatch> supports;
+  // XY rectangles at the lowest clear container Z. Never supply contact.
+  std::vector<Bounds> clearance_columns;
   std::vector<PlacedBox> placed;
   // Unknown and occupied non-cargo volumes; unknown is never presumed free.
   std::vector<Bounds> blocked;

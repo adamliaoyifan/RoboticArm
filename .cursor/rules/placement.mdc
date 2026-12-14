@@ -18,7 +18,9 @@ Full contract: `docs/architecture/placement.md`. Hull identity and the
 - Allow stacking on previously placed cargo only when the footprint support is
   known. Unobserved columns may land on the a-priori floor
   (`peak ≈ floor_z`, `floor_prior`). Stacking on an unobserved surface is
-  `unknown_above_floor`.
+  `unknown_above_floor`. Only the pinned observer clearance proof specified
+  in placement.md may cover model-only non-contact area. Never count model
+  projection as measured contact or waive the volume and exact box checks.
 - Treat face contact with a placed AABB as support. Positive-volume overlap is
   a capacity reject.
 - Prefer low placements when ranking the live Humble solver (`compactness` and

@@ -19,6 +19,8 @@ class KnownFreeVolume:
 
     def __init__(self, evidence):
         self.error = REASON_VOLUME_UNVERIFIED
+        self.clearance_levels = None
+        self.observer_source = (evidence or {}).get('observer_source')
         from luggage_packing.cargo_constraints import CargoConstraints
         self.cargo = CargoConstraints((evidence or {}).get('cargo_geometry_json', ()))
         if not evidence or evidence.get('error'):
@@ -44,6 +46,8 @@ class KnownFreeVolume:
             self.unknown = self._prefix(~active | ((states != 1) & (states != 2)))
             self.occupied = self._prefix(active & (states == 2))
             self.states, self.active = states, active
+            if self.observer_source:
+                self.clearance_levels = self.cargo.clearance_levels(evidence, states)
             self.error = None
         except (KeyError, TypeError, ValueError, OverflowError):
             return
@@ -155,12 +159,17 @@ def evidence_from_volume(volume):
     """Adapt an already admitted O/G volume without changing resolution/datum."""
     if volume is None:
         return None
+    from dataclasses import asdict
     nx, ny, nz = volume.dimensions_xyz
+    source = getattr(volume, 'source', None)
+    binding = {}
+    if getattr(source, 'producer', '') == 'observer' and getattr(volume, 'cargo_geometry_json', ()):
+        binding['observer_source'] = asdict(source)
     return dict(resolution=volume.resolution_m, nx=nx, ny=ny, nz=nz,
                 origin_xy=volume.origin_container[:2], floor_z=volume.origin_container[2],
                 states=volume.states, active=volume.active,
                 evidence_sources=getattr(volume, 'evidence_sources', b''),
-                cargo_geometry_json=getattr(volume, 'cargo_geometry_json', ()))
+                cargo_geometry_json=getattr(volume, 'cargo_geometry_json', ()), **binding)
 
 
 class UnknownBlockerProbe:

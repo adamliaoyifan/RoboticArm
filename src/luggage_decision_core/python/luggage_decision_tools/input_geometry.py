@@ -70,7 +70,8 @@ def observed_geometry(config, snapshot, raw_scene):
     if len(set(ids))!=len(ids):
         raise ValueError('DUPLICATE_WORLD_OBJECT_ID')
     compose_cargo(scene,volume,Transform(tuple(xyz),tuple(Rotation.from_matrix(transform[:3,:3]).as_quat())))
-    states=cargo.sensor_states(evidence_from_volume(volume)).reshape(nz,ny,nx)
+    evidence=evidence_from_volume(volume)
+    states=cargo.sensor_states(evidence).reshape(nz,ny,nx)
     active=np.asarray(volume.active,dtype=bool).reshape(nz,ny,nx)
     blocked=[]
     for iz in range(nz):
@@ -105,6 +106,19 @@ def observed_geometry(config, snapshot, raw_scene):
         hull_margin_m=_resolved_hull_margin(safety,r),top_clearance_m=safety['clearance_margin'])
     if placed:
         result['cargo_scene_sha256']=sha256(raw_scene)
+        if 'observer_source' in evidence:
+            levels = cargo.clearance_levels(evidence, states)
+            if levels is not None:
+                eligible = ((np.asarray(surface['state']) == 'free') &
+                            (np.asarray(surface['confidence']) == 'verified_geometry') & (levels > 0))
+                clearance = []
+                for x0,x1,y0,y1,k in rectangles(np.where(eligible, levels, None).tolist()):
+                    z = vo[2] + k*vr
+                    clearance.append(dict(lower=[origin[0]+x0*r,origin[1]+y0*r,z],
+                                          upper=[origin[0]+x1*r,origin[1]+y1*r,z],
+                                          authority=snapshot.source.content_sha256))
+                if clearance:
+                    result['clearance_columns'] = clearance
     return result,dict(container_from_opening=pose(opening),lower_uv=aperture.lower.tolist(),upper_uv=aperture.upper.tolist())
 
 

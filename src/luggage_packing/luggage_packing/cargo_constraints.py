@@ -35,6 +35,26 @@ class CargoConstraints:
                 return True
         return False
 
+    def clearance_levels(self, evidence, sensor_states):
+        """Minimum non-contact bottom index in XY, zero for no proof.
+
+        Call after sensor_states has verified every projection against the
+        versioned OBBs. Inactive cells beyond the ceiling supply no evidence.
+        """
+        if (not self.records or any(r.geometry.phase not in ('placed_retained', 'settled')
+                                    for r in self.records)
+                or not evidence.get('evidence_sources') or evidence.get('active') is None):
+            return None
+        shape = (evidence['nz'], evidence['ny'], evidence['nx'])
+        source = np.frombuffer(evidence['evidence_sources'], dtype=np.uint8).reshape(shape)
+        active = np.asarray(evidence['active'], dtype=bool).reshape(shape)
+        projected = (source == 5) & active
+        sensor_free = (source == 1) & (sensor_states.reshape(shape) == 1) & active
+        level = np.where(projected, np.arange(shape[0])[:, None, None]+1, 0).max(axis=0)
+        complete = (~active | projected | sensor_free).all(axis=0)
+        prefix = np.logical_and.accumulate(active, axis=0).sum(axis=0)
+        return np.where(complete & (level < prefix), level, 0).T
+
     def sensor_states(self, evidence):
         raw = evidence['states']
         states = np.frombuffer(raw, dtype=np.uint8) if isinstance(raw, bytes) else np.asarray(raw, dtype=np.uint8)

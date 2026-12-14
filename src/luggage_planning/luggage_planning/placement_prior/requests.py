@@ -45,6 +45,8 @@ def _placement_surface(confirmed):
     if any(abs(float(origin) + float(size) / 2) > 1e-9
            for origin, size in zip(record['origin_xy_container'], inner_size[:2])):
         raise ValueError('placement solver requires a centered container grid')
+    if metadata.get('source') == 'observer' and metadata.get('observer_source'):
+        surface['observer_source'] = metadata['observer_source']
     return surface, descriptor
 
 

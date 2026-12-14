@@ -233,7 +233,8 @@ The production `placement_query` and `SelectedPoseAdmission` share one
 `HorizontalContactSupport` calculation. A horizontal stack candidate is feasible
 when:
 
-- every positively overlapped support column above the floor is known;
+- every positively overlapped column above the floor has a known surface or
+  independent clearance evidence as specified below;
 - only native upper faces at the requested box bottom contribute contact area.
   Equality uses a numerical 1e-9 m epsilon, not a sensor error tolerance;
 - exact clipped contact area / continuous footprint area is at least
@@ -245,6 +246,19 @@ when:
   thresholds use the explicit clipped-patch convex hull;
 - remaining top clearance is at least `clearance_margin` (default 0.03 m), and
   hull, overlap and same-snapshot known-free XYZ volume gates pass.
+
+For a pinned observer snapshot, a free column labelled verified geometry can
+cover a non-contact part of the footprint. Require a versioned retained or
+settled cargo projection explained by its collision box, and only sensor-free
+or model cells throughout the active column. Require uninterrupted active
+cells from the floor through the first sensor-free cell above the model.
+The target bottom must be at or above that cell's lower face. Initial or
+declared free, pending cargo and unknown columns confer no such evidence.
+Recheck the exact retained boxes, the full target volume and the conservative
+release envelope. This evidence creates no candidate height, adds zero
+contact and requires at least 60% measured contact elsewhere. The model is a
+collision constraint. Its pose does not establish physical flatness or an
+observation of the box underside.
 
 A native height map cannot establish physical flatness or subvoxel slope. A
 resolvable ramp with insufficient same-height area refuses; accepting quantized

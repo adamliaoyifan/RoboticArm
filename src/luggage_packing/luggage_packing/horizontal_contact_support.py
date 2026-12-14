@@ -22,11 +22,16 @@ class HorizontalContactSupport:
     can reuse the last geometric result.
     """
 
-    def __init__(self, surface):
+    def __init__(self, surface, *, clearance=None):
+        self.clearance = clearance
         self.surface = surface  # Pinned immutable snapshot; identity owns reuse.
         self.resolution = float(surface['resolution'])
         self.heights = np.asarray(surface['height'], dtype=float)
         self.unknown = np.asarray(surface['state']) == 'unknown'
+        self.model_columns = None
+        if surface.get('observer_source'):
+            self.model_columns = ((np.asarray(surface['state']) == 'free')
+                                  & (np.asarray(surface['confidence']) == 'geometry'))
         self.shape = (int(surface['nx']), int(surface['ny']))
         self.origin_xy_container = surface_origin_xy_container(surface,
             legacy_origin_xy_container=tuple(-n*self.resolution/2 for n in self.shape))
@@ -103,6 +108,18 @@ class HorizontalContactSupport:
         result.update(footprint_area_m2=total*self.resolution**2,
             supported_area_m2=area*self.resolution**2, support_ratio=ratio,
             penetration_columns=penetrating, unknown_columns=unknown)
+        if self.model_columns is not None and bottom > HEIGHT_NUMERIC_EPSILON_M:
+            region = np.s_[first[0]:stop[0], first[1]:stop[1]]
+            model = self.model_columns[region]
+            count = int(model.sum())
+            if count:
+                levels = self.clearance[region][model] if self.clearance is not None else None
+                if (levels is None or min_ratio < .6 or levels.min() == 0
+                        or levels.max()*self.resolution > bottom+1e-12):
+                    unknown += count
+                    result['unknown_columns'] = unknown
+                else:
+                    result['model_clearance_columns'] = count
         if penetrating:
             result['reason'] = 'edge_occupied_overlap'
         elif unknown and abs(bottom) > HEIGHT_NUMERIC_EPSILON_M:

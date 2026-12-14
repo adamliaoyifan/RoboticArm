@@ -51,7 +51,12 @@ contact binding at that gap. Reject an empty set. Nominal settled volume is chec
 pinned hull margin (one observed raster cell by default) and 30 mm top clearance.
 Measured inputs carry the packing owner's minimum contact ratio. The C++ kernel
 and SelectedPoseAdmission use the same [horizontal contact](placement.md) rule.
-Every part of a stacked footprint needs known surface evidence. A lower face
+Every part of a stacked footprint needs known surface or independent
+clearance evidence. The optional `clearance_columns` rectangles carry the
+snapshot identity and minimum clear container Z derived from model projection
+and sensor free cells under the [stacking contract](placement.md#stacking).
+They may only complete the known area of an already supported pose. They
+supply no contact, edge proposals or new height layers. A lower face
 contributes known area only. Only faces at the bottom within 1e-9 m contribute
 contact area. Higher faces refuse the pose. A strict majority guarantees centre
 support, so the kernel rejects policies at or below one half. Inputs without

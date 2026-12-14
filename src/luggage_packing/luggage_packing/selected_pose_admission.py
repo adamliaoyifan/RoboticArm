@@ -28,11 +28,19 @@ class SelectedPoseAdmission:
         self.volume, self.placed = volume_verifier, tuple(placed_aabbs)
         # Prefix integrals depend on the pinned surface, not the attachment.
         # Footprint, bottom and threshold remain part of each support query.
+        levels = getattr(self.volume, 'clearance_levels', None)
         if support_model is not None and (type(support_model) is not HorizontalContactSupport
-                                          or support_model.surface is not surface):
+                                          or support_model.surface is not surface
+                                          or support_model.clearance is not levels):
             raise ValueError('SAME_SURFACE_SUPPORT_REQUIRED')
-        self.support = support_model if support_model is not None else HorizontalContactSupport(surface)
+        self.support = support_model if support_model is not None else HorizontalContactSupport(surface, clearance=levels)
         self.origin_xy_container = self.support.origin_xy_container
+        if getattr(self.volume, 'observer_source', None):
+            if (surface.get('observer_source') != self.volume.observer_source or self.volume.error
+                    or self.volume.dimensions[:2] != self.support.shape
+                    or self.volume.resolution != self.support.resolution
+                    or self.volume.origin != (*self.origin_xy_container, self.hull.floor_z)):
+                raise ValueError('CLEARANCE_SNAPSHOT_MISMATCH')
         self.geometry, self.release_gap_m = geometry, release_gap_m
         self.obstacle_margin_xyz = tuple(obstacle_margin_xyz)
         if geometry is not None and geometry.measured_dimensions_wdh != self.size:
