@@ -39,7 +39,7 @@ def test_frozen_arrays_to_cpp_value_input(tmp_path,unit):
                                                              result=result),indent=2))
     assert result['status']!='INPUT_INVALID',result
     assert result['placements'],result
-    assert all(p['support_ratio']>=1.-1e-12 for p in result['placements'])
+    assert all(p['support_ratio'] >= geometry['min_support_ratio']-1e-9 for p in result['placements'])
     # The new selector may conservatively omit placements, but every emitted
     # frozen-input binding must satisfy the unchanged P0-A geometry/support gate.
     from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
@@ -56,6 +56,8 @@ def test_frozen_arrays_to_cpp_value_input(tmp_path,unit):
             inverse=typed(binding['box_from_tool']).inverse()
             envelope=freeze_geometry(item['dimensions_wdh'],inverse.translation,inverse.quaternion_xyzw,limits)
             verdict=admission.check(envelope,typed(placement['container_from_box']))
+            assert verdict['min_support_ratio'] == geometry['min_support_ratio']
+            assert verdict['support_ratio'] == pytest.approx(placement['support_ratio'], abs=1e-9)
             parity.append(dict(accepted=verdict['accepted'],reason=verdict.get('reason')))
     (tmp_path/'frozen_admission_parity.json').write_text(json.dumps(parity,indent=2))
     assert parity and all(row['accepted'] for row in parity),parity

@@ -1,5 +1,6 @@
 #include "luggage_decision_core/placement.hpp"
 #include <algorithm>
+#include <map>
 #include <set>
 #include <tuple>
 #include "luggage_decision_core/selection_key.hpp"
@@ -40,18 +41,13 @@ void trim_beam(Beam& ranked, std::size_t width) {
   ranked.erase(drop);
 }
 
-// Exact union area of observed coplanar rectangular supports, clipped to footprint.
-double support_area(const SceneGeometry& scene, const Bounds& b, std::string& authority) {
-  std::vector<Bounds> patches;
-  std::set<double> xs{b.lower.x(), b.upper.x()};
-  for (const auto& patch : scene.supports) {
-    if (!patch.usable() || patch.authority.empty() ||
-        std::abs(patch.z_container-b.lower.z()) > 1e-10) continue;
-    Bounds clipped{patch.bounds.lower.cwiseMax(b.lower), patch.bounds.upper.cwiseMin(b.upper)};
-    if (clipped.lower.x() >= clipped.upper.x() || clipped.lower.y() >= clipped.upper.y()) continue;
-    patches.push_back(clipped);
-    xs.insert(clipped.lower.x()); xs.insert(clipped.upper.x());
-    authority += patch.authority + ";";
+constexpr double contact_epsilon_m = 1e-9;
+
+double union_area(const std::vector<Bounds>& patches) {
+  std::set<double> xs;
+  for (const auto& patch : patches) {
+    xs.insert(patch.lower.x());
+    xs.insert(patch.upper.x());
   }
   double area = 0.;
   for (auto i=xs.begin(); i!=xs.end(); ++i) {
@@ -154,10 +150,29 @@ bool PlacementRegions::admit(const SceneGeometry& scene, Placement& placement) c
     if (old.overlaps(b) || old.overlaps(release)) return false;
   for (const auto& blocker : scene.blocked) if (blocker.overlaps(b) || blocker.overlaps(release)) return false;
   placement.support_authority.clear();
+  std::vector<Bounds> contact, known;
+  for (const auto& patch : scene.supports) {
+    if (!patch.usable() || patch.authority.empty()) continue;
+    Bounds clipped{patch.bounds.lower.cwiseMax(b.lower),patch.bounds.upper.cwiseMin(b.upper)};
+    if (clipped.lower.x()>=clipped.upper.x() || clipped.lower.y()>=clipped.upper.y()) continue;
+    const double dz=patch.z_container-b.lower.z();
+    if (scene.min_support_ratio<1.) {
+      if (dz>contact_epsilon_m) return false;
+      known.push_back(clipped);
+    }
+    if (std::abs(dz)>contact_epsilon_m) continue;
+    contact.push_back(clipped);
+    placement.support_authority+=patch.authority+";";
+  }
   const double footprint=(b.upper.x()-b.lower.x())*(b.upper.y()-b.lower.y());
-  placement.support_ratio=support_area(scene,b,placement.support_authority)/footprint;
-  // Full observed support also proves the centre lies in its support convex hull.
-  return std::abs(placement.support_ratio-1.) <= 1e-12;
+  placement.support_ratio=union_area(contact)/footprint;
+  if (placement.support_ratio>=1.-1e-12) {
+    placement.support_ratio=1.;
+    return true;
+  }
+  // A strict majority proves centre support. Lower faces cannot cover unknown gaps.
+  return scene.min_support_ratio<1. && placement.support_ratio>=scene.min_support_ratio-1e-9 &&
+         union_area(known)>=footprint*(1.-1e-12);
 }
 PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box& box,
                                           std::size_t limit, const std::function<bool()>& more) const {
@@ -167,24 +182,25 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
   std::set<double> layers;
   for (const auto& patch : scene.supports) if (patch.usable()) layers.insert(patch.z_container);
   const std::size_t region_cap=std::max<std::size_t>(1,limit/std::max<std::size_t>(1,layers.size()*4));
+  std::vector<Placement> alternatives;
   // Enumerate independently by actual support height. An upper source can never hide floor candidates.
   SceneGeometry layer=scene;
   for (double z : layers) {
-    layer.supports.clear();
+    if (scene.min_support_ratio==1.) layer.supports.clear();
     layer.blocked.clear();
     const double half_height=box.dimensions_wdh.z()/2.;
     const double bottom=(z+half_height)-half_height;
     const double top=(z+half_height)+half_height+.05;
     double support_upper_area=0.;
     for (const auto& patch : scene.supports) {
-      if (!patch.usable() || patch.authority.empty() || std::abs(patch.z_container-bottom)>1e-10) continue;
-      layer.supports.push_back(patch);
+      if (!patch.usable() || patch.authority.empty() || std::abs(patch.z_container-bottom)>contact_epsilon_m) continue;
+      if (scene.min_support_ratio==1.) layer.supports.push_back(patch);
       const Vector3 size=patch.bounds.upper-patch.bounds.lower;
       support_upper_area+=std::max(0.,size.x())*std::max(0.,size.y());
     }
     for (const auto& obstacle : scene.blocked)
       if (obstacle.upper.z()>bottom && obstacle.lower.z()<top) layer.blocked.push_back(obstacle);
-    const bool supported=support_upper_area>=box.dimensions_wdh.x()*box.dimensions_wdh.y()*(1.-1e-9);
+    const bool supported=support_upper_area>=box.dimensions_wdh.x()*box.dimensions_wdh.y()*(scene.min_support_ratio-1e-9);
     for (int yaw : {0,90,180,270}) {
       Vector3 size=box.dimensions_wdh;
       if (yaw==90 || yaw==270) std::swap(size.x(),size.y());
@@ -216,10 +232,19 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
         result.rejected+=xs.size()*ys.size();
         continue;
       }
+      // A tall stack can leave a single quota slot even though there are
+      // independent lateral approaches. Keep spare lanes for unused capacity.
+      const bool spare_lanes=scene.min_support_ratio<1. && region_cap==1 && scene.release_reach;
+      struct Approach { double extension; Placement placement; };
+      std::map<double,Approach> lanes;
+      const auto begin=result.placements.size();
       std::size_t region_emitted=0;
       auto scan=[&](const auto& x_centers,const auto& y_centers) {
         for (double x : x_centers) for (double y : y_centers) {
-          if(region_emitted>=region_cap) {result.truncated=true;return true;}
+          if (!spare_lanes && region_emitted>=region_cap && result.placements.back().support_ratio>=1.-1e-12) {
+            result.truncated=true;
+            return true;
+          }
           if (!more()) {result.truncated=true;return false;}
           Placement p; p.box_id=box.id;p.directed_yaw_deg=yaw;
           // Cardinal matrices are exact, avoiding trigonometric corner drift at hull equality.
@@ -234,13 +259,43 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
           // wall-flush boxes whose conservative payload envelopes all collide must
           // not consume the region quota and hide the interior representatives.
           if (bind_grasps(scene,box,p,1).empty()) {++result.rejected;continue;}
-          if (result.placements.size()==limit) {result.truncated=true;return false;}
-          result.placements.push_back(std::move(p));
-          ++region_emitted;
+          if (spare_lanes) {
+            const double lane=std::floor((y-scene.hull.lower.y())/size.y());
+            // This distance only ranks extra poses. bind_grasps and full
+            // route checks still decide which contact can actually be used.
+            const auto& reach=*scene.release_reach;
+            double extension=INFINITY;
+            for (const auto& c:box.contacts)
+              extension=std::min(extension,(scene.world_from_container*p.container_from_box*
+                  c.box_from_tool*reach.wrist_in_tool-reach.shoulder_world).norm());
+            auto it=lanes.find(lane);
+            if (it==lanes.end() || extension<it->second.extension) lanes[lane]={extension,p};
+          }
+          // Keep the strongest contacts in this height/yaw region. A partial
+          // ledge at the first edge must not hide a fully supported interior.
+          if (region_emitted>=region_cap) {
+            result.truncated=true;
+            if (p.support_ratio<=result.placements.back().support_ratio+1e-12) continue;
+            result.placements.back()=std::move(p);
+          } else {
+            if (result.placements.size()==limit) {result.truncated=true;return false;}
+            result.placements.push_back(std::move(p));
+            ++region_emitted;
+          }
+          auto& placements=result.placements;
+          for (auto k=placements.size()-1; k>begin &&
+               placements[k].support_ratio>placements[k-1].support_ratio+1e-12; --k)
+            std::swap(placements[k],placements[k-1]);
         }
         return true;
       };
       if (!scan(xs,ys)) return result;
+      if (region_emitted && spare_lanes) {
+        const auto& best=result.placements[begin];
+        for (auto& entry : lanes)
+          if ((entry.second.placement.container_from_box.translation()-best.container_from_box.translation()).norm()>scene.surface_pitch_m)
+            alternatives.push_back(std::move(entry.second.placement));
+      }
       if (region_emitted || scene.placed.empty()) continue;
 
       // A nominal edge can put the release envelope inside neighbouring cargo.
@@ -259,8 +314,13 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
       if (!scan(extra_x,ys)) return result;
     }
   }
+  for (auto& p : alternatives) {
+    if (result.placements.size()>=limit) {result.truncated=true;break;}
+    result.placements.push_back(std::move(p));
+  }
   return result;
 }
+
 std::vector<Binding> bind_grasps(const SceneGeometry& scene, const Box& box,
                                const Placement& placement, std::size_t limit) {
   require_box(box);
@@ -292,6 +352,14 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
   if (boxes.empty() || boxes.size()>5) throw std::invalid_argument("VISIBLE_BUFFER_REQUIRED");
   std::set<std::string> ids;
   for (const auto& b : boxes) {require_box(b);if (!ids.insert(b.id).second) throw std::invalid_argument("DUPLICATE_BOX");}
+  // Do not forecast further stacks on a partially supported placement
+  // when a fully supported sequence already fits the visible buffer.
+  if (boxes.size()>1 && scene.min_support_ratio<1.) {
+    auto full=scene;
+    full.min_support_ratio=1.;
+    auto preferred=select_lookahead(full,boxes,config,more);
+    if (!preferred.empty()) return preferred;
+  }
   struct State { SceneGeometry scene; std::vector<std::size_t> used; Selection selection; SelectionKey key{}; };
   std::vector<State> beam{{scene,{}, {}}};
   auto less=[](const State& a,const State& b) {

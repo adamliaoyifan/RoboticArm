@@ -55,6 +55,9 @@ SceneGeometry read_geometry(const Json::Value& value) {
       throw std::invalid_argument("INVALID_SURFACE_GRID");
     scene.surface_origin_xy={number(origin[0]),number(origin[1])};
   }
+  scene.min_support_ratio=number(value.get("min_support_ratio",1.));
+  if (scene.min_support_ratio<=.5 || scene.min_support_ratio>1.)
+    throw std::invalid_argument("INVALID_MIN_SUPPORT_RATIO");
   scene.hull_margin_m=number(value.get("hull_margin_m",0.));
   scene.top_clearance_m=number(value.get("top_clearance_m",0.));
   if(scene.hull_margin_m<0. || scene.top_clearance_m<0.)throw std::invalid_argument("NEGATIVE_PLACEMENT_MARGIN");

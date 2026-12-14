@@ -369,8 +369,8 @@ private:
       std::vector<const moveit::core::AttachedBody*> bodies;
       scene->getCurrentState().getAttachedBodies(bodies);
       for (const auto* body : bodies) names.push_back(body->getName());
-      support_acm = collision_detection::AllowedCollisionMatrix(names, true);
-      support_acm.setEntry(leg.support_payload_id, leg.support_object_id, false);
+      support_acm = luggage_planning::supportEvidenceMatrix(
+          names, leg.support_payload_id, leg.support_object_id);
       if (!departure) collision_acm.setEntry(leg.support_payload_id, leg.support_object_id, true);
     }
 

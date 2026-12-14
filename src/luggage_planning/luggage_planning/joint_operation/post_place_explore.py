@@ -26,6 +26,26 @@ from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.joint_operation.release_side_views import missing_side_samples, visible_side_samples
 
 
+def carry_lidar_views(ports, targets, tool_from_camera, tool_from_lidar, tried):
+    """Propose above-top scanner poses from the last carry, without reusing motion authority."""
+    if not len(targets):
+        return []
+    highest=max(point[2] for point in targets)
+    proposals=[]
+    for index,knot in enumerate(ports.plan.legs[3].knots):
+        name=f'carry_lidar_{index}'
+        if name in tried:
+            continue
+        tool=Transform.from_matrix(ports.model.urdf.tcp(knot.positions,ports.model.path))
+        lidar=tool.compose(tool_from_lidar)
+        if ports.container.inverse().compose(lidar).translation[2] <= highest:
+            continue
+        count=int(np.count_nonzero(projected_missing_mask_lidar(targets,ports.container,lidar)))
+        if count:
+            proposals.append((count,name,tool.compose(tool_from_camera),knot.positions))
+    return proposals
+
+
 class PostPlaceExplorer:
     def __init__(self,node,ports,motion,*,max_views,refresh_attempts,settled,checkpoint,record,
                  completion_policy="top_fresh", postprocess_backend="off",
@@ -183,6 +203,7 @@ class PostPlaceExplorer:
         if not ports.released:raise ValueError('POST_PLACE_EXPLORATION_BEFORE_RELEASE')
         camera_ready = False
         tried=set();executed=0;captured=initial
+        carry_attempts=0
         while executed<self.max_views and not ports.cancelled() and time.monotonic()<ports.deadline:
             accepted,_=ports.observed_target(captured)
             coverage=ports.last_release_coverage
@@ -257,6 +278,19 @@ class PostPlaceExplorer:
                     count=projected_missing_columns(targets,ports.container,camera,intrinsics)
                 distance=float(np.linalg.norm(np.asarray(camera.translation)-current_camera.translation))
                 ranked.append((-count,distance,view['name'],camera))
+            # An interior camera aimed upwards can project all missing
+            # columns while the actual top is occluded. Prefer a measured
+            # approach from above, then fall back to the configured views.
+            carry_seeds={}
+            if (map_sources=='lidar' and self.completion_policy=='top_fresh'
+                    and not accepted and carry_attempts<self.max_views):
+                for count,name,camera,seed in carry_lidar_views(ports,coverage['missing_points_container'],
+                                                               tool_from_camera,tool_from_lidar,tried):
+                    distance=float(np.linalg.norm(np.asarray(camera.translation)-current_camera.translation))
+                    carry_seeds[name]=seed
+                    ranked.append((-count,distance,name,camera))
+                if carry_seeds:
+                    ranked=[row for row in ranked if row[2] in carry_seeds]
             self.record('explore_view_ranking.json',json.dumps([dict(name=row[2],
                 projected_missing_columns=-row[0],camera_distance_m=row[1],world_from_camera=row[3].__dict__)
                 for row in sorted(ranked,key=lambda row:row[:3])]).encode())
@@ -266,6 +300,9 @@ class PostPlaceExplorer:
             ports.capture();snapshot=ports.snapshot;start=ports.joints().positions
             target=camera.compose(tool_from_camera.inverse());request_id=ports.plan.identity.request_id+':explore:'+name
             seeds=(start,ports.plan.legs[3].knots[-1].positions)
+            if name in carry_seeds:
+                carry_attempts+=1
+                seeds=(carry_seeds[name],start)
             solution=None
             for seed in seeds:
                 result=self.ik.refine(snapshot,target,seed,request_id=request_id,

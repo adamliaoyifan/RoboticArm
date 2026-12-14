@@ -19,10 +19,10 @@ runtime:
   operation_prepare_budget_s: 1200.0
   operation_candidate_limit: 32
   operation_max_native_candidates: 64
-  operation_connection_backend: eit_star
+  operation_connection_backend: rrt_connect
   operation_connection_interface: v2
   operation_connection_random_seed: 1
-  operation_connection_direct_check: false
+  operation_connection_direct_check: true
   operation_connection_reuse_graph: false
   operation_connection_routing: ordered
   trajectory_postprocess_backend: "off"

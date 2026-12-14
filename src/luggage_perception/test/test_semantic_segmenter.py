@@ -1205,3 +1205,97 @@ def test_nested_border_and_coincident_prompt_selection():
     unaccept_border_cargo_when_inner_exists([scene, pedestal, suitcase, coincident], (360, 640))
     assert suitcase['accepted']
     assert not any(d['accepted'] for d in [scene, pedestal, coincident])
+
+
+def _bbox_fill_with_predictor(side_effects):
+    import time
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from luggage_perception.semantic_segmenter import BboxFillSegmenter
+    seg = BboxFillSegmenter.__new__(BboxFillSegmenter)
+    seg._time = time
+    seg._device = 'cpu'
+    seg.confidence_threshold = 0.2
+    seg.robot_arm_confidence_threshold = 0.5
+    seg._last_stats = {'backend': 'test'}
+    seg.prompts = ['suitcase', 'unknown thing']
+    seg.class_mapping = {'suitcase': LABEL_CARGO, 'unknown thing': LABEL_UNKNOWN}
+    predictor = Mock()
+    seg._model = predictor
+
+    def frame(boxes, cls, confs):
+        def tensor(values):
+            value = Mock()
+            value.cpu.return_value.numpy.return_value = np.asarray(values)
+            value.__len__ = Mock(return_value=len(values))
+            return value
+        return [SimpleNamespace(boxes=SimpleNamespace(
+            xyxy=tensor(boxes), cls=tensor(cls), conf=tensor(confs)))]
+    predictor.predict.side_effect = [frame(*s) for s in side_effects]
+    return seg, predictor
+
+
+def test_bbox_fill_mirror_rescue_maps_bbox_back_to_upright():
+    rgb = np.zeros((8, 10, 3), np.uint8)
+    rgb[:, 5:] = 200
+    seg, predictor = _bbox_fill_with_predictor([
+        ([], [], []),
+        ([[1., 0., 4., 8.]], [0], [0.8]),
+    ])
+    label_map, detections = seg.segment(rgb)
+    assert predictor.predict.call_count == 2
+    mirrored_input = predictor.predict.call_args_list[1].args[0]
+    assert np.array_equal(mirrored_input, np.ascontiguousarray(rgb[:, ::-1])[..., ::-1])
+    assert len(detections) == 1
+    assert detections[0]['label'] == LABEL_CARGO
+    assert detections[0]['confidence'] == 0.8
+    assert detections[0]['bbox'] == [6, 0, 9, 8]
+    assert (label_map[0:8, 6:9] == LABEL_CARGO).all()
+    assert (label_map[:, :6] == LABEL_BACKGROUND).all()
+    assert seg._last_stats['n_cargo_mirror_pass'] == 1
+    assert seg._last_stats['stage_ms']['mirror_pass'] >= 0.0
+
+
+def test_bbox_fill_no_mirror_pass_when_upright_finds_cargo():
+    rgb = np.zeros((8, 10, 3), np.uint8)
+    seg, predictor = _bbox_fill_with_predictor([
+        ([[1., 1., 9., 7.]], [0], [0.9]),
+    ])
+    label_map, detections = seg.segment(rgb)
+    assert predictor.predict.call_count == 1
+    assert len(detections) == 1
+    assert seg._last_stats['n_cargo_mirror_pass'] == 0
+
+
+def test_bbox_fill_mirror_pass_stays_empty_on_negative_frames():
+    rgb = np.zeros((8, 10, 3), np.uint8)
+    seg, predictor = _bbox_fill_with_predictor([([], [], []), ([], [], [])])
+    label_map, detections = seg.segment(rgb)
+    assert predictor.predict.call_count == 2
+    assert detections == []
+    assert (label_map == LABEL_BACKGROUND).all()
+    assert seg._last_stats['n_cargo_mirror_pass'] == 0
+
+
+def test_bbox_fill_mirror_pass_does_not_invent_cargo_from_other_labels():
+    rgb = np.zeros((8, 10, 3), np.uint8)
+    seg, predictor = _bbox_fill_with_predictor([
+        ([], [], []),
+        ([[1., 1., 9., 7.]], [1], [0.9]),
+    ])
+    label_map, detections = seg.segment(rgb)
+    assert predictor.predict.call_count == 2
+    assert detections == []
+    assert (label_map == LABEL_BACKGROUND).all()
+    assert seg._last_stats['n_cargo_mirror_pass'] == 0
+
+
+def test_mirror_does_not_replace_upright_arm_pixels():
+    seg, _ = _bbox_fill_with_predictor([
+        ([[6., 0., 9., 8.]], [1], [0.9]),
+        ([[1., 0., 4., 8.]], [0], [0.9]),
+    ])
+    seg.class_mapping['unknown thing'] = LABEL_ROBOT_ARM
+    labels, detections = seg.segment(np.zeros((8, 10, 3), np.uint8))
+    assert [d['label'] for d in detections] == [LABEL_ROBOT_ARM]
+    assert (labels[:, 6:9] == LABEL_ROBOT_ARM).all()

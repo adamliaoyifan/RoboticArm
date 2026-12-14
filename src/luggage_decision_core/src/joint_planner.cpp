@@ -268,7 +268,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         }
         const Pose world_opening=geometry.world_from_container*opening.container_from_opening;
         const MotionAttempt attempt_context{motion.external,alignment_scene,accepted,
-            {world_opening,opening.lower_uv,opening.upper_uv},binding.contact};
+            {world_opening,opening.lower_uv,opening.upper_uv},binding.contact,config.require_opening_knot};
         const auto exit=motion.external ? std::nullopt :
             empty_exit_guide(alignment_scene,world_opening,opening,start,attempt.endpoints.front());
         const double synthesis_checks=check_seconds();

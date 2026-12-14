@@ -33,6 +33,19 @@ int main() {
     add("soft",d);require(!collision(),"shallow native geometry accepted");scene.getWorldNonConst()->removeObject("soft");
   }
   add("soft",.0005);add("deep",.002);require(collision(),"deep pair cannot hide behind shallow pair");
+  {
+    std::vector<std::string> names{"body","soft","deep"};
+    for (int i=0; i<5000; ++i) names.push_back("occ-"+std::to_string(i));
+    const auto evidence=luggage_planning::supportEvidenceMatrix(names,"body","soft");
+    require(!evidence.hasEntry("occ-10","occ-4999"),"quadratic obstacle entries");
+    collision_detection::CollisionRequest query;
+    query.contacts=true; query.max_contacts=32; query.max_contacts_per_pair=8;
+    collision_detection::CollisionResult result;
+    scene.checkCollision(query,result,scene.getCurrentState(),evidence);
+    require(result.contacts.size()==1 && result.contacts.count({"body","soft"})==1,
+            "support query must collect exactly the designated pair");
+    require(collision(),"evidence query must not suppress independent deep collision");
+  }
   scene.getAllowedCollisionMatrixNonConst().setEntry("body","deep",true);
   require(!collision(),"explicit ACM permission retained");
   scene.getAllowedCollisionMatrixNonConst().setEntry("body","deep",false);

@@ -14,6 +14,17 @@ inline bool numericalContactAllowed(const collision_detection::Contact& contact)
          contact.depth <= kCollisionPenetrationToleranceM;
 }
 
+// For the separate support evidence query only. The main collision pass
+// always uses the scene policy. Per-name defaults avoid allocating all
+// O(n^2) pairs between unrelated OCC obstacles. An explicit pair wins.
+inline collision_detection::AllowedCollisionMatrix supportEvidenceMatrix(
+    const std::vector<std::string>& names, const std::string& payload, const std::string& support) {
+  collision_detection::AllowedCollisionMatrix evidence;
+  for (const auto& name : names) evidence.setDefaultEntry(name, true);
+  evidence.setEntry(payload, support, false);
+  return evidence;
+}
+
 // A truncated contact list cannot prove clearance. Discover shallow pairs, then
 // rerun with a CONDITIONAL predicate so the backend checks the other contacts
 // and pairs as well. A repeated forbidden pair or missing contact fails closed.

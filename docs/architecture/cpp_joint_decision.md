@@ -48,9 +48,14 @@ native scene and the captured CDR stay unchanged. The frozen 50 mm
 release gap and already-owned conservative envelope determine release hull and
 volume checks. Nominal settled volume is checked too. The adapter retains the
 pinned hull margin (one observed raster cell by default) and 30 mm top clearance.
-The current support predicate requires full coplanar observed support, which is
-more conservative than the old partial-support predicate; equal candidate
-coverage and final loading rate are not established by admission parity.
+Measured inputs carry the packing owner's minimum contact ratio. The C++ kernel
+and SelectedPoseAdmission use the same [horizontal contact](placement.md) rule.
+Every part of a stacked footprint needs known surface evidence. A lower face
+contributes known area only. Only faces at the bottom within 1e-9 m contribute
+contact area. Higher faces refuse the pose. A strict majority guarantees centre
+support, so the kernel rejects policies at or below one half. Inputs without
+a contact policy retain full coplanar support. Neither rule changes the raster
+or certifies physical flatness.
 Raster run-length encoding is exact: unknown/inactive volume
 cells remain blocked and unknown support cells are not filled. Hull arithmetic
 uses at most 1e-12 m comparison slack, stricter than the existing hull kernel's

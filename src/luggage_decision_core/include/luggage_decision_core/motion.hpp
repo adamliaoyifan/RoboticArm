@@ -33,6 +33,7 @@ struct MotionPath {
   bool failure_recorded=false;
   Pose failure_target=Pose::Identity();
   Joints failure_seed{}, failure_state{};
+  std::size_t opening_knot=0;  // zero is the always-kept start
   std::size_t failure_waypoint_index=0, failure_segment_index=0, failure_segment_count=0;
 };
 MotionPath constrained_tool_path(const SceneOwner&, const Joints& start,

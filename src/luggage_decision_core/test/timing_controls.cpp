@@ -101,6 +101,19 @@ void check(const Leg& leg,const core::MotionPath& path,core::TimingLimits limits
 int main(int argc,char** argv) {
   try {
     core::MotionPath smooth;
+    core::MotionPath opening;
+    for (double x : {0., .1, .2}) {
+      core::Joints q{};
+      q[0]=x;
+      opening.knots.push_back(q);
+    }
+    require(core::time_parameterize(opening,3).knots.points.size()==2,
+            "unconstrained chord simplified");
+    opening.opening_knot=1;
+    const auto preserved=core::time_parameterize(opening,3);
+    require(preserved.knots.points.size()==3 && preserved.knots.points[1].positions[0]==.1,
+            "opening witness must remain a controller knot");
+    check(preserved,opening);
     double old_duration=0.;
     for (std::size_t i=0;i<=40;++i) {
       core::Joints q{};q[0]=.015*i;q[1]=.002*i+.03*std::sin(.13*i);q[3]=4.2+.007*i;

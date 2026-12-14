@@ -109,6 +109,41 @@ void contested_clearance() {
   require(!horizontal.grid.occupied(f.centre),"confirmed patch blocked a distant pass-through");
 }
 
+void edge_clearance() {
+  using ray_evidence::Miss;
+  const Vec3 eye{-.3,.01,.587}, delta{.7,0.,-.15}, end{.4,.01,.437}, centre{.01,.01,.51};
+  require(ray_evidence::classify(eye,delta,end,centre,.01,.51,true,true)==Miss::Grazing,
+          "far endpoint erased a plane below the in-cell segment");
+  require(ray_evidence::classify(eye,delta,end,centre,.01,.51,true,false)==Miss::Through,
+          "unconfirmed plane suppressed clearance");
+  Fixture f(RayPolicy::BoundedSurface);
+  const Vec3 across{.05,.01,.51}, beside{.01,.03,.51};
+  f.update(f.origin,{f.target,across,beside});
+  for (int i=0; i<60; ++i) f.update(f.origin,{across,beside});
+  require(f.grid.occupied(f.centre),"weak but corroborated edge erased by grazing rays");
+  const Vec3 above{.01,.01,.85}, through{.01,.01,.2};
+  for (int i=0; i<9; ++i) f.update(above,{through,across,beside});
+  require(!f.grid.occupied(f.centre),"live neighbours masked a direct penetration");
+
+  f.grid.reset();
+  f.update(f.origin,{f.target});
+  for (int i=0; i<4; ++i) f.update(f.origin,{across});
+  require(!f.grid.occupied(f.centre),"reset retained a neighbouring patch");
+  Fixture removed(RayPolicy::BoundedSurface);
+  removed.update(f.origin,{f.target,across,beside});
+  for (int i=0; i<8; ++i) removed.update(f.origin,{{.09,.01,.51}});
+  require(!removed.grid.occupied(f.centre),"old patch alone suppressed fresh misses");
+
+  Fixture sparse(RayPolicy::BoundedSurface);
+  sparse.update(f.origin,{f.target,{.03,-.01,.51},{.05,.05,.51}});
+  for (int i=0; i<8; ++i) sparse.update({-.3,-.3,.55},{{.05,.05,.51}});
+  require(sparse.grid.occupied(f.centre),"non-collinear diagonal returns lost an edge");
+  Fixture line(RayPolicy::BoundedSurface);
+  line.update(f.origin,{f.target,{.03,.03,.51},{.05,.05,.51}});
+  for (int i=0; i<8; ++i) line.update({-.3,-.3,.55},{{.05,.05,.51}});
+  require(!line.grid.occupied(f.centre),"one diagonal line established a plane");
+}
+
 void policy_boundaries() {
   Fixture f(RayPolicy::Surface);
   f.update(f.origin,{f.target});
@@ -159,6 +194,7 @@ int main() {
   confirmed_surface(RayPolicy::ConfirmedSurface);
   confirmed_surface(RayPolicy::BoundedSurface);
   contested_clearance();
+  edge_clearance();
   policy_boundaries();
   std::cout << "ray evidence checks passed\n";
 }

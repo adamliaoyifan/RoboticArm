@@ -108,11 +108,19 @@ void OccupancyGrid::recordRay(OccupancyScan& scan, const octomap::OcTreeKey& key
   if (prior == measured_z_.end() && !ray_evidence::repeat(scan.policy_)) return;
   auto kind = ray_evidence::Miss::Through;
   if (prior != measured_z_.end()) {
+    const bool bounded = scan.policy_ == RayPolicy::BoundedSurface;
     if (ray_evidence::needs_confirmation(scan.policy_) &&
-        !ray_evidence::corroborated(measured_z_, key, prior->second)) return;
-    kind = ray_evidence::classify(scan.origin_, delta, endpoint,
-                                  domain.center(cell_index_from_key(key)), resolution_ / 2,
-                                  prior->second, cargo_return);
+        !ray_evidence::corroborated(measured_z_, key, prior->second, bounded ? 2 : 1,
+                                    bounded ? resolution_ / 2 : ray_evidence::same_surface_m)) return;
+    const auto centre = domain.center(cell_index_from_key(key));
+    // The broad patch tolerates sub-voxel noise. Only immediate neighbours
+    // agreeing to a tenth of a cell justify ignoring a ray above the plane.
+    const bool flat = bounded &&
+        ray_evidence::corroborated(measured_z_, key, prior->second, 1, resolution_ / 10);
+    kind = ray_evidence::classify(scan.origin_, delta, endpoint, centre, resolution_ / 2,
+                                  prior->second, cargo_return, flat);
+    if (bounded)
+      kind = ray_evidence::bounded(kind, scan.origin_, delta, centre, resolution_, prior->second);
   }
   const ray_evidence::Evidence observation{kind, signature};
   auto [it, inserted] = scan.misses_.try_emplace(key, observation);
@@ -356,9 +364,18 @@ void OccupancyGrid::integrateMiss(octomap::OcTreeNode& node, const octomap::OcTr
   const auto observation = scan.misses_.find(key);
   if (scan.policy_ == RayPolicy::BoundedSurface) {
     if (observation != scan.misses_.end() &&
-        observation->second.kind == ray_evidence::Miss::Grazing) return;
-    // Conflicting current evidence halves one miss. No floor or signature
-    // suppression: repeated traversals must still be able to clear the cell.
+        observation->second.kind != ray_evidence::Miss::Penetrating) {
+      if (observation->second.kind == ray_evidence::Miss::Grazing) return;
+      // The endpoint can be below a top even if the ray merely clips its
+      // edge. Only contradict such a miss with current same-plane returns.
+      const double height = measured_z_.at(key);
+      for (int i=-2; i<=2; ++i) for (int j=-2; j<=2; ++j) {
+        const octomap::OcTreeKey neighbor(key[0]+i,key[1]+j,key[2]);
+        const auto hit = scan.hit_z_.find(neighbor);
+        if (hit!=scan.hit_z_.end() && std::abs(hit->second - height) <= resolution_ / 2) return;
+      }
+    }
+    // A repeated penetration still clears a surrounded cell.
     if (ray_evidence::contested(scan.hit_z_, key))
       node.setLogOdds(std::max(tree_->getClampingThresMinLog(),
                                node.getLogOdds() + tree_->getProbMissLog() * .5f));
@@ -403,8 +420,10 @@ void OccupancyGrid::applyKey(const octomap::OcTreeKey& key, bool hit, const Occu
   if (hit) {
     tree_->integrateHit(&value);
     if (ray_evidence::repeat(scan.policy_)) last_miss_.erase(key);
+    // Keep measured heights even before saturation. Surface protection
+    // still requires independent neighbours on both axes at ray time.
     if (ray_evidence::surface(scan.policy_) &&
-        (!ray_evidence::needs_confirmation(scan.policy_) ||
+        (scan.policy_ == RayPolicy::BoundedSurface || !ray_evidence::needs_confirmation(scan.policy_) ||
          value.getLogOdds() >= tree_->getClampingThresMaxLog() || measured_z_.count(key)))
       measured_z_[key] = scan.hit_z_.at(key);
   } else {

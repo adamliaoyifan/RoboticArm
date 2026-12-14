@@ -73,6 +73,7 @@ struct SceneGeometry {
   std::optional<WristReach> release_reach;
   Bounds hull;
   std::optional<double> opening_center_z;
+  double min_support_ratio=1.;
   double surface_pitch_m=0.;
   Eigen::Vector2d surface_origin_xy=Eigen::Vector2d::Zero();
   double hull_margin_m=0., top_clearance_m=0.;
@@ -110,6 +111,7 @@ struct SearchConfig {
   std::size_t contacts_per_box = 32;
   std::size_t memory_limit_bytes = 2147483648ULL;
   TimingLimits timing{};
+  bool require_opening_knot=false;
 };
 void require_pose(const Pose& value);
 void require_box(const Box& box);

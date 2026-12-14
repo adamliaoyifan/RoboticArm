@@ -30,16 +30,18 @@ LEG_NAMES = ('align', 'pick_contact', 'pick_lift', 'carry', 'place_release', 'pl
 LOAD_STATES = (0, 0, 1, 1, 1, 2)
 
 
-def checked_route(raw, result, identity, scene_sha):
+def checked_route(raw, result, identity, scene_sha, *, motion=None):
     if sha256(raw) != result['draft_sha256']:
         raise ValueError('CPP_ROUTE_DIGEST')
     key = f'{identity.model_sha256}:{identity.observation_id}:{scene_sha}'
     expected = sha256(key.encode())
-    route = deserialize_message(raw, ValidateRouteV2.Request)
+    if motion is not None and result.get('draft_motion_sha256') != sha256(raw + motion):
+        raise ValueError('CPP_MOTION_DIGEST')
+    route = deserialize_message(raw if motion is None else motion, ValidateRouteV2.Request)
     # The route starts in the pick phase, a private diff of the base scene.
     phases = result['phase_identities']
     if (result['scene_identity'] != expected or len(phases) != 3 or len(set(phases)) != 3
-            or len(route.load_state_scenes) != 3 or route.scene_revision != phases[0]
+            or len(route.load_state_scenes) != (3 if motion is None else 0) or route.scene_revision != phases[0]
             or route.scene_digest != sha256(''.join(phases).encode())):
         raise ValueError('CPP_ROUTE_SCENE')
     return route_legs(route, identity)
@@ -177,7 +179,7 @@ class MeasuredDecision:
                        model_sha256=snapshot.model_hash, observation_identity=request.observation_id,
                        geometry=geometry, opening=opening, boxes=[box], start=list(map(float, request.start_joints)),
                        candidate_limit=request.candidate_limit,
-                       draft_path=str(route))
+                       require_opening_knot=True, draft_path=str(route), motion_path=str(folder/'motion.cdr'))
         atomic_json(folder/'input.json', payload)
         result = self.core.call(payload, deadline=deadline)
         atomic_json(folder/'result.json', result)
@@ -187,7 +189,8 @@ class MeasuredDecision:
             response.reason = 'CPP_DECISION_REFUSED:' + result.get('reason', 'NO_DRAFT')
             return
         raw = route.read_bytes()
-        legs = checked_route(raw, result, identity, payload['scene_sha256'])
+        legs = checked_route(raw, result, identity, payload['scene_sha256'],
+                             motion=(folder/'motion.cdr').read_bytes())
         selected = result['selected']
         placement = selected['placement']
         authorities = placement['support_authority'].removesuffix(';').split(';')

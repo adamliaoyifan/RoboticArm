@@ -1232,56 +1232,89 @@ class BboxFillSegmenter(SemanticSegmenter):
             }
             return label_map, detections
 
-        if not results:
-            return _finish(0.0, 0.0)
-
-        result = results[0]
-        boxes = getattr(result.boxes, "xyxy", None)
-        classes = getattr(result.boxes, "cls", None)
-        confs = getattr(result.boxes, "conf", None)
-        if boxes is None or classes is None or len(boxes) == 0:
-            return _finish(0.0, 0.0)
+        def _boxes_of(results):
+            if not results:
+                return None, None, None
+            result = results[0]
+            boxes = getattr(result.boxes, "xyxy", None)
+            classes = getattr(result.boxes, "cls", None)
+            confs = getattr(result.boxes, "conf", None)
+            if boxes is None or classes is None or len(boxes) == 0:
+                return None, None, None
+            confs = (confs.cpu().numpy() if confs is not None
+                     else _np.zeros(len(boxes)))
+            return boxes.cpu().numpy(), classes.cpu().numpy(), confs
 
         t_sync = self._time.perf_counter()
-        boxes = boxes.cpu().numpy()
-        classes = classes.cpu().numpy()
-        confs = confs.cpu().numpy() if confs is not None else _np.zeros(len(boxes))
+        boxes, classes, confs = _boxes_of(results)
         sync_ms = (self._time.perf_counter() - t_sync) * 1000.0
         t_fill = self._time.perf_counter()
 
         instance_id = 0
-        for idx in range(len(boxes)):
-            cls_idx = int(classes[idx])
-            if cls_idx < 0 or cls_idx >= len(self.prompts):
-                continue
-            prompt = self.prompts[cls_idx]
-            label_id = self.class_mapping.get(prompt, LABEL_UNKNOWN)
-            if robot_arm_below_conf_floor(
-                    label_id, confs[idx], self.robot_arm_confidence_threshold):
-                continue
-            x1, y1, x2, y2 = boxes[idx]
-            ix1 = max(0, int(round(x1)))
-            iy1 = max(0, int(round(y1)))
-            ix2 = min(w, int(round(x2)))
-            iy2 = min(h, int(round(y2)))
-            if ix2 <= ix1 or iy2 <= iy1:
-                continue
-            instance_id += 1
-            # Write label; later detections overwrite earlier ones on overlap.
-            label_map[iy1:iy2, ix1:ix2] = label_id
-            instance_map[iy1:iy2, ix1:ix2] = instance_id
-            detections.append({
-                "label": label_id,
-                "prompt": prompt,
-                "confidence": float(confs[idx]),
-                "bbox": [ix1, iy1, ix2, iy2],
-                "instance_id": instance_id,
-            })
-            counts[label_id] += int((ix2 - ix1) * (iy2 - iy1))
+
+        def _fill(boxes, classes, confs, *, mirrored=False):
+            nonlocal instance_id
+            for idx in range(len(boxes)):
+                cls_idx = int(classes[idx])
+                if cls_idx < 0 or cls_idx >= len(self.prompts):
+                    continue
+                prompt = self.prompts[cls_idx]
+                label_id = self.class_mapping.get(prompt, LABEL_UNKNOWN)
+                if mirrored and label_id != LABEL_CARGO:
+                    continue
+                if robot_arm_below_conf_floor(
+                        label_id, confs[idx], self.robot_arm_confidence_threshold):
+                    continue
+                x1, y1, x2, y2 = boxes[idx]
+                if mirrored:
+                    x1, x2 = w - x2, w - x1
+                ix1 = max(0, int(round(x1)))
+                iy1 = max(0, int(round(y1)))
+                ix2 = min(w, int(round(x2)))
+                iy2 = min(h, int(round(y2)))
+                if ix2 <= ix1 or iy2 <= iy1:
+                    continue
+                if mirrored and _np.any(label_map[iy1:iy2, ix1:ix2] == LABEL_ROBOT_ARM):
+                    continue
+                instance_id += 1
+                # Write label; later detections overwrite earlier ones on overlap.
+                label_map[iy1:iy2, ix1:ix2] = label_id
+                instance_map[iy1:iy2, ix1:ix2] = instance_id
+                detections.append({
+                    "label": label_id,
+                    "prompt": prompt,
+                    "confidence": float(confs[idx]),
+                    "bbox": [ix1, iy1, ix2, iy2],
+                    "instance_id": instance_id,
+                })
+                counts[label_id] += int((ix2 - ix1) * (iy2 - iy1))
+
+        if boxes is not None:
+            _fill(boxes, classes, confs)
+
+        # Keep the original view authoritative. Only recover missing cargo.
+        n_cargo_mirror = 0
+        mirror_ms = 0.0
+        if (not any(d["label"] == LABEL_CARGO for d in detections)) and w > 1:
+            t_mirror = self._time.perf_counter()
+            mirror = _np.ascontiguousarray(rgb_image[:, ::-1])
+            m_boxes, m_classes, m_confs = _boxes_of(self._model.predict(
+                _rgb_to_ultralytics_bgr(mirror),
+                conf=self.confidence_threshold, device=self._device,
+                verbose=False,
+            ))
+            if m_boxes is not None:
+                before = len(detections)
+                _fill(m_boxes, m_classes, m_confs, mirrored=True)
+                n_cargo_mirror = len(detections) - before
+            mirror_ms = (self._time.perf_counter() - t_mirror) * 1000.0
 
         counts[LABEL_BACKGROUND] = int((label_map == LABEL_BACKGROUND).sum())
         fill_ms = (self._time.perf_counter() - t_fill) * 1000.0
-        return _finish(sync_ms, fill_ms)
+        label_map, detections = _finish(sync_ms, fill_ms - mirror_ms)
+        self._last_stats["n_cargo_mirror_pass"] = int(n_cargo_mirror)
+        self._last_stats["stage_ms"]["mirror_pass"] = round(mirror_ms, 2)
+        return label_map, detections
 
 
 class YoloWorldSam2Segmenter(SemanticSegmenter):

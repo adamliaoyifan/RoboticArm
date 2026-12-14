@@ -34,6 +34,7 @@ struct MotionAttempt {
   const AcceptedEndpoints& accepted;
   WorldOpening opening;
   const Contact& contact;
+  bool require_opening_knot=false;
 };
 
 struct OpeningWitness {

@@ -27,7 +27,11 @@ def proposal_scene_hash(scene):
     collision verdict; full scene bytes and identity remain separate.
     """
     from rosidl_runtime_py.convert import message_to_ordereddict
-    fields = message_to_ordereddict(scene)
+    return _proposal_hash(message_to_ordereddict(scene))
+
+
+def _proposal_hash(fields):
+    # Caller owns this dictionary. The full-scene hash is computed first.
     joints = fields['robot_state']['joint_state']
     joints['header'].pop('stamp')
     for key in ('position', 'velocity', 'effort'):
@@ -109,11 +113,14 @@ def build_private_snapshot(confirmed_surface, baseline_scene, model_hash,
                 pose.orientation.x,pose.orientation.y,pose.orientation.z,pose.orientation.w=world.quaternion_xyzw
                 obj.primitives=[shape];obj.primitive_poses=[pose]
                 scene.world.collision_objects.append(obj)
+    # Expanding thousands of OCC obstacle messages dominates snapshot time.
+    # Traverse once and retain the exact canonical JSON for both identities.
+    fields = message_to_ordereddict(scene)
     return Snapshot(surface['scene_revision'], int(surface['map_revision']),
                     surface['geometry_hash'], model_hash, world_from_container,
                     confirmed_surface.surface_cdr, serialize_message(scene),
                     surface_content_hash=hashlib.sha256(confirmed_surface.record_json).hexdigest(),
                     scene_content_hash=hashlib.sha256(json.dumps(
-                        message_to_ordereddict(scene), sort_keys=True,
+                        fields, sort_keys=True,
                         separators=(',', ':'), allow_nan=False).encode()).hexdigest(),
-                    proposal_scene_hash=proposal_scene_hash(scene))
+                    proposal_scene_hash=_proposal_hash(fields))

@@ -1,0 +1,80 @@
+"""Measured contact covers only the native upper faces at the proposed bottom."""
+import json
+from pathlib import Path
+import subprocess
+
+import pytest
+from ament_index_python.packages import get_package_prefix
+from luggage_packing.placement_solver import _default_params
+from test_cpp_geometry_controls import box, scene
+
+
+def query(fraction, other_height, *, minimum=None, blocked=False):
+    geometry = scene()
+    geometry['hull']['upper'] = [.4, .3, 2.]
+    geometry['min_support_ratio'] = _default_params()['min_support_ratio'] if minimum is None else minimum
+    patch = geometry['supports'][0]
+    patch.update(lower=[0., 0., .81], upper=[.4*fraction, .3, .81], z_container=.81,
+                 authority=geometry['identity'])
+    if other_height is not None:
+        geometry['supports'].append(dict(patch, lower=[.4*fraction, 0., other_height],
+                                         upper=[.4, .3, other_height], z_container=other_height))
+    if blocked:
+        geometry['blocked'] = [dict(lower=[.35, .2, .82], upper=[.36, .25, .84])]
+    request = dict(operation='placements', scene=geometry, box=box())
+    return call(request)
+
+
+def call(request):
+    cli = Path(get_package_prefix('luggage_decision_core'))/'lib/luggage_decision_core/decision_core_cli'
+    result = subprocess.run([cli], input=json.dumps(request)+'\n', text=True,
+                            capture_output=True, check=True, timeout=10)
+    return json.loads(result.stdout.splitlines()[-1])
+
+
+@pytest.mark.parametrize('fraction', [.6, .9625])
+def test_known_lower_cells_are_not_counted_as_contact(fraction):
+    candidates = query(fraction, .79)['placements']
+    assert candidates
+    for candidate in candidates:
+        assert candidate['support_ratio'] == pytest.approx(fraction)
+        assert candidate['lower'][2] == pytest.approx(.81)
+
+
+@pytest.mark.parametrize('fraction,height', [(.599, .79), (.96, None), (.96, .83)])
+def test_insufficient_unknown_or_penetrating_rejected(fraction, height):
+    assert not query(fraction, height)['placements']
+
+
+def test_volume_blocker_is_independent_of_contact():
+    assert not query(.96, .79, blocked=True)['placements']
+
+
+@pytest.mark.parametrize('minimum', [.5, 1.01, '0.6'])
+def test_reject_invalid_contact_policy(minimum):
+    assert query(.96, .79, minimum=minimum)['status'] == 'INPUT_INVALID'
+
+
+def test_reachable_interior_contact_proposals_are_symmetric_and_require_measurement():
+    request = dict(operation='contact_proposals',
+                   domain=dict(cell_size_m=.005, shape=[100, 64], origin_uv_top_m=[-.25, -.16]))
+    result = call(request)
+    assert result['permission'] == 'PROPOSAL_ONLY_REQUIRES_OBSERVED_QUALITY'
+    assert not result['execution_authority']
+    offsets = {round(q['center_uv_top_m'][0], 6) for q in result['queries']
+               if abs(q['center_uv_top_m'][1]) < 1e-9}
+    assert {0., .125, -.125}.issubset(offsets)
+    assert any(0. < u < .125 and -u in offsets for u in offsets)
+
+
+def test_region_quota_preserves_full_contact_over_earlier_partial_edges():
+    geometry = scene()
+    geometry['hull']['upper'] = [1., .3, 2.]
+    geometry['min_support_ratio'] = _default_params()['min_support_ratio']
+    top = geometry['supports'][0]
+    geometry['supports'] = [dict(top, lower=[0., 0., .79], upper=[.16, .3, .79], z_container=.79)]
+    for i in range(21):
+        geometry['supports'].append(dict(top, lower=[.16 + i*.04, 0., .81],
+                                         upper=[.16 + (i+1)*.04, .3, .81], z_container=.81))
+    candidates = call(dict(operation='placements', scene=geometry, box=box()))['placements']
+    assert candidates and all(p['support_ratio'] == pytest.approx(1.) for p in candidates)

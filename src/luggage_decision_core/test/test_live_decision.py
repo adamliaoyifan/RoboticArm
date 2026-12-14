@@ -86,3 +86,21 @@ def test_changed_binding(field):
     selected[field] = asdict(box)
     with pytest.raises(ValueError, match='CPP_CONTACT_MISMATCH'):
         live.check_binding(bound, selected)
+
+
+def test_live_projection_preserves_leg_checks_and_binds_both_images(draft):
+    route, result, identity, raw = draft
+    expected = live.checked_route(raw, result, identity, 'scene')
+    route.load_state_scenes = []
+    motion = serialize_message(route)
+    result['draft_motion_sha256'] = live.sha256(raw + motion)
+    assert live.checked_route(raw, result, identity, 'scene', motion=motion) == expected
+    with pytest.raises(ValueError, match='CPP_ROUTE_DIGEST'):
+        live.checked_route(raw[:-1], result, identity, 'scene', motion=motion)
+    route.legs[2].load_state_index = 0
+    changed = serialize_message(route)
+    with pytest.raises(ValueError, match='CPP_MOTION_DIGEST'):
+        live.checked_route(raw, result, identity, 'scene', motion=changed)
+    result['draft_motion_sha256'] = live.sha256(raw + changed)
+    with pytest.raises(ValueError, match='CPP_LEG_IDENTITY'):
+        live.checked_route(raw, result, identity, 'scene', motion=changed)

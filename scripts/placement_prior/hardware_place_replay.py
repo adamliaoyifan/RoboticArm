@@ -14,6 +14,51 @@ import threading
 import time
 
 
+def map_owner_from_receipt(receipt, load=None):
+    """The live observer configuration named by the run receipt, gated on backend."""
+    owner = receipt.get('map_owner') if isinstance(receipt,dict) else None
+    if (not isinstance(owner,dict) or owner.get('backend')!='observer'
+            or not owner.get('geometry_file') or not owner.get('config_file')):
+        raise ValueError('OBSERVER_MAP_OWNER_RECEIPT_REQUIRED')
+    from luggage_mapping.observer import ObserverConfiguration
+    load = load or ObserverConfiguration.load
+    return load(owner['geometry_file'],owner['config_file'])
+
+
+def fetch_live_map_source(node, call, configuration, *, scene_revision,
+                          deadline_s=15., port=None,
+                          request_id='hardware_place_replay_live_source'):
+    """Independently capture the live map source from the graph's own observer.
+
+    Never derived from the recorded request; replay_place then compares this
+    against the captured provenance before anything is dispatched.
+    """
+    from luggage_mapping.observer import ObserverSnapshotPort
+    from uld_occ_observer.srv import GetValidity
+    if port is None:
+        port=ObserverSnapshotPort(node,configuration=configuration,call=call,
+            canonical_geometry=True,static_environment=False)
+    deadline=time.monotonic()+deadline_s
+    validity=call(node.create_client(GetValidity,'/uld_occ_observer/get_validity'),
+                  GetValidity.Request(),deadline)
+    if not getattr(validity,'epoch',None):
+        raise ValueError('OBSERVER_EPOCH_UNAVAILABLE')
+    captured=port.capture(scene_revision=scene_revision,request_id=request_id,
+        expected_epoch=str(validity.epoch),expected_revision=None,
+        deadline=deadline,require_latest=False)
+    return captured.source
+
+
+def observer_call(adapter):
+    """Route read-only observer services through the adapter's gated dispatch."""
+    def call(client,request,deadline,boundary=None,**unused):
+        result=adapter._call(client,request,max(.1,deadline-time.monotonic()))
+        if result is None:
+            raise TimeoutError('LIVE_SOURCE_TIMEOUT:'+client.srv_name)
+        return result
+    return call
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--select-request',type=Path,required=True)
@@ -21,6 +66,8 @@ def main():
     parser.add_argument('--attachment-response',type=Path,required=True)
     parser.add_argument('--runtime-identity',type=Path,required=True,
                         help='Exact captured runtime identity JSON (model/calibration/graph included)')
+    parser.add_argument('--launch-receipt',type=Path,required=True,
+                        help='The run launch.json whose map_owner names the live observer configuration')
     parser.add_argument('--prior-response',type=Path)
     parser.add_argument('--choice-index',type=int)
     parser.add_argument('--output',type=Path,required=True)
@@ -50,6 +97,10 @@ def main():
     identity_bytes=args.runtime_identity.read_bytes()
     expected_identity=json.loads(identity_bytes)
     report['inputs'][str(args.runtime_identity.resolve())]=hashlib.sha256(identity_bytes).hexdigest()
+    receipt_bytes=args.launch_receipt.read_bytes()
+    launch=json.loads(receipt_bytes)
+    report['inputs'][str(args.launch_receipt.resolve())]=hashlib.sha256(receipt_bytes).hexdigest()
+    configuration=map_owner_from_receipt(launch)
     rclpy.init();node=rclpy.create_node('hardware_pick_driver')
     executor=None;spin=None
     try:
@@ -89,9 +140,14 @@ def main():
             | PlanningSceneComponents.LINK_PADDING_AND_SCALING | PlanningSceneComponents.OBJECT_COLORS)
         adapter._call(scene_client,scene_request,5.)
         started=time.monotonic()
+        from luggage_planning.deploy.manual_handoff import source_receipt
+        live_source=fetch_live_map_source(node,observer_call(adapter),configuration,
+            scene_revision=runtime.identity['scene_revision'])
+        report['live_map_source']=source_receipt(live_source)
         result=replay_place(adapter,request,attachment,
             attachment_request=attach_request,
-            scene_revision=runtime.identity['scene_revision'],prior=prior,
+            scene_revision=runtime.identity['scene_revision'],
+            live_map_source=live_source,prior=prior,
             choice_index=args.choice_index)
         report.update(completed=True,success=bool(result and result.success),
                       elapsed_s=time.monotonic()-started,

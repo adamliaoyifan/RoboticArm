@@ -2,19 +2,28 @@
 
 The recorded Select request supplies the start/map context. Attachment comes
 from its separate captured controller response, never from a proposed grasp.
-The live graph must independently provide the matching scene and map.
+The live graph must independently provide the matching scene and map; the
+caller passes that live map source explicitly and it must match the complete
+recorded planning identity before anything is dispatched.
 """
+from luggage_mapping.source import (
+    OperationMapSource, map_source_from_message, same_planning_source_identity)
 from luggage_planning.deploy.hardware_place_planning import attachment_from_response, plan_attached_box
 from luggage_planning.placement_prior.adoption import _pose_equal
 from luggage_planning.deploy.typed_driver_adapter import tcp_record
 
 
 def replay_place(adapter, request, attachment_response, *, attachment_request, scene_revision,
-                 prior=None, choice_index=None):
+                 live_map_source, prior=None, choice_index=None):
     if (request.surface.identity.scene_revision != scene_revision
             or request.grasp.identity.scene_revision != scene_revision
             or request.start_tcp.identity.scene_revision != scene_revision):
         raise ValueError('capture does not match live scene identity')
+    recorded_map_source = map_source_from_message(request.map_source)
+    if type(live_map_source) is not OperationMapSource:
+        raise ValueError('INDEPENDENT_LIVE_MAP_SOURCE_REQUIRED')
+    if not same_planning_source_identity(recorded_map_source, live_map_source):
+        raise ValueError('recorded map source does not match the independent live source')
     if (request.start_tcp.identity.frame_id != 'container_link'
             or request.start_tcp.reference != 'suction_contact_frame'
             or request.start_tcp.orientation_semantics != 'tool_quaternion'
@@ -49,4 +58,5 @@ def replay_place(adapter, request, attachment_response, *, attachment_request, s
         start_joints=request.start_joints,
         container_transform=(request.container_source_frame,request.container_target_frame,
                              request.container_translation,request.container_quaternion_xyzw),
+        map_source=recorded_map_source,
         prior=prior, selected_choice=choice, timeout_sec=60.)

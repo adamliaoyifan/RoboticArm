@@ -77,6 +77,46 @@ def test_unbound_adapter_refuses_before_dispatch():
         plan_attached_box(adapter, measured, **kwargs)
 
 
+def test_explicit_map_source_reaches_both_services_without_binding():
+    measured, kwargs = inputs()
+    source = placement_source(kwargs['surface'])
+    adapter = object.__new__(TypedDriverAdapter)
+    adapter._compute = object()
+    adapter._select = object()
+    def dispatch(client, request, timeout):
+        assert map_source_from_message(request.map_source) == source
+        if client is adapter._compute:
+            assert request.expected_map_revision == source.map_revision
+            assert request.geometry_hash == source.geometry_hash
+            return ComputePlacementV2.Response(success=True,
+                candidates=[deepcopy(kwargs['selected_choice'].slot)])
+        assert client is adapter._select
+        return SelectPlacePathV2.Response(success=True, slot_index=0)
+    adapter._call = dispatch
+    response = plan_attached_box(adapter, measured, **kwargs, map_source=source)
+    assert response.success
+
+
+def test_explicit_map_source_reaches_both_services_without_binding():
+    measured, kwargs = inputs()
+    source = placement_source(kwargs['surface'])
+    adapter = object.__new__(TypedDriverAdapter)
+    adapter._compute = object()
+    adapter._select = object()
+    def dispatch(client, request, timeout):
+        assert map_source_from_message(request.map_source) == source
+        if client is adapter._compute:
+            assert request.expected_map_revision == source.map_revision
+            assert request.geometry_hash == source.geometry_hash
+            return ComputePlacementV2.Response(success=True,
+                candidates=[deepcopy(kwargs['selected_choice'].slot)])
+        assert client is adapter._select
+        return SelectPlacePathV2.Response(success=True, slot_index=0)
+    adapter._call = dispatch
+    response = plan_attached_box(adapter, measured, **kwargs, map_source=source)
+    assert response.success
+
+
 def test_full_select_uses_controller_offset_and_keeps_target_fixed():
     measured, kwargs = inputs()
     calls = []

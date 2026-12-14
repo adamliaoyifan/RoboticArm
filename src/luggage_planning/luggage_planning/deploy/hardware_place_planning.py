@@ -52,7 +52,8 @@ def attachment_from_response(response, *, request_id, box_id, generation, scene_
 
 def plan_attached_box(adapter, attachment, *, request_id, surface, inner_size,
                       start_tcp, start_joints, container_transform,
-                      prior=None, selected_choice=None, timeout_sec=60.):
+                      prior=None, selected_choice=None, timeout_sec=60.,
+                      map_source=None):
     """Keep the chosen box target, but use actual attachment for full Select."""
     if surface.identity.scene_revision != attachment.scene_revision:
         raise ValueError('placement map and attachment scene mismatch')
@@ -61,6 +62,9 @@ def plan_attached_box(adapter, attachment, *, request_id, surface, inner_size,
     if attachment.geometry is None:
         raise ValueError('ATTACHMENT_GEOMETRY_MISSING')
     finite_tuple(start_joints, 6, 'start joints')
+    # Adapters that do not model provenance keep their exact present
+    # signature; a validated source, when given, rides both service calls.
+    source_kwarg = {} if map_source is None else {'map_source': map_source}
     from luggage_planning.placement_prior.adoption import bound_target_slots
     bound = bound_target_slots(prior, selected_choice, surface, attachment.box_wdh,
                                attachment.scene_revision, request_id)
@@ -72,7 +76,8 @@ def plan_attached_box(adapter, attachment, *, request_id, surface, inner_size,
             box_wdh=attachment.box_wdh, height_measured=True,
             conservative_geometry=attachment.geometry,
             scene_revision=attachment.scene_revision, geometry_hash=surface.geometry_hash,
-            expected_map_revision=surface.map_revision, max_candidates=2000)
+            expected_map_revision=surface.map_revision, max_candidates=2000,
+            **source_kwarg)
         from luggage_planning.placement_prior.adoption import _pose_equal
         candidates = [] if placement is None or not placement.success else (
             list(placement.candidates) or [placement.slot])
@@ -83,7 +88,8 @@ def plan_attached_box(adapter, attachment, *, request_id, surface, inner_size,
             box_wdh=attachment.box_wdh, height_measured=True,
             conservative_geometry=attachment.geometry,
             scene_revision=attachment.scene_revision, geometry_hash=surface.geometry_hash,
-            expected_map_revision=surface.map_revision, max_candidates=2000)
+            expected_map_revision=surface.map_revision, max_candidates=2000,
+            **source_kwarg)
         if placement is None or not placement.success:
             raise ValueError('no placement candidates from authoritative planner')
         slots = list(placement.candidates) or [placement.slot]
@@ -100,7 +106,8 @@ def plan_attached_box(adapter, attachment, *, request_id, surface, inner_size,
         geometry_hash=surface.geometry_hash, map_revision=surface.map_revision,
         start_tcp=start, start_joints=start_joints, grasp=grasp,
         container_transform=container_transform, box_id=attachment.box_id,
-        generation=attachment.generation, timeout_sec=timeout_sec, placement_prior=prior)
+        generation=attachment.generation, timeout_sec=timeout_sec, placement_prior=prior,
+        **source_kwarg)
 
 
 class HardwarePlacePlanner:

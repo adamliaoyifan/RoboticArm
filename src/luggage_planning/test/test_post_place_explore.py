@@ -95,3 +95,24 @@ def test_lidar_only_post_place_explore_scores_without_camera_info(monkeypatch):
         name='lidar_view', valid_geometry=True, camera_xyz=(0., 0., 2.), orientation_quat=(1., 0., 0., 0.))])
     assert explorer.observe(initial, 2) is latest
     assert len(motion) == 1 and motion[0].name == 'post_place_explore'
+
+
+def test_lidar_revisit_requires_above_top_visible_untried_pose(monkeypatch):
+    from luggage_planning.joint_operation import post_place_explore as explore
+
+    identity = Transform((0., 0., 0.), (0., 0., 0., 1.))
+    def tcp(q, path):
+        pose = np.eye(4)
+        pose[2, 3] = q[0]
+        return pose
+
+    knots = [NS(positions=(h,)*6) for h in (.9, 1., 1.1, 1.2, 1.3)]
+    ports = NS(container=identity, model=NS(urdf=NS(tcp=tcp), path=()),
+               plan=NS(legs=[None, None, None, NS(knots=knots)]))
+    monkeypatch.setattr(explore, 'projected_missing_mask_lidar',
+                        lambda points, container, pose: [pose.translation[2] < 1.3])
+    views = explore.carry_lidar_views(ports, [(0., 0., 1.)], identity, identity, {'carry_lidar_3'})
+    assert len(views) == 1
+    count, name, camera, seed = views[0]
+    assert (count, name, camera.translation[2], seed) == (1, 'carry_lidar_2', 1.1, knots[2].positions)
+    assert not explore.carry_lidar_views(ports, [], identity, identity, set())

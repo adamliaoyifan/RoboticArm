@@ -114,13 +114,17 @@ double duration_scale(const Quintic& curve,double h,TimingLimits limits,std::siz
   return std::max(velocity/limits.velocity,std::sqrt(acceleration/limits.acceleration));
 }
 std::vector<Joints> simplify(const std::vector<Joints>& input,const std::function<bool()>& more,
-                             double tolerance=chord_tolerance_rad) {
+                             double tolerance=chord_tolerance_rad, std::size_t witness=0) {
   if (input.empty() || input.size()>sample_cap) throw std::invalid_argument("INVALID_ROUTE_KNOT_COUNT");
   for (const auto& q : input) for (double value : q)
     if (!std::isfinite(value)) throw std::invalid_argument("NONFINITE_ROUTE_KNOT");
   // Chords are proposals, and receive the same final tilt/collision checks.
   std::vector<bool> keep(input.size(),false);keep.front()=keep.back()=true;
   std::vector<std::pair<std::size_t,std::size_t>> pending{{0,input.size()-1}};
+  if (witness>0 && witness+1<input.size()) {
+    keep[witness]=true;
+    pending={{0,witness},{witness,input.size()-1}};
+  }
   while (!pending.empty()) {
     if (more && !more()) throw std::runtime_error("ROUTE_DEADLINE");
     const auto [a,b]=pending.back();pending.pop_back();
@@ -194,7 +198,7 @@ luggage_msgs::msg::RouteLegV2 time_parameterize(const MotionPath& path,std::size
         limits.acceleration>0. && limits.acceleration<=TimingLimits{}.acceleration))
     throw std::invalid_argument("INVALID_TIMING_LIMIT");
   if (index>=6) throw std::invalid_argument("INVALID_ROUTE_LEG");
-  const auto knots=simplify(path.knots,more);
+  const auto knots=simplify(path.knots,more,chord_tolerance_rad,path.opening_knot);
   std::vector<std::int64_t> durations;
   for (std::size_t i=1;i<knots.size();++i) {
     double delta=0.;for (std::size_t j=0;j<6;++j) delta=std::max(delta,std::abs(knots[i][j]-knots[i-1][j]));
@@ -353,6 +357,19 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       if(paired && !external && !bind_raw_endpoints(proposal,current,motion->accepted[i].back())) {
         result.reason="MOTION_RAW_ENDPOINT_MISMATCH";
         return false;
+      }
+      // The live router independently checks FK at a controller knot.
+      // Never let a shorter chord silently discard the opening witness.
+      if (i==3 && motion && motion->require_opening_knot) {
+        const Pose opening_from_world=motion->opening.world_from_opening.inverse();
+        auto witness=std::find_if(proposal.knots.begin(),proposal.knots.end(),[&](const Joints& q) {
+          return std::abs((opening_from_world*scene.tool_pose(q).translation()).x())<=1e-5;
+        });
+        if (witness==proposal.knots.end()) {
+          result.reason="CARRY_OPENING_KNOT_MISSING";
+          return false;
+        }
+        proposal.opening_knot=std::distance(proposal.knots.begin(),witness);
       }
       const double timing=DeadlineOwner::steady_seconds();
       luggage_msgs::msg::RouteLegV2 leg;

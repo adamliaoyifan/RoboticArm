@@ -77,7 +77,11 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
     const double u0=domain["origin_uv_top_m"][0].asDouble(),v0=domain["origin_uv_top_m"][1].asDouble();
     if(!std::isfinite(u0) || !std::isfinite(v0))throw std::invalid_argument("CONTACT_DOMAIN_ORIGIN");
     result["queries"]=Json::arrayValue;
-    const std::array<std::pair<double,double>,8> offsets{{{0.,0.},{-.25,0.},{.25,0.},{0.,-.25},{0.,.25},{-.25,-.25},{.25,.25},{-.25,.25}}};
+    // Probe just inside the quarter-span contacts too. A marginal cup can
+    // fail at the outer sample while a reachable interior contact still seals.
+    const std::array<std::pair<double,double>,12> offsets{{
+        {0.,0.},{-.25,0.},{.25,0.},{0.,-.25},{0.,.25},{-.25,-.25},{.25,.25},{-.25,.25},
+        {-.225,0.},{.225,0.},{0.,-.225},{0.,.225}}};
     for(const auto& offset : offsets)for(int yaw : {0,90,180,270}) {
       Json::Value query;query["center_uv_top_m"]=Json::arrayValue;
       query["center_uv_top_m"].append(u0+nu*cell*(.5+offset.first));
@@ -163,6 +167,7 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         tighten("velocity",config.timing.velocity);
         tighten("acceleration",config.timing.acceleration);
       }
+      config.require_opening_knot=request.get("require_opening_knot",false).asBool();
       if (request.isMember("candidate_limit")) {
         const auto& limit=request["candidate_limit"];
         if (!limit.isUInt() || limit.asUInt()==0 || limit.asUInt()>config.placements_per_box)
@@ -239,6 +244,17 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         } else {
           const auto raw=core::serialize_route(decision.route.request);core::write_new_file(request["draft_path"].asString(),raw);
           result["draft_sha256"]=core::sha256(raw);
+          // The live adapter builds its own independent certification scenes.
+          // Keep the full draft on disk, but avoid decoding its obstacle arrays
+          // just to recover six trajectories. Bind both byte streams together.
+          if(request.isMember("motion_path")) {
+            auto& route=decision.route.request;
+            if(route.load_state_scenes.size()!=3)throw std::logic_error("MISSING_PHASE_SCENES");
+            route.load_state_scenes.clear();
+            const auto motion_only=core::serialize_route(route);
+            core::write_new_file(request["motion_path"].asString(),motion_only);
+            result["draft_motion_sha256"]=core::sha256(raw+motion_only);
+          }
         }
         result["raw_minimum_m"]=decision.route.raw_minimum_m;
         result["tilt"]=Json::arrayValue;

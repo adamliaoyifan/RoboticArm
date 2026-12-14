@@ -101,6 +101,7 @@ def observed_geometry(config, snapshot, raw_scene):
         world_from_container=pose(transform),hull=dict(lower=[-hull.half_x,-hull.half_y,hull.floor_z],
         upper=[hull.half_x,hull.half_y,hull.ceiling_z]),hull_planes=planes,supports=supports,blocked=blocked,placed=placed,
         opening_center_z=float(aperture.origin[2]),surface_pitch_m=r,surface_origin_xy=list(origin),
+        min_support_ratio=safety['min_support_ratio'],
         hull_margin_m=_resolved_hull_margin(safety,r),top_clearance_m=safety['clearance_margin'])
     if placed:
         result['cargo_scene_sha256']=sha256(raw_scene)
