@@ -183,6 +183,9 @@ def audit_prepared(root, report, i, cycle, request_path, response_path, goal_pat
         action = message(driver, report, 'execute_result',
                          ExecuteJointOperationV2.Impl.GetResultService.Response, result_path)
         action_result = action.result
+        if not action_result.success:
+            stages['executed'] = dict(ok=False, reason=action_result.reason,
+                                      terminal=action_result.motion_terminal)
         require(action.status == 4 and action_result.success and action_result.motion_terminal and
                 not action_result.may_have_payload and action_result.outcome == 'COMPLETE', 'EXECUTION_RESULT')
         stages['executed'] = dict(ok=True, legs=[leg.name for leg in legs])
@@ -358,7 +361,10 @@ def audit_case(case, expect_boxes):
             config.get('occupancy_backend') == 'observer'):
         report_out['reasons'].append('PROFILE')
     cycles = report['cycles']
-    prepared = [c for c in cycles if c.get('request_id')]
+    # A failed action does not populate the cycle's final request_id.
+    # The driver still records its Prepared transition and both action CDRs.
+    prepared = [c for c in cycles if c.get('request_id') or any(
+        event.get('event') == 'Prepared' for event in c.get('transitions', []))]
     try:
         def captures(pattern, count, code):
             paths = sorted((root/'driver').glob(pattern))
@@ -379,7 +385,7 @@ def audit_case(case, expect_boxes):
     for i, cycle in enumerate(cycles):
         last_prepared = cycle is prepared[-1] if prepared else False
         try:
-            if cycle.get('request_id'):
+            if cycle in prepared:
                 goal_path, result_path = goals[k], results[k]
                 k += 1
                 boxes.append(audit_prepared(root, report, i, cycle, requests[i], responses[i],
