@@ -221,8 +221,15 @@ void check_guide_targets() {
   require(std::abs((*adaptive)[3].front().translation().z()-(1.0+.01))<1e-12,
           "crossing gate at the settled offset");
   binding.release_gap_m=.05;
-  auto legacy=core::guide_targets(scene,binding,opening,core::GuidePosition::preferred,{.15,.25,.15});
+  auto legacy=core::guide_targets(scene,binding,opening,core::GuidePosition::preferred,{});
   require(legacy.has_value(),"legacy guide builds");
+  const auto release_z=(*legacy)[4].front().translation().z();
+  require(std::abs((*legacy)[3].back().translation().z()-release_z-.15)<1e-12,
+          "default guide keeps 150 mm entry");
+  require(std::abs((*legacy)[3].front().translation().z()-release_z-.15)<1e-12,
+          "default guide keeps 150 mm crossing");
+  require(std::abs((*legacy)[5].front().translation().z()-release_z-.25)<1e-12,
+          "default guide keeps 250 mm retreat");
   require(((*legacy)[4].front().translation()-binding.world_from_release_tool.translation()
            -(.05*up)).norm()<1e-12,"legacy release stays settled+50mm");
 }

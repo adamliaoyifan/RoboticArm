@@ -10,7 +10,7 @@ bool cargo_passage(const SceneGeometry& geometry,const Contact& contact,const Bo
                    const Pose& gate,const Eigen::Vector2d& low,const Eigen::Vector2d& high,
                    const Pose& lift,std::vector<Pose>& carry);
 struct VerticalProfile {
-  double entry_m, retreat_m, crossing_m;
+  double entry_m=.15, retreat_m=.25, crossing_m=.15;
 };
 std::vector<VerticalProfile> vertical_alternatives(double headroom_m);
 // World poses. This optional waypoint changes search order only. All motion

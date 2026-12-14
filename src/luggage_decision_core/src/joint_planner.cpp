@@ -5,7 +5,7 @@
 
 namespace luggage_decision_core {
 namespace {
-constexpr double preferred_retreat_m=.25, minimum_retreat_m=.15;
+constexpr double minimum_retreat_m=.15;
 
 std::optional<Pose> empty_exit_guide(const SceneOwner& scene,const Pose& world_opening,
                                      const Opening& opening,const Joints& start,
@@ -189,7 +189,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
       struct Guide {
         GuidePosition position;
         bool overflight;
-        VerticalProfile profile{.15,preferred_retreat_m,.15};
+        VerticalProfile profile{};
         bool cargo=false;
         std::string guide_id;
         double crossing_above_settled_m=.15;
@@ -224,8 +224,8 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
           for(std::size_t i=0;i<3;++i) {
             const GuidePosition kinds[]={GuidePosition::curve_clearance,GuidePosition::preferred,
                                          GuidePosition::centered};
-            guides.push_back({kinds[i],true,{.15,preferred_retreat_m,.15},true,
-                              "c"+std::to_string(i),.15+binding.release_gap_m});
+            guides.push_back({kinds[i],true,{},true,
+                              "c"+std::to_string(i),VerticalProfile{}.crossing_m+binding.release_gap_m});
           }
       } else {
         if(geometry.release_reach) {
@@ -249,7 +249,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         guides.insert(guides.end(),std::begin(original),std::end(original));
         if(!geometry.placed.empty()) {
           for(auto kind : {GuidePosition::curve_clearance,GuidePosition::preferred,GuidePosition::centered})
-            guides.push_back({kind,true,{.15,preferred_retreat_m,.15},true,{},{}});
+            guides.push_back({kind,true,{},true,{},{}});
         }
       }
       for(const auto& guide : guides) {
