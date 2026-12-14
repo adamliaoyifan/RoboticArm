@@ -89,6 +89,7 @@ struct SurfaceColumn {
 
 struct SurfaceCache {
   ~SurfaceCache();
+  std::vector<double> measured_top_z;
   std::mutex mutex;
   std::shared_ptr<const std::vector<SurfaceColumn>> value;
 };
@@ -99,7 +100,7 @@ class Snapshot {
            BlockRegistry blocks, std::shared_ptr<SurfaceCache> surface_cache = nullptr,
            std::vector<std::string> cargo_geometry_records = {},
            std::vector<std::uint32_t> cargo_sensor_free_indices = {},
-           std::shared_ptr<const std::vector<double>> measured_top_z = nullptr);
+           std::vector<double> measured_top_z = {});
   const std::vector<std::uint32_t>& cargo_sensor_free_indices() const { return cargo_sensor_free_indices_; }
   const std::vector<std::string>& cargo_geometry_records() const { return cargo_geometry_records_; }
   const SnapshotIdentity& identity() const { return identity_; }
@@ -134,9 +135,6 @@ class Snapshot {
   std::size_t cargo_record_bytes_{};
   const bool fresh_surface_cache_;
   const std::shared_ptr<SurfaceCache> surface_cache_;
-  // Column-indexed (y*shape.x+x) measured heights captured at freeze time;
-  // shared by with_identity alongside the blocks it was captured with.
-  const std::shared_ptr<const std::vector<double>> measured_top_z_;
   // Ownership-ledger id (0 when tracing is disabled): identity for the
   // reset-contract judge to pair view byte classes with object lifecycles.
   std::uint64_t ownership_trace_id_{};

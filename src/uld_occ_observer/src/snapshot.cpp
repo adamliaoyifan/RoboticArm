@@ -16,7 +16,7 @@ SurfaceCache::~SurfaceCache() {
   // legitimately keep the buffer alive after the cache and snapshot are
   // gone, and those bytes stay attributed until that reader lets go.
   AllocationTotals::instance().subtract(
-      "surface_caches", sizeof(SurfaceCache) + kControlBlockBytes);
+      "surface_caches", sizeof(SurfaceCache) + kControlBlockBytes + measured_top_z.capacity()*sizeof(double));
 }
 Snapshot::~Snapshot() {
   auto& totals = AllocationTotals::instance();
@@ -30,14 +30,14 @@ Snapshot::Snapshot(SnapshotIdentity identity, std::shared_ptr<const UldDomain> d
                    BlockRegistry blocks, std::shared_ptr<SurfaceCache> surface_cache,
                    std::vector<std::string> cargo_geometry_records,
                    std::vector<std::uint32_t> cargo_sensor_free_indices,
-                   std::shared_ptr<const std::vector<double>> measured_top_z)
+                   std::vector<double> measured_top_z)
     : identity_(std::move(identity)), domain_(std::move(domain)), blocks_(std::move(blocks)),
       cargo_geometry_records_(std::move(cargo_geometry_records)),
       cargo_sensor_free_indices_(std::move(cargo_sensor_free_indices)),
       fresh_surface_cache_(!surface_cache),
       surface_cache_(surface_cache ? std::move(surface_cache)
-                                   : std::make_shared<SurfaceCache>()),
-      measured_top_z_(std::move(measured_top_z)) {
+                                   : std::make_shared<SurfaceCache>()) {
+  if (fresh_surface_cache_) surface_cache_->measured_top_z = std::move(measured_top_z);
   // Occupancy accounting: the snapshot object plus the registry copy's
   // nodes. A cache object is counted exactly once, at its creation — the
   // freshness flag is captured BEFORE the parameter is moved into the
@@ -53,7 +53,7 @@ Snapshot::Snapshot(SnapshotIdentity identity, std::shared_ptr<const UldDomain> d
              static_cast<std::uint64_t>(blocks_.size())
                  * map_node_bytes<BlockRegistry::value_type>());
   if (fresh_surface_cache_)
-    totals.add("surface_caches", sizeof(SurfaceCache) + kControlBlockBytes);
+    totals.add("surface_caches", sizeof(SurfaceCache) + kControlBlockBytes + surface_cache_->measured_top_z.capacity()*sizeof(double));
   // Ownership ledger: one record per view object, born in its build epoch.
   if (OwnershipTrace::enabled())
     ownership_trace_id_ = OwnershipTrace::instance().allocated(
@@ -67,7 +67,7 @@ std::shared_ptr<const Snapshot> Snapshot::with_identity(SnapshotIdentity identit
       identity.initialization_stamp_ns != identity_.initialization_stamp_ns ||
       identity.verified_empty_sha256 != identity_.verified_empty_sha256)
     throw Error("SNAPSHOT_IDENTITY_MISMATCH");
-  return std::make_shared<const Snapshot>(std::move(identity), domain_, blocks_, surface_cache_, cargo_geometry_records_, cargo_sensor_free_indices_, measured_top_z_);
+  return std::make_shared<const Snapshot>(std::move(identity), domain_, blocks_, surface_cache_, cargo_geometry_records_, cargo_sensor_free_indices_);
 }
 
 CellIndex Snapshot::block_index(CellIndex i) { return BlockLayout::block_coordinate(i); }
@@ -84,8 +84,8 @@ void Snapshot::collect_blocks(std::vector<std::shared_ptr<const CellBlock>>& out
 }
 std::uint64_t Snapshot::surface_cache_allocated_bytes() const {
   std::lock_guard<std::mutex> lock(surface_cache_->mutex);
-  if (!surface_cache_->value) return 0;
-  return surface_cache_->value->capacity() * sizeof(SurfaceColumn);
+  return surface_cache_->measured_top_z.capacity() * sizeof(double)
+      + (surface_cache_->value ? surface_cache_->value->capacity() * sizeof(SurfaceColumn) : 0);
 }
 const SurfaceCache* Snapshot::surface_cache() const { return surface_cache_.get(); }
 std::uint64_t Snapshot::known_entry_count() const {
@@ -237,8 +237,8 @@ std::shared_ptr<const std::vector<SurfaceColumn>> Snapshot::surface(SurfaceProfi
         highest_occupied[column_index] = index.z;
         column.has_occupied = true;
         column.top_z = std::min(ceiling, origin_z + (index.z + 1) * resolution);
-        if (measured_top_z_) {
-          const double z = measured_top_z_->at(column_index);
+        if (!surface_cache_->measured_top_z.empty()) {
+          const double z = surface_cache_->measured_top_z.at(column_index);
           column.has_measured = std::isfinite(z) && z >= origin_z + index.z * resolution &&
                                 z < column.top_z;
           column.measured_top_z = column.has_measured ? z : 0.;

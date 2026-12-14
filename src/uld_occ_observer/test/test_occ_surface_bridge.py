@@ -24,10 +24,9 @@ from pathlib import Path
 
 import pytest
 
-FIXTURES = Path("/home/adamliao/work/elfin_humble_ws/docs/status/evidence/"
-                "occ_o6_o7_20261029/run01/fixtures")
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 GEOMETRY = FIXTURES / "geometry_chamfer.yaml"
-CONFIG = FIXTURES / "config_chamfer_r0p02.yaml"
+CONFIG = FIXTURES / "config_r0p02.yaml"
 BRIDGE_DIR = Path(__file__).resolve().parent.parent / "scripts"
 
 sys.path.insert(0, str(BRIDGE_DIR))

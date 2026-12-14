@@ -290,15 +290,15 @@ std::shared_ptr<const Snapshot> ObservationStore::snapshot_unlocked(std::int64_t
   for(const auto& entry:cargo_geometry_) {cargo.push_back(entry.second);records.push_back(entry.second.record_json);}
   std::vector<std::uint32_t> cargo_sensor_free;
   auto blocks = compose_cargo_geometry(*domain_, composed_blocks_unlocked(), cargo, &cargo_sensor_free);
-  std::shared_ptr<std::vector<double>> measured;
+  std::vector<double> measured;
   if (!grid_.measured_z().empty()) {
     const auto shape = domain_->shape();
-    measured = std::make_shared<std::vector<double>>(
+    measured.assign(
         static_cast<std::size_t>(shape.x) * shape.y, std::numeric_limits<double>::quiet_NaN());
     for (const auto& [key, height] : grid_.measured_z()) {
       const auto index = cell_index_from_key(key);
       if (!domain_->active(index)) continue;
-      auto& top = measured->at(static_cast<std::size_t>(index.y) * shape.x + index.x);
+      auto& top = measured.at(static_cast<std::size_t>(index.y) * shape.x + index.x);
       if (std::isnan(top) || height > top) top = height;
     }
   }
