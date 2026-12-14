@@ -288,9 +288,49 @@ void check_remaining_space() {
   batch.placements={make(.25,0.)};
   require(core::remaining_footprints(scene,make(0.,0.),batch)==0.,"exclude touched surface cells");
 }
+// An arriving box is all that Prepare knows. Test the actual search from an
+// empty and an elevated layer with a measured obstruction on either side.
+void check_observed_layouts() {
+  for (const double z:{0.,.5}) for (const int direction:{-1,1}) {
+    core::SceneGeometry scene;
+    scene.hull={{0.,-1.,0.},{.5,1.,1.25}};
+    scene.identity="observed";
+    scene.surface_pitch_m=.0625;
+    scene.min_support_ratio=.6;
+    auto strip=[&](double y) {
+      return core::Bounds{{0.,y,z},{.5,y+.25,z}};
+    };
+    for (int i=-4; i<4; ++i)
+      scene.supports.push_back({strip(i*.25),z,true,"measured"});
+    const double wall=direction>0 ? -1. : -.5;
+    scene.blocked.push_back({{0.,wall,z},{.5,wall+1.5,1.25}});
+    core::Box box;
+    box.id="test";box.dimensions_wdh={.5,.25,.125};
+    box.world_from_pick_box.translation()=core::Vector3(.25,direction*.75,z+.0625);
+    core::Contact contact;contact.observation_id="centre";
+    contact.offset_box_m={0.,0.,.0625};
+    contact.box_from_tool.translation()=contact.offset_box_m;
+    box.contacts.push_back(contact);
+    core::SearchConfig config;
+    config.vertical=core::read_vertical_policy(parse_json(adaptive_request));
+    for (int arrival=0; arrival<2; ++arrival) {
+      box.id=std::to_string(arrival);
+      const auto ranked=core::select_lookahead(scene,{box},config,[]{return true;});
+      require(!ranked.empty(),"valid unblocked strips remain");
+      const auto& selection=ranked.front();
+      const auto& p=selection.first.placement;
+      require(selection.predicted_count==1 && selection.predicted_volume_m3==box.dimensions_wdh.prod(),
+              "space proxy cannot invent another arrival");
+      require(p.container_from_box.translation().y()*direction>.5,"mirror obstruction changes side");
+      require(p.envelope.lower.z()==z && p.support_ratio==1.,"retain the lower level");
+      core::forecast_placement(scene,selection.first);
+    }
+  }
+}
 int main() {
   try {
     check_remaining_space();
+    check_observed_layouts();
     check_observed_support_order();
     check_policy_parse();
     check_gap_admission();
@@ -298,7 +338,7 @@ int main() {
     check_binding_rounds();
     check_guide_targets();
     std::cout<<"{\"pass\":true,\"controls\":[\"vertical_policy_parse\",\"gap_admission\","
-        "\"binding_gap\",\"observed_support_order\",\"binding_round_rotation\",\"guide_targets\"]}"<<std::endl;
+        "\"binding_gap\",\"observed_support_order\",\"remaining_space\",\"mirrored_layouts\",\"binding_round_rotation\",\"guide_targets\"]}"<<std::endl;
     return 0;
   } catch(const std::exception& error) {std::cerr<<error.what()<<std::endl;return 1;}
 }

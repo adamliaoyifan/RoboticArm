@@ -23,13 +23,20 @@ def launch_context(module, **values):
     context = LaunchContext()
     context.launch_configurations.update(values)
     entities = module.generate_launch_description().entities
+    # Keep launch order. The pick graph applies ranker overrides before
+    # declaring arguments, then resolves profile sentinels after them.
+    profiled = any(isinstance(a, DeclareLaunchArgument) and a.name == 'profile_config'
+                   for a in entities)
+    profile_declared = False
     for action in entities:
         if isinstance(action, DeclareLaunchArgument):
             action.execute(context)
-    if 'profile_config' in context.launch_configurations:
-        resolve = next(action for action in entities if isinstance(action, OpaqueFunction))
-        for setting in resolve.execute(context):
-            setting.execute(context)
+            profile_declared |= action.name == 'profile_config'
+        elif profiled and isinstance(action, OpaqueFunction):
+            for setting in action.execute(context) or ():
+                setting.execute(context)
+            if profile_declared:
+                break  # Stop at profile resolution, before launching nodes.
     return context
 
 
