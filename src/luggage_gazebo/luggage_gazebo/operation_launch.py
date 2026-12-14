@@ -156,7 +156,8 @@ def operation_composition(config, robot_xml, semantic_xml):
     vertical_policy = operation_vertical_policy(config)
     policy_file = str(config.get('operation_vertical_policy_file') or '').strip()
     # An omitted file means the legacy default: consumers then need neither key.
-    policy_consumption = ({'vertical_policy_file': str(Path(policy_file).resolve()),
+    from luggage_planning.joint_operation.vertical_policy import policy_path
+    policy_consumption = ({'vertical_policy_file': str(policy_path(policy_file)),
                            'vertical_policy_digest': vertical_policy.digest}
                           if policy_file else {})
     binding = ranker_binding(launch_ranker(config))
@@ -210,8 +211,8 @@ def operation_composition(config, robot_xml, semantic_xml):
         map_backend=backend, map_static_environment=True, cargo_map_resolution_m=str(owner.resolution_m),
         # Occupied cells stay at their measured size. The safety envelope is
         # the collision body; do not grow OCC by a second hardcoded margin.
-        scene_tf_config=scene, collision_margin_m=0.0,
-        vertical_collision_margin_m=0.0)
+        scene_tf_config=scene, collision_margin_m=vertical_policy.collision.collision_margin_m,
+        vertical_collision_margin_m=vertical_policy.collision.vertical_collision_margin_m)
     kinematics_path = Path(get_package_share_directory('elfin_moveit_config'))/'config/kinematics.yaml'
     kinematics = {'robot_description_kinematics': yaml.safe_load(kinematics_path.read_text())}
     owner_node, placement_map = selected_map_nodes(owner, scene=scene, revision=revision,

@@ -1,6 +1,4 @@
-# Versioned vertical operation policy; parsed by
-# luggage_planning.joint_operation.vertical_policy.load_policy. V1 accepts
-# only these compatible defaults; V2/V3/V5 wire the non-default overrides.
+# Compatible single-gap control for observed_cpp.
 version: 1
 vertical:
   mode: legacy

@@ -1,0 +1,18 @@
+version: 1
+vertical:
+  mode: adaptive
+  guide_family: adaptive
+  release_gap_candidates_m: [0.050, 0.015, 0.010]
+  profiles:
+    - name: low
+      crossing_above_settled_m: 0.010
+      entry_above_release_m: 0.020
+      retreat_above_release_m: 0.020
+    - name: lower
+      crossing_above_settled_m: 0.005
+      entry_above_release_m: 0.020
+      retreat_above_release_m: 0.020
+collision:
+  tool_arm_planning_margin_m: 0.002
+  collision_margin_m: 0.0
+  vertical_collision_margin_m: 0.0

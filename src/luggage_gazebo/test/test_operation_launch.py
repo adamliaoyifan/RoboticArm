@@ -502,6 +502,6 @@ def test_two_different_policies_can_never_start(tmp_path, monkeypatch):
         settings = _vertical_settings(tmp_path)
         settings['operation_run_dir'] = str(tmp_path/f'fresh_{index}')
         settings['operation_vertical_policy_file'] = str(path)
-        with pytest.raises(ValueError, match='VERTICAL_POLICY_NOT_WIRED'):
+        with pytest.raises(ValueError, match='VERTICAL_POLICY_REQUIRES_OBSERVED_CPP'):
             operation_launch.operation_composition(settings, xml, semantic)
         assert not (tmp_path/f'fresh_{index}').exists()

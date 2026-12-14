@@ -99,11 +99,17 @@ def default_policy_path():
     return Path(get_package_share_directory('luggage_planning')) / 'config' / 'vertical_policy.yaml'
 
 
+def policy_path(path):
+    if path == 'builtin_adaptive':
+        return default_policy_path().with_name('vertical_adaptive.yaml')
+    return Path(path).resolve()
+
+
 def load_policy(path=None):
     """Parse one policy file; an absent path is the compatible default."""
     if path is None or not str(path).strip():
         return compatible_default_policy()
-    file = Path(path)
+    file = policy_path(path)
     try:
         text = file.read_text()
     except OSError as error:
@@ -124,15 +130,16 @@ def load_policy(path=None):
 
 
 def resolve_runtime_policy(config):
-    """Single launch/production entry point, gated to the V1 wiring contract.
-
-    Until the V2/V3/V5 consumers exist, any non-default policy would be
-    loaded and then silently ignored, so startup refuses it outright.
-    """
-    policy = load_policy(config.get('operation_vertical_policy_file', ''))
-    if policy.digest != compatible_default_policy().digest:
-        _reject('VERTICAL_POLICY_NOT_WIRED',
-                'only the compatible default policy is accepted before the V2/V3/V5 consumers exist')
+    """Bind experimental guides only to the observed C++ simulation."""
+    policy = load_policy(config.get('operation_vertical_policy_file'))
+    if policy == compatible_default_policy():
+        return policy
+    if (str(config.get('operation_cpp_decision', '')).lower() != 'true'
+            or config.get('occupancy_backend') != 'observer'
+            or config.get('operation_atlas_mode') != 'disabled'
+            or config.get('trajectory_postprocess_backend') != 'off'
+            or policy.vertical.mode != 'adaptive' or policy.vertical.guide_family != 'adaptive'):
+        raise ValueError('VERTICAL_POLICY_REQUIRES_OBSERVED_CPP')
     return policy
 
 

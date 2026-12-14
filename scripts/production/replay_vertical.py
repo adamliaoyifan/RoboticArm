@@ -17,7 +17,7 @@ import yaml
 
 from luggage_decision_tools.core_client import CoreClient
 from luggage_decision_tools.evidence import atomic_bytes, atomic_json, sha256
-from luggage_decision_tools.live import checked_route
+from luggage_decision_tools.live import checked_route, policy_fields, selected_vertical
 from luggage_decision_tools.native_runtime import NativeCertificateRuntime
 from luggage_msgs.srv import ValidateRouteV2
 from luggage_planning.joint_operation.contracts import OperationIdentity
@@ -57,7 +57,7 @@ def check_response(request, response, model):
     return sum(leg.n_samples for leg in request.legs)
 
 
-def replay(core, native, payload, identity, folder):
+def replay(core, native, payload, identity, folder, policy):
     folder.mkdir()
     route, motion = folder/'draft.cdr', folder/'motion.cdr'
     started = time.monotonic()
@@ -78,8 +78,7 @@ def replay(core, native, payload, identity, folder):
     request = deserialize_message(raw, ValidateRouteV2.Request)
     if len(request.load_state_scenes) != 3:
         raise ValueError('MISSING_LOAD_STATES')
-    if query.get('policy_digest') is not None and result.get('policy_digest') != query['policy_digest']:
-        raise ValueError('POLICY_MISMATCH')
+    selected_vertical(policy, result)
     response, rpc_s = native.call(request, timeout_s=deadline-time.monotonic())
     reply = serialize_message(response)
     atomic_bytes(folder/'response.cdr', reply)
@@ -107,11 +106,15 @@ def main():
     runtime = yaml.safe_load(args.profile_config.read_bytes())['runtime']
     if runtime.get('operation_cpp_decision') is not True:
         raise ValueError('CPP_PROFILE_REQUIRED')
-    if runtime.get('operation_vertical_policy_file'):
-        from luggage_planning.joint_operation.vertical_policy import load_policy
-        policy = load_policy(runtime['operation_vertical_policy_file'])
-        payload.update(vertical_policy=policy.as_dict()['vertical'], policy_digest=policy.digest,
-                       tool_arm_planning_margin_m=policy.collision.tool_arm_planning_margin_m)
+    from luggage_planning.joint_operation.vertical_policy import resolve_runtime_policy
+    policy = resolve_runtime_policy(runtime)
+    if policy.collision.collision_margin_m or policy.collision.vertical_collision_margin_m:
+        raise ValueError('REPLAY_REQUIRES_ORIGINAL_OCC_MARGINS')
+    if 'vertical_policy' in payload and payload.get('policy_digest') != policy.digest:
+        raise ValueError('REPLAY_POLICY_MISMATCH')
+    payload.update(policy_fields(policy))
+    if policy.vertical.mode == 'legacy':
+        policy = None
     out = args.output.resolve()
     out.mkdir(parents=True)
     prefix = Path(get_package_prefix('luggage_decision_core')).parent
@@ -125,7 +128,7 @@ def main():
         for i in range(0 if args.repeat > 1 else 1, args.repeat+1):
             start = time.monotonic()
             try:
-                row = replay(core, native, payload, identity, out/f'run-{i:03d}')
+                row = replay(core, native, payload, identity, out/f'run-{i:03d}', policy)
             except (TimeoutError, RuntimeError, ValueError) as error:
                 row = dict(native_valid=False, reason=str(error))
             row.update(elapsed_s=time.monotonic()-start, warmup=i == 0)

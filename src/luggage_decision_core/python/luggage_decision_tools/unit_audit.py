@@ -45,7 +45,9 @@ def verify_selected_binding(request,record,xml):
     model=Urdf(xml);path=model.path_to('suction_contact_frame')
     for index,target in [(1,pick@binding),(4,settled@binding)]:
         if index==4:
-            target=target.copy();target[:3,3]+=.05*matrix(record['world_from_container'])[:3,2]
+            gap = selected['chosen_vertical']['release_gap_m'] if 'chosen_vertical' in selected else .05
+            target = target.copy()
+            target[:3,3] += gap*matrix(record['world_from_container'])[:3,2]
         actual=model.tcp(request.legs[index].knots.points[-1].positions,path)
         if (np.linalg.norm(actual[:3,3]-target[:3,3])>.002 or
             Rotation.from_matrix(actual[:3,:3].T@target[:3,:3]).magnitude()>.02):

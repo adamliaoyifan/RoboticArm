@@ -318,7 +318,7 @@ def test_resolve_runtime_policy_gate(tmp_path):
     assert resolve_runtime_policy({'operation_vertical_policy_file': None}) == default
     assert resolve_runtime_policy({'operation_vertical_policy_file': str(SHIPPED)}) == default
     adaptive = write_policy(tmp_path, adaptive_document(), name='adaptive.yaml')
-    with pytest.raises(ValueError, match='VERTICAL_POLICY_NOT_WIRED'):
+    with pytest.raises(ValueError, match='VERTICAL_POLICY_REQUIRES_OBSERVED_CPP'):
         resolve_runtime_policy({'operation_vertical_policy_file': adaptive})
     with pytest.raises(ValueError, match='VERTICAL_POLICY_UNREADABLE'):
         resolve_runtime_policy({'operation_vertical_policy_file': str(tmp_path / 'gone.yaml')})
