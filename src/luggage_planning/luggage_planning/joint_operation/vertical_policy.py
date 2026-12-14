@@ -118,6 +118,10 @@ def load_policy(path=None):
         document = yaml.safe_load(text)
     except yaml.YAMLError as error:
         _reject('VERTICAL_POLICY_MALFORMED_YAML', str(error))
+    return parse_policy(document)
+
+
+def parse_policy(document):
     if not isinstance(document, dict):
         _reject('VERTICAL_POLICY_DOCUMENT_REQUIRED', 'top level must be a mapping')
     _section('policy', document, ('version', 'vertical', 'collision'),

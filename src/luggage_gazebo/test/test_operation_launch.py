@@ -147,8 +147,11 @@ def test_sim_world_pickup_overrides_reach_ros_nodes(tmp_path, monkeypatch, in_pr
     args = [perform_substitutions(context, arg) for arg in action.cmd[1:]]
 
     share = Path(get_package_share_directory('luggage_perception'))
+    from luggage_description.scene_tf_config_utils import load_scene_tf_config, pickup_platform_top_in_world
+    scene = load_scene_tf_config(launch._resolved_launch_config(context)['scene_tf_config'])
+    platform, _ = pickup_platform_top_in_world(scene)
     expected = {
-        'semantic_segmenter': dict(workspace_center_xy=[.559, .6], workspace_margin_m=.15,
+        'semantic_segmenter': dict(workspace_center_xy=list(platform[:2]), workspace_margin_m=.15,
                                    require_backend='bbox_fill', pickup_mode='event',
                                    model_name=str(share / 'models/yolov8s-world.pt')),
         'semantic_point_filter': dict(publish_untracked_cargo=True, untracked_include_obstacle=True),

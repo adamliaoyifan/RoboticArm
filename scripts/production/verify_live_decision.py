@@ -23,6 +23,26 @@ def require(ok, reason):
         raise ValueError(reason)
 
 
+def verify_vertical_binding(launch, data, result, issued, events):
+    """Bind launch receipt, kernel choice, issued box poses and execution record."""
+    from luggage_decision_tools.live import policy_fields, selected_vertical
+    from luggage_planning.joint_operation.vertical_policy import parse_policy
+    receipt = launch.get('vertical_policy')
+    applied = events('vertical_selection')
+    if not receipt or receipt['vertical']['mode'] == 'legacy':
+        require('vertical_policy' not in data and 'chosen_vertical' not in result['selected']
+                and not applied, 'UNEXPECTED_VERTICAL_CHOICE')
+        return None
+    policy = parse_policy({key: receipt[key] for key in ('version', 'vertical', 'collision')})
+    require(policy.digest == receipt['digest'] and all(data.get(k) == v
+            for k, v in policy_fields(policy).items()), 'VERTICAL_INPUT_MISMATCH')
+    choice = selected_vertical(policy, result)
+    require(applied == [asdict(choice)], 'VERTICAL_EXECUTION_MISMATCH')
+    container = Transform(**data['geometry']['world_from_container'])
+    choice.check_release(container, issued.world_from_settled_box, issued.world_from_place_box)
+    return asdict(choice)
+
+
 def single(folder, pattern):
     files = list(folder.glob(pattern))
     require(len(files) == 1, f'Expected one {pattern}, found {len(files)}')
@@ -113,6 +133,7 @@ def audit(root):
     execution = single(runtime/'execution', '*_'+plan.plan_digest[:16])
     def events(name):
         return [json.loads(gzip.decompress(f.read_bytes())) for f in sorted(execution.glob('*_'+name+'.json.gz'))]
+    verify_vertical_binding(launch, read(folder, 'input.json'), result, issued, events)
     stages = events('stage')
     require(stages and stages[0]['stage'] == 'ADMITTING_PREPARED_PLAN' and
             all(s['plan_digest'] == plan.plan_digest for s in stages[1:]), 'FOREIGN_PLAN')

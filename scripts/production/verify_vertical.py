@@ -35,7 +35,7 @@ from luggage_decision_tools.evidence import sha256
 from luggage_planning.joint_operation.adapters import operation_plan_from_message
 from luggage_planning.joint_operation.contracts import OperationIdentity
 
-from verify_live_decision import require, single, verify_certificate
+from verify_live_decision import require, single, verify_certificate, verify_vertical_binding
 
 STAGES = ('draft', 'native', 'issued', 'executed', 'settled', 'map')
 AUDITED = ('FULL_CYCLE_CONFIRMED', 'PREPARE_REFUSED')
@@ -175,6 +175,7 @@ def audit_prepared(root, report, i, cycle, request_path, response_path, goal_pat
         def events(name):
             return [json.loads(gzip.decompress(f.read_bytes()))
                     for f in sorted(execution.glob('*_'+name+'.json.gz'))]
+        stages['issued']['vertical'] = verify_vertical_binding(launch, data, result, issued, events)
         stage_events = events('stage')
         require(stage_events and stage_events[0]['stage'] == 'ADMITTING_PREPARED_PLAN' and
                 all(s['plan_digest'] == plan.plan_digest for s in stage_events[1:]), 'FOREIGN_PLAN')
