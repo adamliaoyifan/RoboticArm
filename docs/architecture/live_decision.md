@@ -41,7 +41,11 @@ next observation and require evidence of a fresh map after release.
 
 For LiDAR top coverage, if the original carry views project too few missing
 columns, the empty wrist may propose new orientations from up to six spaced
-carry poses. Rank only above-top poses that improve projected coverage. Check
+carry poses. Rank only above-top poses that improve projected coverage.
+If the first approach fails before any measured carry view, one retry can
+instead start from the actual post-release joints. Keep joints 1–4 fixed
+for the proposal, limit each wrist change to 45 degrees and require its
+predicted coverage to close the deficit. This consumes a carry attempt. Check
 each proposed motion against the current scene with the existing IK, connection
 and certification ports. After one measured carry view, configured views can
 compete again. Keep the three-view cap. Only measured coverage can pass.
