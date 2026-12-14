@@ -105,6 +105,16 @@ def policy_path(path):
     return Path(path).resolve()
 
 
+class _PolicyLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        mapping = super().construct_mapping(node, deep=deep)
+        if len(mapping) != len(node.value):
+            _reject('VERTICAL_POLICY_DUPLICATE_FIELD', str(node.start_mark))
+        if not all(isinstance(key, str) for key in mapping):
+            _reject('VERTICAL_POLICY_UNKNOWN_FIELD', 'field names must be strings')
+        return mapping
+
+
 def load_policy(path=None):
     """Parse one policy file; an absent path is the compatible default."""
     if path is None or not str(path).strip():
@@ -115,7 +125,7 @@ def load_policy(path=None):
     except OSError as error:
         _reject('VERTICAL_POLICY_UNREADABLE', f'{file}: {error}')
     try:
-        document = yaml.safe_load(text)
+        document = yaml.load(text, Loader=_PolicyLoader)
     except yaml.YAMLError as error:
         _reject('VERTICAL_POLICY_MALFORMED_YAML', str(error))
     return parse_policy(document)

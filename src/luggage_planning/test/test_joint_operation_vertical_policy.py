@@ -322,3 +322,11 @@ def test_resolve_runtime_policy_gate(tmp_path):
         resolve_runtime_policy({'operation_vertical_policy_file': adaptive})
     with pytest.raises(ValueError, match='VERTICAL_POLICY_UNREADABLE'):
         resolve_runtime_policy({'operation_vertical_policy_file': str(tmp_path / 'gone.yaml')})
+
+
+@pytest.mark.parametrize("line", ["version: 1", "  tool_arm_planning_margin_m: 0.003"])
+def test_repeated_keys_cannot_override_policy(tmp_path, line):
+    path = tmp_path / 'duplicate.yaml'
+    path.write_text(yaml.safe_dump(compatible_default_policy().as_dict(), sort_keys=False) + line + '\n')
+    with pytest.raises(ValueError, match='VERTICAL_POLICY_DUPLICATE_FIELD'):
+        load_policy(path)
