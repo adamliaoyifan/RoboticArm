@@ -19,6 +19,7 @@ from luggage_planning.joint_operation.contracts import (
     OPERATION_JOINTS, seal_operation_plan,
 )
 from luggage_planning.joint_operation.planner import certificate_matches
+from luggage_planning.joint_operation.preparation_profile import CPP_PREPARE_LIMIT_S
 from luggage_planning.placement_prior.contracts import PlacementCandidate, Transform
 
 from .core_client import CoreClient
@@ -179,7 +180,7 @@ class MeasuredDecision:
 
     def prepare(self, request, response, inputs, measured, started, deadline, finalize, trace):
         response.success = False
-        deadline = min(deadline, started + 10.)
+        deadline = min(deadline, started + CPP_PREPARE_LIMIT_S)
         domain, snapshot = inputs.domain, inputs.snapshot
         if (not request.robot_state_stamp_valid or inputs.retained_observation is None
                 or domain.generation != request.generation or not math.isfinite(deadline)):

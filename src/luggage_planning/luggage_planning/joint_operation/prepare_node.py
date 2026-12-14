@@ -57,7 +57,7 @@ from luggage_planning.placement_prior.snapshot import build_private_snapshot, pr
 from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID
 from luggage_planning.motion.trajectory_timing import cartesian_joint_limits
 from luggage_planning.joint_operation.preparation_profile import (
-    DEFAULT_MAX_PREPARATION_BUDGET_S, PreparationBudget, StageTimings,
+    CPP_PREPARE_LIMIT_S, DEFAULT_MAX_PREPARATION_BUDGET_S, PreparationBudget, StageTimings,
     PREPARATION_TERMINAL_EVIDENCE_BYTES,
 )
 from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M, DEFAULT_PLACE_CLEARANCE_Z
@@ -580,6 +580,8 @@ class JointOperationPrepareNode(Node):
             self._record('prepare_request',request)
             timing.call('input_admission',admit_request)
             deadline = started+request.budget_s
+            if self.cpp_decision is not None:
+                deadline = min(deadline, started + CPP_PREPARE_LIMIT_S)
             self.connection_sessions.begin(request.request_id,deadline)
             domain = timing.call('domain_admission',self._current,request)
             retained = timing.call('frozen_observation',self.observed_contacts.retain,domain,request.detection,
@@ -733,7 +735,8 @@ class JointOperationPrepareNode(Node):
                     try:
                         timing.call('plan_issuance',self.issued.issue,issued_plan,
                                     contact_binding=observed.binding,map_source=map_source,
-                                    vertical=selected_vertical)
+                                    vertical=selected_vertical,
+                                    deadline=deadline if self.cpp_decision is not None else None)
                     except Exception as error:
                         response.success = False;response.plan = JointOperationPlanV2()
                         response.reason = 'PREPARATION_ISSUANCE_FAILED:'+type(error).__name__

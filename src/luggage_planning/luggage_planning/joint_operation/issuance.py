@@ -53,7 +53,7 @@ class IssuedOperationRegistry:
             if now >= entry.expires_at:
                 self._remove(digest)
 
-    def issue(self, plan, *, contact_binding=None, map_source=None, vertical=None):
+    def issue(self, plan, *, contact_binding=None, map_source=None, vertical=None, deadline=None):
         """Owner-only publication; callers cannot issue through the check RPC.
 
         Repeating an identical publication does not extend its lifetime. A new
@@ -87,6 +87,8 @@ class IssuedOperationRegistry:
             raise ValueError('ISSUED_PLAN_EXCEEDS_BYTE_LIMIT')
         with self._lock:
             now = self._now()
+            if deadline is not None and (not math.isfinite(deadline) or now >= deadline):
+                raise TimeoutError('CPP_PREPARE_DEADLINE')
             self._expire(now)
             if plan.plan_digest in self._entries:
                 if self._entries[plan.plan_digest].vertical != vertical:

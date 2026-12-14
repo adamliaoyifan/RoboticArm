@@ -141,3 +141,14 @@ def test_issued_storage_survives_composed_execution_without_lookup_renewal(lifet
     store.issue(p,contact_binding=contact_binding(p))
     now[0]=310.;assert store.current(p)==expected
     now[0]=lifetime;assert not store.current(p)
+
+
+@pytest.mark.parametrize('deadline', [4.9, 5., float('nan'), float('inf')])
+def test_late_issuance_cannot_evict_a_current_plan(deadline):
+    store = registry(clock=lambda: 5., max_plans=1)
+    first, late = plan(), plan(certificate='late')
+    store.issue(first, deadline=5.1)
+    with pytest.raises(TimeoutError, match='CPP_PREPARE_DEADLINE'):
+        store.issue(late, deadline=deadline)
+    assert store.current(first)
+    assert not store.current(late)
