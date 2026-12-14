@@ -12,6 +12,7 @@
     "whole_surface_cells_potential_support_first_volume_m3_desc",
     "fully_exposed_top_support_area_proxy_m2_desc",
     "peak_z_container_asc",
+    "release_boundary_cells_asc",
     "entrance_quarter_volume_m3_asc",
     "first_tcp_distance_proxy_m_asc",
     "box_id_asc",

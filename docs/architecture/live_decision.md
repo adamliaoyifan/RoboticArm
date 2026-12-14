@@ -167,6 +167,7 @@ below belongs to the earlier kernel.
 | 05 | `85b5f0ed`, `dcb3a2bf`, `450c4257` | G still misses both coverage thresholds. Modification and removal under a changed viewpoint, steady-state windows and A–F remain open. |
 | 06 | `8c49eb1a` | A7–A9 certified on the resumed A path. A10 reached 144 attempts with no certificate. B fixed-input selections stayed identical. Full B recertification, G404 and A08 performance remain open. |
 | 07 | `b2543e27` and `144941b9` | Both one-box engineering runs passed. The latter includes the survey, observer, planning and world changes. Hardware and scored multi-box acceptance remain separate. |
+| 08 | branch `occ1215/edge` (base `8f14af00`) | Release-edge tie-break and grid-boundary shift candidates per `cpp_joint_decision.md`. Offline replay of the archived s3 prepare inputs: boxes 1-4 selections unchanged, box 5 selects a release envelope that clears the flipped boundary cell (14.3 mm margin, [evidence](../../docs/status/evidence/live_decision/placement-refusal-pr3-20261215/summary.md)). Native certification, serial simulation and the in-place 5283/5957 rejection audit remain open. |
 
 Local evidence lives under `docs/status/evidence/live_decision/20261214`.
 The two cases use different revisions. They establish functional execution,

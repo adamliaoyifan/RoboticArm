@@ -90,6 +90,25 @@ those that intersect the selected footprint's touched cells. Duplicate
 headings and overlapping samples count only once. Break ties by support ratio
 then entrance volume. Quantize both dimensionless scores to 1e-6.
 
+Under equal peak height and both support scores, the observed adaptive ranking
+adds one release-edge tie-break before entrance volume. For each candidate it
+counts the retained cargo whose oriented collision box shares at least one
+surface-raster cell in X or Y with the candidate's frozen release collision
+envelope while their Z ranges overlap, using the prepare-time map and the
+existing quantization slack. Such a cell is model-projected free space at the
+cargo boundary that a small real-versus-model surface difference can turn into
+a sensor hit on the release path, as observed in closed5 group 3 box 5. The
+lower count ranks first. At equal support inside a region, a candidate with a
+lower count replaces the kept one. When every placement a region emitted
+shares such a cell, the adaptive kernel additionally proposes the lateral
+candidates that move the frozen release collision envelope onto the next
+raster cell boundary clearing the shared retained cargo, one per axis and
+direction. They pass the same admission, reach and binding checks as any
+candidate and never move a settled pose. The count adds no padding, changes no
+cell and reads no later map. Without observed adaptive input, with no raster
+pitch, retained cargo or release gap policy the count stays zero, no shift
+candidates are proposed and the existing order and batch apply.
+
 This ranks options on the observed floor and on stacks alike. It uses no
 future arrival, preferred wall, absolute height or box count from the scene.
 The proxy gives no guarantee of a future route. No choice bypasses motion,

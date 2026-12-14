@@ -283,9 +283,10 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
       std::map<double,Approach> lanes;
       const auto begin=result.placements.size();
       std::size_t region_emitted=0;
-      auto scan=[&](const auto& x_centers,const auto& y_centers) {
+      auto scan=[&](const auto& x_centers,const auto& y_centers,bool allow_shift=false) {
         for (double x : x_centers) for (double y : y_centers) {
-          if (!spare_lanes && region_emitted>=region_cap && result.placements.back().support_ratio>=1.-1e-12) {
+          if (!allow_shift && !spare_lanes && region_emitted>=region_cap &&
+              result.placements.back().support_ratio>=1.-1e-12) {
             result.truncated=true;
             return true;
           }
@@ -304,6 +305,7 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
           // wall-flush boxes whose conservative payload envelopes all collide must
           // not consume the region quota and hide the interior representatives.
           bool bound=false;
+          std::vector<Binding> bound_first;
           if (!p.admissible_gaps_m.empty()) {
             // Keep only gaps that leave at least one usable contact at their
             // own release pose; the rest would starve later rounds.
@@ -312,9 +314,13 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
               if (!bind_grasps(scene,box,p,1,gap).empty()) bindable.push_back(gap);
             if (bindable.empty()) {++result.rejected;continue;}
             p.admissible_gaps_m=std::move(bindable);
+            bound_first=bind_grasps(scene,box,p,1,p.admissible_gaps_m.front());
             bound=true;
           }
-          if (!bound && bind_grasps(scene,box,p,1).empty()) {++result.rejected;continue;}
+          if (!bound) {
+            bound_first=bind_grasps(scene,box,p,1);
+            if (bound_first.empty()) {++result.rejected;continue;}
+          }
           if (spare_lanes) {
             const double lane=std::floor((y-scene.hull.lower.y())/size.y());
             // This distance only ranks extra poses. bind_grasps and full
@@ -329,9 +335,21 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
           }
           // Keep the strongest contacts in this height/yaw region. A partial
           // ledge at the first edge must not hide a fully supported interior.
+          // At equal support, a frozen release envelope that shares no retained
+          // cargo boundary cell replaces one that does.
           if (region_emitted>=region_cap) {
             result.truncated=true;
-            if (p.support_ratio<=result.placements.back().support_ratio+1e-12) continue;
+            bool better=p.support_ratio>result.placements.back().support_ratio+1e-12;
+            if (!better && p.support_ratio>=result.placements.back().support_ratio-1e-12 &&
+                scene.surface_pitch_m>0. && !scene.placed.empty()) {
+              const auto incumbent=bind_grasps(scene,box,result.placements.back(),1,
+                  result.placements.back().admissible_gaps_m.empty()?.05
+                                                         :result.placements.back().admissible_gaps_m.front());
+              better=!incumbent.empty() &&
+                     release_boundary_cells(scene,bound_first.front())<
+                     release_boundary_cells(scene,incumbent.front());
+            }
+            if (!better) continue;
             result.placements.back()=std::move(p);
           } else {
             if (result.placements.size()==limit) {result.truncated=true;return false;}
@@ -351,6 +369,27 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
         for (auto& entry : lanes)
           if ((entry.second.placement.container_from_box.translation()-best.container_from_box.translation()).norm()>scene.surface_pitch_m)
             alternatives.push_back(std::move(entry.second.placement));
+      }
+      // Adaptive policy only: when every emitted placement in this region
+      // shares a retained-cargo boundary cell with its release envelope, also
+      // propose the grid-boundary lateral shifts that clear the shared cargo.
+      // They pass the same admission and binding checks as any candidate; the
+      // ranking above decides. Legacy inputs (no release gap policy) keep the
+      // exact previous batch.
+      if (region_emitted && !release_gap_candidates_m.empty() &&
+          scene.surface_pitch_m>0. && !scene.placed.empty()) {
+        std::set<double> shift_x,shift_y;
+        for (std::size_t k=begin;k<result.placements.size();++k) {
+          const auto& emitted=result.placements[k];
+          const double gap=emitted.admissible_gaps_m.empty()?.05:emitted.admissible_gaps_m.front();
+          const auto bindings=bind_grasps(scene,box,emitted,1,gap);
+          if (bindings.empty()) continue;
+          const auto shifts=release_clearing_shifts(scene,bindings.front());
+          for (double s : shifts[0]) shift_x.insert(emitted.container_from_box.translation().x()+s);
+          for (double s : shifts[1]) shift_y.insert(emitted.container_from_box.translation().y()+s);
+        }
+        if (!shift_x.empty() && !scan(shift_x,ys,true)) return result;
+        if (!shift_y.empty() && !scan(xs,shift_y,true)) return result;
       }
       if (region_emitted || scene.placed.empty()) continue;
 
@@ -471,7 +510,8 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
         const double remaining=observed ? remaining_footprints(parent.scene,placement,batch) : 0.;
         child.key=selection_key(child.selection,boxes.size()>1 ? scene.hull.lower.z() : scene.hull.upper.z(),
                                 potential_base(scene,first,boxes),raised_entrance,
-                                observed,remaining);
+                                observed,remaining,
+                                observed ? release_boundary_cells(scene,child.selection.first) : 0);
         ++expanded;next.push_back(std::move(child));
         // Bounded beam storage at each admission, not after an unbounded Cartesian expansion.
         std::stable_sort(next.begin(),next.end(),less);
