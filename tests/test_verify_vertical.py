@@ -20,7 +20,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO/'scripts/production/verify_vertical.py'
-MAIN_WS = Path(os.environ.get('ELFIN_MAIN_WORKSPACE', '/home/adamliao/work/elfin_humble_ws'))
+MAIN_WS = Path(os.environ.get('ELFIN_MAIN_WORKSPACE', REPO))
 EVIDENCE = Path(os.environ.get('ELFIN_LIVE_DECISION_EVIDENCE',
                                MAIN_WS/'docs/status/evidence/live_decision'))
 BASELINE = EVIDENCE/'swarm-65c0e5b6/cases/baseline'
@@ -32,24 +32,8 @@ pytestmark = pytest.mark.skipif(not (BASELINE.is_dir() and TRIAL12.is_dir()),
 
 @pytest.fixture(scope='session')
 def pyenv():
-    """Python environment for the audit: ROS Humble, main install, worktree source first."""
-    source = ':'.join(str(REPO/p) for p in ('src/luggage_decision_core/python', 'src/luggage_planning',
-                                            'src/luggage_description', 'src/luggage_mapping'))
-    override = os.environ.get('ELFIN_VERTICAL_TEST_PYTHONPATH')
-    if override is not None:
-        return dict(os.environ, PYTHONPATH=source+':'+override, PYTHONDONTWRITEBYTECODE='1')
-    dump = ("source /opt/ros/humble/setup.bash && source "
-            + str(MAIN_WS/'install/local_setup.bash')
-            + " && python3 -c \"import json,os;"
-            "print(json.dumps({k:os.environ.get(k,'') for k in "
-            "('PYTHONPATH','LD_LIBRARY_PATH','AMENT_PREFIX_PATH')}))\"")
-    proc = subprocess.run(['bash', '-c', dump], capture_output=True, text=True, check=True)
-    captured = json.loads(proc.stdout)
-    env = dict(os.environ, PYTHONPATH=source+':'+captured['PYTHONPATH'],
-               LD_LIBRARY_PATH=captured['LD_LIBRARY_PATH'],
-               AMENT_PREFIX_PATH=captured['AMENT_PREFIX_PATH'],
-               PYTHONDONTWRITEBYTECODE='1')
-    return env
+    """Run with the selected workspace overlay, never an archived install."""
+    return dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
 
 
 def run_audit(env, case, out):
