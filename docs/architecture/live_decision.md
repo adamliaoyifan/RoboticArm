@@ -1,10 +1,15 @@
 # Measured joint decisions in simulation
 
-The first acceptance case uses one observed carry-on in the current cell.
-The simulation profile must select `operation_cpp_decision`, canonical
-geometry, LiDAR-only occupancy and event pickup. Hardware has no selector.
-The profile switches off trajectory postprocessing to preserve the decision
-core's exact timed knots. No planner fallback may mask a refusal.
+The [standard simulation profile](../../src/luggage_gazebo/config/joint_operation.profile.yaml)
+leaves `operation_cpp_decision` off. Both C++ profiles below explicitly select
+it with canonical geometry, LiDAR-only occupancy and event pickup. They disable
+packing trajectory postprocessing to preserve the exact timed knots. Hardware
+has no C++ decision selector. A refusal ends the request without switching planners.
+
+Each Prepare sees one incoming box. For a second box, take a fresh observation
+after the first release and include the committed cargo in the next scene.
+The offline lookahead queue and preloaded fixture are never a source of future
+boxes for live selection.
 
 The unit of work is a PrepareJointOperationV2 request, a retained directed
 contact observation, a MapSnapshot and its private scene. Freeze world pose
@@ -19,12 +24,13 @@ Forecasts and preloaded fixture truth never enter the observed map.
 
 ## Vertical policy
 
-The default `scripts/production/config/observed_cpp.yaml` uses the existing
-50 mm release displacement. For an explicit simulation run use
-`observed_cpp_vertical.yaml`. Its `runtime.operation_vertical_policy_file`
-selects the installed `luggage_planning/config/vertical_adaptive.yaml` via
-`builtin_adaptive`. An explicit policy path uses the same schema. All distances
-are metres. Restart the stack after a change. The launch receipt records the
+The [compatible C++ profile](../../scripts/production/config/observed_cpp.yaml)
+keeps a fixed 50 mm release displacement for comparison. The
+[adaptive C++ profile](../../scripts/production/config/observed_cpp_vertical.yaml)
+sets `runtime.operation_vertical_policy_file` to `builtin_adaptive` to load
+the installed `luggage_planning/config/vertical_adaptive.yaml`. An explicit
+policy path uses the same schema. All distances are in metres. Restart the
+stack after a change. The launch receipt records the
 effective configuration and its digest. The experimental selector requires
 the observer, C++ decision owner, disabled atlas and disabled postprocessing.
 
@@ -148,6 +154,11 @@ this policy because they omit its ray history. Ordinary launches continue
 to use the recorded policy.
 
 ## Local review ledger for 2026-12-14
+
+These entries record the initial integration at the listed revisions. See
+the [adaptive vertical results](../../plans/2026-12-14-adaptive-vertical-results.md)
+for the subsequent A/B recertification and live two-box runs. The A10 refusal
+below belongs to the earlier kernel.
 
 | Review unit | Local revisions | Evidence or remaining gate |
 |---|---|---|

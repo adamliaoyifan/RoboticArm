@@ -5,6 +5,25 @@ Prior and atlas are inputs to planning. Prepare/ExecuteJointOperationV2 is the
 only packing execution chain. Independent pickup/debug and read-only planning
 have explicitly separate launch entries; segmented packing and its Route Graph implementation are retired.
 
+## Choosing a packing route
+
+| Use | Entry and boundary |
+|---|---|
+| Standard simulation | `sim_world.launch.py` loads `joint_operation.profile.yaml`. The C++ decision selector is off. |
+| Measured C++ simulation | Choose a [fixed or adaptive profile](../../docs/architecture/live_decision.md). Both submit a draft to Prepare. Adaptive execution reads the issued selection through `check_prepared_v3`. |
+| Hardware packing | `hardware_packing.launch.py` uses whole-operation planning. The `legacy` search mode is its serial baseline. |
+| [Retired segmented packing](#retired-segmented-implementation) | The old drivers exit before ROS initialization. A refused plan never activates them. |
+
+Canonical search requires `top_fresh`. The `legacy_sides` completion option
+belongs to noncanonical configurations. It cannot substitute for a failed
+top observation in the measured C++ profiles.
+
+The independent [hardware placement replay](../../scripts/placement_prior/hardware_place_replay.py)
+requires `--launch-receipt` to read the observer configuration. It compares
+the recorded map source with an independently acquired snapshot before
+dispatch. Unbound captures cannot be replayed through this entry. An atlas
+cannot supply the missing map identity.
+
 ## Source map
 
 | Layer | Location in this package | Responsibility |
