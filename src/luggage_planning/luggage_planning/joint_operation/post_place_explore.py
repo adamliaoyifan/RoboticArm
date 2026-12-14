@@ -338,12 +338,18 @@ class PostPlaceExplorer:
                 best_count = max((row[0] for row in proposals), default=0)
                 deficit = coverage['expected_columns'] * coverage['min_observed_ratio'] - coverage['matched_columns']
                 # Adjacent carry knots often share the same blocked approach.
-                # Reserve one retry for a local turn that could close the deficit.
+                # Prefer closing the deficit in one local turn. A failed approach
+                # did not spend a measured view, so a partial turn may still help.
                 local = None
                 if carry_attempts == 1 and not carry_executed:
                     local = wrist_lidar_view(
                         ports, missing, tool_from_camera, tool_from_lidar, tried,
                         max(0, int(np.ceil(deficit)) - 1), current=current_joints)
+                    remaining = self.max_views - executed
+                    if local is None and remaining > 1:
+                        local = wrist_lidar_view(
+                            ports, missing, tool_from_camera, tool_from_lidar, tried,
+                            max(0, int(np.ceil(deficit / remaining)) - 1), current=current_joints)
                 if local is not None:
                     proposals = [local]
                 elif best_count < deficit:

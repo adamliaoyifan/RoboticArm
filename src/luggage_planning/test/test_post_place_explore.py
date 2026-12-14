@@ -240,7 +240,9 @@ def test_wrist_view_uses_actual_lidar_cone_and_rejects_limits_and_repeats():
 
 
 @pytest.mark.parametrize('carry_visible', [1, 475])
-def test_blocked_carry_connection_tries_a_short_turn_from_measured_joints(monkeypatch, carry_visible):
+@pytest.mark.parametrize('local_visible', [285, 225])
+def test_blocked_carry_connection_tries_a_short_turn_from_measured_joints(
+        monkeypatch, carry_visible, local_visible):
     import luggage_planning.joint_operation.post_place_explore as module
     explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
     ports = explorer.ports
@@ -254,12 +256,11 @@ def test_blocked_carry_connection_tries_a_short_turn_from_measured_joints(monkey
         return pose
 
     def mask(points, container, pose):
-        # A local turn can meet the threshold even when another unreachable
-        # carry pose projects more columns.
+        # A projection is only a proposal. Measured coverage decides completion.
         x, _, z = pose.translation
         count = carry_visible if z != measured[0] else 0
         if z == measured[0] and abs(x - np.pi / 12) < 1e-8:
-            count = 285
+            count = local_visible
         return [i < count for i in range(len(points))]
 
     ports.model.urdf.tcp = tcp
@@ -279,3 +280,35 @@ def test_blocked_carry_connection_tries_a_short_turn_from_measured_joints(monkey
     assert starts[1][0] == measured
     assert starts[1][1] == pytest.approx((*measured[:5], measured[5] + np.pi/12))
     assert checkpoints == ['post_place_explore:wrist_lidar_current_0_15']
+
+
+def test_partial_wrist_observation_needs_more_measured_evidence(monkeypatch):
+    import luggage_planning.joint_operation.post_place_explore as module
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    explorer.max_views = 2
+    explorer.ports.joints = lambda: NS(positions=(.8, 0., 0., 0., 0., 0.), stamp_ns=1)
+
+    def mask(points, container, pose):
+        limit = 140 if pose.translation[2] == .8 else len(points)
+        return [i < limit for i in range(len(points))]
+
+    monkeypatch.setattr(module, 'projected_missing_mask_lidar', mask)
+    attempts = []
+    def connect(snapshot, start, goal, **kw):
+        attempts.append(kw['request_id'])
+        return NS(success=len(attempts) > 1, positions=(start, goal), constraint_spans=())
+
+    explorer.connection.connect = connect
+    def capture(count):
+        return NS(source=NS(last_integrated_stamp_ns=11), accepted=False,
+                  matched=count, missing=475-count)
+
+    # First view misses its connection. Only actual views consume the limit.
+    initial = capture(35)
+    explorer.ports.capture = iter([initial, initial, capture(160), capture(160), capture(250)]).__next__
+    with pytest.raises(ValueError, match='BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'):
+        explorer.observe(initial, 2)
+    assert len(checkpoints) == 2
+    assert 'wrist_lidar_current' in checkpoints[0]
+    assert 'interior_probe' in checkpoints[1]
+    assert explorer.ports.last_release_coverage['matched_columns'] == 250
