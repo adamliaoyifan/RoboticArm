@@ -44,6 +44,12 @@ def operation_search_parameters(config):
 
 
 
+def operation_vertical_policy(config):
+    """One versioned vertical policy per launch; refuses before any consumer starts."""
+    from luggage_planning.joint_operation.vertical_policy import resolve_runtime_policy
+    return resolve_runtime_policy(config)
+
+
 def operation_path_cache_directory(config):
     """Select proposal storage once; run-local mode cannot inherit another run."""
     scope=str(config.get('operation_path_cache_scope','shared'))
@@ -146,6 +152,13 @@ def operation_o_sources(config):
 def operation_composition(config, robot_xml, semantic_xml):
     from luggage_planning.deploy.ranker_launch import launch_ranker, ranker_binding
     from luggage_planning.joint_operation.spatial_error_policy import phase_geometry_parameters
+    # Fail closed on the policy before the evidence directory or any node exists.
+    vertical_policy = operation_vertical_policy(config)
+    policy_file = str(config.get('operation_vertical_policy_file') or '').strip()
+    # An omitted file means the legacy default: consumers then need neither key.
+    policy_consumption = ({'vertical_policy_file': str(Path(policy_file).resolve()),
+                           'vertical_policy_digest': vertical_policy.digest}
+                          if policy_file else {})
     binding = ranker_binding(launch_ranker(config))
     phase_parameters=phase_geometry_parameters(operation_search_parameters(config)['search_mode'],
         str(config.get('operation_settled_geometry_policy_file','')),
@@ -255,7 +268,8 @@ def operation_composition(config, robot_xml, semantic_xml):
             max_branch_attempts_per_candidate=int(config.get('operation_max_branch_attempts_per_candidate',2)),
             max_contact_proposals_per_direction=int(config.get('operation_max_contact_proposals_per_direction',2)),
             issued_plan_lifetime_s=operation_evidence_lifetime_s(config),
-            max_preparation_budget_s=float(config['operation_prepare_budget_s'])),atlas_parameters]))
+            max_preparation_budget_s=float(config['operation_prepare_budget_s']),
+            **policy_consumption),atlas_parameters]))
     (folder/'robot.urdf').write_text(robot_xml)
     (folder/'robot.srdf').write_text(semantic_xml)
     manifest = dict(pipeline='joint_operation', resolved=config,
@@ -288,6 +302,8 @@ def operation_composition(config, robot_xml, semantic_xml):
         source='direct_measured_pixels_no_interpolation', adapter_started=int(sources != 'lidar'))
     manifest['collision_policy'] = {key:common[key] for key in
         ('collision_margin_m','vertical_collision_margin_m')}
+    manifest['vertical_policy'] = dict(source=policy_file or 'builtin_default',
+        digest=vertical_policy.digest, **vertical_policy.as_dict())
     (folder/'launch.json').write_text(json.dumps(manifest, indent=2)+'\n')
     runtime = dict(common, enable_joint_operation=True,
         operation_o_sources=sources,
@@ -300,5 +316,6 @@ def operation_composition(config, robot_xml, semantic_xml):
         observation_postprocess_backend=str(config.get('observation_postprocess_backend','off')),
         release_observation_min_ratio=float(config.get('min_support_ratio',.6)),
         operation_state_file=str(folder/'operation_state.json'),
-        operation_evidence_dir=str(folder/'execution'))
+        operation_evidence_dir=str(folder/'execution'),
+        **policy_consumption)
     return nodes, runtime

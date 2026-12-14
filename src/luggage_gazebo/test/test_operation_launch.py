@@ -425,3 +425,83 @@ def test_pick_observe_resolves_four_nodes(monkeypatch):
     params=evaluate_parameters(context, normalize_parameters(nodes[-1]['parameters']))[0]
     assert params['cloud_max_age_sec']==8. and params['estimate_retry_count']==4
     assert params['use_sim_time'] is False and params['top_surface_mode']=='dynamic'
+
+
+def _vertical_settings(tmp_path):
+    from pathlib import Path
+    from ament_index_python.packages import get_package_share_directory
+    settings = config(tmp_path)
+    settings.update(scene_tf_config=str(Path(get_package_share_directory('luggage_description'))/
+        'config/scene_tf_deploy_update.yaml'), cargo_map_resolution_m='')
+    return settings
+
+
+def test_default_launch_keeps_the_policy_out_of_consumers(tmp_path, monkeypatch):
+    import json
+    from pathlib import Path
+    from luggage_gazebo import operation_launch
+    from luggage_planning.joint_operation.vertical_policy import compatible_default_policy
+    monkeypatch.setattr(operation_launch, 'Node', lambda **kwargs: kwargs)
+    settings = _vertical_settings(tmp_path)
+    xml, semantic = '<robot name="test"><link name="world"/></robot>', '<robot name="test"/>'
+    nodes, runtime = operation_launch.operation_composition(settings, xml, semantic)
+    default = compatible_default_policy()
+    manifest = json.loads((Path(settings['operation_run_dir'])/'launch.json').read_text())
+    assert manifest['vertical_policy'] == dict(source='builtin_default', digest=default.digest,
+                                               **default.as_dict())
+    # An omitted file means the legacy default: consumers need neither key.
+    assert 'vertical_policy_file' not in runtime and 'vertical_policy_digest' not in runtime
+    assert all('vertical_policy_file' not in block
+               for node in nodes for block in node['parameters'])
+
+
+def test_explicit_compatible_policy_reaches_runtime_and_prepare(tmp_path, monkeypatch):
+    import json
+    import yaml
+    from pathlib import Path
+    from luggage_gazebo import operation_launch
+    from luggage_planning.joint_operation.vertical_policy import compatible_default_policy
+    monkeypatch.setattr(operation_launch, 'Node', lambda **kwargs: kwargs)
+    policy_file = tmp_path/'explicit_vertical_policy.yaml'
+    policy_file.write_text(yaml.safe_dump(compatible_default_policy().as_dict()))
+    settings = _vertical_settings(tmp_path)
+    settings['operation_vertical_policy_file'] = str(policy_file)
+    xml, semantic = '<robot name="test"><link name="world"/></robot>', '<robot name="test"/>'
+    nodes, runtime = operation_launch.operation_composition(settings, xml, semantic)
+    default = compatible_default_policy()
+    assert runtime['vertical_policy_file'] == str(policy_file.resolve())
+    assert runtime['vertical_policy_digest'] == default.digest
+    manifest = json.loads((Path(settings['operation_run_dir'])/'launch.json').read_text())
+    assert manifest['vertical_policy'] == dict(source=str(policy_file), digest=default.digest,
+                                               **default.as_dict())
+    prepare = next(node for node in nodes if node['executable']=='joint_operation_prepare_node.py')
+    prepared = {}
+    for block in prepare['parameters']:
+        prepared.update(block)
+    assert prepared['vertical_policy_file'] == str(policy_file.resolve())
+    assert prepared['vertical_policy_digest'] == default.digest
+
+
+def test_two_different_policies_can_never_start(tmp_path, monkeypatch):
+    import yaml
+    from luggage_gazebo import operation_launch
+    from luggage_planning.joint_operation.vertical_policy import (
+        compatible_default_policy, load_policy)
+    documents = []
+    for index, gaps in enumerate(([0.050, 0.010], [0.050, 0.020])):
+        document = compatible_default_policy().as_dict()
+        document['vertical'].update(mode='adaptive', guide_family='legacy',
+                                    release_gap_candidates_m=gaps)
+        path = tmp_path/f'policy_{index}.yaml'
+        path.write_text(yaml.safe_dump(document))
+        documents.append(path)
+    assert load_policy(str(documents[0])).digest != load_policy(str(documents[1])).digest
+    monkeypatch.setattr(operation_launch, 'Node', lambda **kwargs: kwargs)
+    xml, semantic = '<robot name="test"><link name="world"/></robot>', '<robot name="test"/>'
+    for index, path in enumerate(documents):
+        settings = _vertical_settings(tmp_path)
+        settings['operation_run_dir'] = str(tmp_path/f'fresh_{index}')
+        settings['operation_vertical_policy_file'] = str(path)
+        with pytest.raises(ValueError, match='VERTICAL_POLICY_NOT_WIRED'):
+            operation_launch.operation_composition(settings, xml, semantic)
+        assert not (tmp_path/f'fresh_{index}').exists()
