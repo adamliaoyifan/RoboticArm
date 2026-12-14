@@ -152,6 +152,15 @@ the same frozen configuration. Checkpoint and restore are unavailable with
 this policy because they omit its ray history. Ordinary launches continue
 to use the recorded policy.
 
+Under `bounded_surface`, a cargo return that lands in the same cell column
+below the recorded voxel's bottom face proves a same-column traversal: it
+does not count as grazing, so a stale high surface without current
+same-plane returns clears like any other traversed cell. Grazing protection
+still applies when the endpoint lands in a neighbouring column just below
+the voxel floor, when it stays inside the voxel band, or when current
+same-plane returns support the recorded height. No other ray policy is
+affected, and timeouts and neighbour-only clearing remain unavailable.
+
 ## Local review ledger for 2026-12-14
 
 These entries record the initial integration at the listed revisions. See

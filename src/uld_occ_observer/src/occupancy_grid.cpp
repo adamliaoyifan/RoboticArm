@@ -112,7 +112,8 @@ void OccupancyGrid::recordRay(OccupancyScan& scan, const octomap::OcTreeKey& key
     if (ray_evidence::needs_confirmation(scan.policy_) &&
         !ray_evidence::corroborated(measured_z_, key, prior->second, bounded ? 2 : 1,
                                     bounded ? resolution_ / 2 : ray_evidence::same_surface_m)) return;
-    const auto centre = domain.center(cell_index_from_key(key));
+    const auto cell = cell_index_from_key(key);
+    const auto centre = domain.center(cell);
     // The broad patch tolerates sub-voxel noise. Only immediate neighbours
     // agreeing to a tenth of a cell justify ignoring a ray above the plane.
     const bool flat = bounded &&
@@ -121,6 +122,14 @@ void OccupancyGrid::recordRay(OccupancyScan& scan, const octomap::OcTreeKey& key
                                   prior->second, cargo_return, flat);
     if (bounded)
       kind = ray_evidence::bounded(kind, scan.origin_, delta, centre, resolution_, prior->second);
+    // A return below the recorded voxel's bottom face in the same cell column
+    // proves the ray traversed the recorded surface, so a grazing verdict
+    // cannot protect it. BoundedSurface only; every other policy is untouched.
+    const auto landing = domain.index_of(endpoint);
+    if (bounded && kind == ray_evidence::Miss::Grazing && landing &&
+        endpoint.z < centre.z - resolution_ / 2. &&
+        landing->x == cell.x && landing->y == cell.y)
+      kind = ray_evidence::Miss::Uncertain;
   }
   const ray_evidence::Evidence observation{kind, signature};
   auto [it, inserted] = scan.misses_.try_emplace(key, observation);
