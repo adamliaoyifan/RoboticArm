@@ -101,37 +101,16 @@ def test_explicit_manifest_is_passed_to_strict_profile_gate(monkeypatch):
                         dict(manifest_arg='/frozen/manifest.yaml',check_atlas=True))]
 
 
-@pytest.mark.parametrize('grid_resolution', ['', '0.01', '0.05'])
+@pytest.mark.parametrize('backend', ['observer','grid_g'])
 @pytest.mark.parametrize('enabled_by', ['start_placement','start_placement_prior'])
-def test_retired_g_selection_rejects_before_identity_build(monkeypatch, enabled_by, grid_resolution):
-    from luggage_planning.deploy import hardware_placement_launch
-    from luggage_description.runtime_graph import STACK_PEERS, endpoint_registry, resolve_peers
+@pytest.mark.parametrize('value', ['true','1','invalid'])
+def test_independent_place_refuses_before_any_node(backend, enabled_by, value):
     module=launch_module()
     context=LaunchContext()
-    context.launch_configurations["cargo_map_resolution_m"]=grid_resolution
-    context.launch_configurations['occupancy_backend']='grid_g'
-    context.launch_configurations['scene_tf_config']='/unused-for-grid-g.yaml'
-    context.launch_configurations.update({enabled_by: 'true', 'start_planning':'true'})
-    peers=resolve_peers('hardware_pick_driver', stack=STACK_PEERS)
-    frame=dict(frame_runtime=True,frame_peers=','.join(peers),frame_identity_json='frozen')
-    monkeypatch.setattr(module,'_frame_runtime_params',lambda ctx: frame)
-    monkeypatch.setattr(hardware_placement_launch,'Node',lambda **kwargs: kwargs)
-    with pytest.raises(ValueError, match='LEGACY_SEGMENTED_ROUTING_RETIRED'):
-        module._placement_service_nodes(context)
+    context.launch_configurations.update({enabled_by:value,'occupancy_backend':backend,
+                                          'planning_pipeline':'isolated_pick'})
     with pytest.raises(ValueError, match='LEGACY_SEGMENTED_ROUTING_RETIRED'):
         module._pipeline_gate(context)
-
-
-
-@pytest.mark.parametrize('missing', ['frame_runtime','start_planning','start_scene','use_moveit'])
-def test_incomplete_placement_graph_is_rejected_before_identity_build(missing):
-    module=launch_module()
-    context=LaunchContext()
-    context.launch_configurations.update(dict(start_placement_prior='true',
-        frame_runtime='true',start_planning='true',start_scene='true',use_moveit='true'))
-    context.launch_configurations[missing]='false'
-    with pytest.raises(RuntimeError,match=missing):
-        module._frame_runtime_params(context)
 
 
 def test_certifier_receives_exact_planning_model(monkeypatch):

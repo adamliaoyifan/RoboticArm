@@ -17,11 +17,12 @@ have explicitly separate launch entries; segmented packing and its Route Graph i
 All packing searches require `top_fresh`. The `legacy_sides` comparison is
 retired. The wrist may still turn after release to observe the top face.
 
-The independent [hardware placement replay](../../scripts/placement_prior/hardware_place_replay.py)
-requires `--launch-receipt` to read the observer configuration. It compares
-the recorded map source with an independently acquired snapshot before
-dispatch. Unbound captures cannot be replayed through this entry. An atlas
-cannot supply the missing map identity.
+Start `hardware_packing.launch.py` once for packing. It composes the shared
+graph with `planning_pipeline=joint_operation`. Neither a separate pick driver
+nor a placement service launch is needed. Service startup grants no motion
+authority. `hardware_pick.launch.py` remains available for isolated pickup
+diagnostics. The old standalone placement switches and replay command fail
+before startup. Offline adapter tests retain independent map-source checks.
 
 ## Source map
 

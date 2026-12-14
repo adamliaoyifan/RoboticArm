@@ -35,35 +35,19 @@ early EOF, limits and intervals outside capture must remain incomplete evidence.
 These truth observations are never planning inputs, and diagnostic timings are
 not eligible for the clean performance comparison.
 
-Hardware launch enables the complete placement provider graph with
-`start_placement:=true`; `start_placement_prior:=true` also enables it. This
-requires `frame_runtime`, `start_planning`, `start_scene` and `use_moveit`.
-The mapper, placement planner, selector and pick nodes share one identity and
-peer registry. The mapper owns measured occupancy with confirmation required;
-the sidecar only reads it. The native route validator uses the same model as
-MoveIt and starts with the planning chain, including pick-only operation.
-An explicit `deploy_asset_manifest` may select a frozen deployment profile,
-but all existing asset/hash checks still apply. A historical profile cannot
-certify the current physical cell. Offline hardware-interface rehearsals use
-`plan_only:=true start_d555:=false start_perception:=false` and supply recorded
-state/observations separately; launch does not fabricate a measured grasp.
+### Packing and historical placement interfaces
 
-`hardware_pick_driver --planning-evidence-dir <new-dir> --frame-runtime`
-records the exact typed service boundaries and runtime identity. In particular,
-retain the successful vacuum enable request/response separately from Select:
-a proposed grasp in Select is not proof of measured attachment. The existing
-driver `--plan-only` branch only constructs pick waypoints, so its exit status
-does not certify place planning.
+Use `hardware_packing.launch.py` once to compose the whole-operation services.
+Prepare binds pickup and placement in one plan before pickup. Execute accepts
+only the issued plan. No second placement launch or isolated pickup driver is
+required. The services do not authorize movement by themselves.
 
-`scripts/placement_prior/hardware_place_replay.py` calls the production
-`plan_attached_box` consumer with captured Select context, the separate vacuum
-request/response and optional prior response/choice. It requires the exact live
-runtime identity, queries MoveIt's execution-disabled setting, and captures
-GetPlanningScene plus outbound service request/response CDR. It does not restore
-scene, map or joints: the isolated harness must supply the matching recorded
-context. With no bound prior it calls ordinary ComputePlacement before Select;
-it does not claim byte-identical historical candidate replay in that mode.
-Successful invocation alone does not satisfy the full F2 case matrix.
+`hardware_pick.launch.py` retains an isolated pickup/debug route. Its
+`start_placement` and `start_placement_prior` overrides are retired and fail
+before nodes start. The historical standalone hardware placement replay CLI
+also refuses before importing ROS. Retained offline interface tests still
+require exact measured attachment, scene, independent map source and identity.
+The following replay protocols describe isolated fixtures.
 
 The isolated native replay's explicit `--baseline-consumer` mode uses the
 production ComputePlacementV2 node and hardware consumer before Select, with
@@ -365,17 +349,9 @@ before the attach effect and expose it only after backend success. Disable and
 failure never claim an attachment. The reply retains the actual attach TCP
 stamp and scene/request identity; do not replace it with the requested prior.
 
-`hardware_pick_driver --frame-runtime --placement-prior
---plan-place-after-pick` binds that measured reply, reads six current joints and
-TCP/container TF at the joint stamp, and calls complete SelectPlacePathV2 after
-pickup. A matching selected prior fixes the box target; the measured attachment
-determines its TCP target. Stale maps, changed pickup candidate, missing attach
-proof or changed box identity refuse this binding. Without a prior, the ordinary
-ComputePlacementV2 then Select chain remains available. This option plans only;
-it does not execute the place route. It requires retained vacuum and rejects
-`--release`. Planning failure reports carry fault and does not release payload.
-Actual selector/OCC services and a healthy typed runtime must be running; the
-pick-only launch does not imply that a complete place graph exists.
+The former pick-then-plan-place option is retired. The isolated pick
+driver rejects `--plan-place-after-pick` before initializing ROS. Offline
+attachment adapters cannot authorize a separate place step.
 
 ## Recovered trajectory timing
 

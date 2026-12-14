@@ -81,9 +81,8 @@ def _pipeline_gate(context, *args, **kwargs):
         if (context.launch_configurations.get('operation_position_ranker', 'native') != 'native'
                 or context.launch_configurations.get('operation_policy_weights')):
             raise ValueError('position ranking requires joint_operation')
-        if (_placement_enabled(context) and
-                LaunchConfiguration('occupancy_backend', default='observer').perform(context) == 'grid_g'):
-            raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: independent placement requires observer')
+        if _placement_enabled(context):
+            raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: use hardware_packing.launch.py')
         return []
     plan_only = LaunchConfiguration('plan_only', default='false').perform(context)
     if plan_only.strip().lower() not in ('true', 'false', '1', '0', 'yes', 'no', 'on', 'off'):
@@ -116,7 +115,8 @@ def _execution_gate(context, *args, **kwargs):
 
 
 def _placement_enabled(context):
-    return any(_bool_text(LaunchConfiguration(name, default="false").perform(context))
+    return any(LaunchConfiguration(name, default="false").perform(context).strip().lower()
+               not in ("false", "0", "no", "off")
                for name in ("start_placement", "start_placement_prior"))
 
 
@@ -127,10 +127,6 @@ def _frame_runtime_params(context):
     URDF, final SRDF, resolved atlas files). Fails closed on a partial
     enablement; off (default) leaves the graph byte-identical.
     """
-    if _placement_enabled(context):
-        for name in ("frame_runtime", "start_planning", "start_scene", "use_moveit"):
-            if not _bool_text(LaunchConfiguration(name, default="false").perform(context)):
-                raise RuntimeError("placement planning requires " + name)
     if not _bool_text(LaunchConfiguration("frame_runtime").perform(context)):
         return {}
     off = [name for name in ("start_planning", "start_scene")
@@ -141,7 +137,7 @@ def _frame_runtime_params(context):
             "(no mixed-v2 enablement)" % ", ".join(off))
     import json
     from luggage_description.runtime_graph import (
-        HARDWARE_STACK_PEERS, STACK_PEERS, endpoint_registry, identity_endpoints, resolve_peers)
+        HARDWARE_STACK_PEERS, endpoint_registry, identity_endpoints, resolve_peers)
     from luggage_description.runtime_identity import build_identity
     from luggage_planning.atlas.runtime import (
         load_atlas_runtime_for_scene, resolve_atlas_files)
@@ -150,13 +146,7 @@ def _frame_runtime_params(context):
     driver = str(
         LaunchConfiguration("frame_driver_peer").perform(context)
         or "hardware_pick_driver")
-    stack = STACK_PEERS if _placement_enabled(context) else HARDWARE_STACK_PEERS
-    if (_placement_enabled(context) and
-            LaunchConfiguration('occupancy_backend', default='observer').perform(context) == 'observer'):
-        # O has independent digest/validity admission; it is not a G writer peer
-        # and must not leave a nonexistent cargo_volume_mapper in the ready gate.
-        stack = tuple(peer for peer in stack if peer != 'cargo_volume_mapper')
-    peers = resolve_peers(driver, stack=stack)
+    peers = resolve_peers(driver, stack=HARDWARE_STACK_PEERS)
     xacro_path = os.path.join(
         get_package_share_directory("luggage_description"),
         "urdf", "elfin_s20_with_camera.urdf.xacro")
@@ -223,7 +213,7 @@ def _frame_nodes(context, *args, **kwargs):
         owner = _observer_owner(context)
         standalone = dict(observer_geometry_file=owner.geometry_file,
             observer_config_file=owner.observer_config_file)
-        if not _placement_enabled(context) and not _external_map(context):
+        if not _external_map(context):
             map_nodes = [_observer_node(context, owner)]
     return [*map_nodes,
         Node(
@@ -302,23 +292,6 @@ def _frame_nodes(context, *args, **kwargs):
     ]
 
 
-def _placement_prior_nodes(context, *args, **kwargs):
-    if not _bool_text(LaunchConfiguration("start_placement_prior").perform(context)):
-        return []
-    if not _bool_text(LaunchConfiguration("frame_runtime").perform(context)):
-        raise RuntimeError("placement prior requires the measured v2 frame runtime")
-    frame = _frame_runtime_params(context)
-    from launch.actions import IncludeLaunchDescription
-    from launch.launch_description_sources import PythonLaunchDescriptionSource
-    launch_path = os.path.join(get_package_share_directory("luggage_planning"),
-                               "launch", "placement_prior.launch.py")
-    return [IncludeLaunchDescription(PythonLaunchDescriptionSource(launch_path),
-        launch_arguments={
-            "scene_tf_config": LaunchConfiguration("scene_tf_config").perform(context),
-            "frame_scene_revision": frame["frame_scene_revision"],
-        }.items())]
-
-
 def _observer_owner(context):
     from luggage_mapping.configuration import owner_configuration
     return owner_configuration(backend='observer',
@@ -337,33 +310,6 @@ def _observer_node(context, owner):
     return Node(package='uld_occ_observer',executable='observer_node',name='uld_occ_observer',
         output='screen',parameters=[dict(use_sim_time=False,geometry_file=owner.geometry_file,
             config_file=owner.observer_config_file,input_mode=mode,cloud_topic=topic,optical_frame=optical)])
-
-
-def _placement_service_nodes(context, *args, **kwargs):
-    if not _placement_enabled(context):
-        return []
-    from luggage_planning.deploy.hardware_placement_launch import placement_nodes
-    from luggage_mapping.configuration import owner_configuration
-    backend = LaunchConfiguration('occupancy_backend', default='observer').perform(context)
-    if backend == 'grid_g':
-        raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: independent placement requires observer')
-    observer_share = get_package_share_directory('uld_occ_observer')
-    owner = owner_configuration(backend=backend,
-        scene=LaunchConfiguration('scene_tf_config').perform(context),
-        resolution_override=LaunchConfiguration('cargo_map_resolution_m', default='').perform(context),
-        observer_config=(LaunchConfiguration('observer_config_file', default='').perform(context)
-            or os.path.join(observer_share, 'config', 'observer.yaml')))
-    return placement_nodes(
-        frame=_frame_runtime_params(context),
-        scene=LaunchConfiguration("scene_tf_config"),
-        atlas=LaunchConfiguration("atlas_runtime_config"),
-        poses=LaunchConfiguration("robot_poses_config"),
-        owner=owner,
-        external_map=_external_map(context),
-        model_parameters=(_robot_description(LaunchConfiguration('scene_tf_config')), _semantic_srdf()),
-        observer_input_mode=LaunchConfiguration('observer_input_mode', default='service').perform(context),
-        observer_cloud_topic=LaunchConfiguration('observer_cloud_topic', default='').perform(context),
-        observer_optical_frame=LaunchConfiguration('observer_optical_frame', default='').perform(context))
 
 
 def _certification_nodes(context, *args, **kwargs):
@@ -657,7 +603,8 @@ def _launch_description():
             DeclareLaunchArgument(
                 "plan_only", default_value="false",
                 description="Disable CPS startup and MoveIt execution; use a vacuum stub for offline interface checks."),
-            DeclareLaunchArgument("start_placement_prior", default_value="false"),
+            DeclareLaunchArgument("start_placement_prior", default_value="false",
+                description="Retired. Packing requires hardware_packing.launch.py."),
             DeclareLaunchArgument('occupancy_backend', default_value='observer',
                                   choices=['observer', 'grid_g']),
             DeclareLaunchArgument('map_owner', default_value='local', choices=['local', 'external'],
@@ -671,7 +618,7 @@ def _launch_description():
             DeclareLaunchArgument("cargo_map_resolution_m", default_value="",
                                   description="Shared OCC/surface spacing; startup-only."),
             DeclareLaunchArgument("start_placement", default_value="false",
-                description="Start typed OCC, placement and Select providers; also enabled by start_placement_prior."),
+                description="Retired. Packing requires hardware_packing.launch.py."),
             DeclareLaunchArgument(
                 "start_scene",
                 default_value="true",
@@ -840,9 +787,7 @@ def _launch_description():
                 description="Driver node name joining the v2 graph as client.",
             ),
             OpaqueFunction(function=_frame_nodes),
-            OpaqueFunction(function=_placement_service_nodes),
             OpaqueFunction(function=_certification_nodes),
-            OpaqueFunction(function=_placement_prior_nodes),
             OpaqueFunction(function=_move_group),
         ]
     )

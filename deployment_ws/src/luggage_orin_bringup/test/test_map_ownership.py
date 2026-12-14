@@ -75,19 +75,21 @@ def test_installed_hardware_packing_owner_and_reader(tmp_path, monkeypatch, loca
 @pytest.mark.parametrize('placement', [True, False])
 @pytest.mark.parametrize('location', ['local', 'external'])
 def test_isolated_hardware_owner(tmp_path, monkeypatch, placement, location):
-    from luggage_planning.deploy import hardware_placement_launch
     monkeypatch.setenv('ROS_HOME', str(tmp_path))
     hardware = installed_launch('luggage_planning', 'hardware_pick')
     context = launch_context(hardware, map_owner=location, start_placement=str(placement).lower(),
                              start_d555='false', start_perception='false', frame_runtime='true')
+    if placement:
+        with pytest.raises(ValueError, match='LEGACY_SEGMENTED_ROUTING_RETIRED'):
+            hardware._pipeline_gate(context)
+        return
     hardware._pipeline_gate(context)
     monkeypatch.setattr(hardware, '_frame_runtime_params', lambda ctx: {'frame_runtime': True})
     monkeypatch.setattr(hardware, 'Node', lambda **kwargs: kwargs)
-    monkeypatch.setattr(hardware_placement_launch, 'Node', lambda **kwargs: kwargs)
-    nodes = hardware._frame_nodes(context) + hardware._placement_service_nodes(context)
+    nodes = hardware._frame_nodes(context)
     names = [n['name'] for n in nodes]
     assert names.count('uld_occ_observer') == (location == 'local')
-    assert ('placement_planner' in names) == placement
+    assert not {'placement_planner', 'trajectory_selector'}.intersection(names)
     params = {n['name']: n['parameters'][0] for n in nodes}
     assert params['vacuum_controller']['observer_payload_mask_barrier'] == (location == 'external')
     assert Path(params['motion_planner']['observer_geometry_file']).is_file()

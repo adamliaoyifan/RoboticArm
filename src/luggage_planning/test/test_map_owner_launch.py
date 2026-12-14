@@ -10,7 +10,6 @@ from luggage_mapping.configuration import owner_configuration
 from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
 
 from ament_index_python.packages import get_package_share_directory
-PACKAGE_TREE = Path(__file__).resolve().parents[2]
 SCENE = Path(get_package_share_directory('luggage_description'))/'config/scene_tf_deploy_update.yaml'
 CONFIG = Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'
 
@@ -182,23 +181,3 @@ def test_compute_callback_consumes_shared_owner_capture(monkeypatch, tmp_path, l
     params['volume_observer_resolution'] = .02
     with pytest.raises(RuntimeError, match='SOURCE_RESOLUTION_MISMATCH'):
         module.PlacementPlannerNode._compute_inputs(planner)
-
-
-def test_ordinary_launch_callback_defaults_to_o(monkeypatch, tmp_path):
-    from launch import LaunchContext
-    import importlib.util
-    from luggage_planning.deploy import hardware_placement_launch
-    monkeypatch.setenv('ROS_HOME', str(tmp_path))
-    spec = importlib.util.spec_from_file_location('map_owner_hardware_launch',
-        PACKAGE_TREE/'luggage_planning/launch/hardware_pick.launch.py')
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    monkeypatch.setattr(module, '_frame_runtime_params', lambda context: {})
-    monkeypatch.setattr(hardware_placement_launch, 'Node', lambda **kwargs: kwargs)
-    context = LaunchContext()
-    context.launch_configurations.update(start_placement='true', scene_tf_config=str(SCENE),
-        atlas_runtime_config='', robot_poses_config='', observer_config_file='')
-    nodes = module._placement_service_nodes(context)
-    assert nodes[0]['name'] == 'uld_occ_observer'
-    assert all(node['name'] != 'cargo_volume_mapper' for node in nodes)
-    assert nodes[1]['parameters'][0]['volume_evidence_source'] == 'observer'
