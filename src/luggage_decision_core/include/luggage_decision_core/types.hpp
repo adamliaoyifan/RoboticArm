@@ -146,6 +146,7 @@ struct SearchConfig {
   std::size_t memory_limit_bytes = 2147483648ULL;
   TimingLimits timing{};
   bool require_opening_knot=false;
+  double tool_arm_planning_margin_m=.002;
   VerticalPolicy vertical{};
 };
 void require_pose(const Pose& value);

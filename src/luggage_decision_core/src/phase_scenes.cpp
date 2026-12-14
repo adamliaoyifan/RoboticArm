@@ -21,7 +21,7 @@ moveit_msgs::msg::CollisionObject object(const std::string& id,const Vector3& di
 
 }
 PhaseScenes build_phase_scenes(const SceneOwner& base,const Box& box,const Binding& binding,
-                              const Pose& world_from_container) {
+                              const Pose& world_from_container,double planning_margin_m) {
   const std::string payload_id=box.pickup_object_id.empty()?box.id:box.pickup_object_id;
   if (base.has_attached_bodies()) throw std::invalid_argument("UNLOADED_REQUEST_REQUIRED");
   const auto& contact=binding.contact;
@@ -42,7 +42,8 @@ PhaseScenes build_phase_scenes(const SceneOwner& base,const Box& box,const Bindi
       payload=object(payload_id,contact.collision_dimensions_wdh,
           nominal*contact.box_from_tool*contact.tool_from_collision_box,"world");
     }
-    result.owners[phase]=base.payload_phase(payload,attachment,box.id+":"+std::to_string(phase));
+    result.owners[phase]=base.payload_phase(payload,attachment,box.id+":"+std::to_string(phase),
+                                            planning_margin_m);
   }
   return result;
 }

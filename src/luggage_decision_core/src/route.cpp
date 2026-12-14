@@ -11,7 +11,8 @@
 namespace luggage_decision_core {
 namespace {
 MotionPath branch_fallback(const SceneOwner& scene,const Joints& start,const std::vector<Pose>& goals,
-                           const BranchLayer& accepted,const Pose& binding,const std::function<bool()>& more) {
+                           const BranchLayer& accepted,const Pose& binding,const std::function<bool()>& more,
+                           double margin) {
   std::vector<BranchLayer> layers;
   MotionPath proposal;
   for(std::size_t i=0;i<goals.size() && more();++i) {
@@ -23,7 +24,7 @@ MotionPath branch_fallback(const SceneOwner& scene,const Joints& start,const std
         q[j]+=delta;
         if(scene.in_bounds(q)) seeds.push_back(q);
       }
-      auto alternatives=deterministic_ik(scene,goals[i],seeds,more);
+      auto alternatives=deterministic_ik(scene,goals[i],seeds,more,margin);
       proposal.ik_iterations+=alternatives.iterations;
       for(const auto& q:alternatives.solutions)
         if(raw_travel(accepted[i],q)>1e-3) layer.push_back(q);
@@ -39,7 +40,7 @@ MotionPath branch_fallback(const SceneOwner& scene,const Joints& start,const std
       Joints q;
       for(std::size_t j=0;j<6;++j) q[j]=a[j]+(b[j]-a[j])*double(t)/count;
       if((scene.tool_pose(q).linear()*up).z()<std::cos(10.*pi/180.) ||
-         !scene.check(q,.002,false).valid) return false;
+         !scene.check(q,margin,false).valid) return false;
     }
     return true;
   };
@@ -319,7 +320,8 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
                           const std::array<std::vector<Pose>,6>& targets,
                           const Joints& start,const Pose& binding,
                           const std::string& id,DeadlineOwner& deadline,
-                          const std::optional<Pose>& empty_exit,const MotionAttempt* motion,TimingLimits limits) {
+                          const std::optional<Pose>& empty_exit,const MotionAttempt* motion,TimingLimits limits,
+                          double margin) {
   if (id.empty()) throw std::invalid_argument("REQUEST_ID_REQUIRED");
   // Reserve bounded wire, sample and knot storage before any route allocation.
   // This is search-owned storage accounting; process RSS is measured separately.
@@ -347,10 +349,10 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       path=motion->external->propose({i==0 ? FreeLeg::align : FreeLeg::carry,id,scene,
           current,solutions.back(),{solutions.begin(),solutions.end()-1},motion->opening,deadline.search_cutoff()});
     } else if(try_exit) {
-      path=constrained_tool_path(scene,current,{*empty_exit,targets[i].front()},binding,false,more);
+      path=constrained_tool_path(scene,current,{*empty_exit,targets[i].front()},binding,false,more,margin);
       if(path.complete)path.reason="EMPTY_ALIGNMENT_VIA_OPENING";
     } else {
-      path=constrained_tool_path(scene,current,targets[i],binding,phases[i]==1,more);
+      path=constrained_tool_path(scene,current,targets[i],binding,phases[i]==1,more,margin);
     }
     result.synthesis_s[i]=DeadlineOwner::steady_seconds()-began;
     auto validate=[&](MotionPath& proposal,double clearance=0.) {
@@ -410,7 +412,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
           result.failed_sample_index=sample;result.failed_timed_leg=std::move(leg);return false;
         }
         Joints q;std::copy_n(leg.sample_positions_flat.begin()+6*sample,6,q.begin());
-        const auto check=scene.check(q,.002,false);
+        const auto check=scene.check(q,margin,false);
         result.sample_validation_s[i]=previous_validation_s+DeadlineOwner::steady_seconds()-sampling;
         ++result.sampled_states[i];
         leg_minimum=std::min(leg_minimum,check.tool_arm_raw_minimum_m);
@@ -446,7 +448,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
     if(!valid) valid=path.complete && validate(path);
     if(!valid && paired && !external && i==3 && more()) {
       const double fallback=DeadlineOwner::steady_seconds();
-      auto alternative=branch_fallback(scene,current,targets[i],motion->accepted[i],binding,more);
+      auto alternative=branch_fallback(scene,current,targets[i],motion->accepted[i],binding,more,margin);
       result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-fallback;
       if(alternative.complete) {
         path=std::move(alternative);
@@ -455,7 +457,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
     }
     if(!valid && try_exit && more()) {
       const double fallback=DeadlineOwner::steady_seconds();
-      path=constrained_tool_path(scene,current,targets[i],binding,false,more);
+      path=constrained_tool_path(scene,current,targets[i],binding,false,more,margin);
       result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-fallback;
       valid=path.complete && validate(path);
     }
@@ -463,7 +465,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
     // Preserve that search after final polynomial checking takes over the interval.
     if (!valid && !external && i==0 && targets[i].size()==1 && more()) {
       const double fallback=DeadlineOwner::steady_seconds();
-      path=empty_alignment(scene,current,targets[i].front(),more);
+      path=empty_alignment(scene,current,targets[i].front(),more,margin);
       result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-fallback;
       valid=path.complete && validate(path);
     }

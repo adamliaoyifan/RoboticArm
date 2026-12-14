@@ -31,7 +31,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
                           const Joints& start, const Pose& box_from_tool,
                           const std::string& request_id, DeadlineOwner& deadline,
                           const std::optional<Pose>& empty_exit=std::nullopt,
-                          const MotionAttempt* motion=nullptr, TimingLimits limits={});
+                          const MotionAttempt* motion=nullptr, TimingLimits limits={}, double margin=.002);
 std::string serialize_route(const luggage_msgs::srv::ValidateRouteV2::Request&);
 luggage_msgs::srv::ValidateRouteV2::Request deserialize_route(const std::string&);
 void write_new_file(const std::string& path, const std::string& raw);

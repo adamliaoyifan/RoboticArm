@@ -162,7 +162,7 @@ void SceneOwner::reset_query_state() {
   counters_={};attachment_motion_bound_={};attachment_bound_available_=true;
   std::vector<const moveit::core::AttachedBody*> bodies;
   scratch_->getAttachedBodies(bodies);
-  proof_identity_={identity_,model_sha_,observation_identity_,identity_,identity_,{},.002};
+  proof_identity_={identity_,model_sha_,observation_identity_,identity_,identity_,{},planning_margin_m_};
   std::copy_n(group_->getVariableNames().begin(),6,proof_identity_.variables.begin());
   path_bounds_available_=bodies.size()<=1;
   Joints maximum_attachment_motion{};
@@ -279,8 +279,8 @@ bool SceneOwner::acquire(const std::string& raw, const std::string& expected_sha
   return false;
 }
 SceneOwner::SceneOwner(const SceneOwner& base, int)
-    : model_(base.model_), group_(base.group_), tool_(base.tool_), placed_box_poses_(base.placed_box_poses_),
-      tool_arm_pairs_(base.tool_arm_pairs_),
+    : model_(base.model_), group_(base.group_), tool_(base.tool_), planning_margin_m_(base.planning_margin_m_),
+      placed_box_poses_(base.placed_box_poses_), tool_arm_pairs_(base.tool_arm_pairs_),
       model_sha_(base.model_sha_), lower_bounds_(base.lower_bounds_), upper_bounds_(base.upper_bounds_),
       pair_motion_bounds_(base.pair_motion_bounds_), maximum_link_motion_(base.maximum_link_motion_),
       motion_bound_available_(base.motion_bound_available_) {}
@@ -316,10 +316,18 @@ moveit_msgs::msg::PlanningScene SceneOwner::message() const {
   }
   return result;
 }
+namespace {
+void require_planning_margin(double margin) {
+  if (!std::isfinite(margin) || margin<.002)
+    throw std::invalid_argument("INVALID_TOOL_ARM_PLANNING_MARGIN");
+}
+}
 std::unique_ptr<SceneOwner> SceneOwner::phase(const moveit_msgs::msg::PlanningScene& message,
-                                            const std::string& identity) const {
+                                            const std::string& identity, double planning_margin_m) const {
   std::lock_guard<std::mutex> lock(query_mutex_);
+  require_planning_margin(planning_margin_m);
   auto result=std::unique_ptr<SceneOwner>(new SceneOwner(*this,0));
+  result->planning_margin_m_=planning_margin_m;
   rclcpp::SerializedMessage serialized;
   rclcpp::Serialization<moveit_msgs::msg::PlanningScene>().serialize_message(&message,&serialized);
   const auto& wire=serialized.get_rcl_serialized_message();
@@ -328,8 +336,10 @@ std::unique_ptr<SceneOwner> SceneOwner::phase(const moveit_msgs::msg::PlanningSc
   return result;
 }
 std::unique_ptr<SceneOwner> SceneOwner::payload_phase(const moveit_msgs::msg::CollisionObject& payload,
-    const std::optional<moveit_msgs::msg::AttachedCollisionObject>& attached, const std::string& identity) const {
+    const std::optional<moveit_msgs::msg::AttachedCollisionObject>& attached, const std::string& identity,
+    double planning_margin_m) const {
   std::lock_guard<std::mutex> lock(query_mutex_);
+  require_planning_margin(planning_margin_m);
   if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
   if (payload.id.empty() || identity.empty() || payload.operation!=moveit_msgs::msg::CollisionObject::ADD)
     throw std::invalid_argument("PAYLOAD_PHASE_INVALID");
@@ -342,6 +352,7 @@ std::unique_ptr<SceneOwner> SceneOwner::payload_phase(const moveit_msgs::msg::Co
   scene_->getCurrentState().getAttachedBodies(bodies);
   if (!bodies.empty()) throw std::invalid_argument("UNLOADED_REQUEST_REQUIRED");
   auto result=std::unique_ptr<SceneOwner>(new SceneOwner(*this,0));
+  result->planning_margin_m_=planning_margin_m;
   result->scene_=scene_->diff();
   // Remove before attach: MoveIt's state-first combined diff otherwise tries
   // to remove a world object already consumed by attachment processing.
@@ -367,11 +378,14 @@ std::unique_ptr<SceneOwner> SceneOwner::payload_phase(const moveit_msgs::msg::Co
   result->reset_query_state();
   return result;
 }
-std::unique_ptr<SceneOwner> SceneOwner::alignment_phase(const std::string& pickup_id) const {
+std::unique_ptr<SceneOwner> SceneOwner::alignment_phase(const std::string& pickup_id,
+                                                        double planning_margin_m) const {
   std::lock_guard<std::mutex> lock(query_mutex_);
+  require_planning_margin(planning_margin_m);
   if(!scene_ || !scene_->getWorld()->hasObject(pickup_id) || model_->hasLinkModel(pickup_id))
     throw std::invalid_argument("ALIGNMENT_PICKUP_REQUIRED");
   auto result=std::unique_ptr<SceneOwner>(new SceneOwner(*this,0));
+  result->planning_margin_m_=planning_margin_m;
   result->scene_=scene_->diff();
   auto& acm=result->scene_->getAllowedCollisionMatrixNonConst();
   acm.setEntry(pickup_id,"suction_panel",false);

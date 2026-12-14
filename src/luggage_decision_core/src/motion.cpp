@@ -87,11 +87,11 @@ TiltProof prove_tilt_interval(const Joints& begin, const Joints& end, const Pose
 }
 MotionPath constrained_tool_path(const SceneOwner& scene, const Joints& start,
                                  const std::vector<Pose>& waypoints, const Pose& binding,
-                                 bool loaded, const std::function<bool()>& more) {
+                                 bool loaded, const std::function<bool()>& more, double margin) {
   MotionPath result;result.knots.push_back(start);
   require_pose(binding);
   (void)loaded;  // Tilt is proved on the final timed curve, not this geometric proposal.
-  if (!scene.check(start,.002,false).valid) {result.reason="START_INVALID";return result;}
+  if (!scene.check(start,margin,false).valid) {result.reason="START_INVALID";return result;}
   for (std::size_t waypoint=0;waypoint<waypoints.size();++waypoint) {
     const Pose& goal=waypoints[waypoint];
     require_pose(goal);
@@ -104,7 +104,7 @@ MotionPath constrained_tool_path(const SceneOwner& scene, const Joints& start,
       const double alpha=double(i)/count;
       Pose target=Pose::Identity();target.translation()=(1.-alpha)*from.translation()+alpha*goal.translation();
       target.linear()=Eigen::Quaterniond(from.linear()).slerp(alpha,Eigen::Quaterniond(goal.linear())).toRotationMatrix();
-      auto ik=deterministic_ik(scene,target,{result.knots.back()},more);
+      auto ik=deterministic_ik(scene,target,{result.knots.back()},more,margin);
       result.ik_iterations+=ik.iterations;
       if (ik.solutions.empty()) {
         result.reason=ik.interrupted?"IK_DEADLINE":"IK_LOCAL_ATTEMPT_FAILED:"+ik.last_reason;
@@ -121,11 +121,11 @@ MotionPath constrained_tool_path(const SceneOwner& scene, const Joints& start,
   result.complete=true;result.reason="GENERATED_REQUIRES_NATIVE_CERTIFICATION";return result;
 }
 MotionPath empty_alignment(const SceneOwner& scene,const Joints& start,const Pose& target,
-                           const std::function<bool()>& more) {
+                           const std::function<bool()>& more,double margin) {
   std::vector<Joints> seeds{start};
   for (std::size_t joint : {std::size_t(0),std::size_t(2),std::size_t(4)})
     for (double delta : {-.7,.7}) {auto seed=start;seed[joint]+=delta;if(scene.in_bounds(seed))seeds.push_back(seed);}
-  const auto ik=deterministic_ik(scene,target,seeds,more);
+  const auto ik=deterministic_ik(scene,target,seeds,more,margin);
   MotionPath result;result.ik_iterations=ik.iterations;
   auto connect=[&](const Joints& a,const Joints& b,std::vector<Joints>& path) {
     double maximum=0.;for(std::size_t j=0;j<6;++j)maximum=std::max(maximum,std::abs(b[j]-a[j]));
@@ -133,7 +133,7 @@ MotionPath empty_alignment(const SceneOwner& scene,const Joints& start,const Pos
     for(std::size_t i=1;i<=count;++i) {
       if(!more())return false;
       Joints q;for(std::size_t j=0;j<6;++j)q[j]=a[j]+double(i)/count*(b[j]-a[j]);
-      if(!scene.check(q,.002,false).valid)return false;
+      if(!scene.check(q,margin,false).valid)return false;
     }
     path.push_back(b);return true;
   };

@@ -170,6 +170,16 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         tighten("acceleration",config.timing.acceleration);
       }
       config.require_opening_knot=request.get("require_opening_knot",false).asBool();
+      // Optional planning reservation for protected tool/arm pairs. Absent keeps
+      // the 2 mm default; the independent 0 mm acceptance audit is unreachable here.
+      if (request.isMember("tool_arm_planning_margin_m")) {
+        const auto& margin=request["tool_arm_planning_margin_m"];
+        const double value=margin.isNumeric()?margin.asDouble():0.;
+        if (!margin.isNumeric() || !std::isfinite(value) ||
+            value<core::SearchConfig{}.tool_arm_planning_margin_m)
+          throw std::invalid_argument("INVALID_TOOL_ARM_PLANNING_MARGIN");
+        config.tool_arm_planning_margin_m=value;
+      }
       if (request.isMember("candidate_limit")) {
         const auto& limit=request["candidate_limit"];
         if (!limit.isUInt() || limit.asUInt()==0 || limit.asUInt()>config.placements_per_box)

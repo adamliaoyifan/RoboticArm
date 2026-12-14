@@ -281,6 +281,8 @@ void check_binding_rounds() {
 }
 int main() {
   try {
+    require(core::SearchConfig{}.tool_arm_planning_margin_m==.002 &&
+            core::SearchConfig{}.timing.velocity==.3,"search config compatibility defaults");
     check_binding_rounds();
     check_forecast_surface();
     check_score_order();

@@ -78,7 +78,8 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
 bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
                          std::array<std::vector<Pose>,6>& targets,const Joints& start,
                          const Vector3& up,bool overflight,const std::function<bool()>& more,
-                         const SceneOwner& alignment_scene,std::vector<EndpointProbe>& evidence,AcceptedEndpoints& accepted_by_leg) {
+                         const SceneOwner& alignment_scene,std::vector<EndpointProbe>& evidence,
+                         AcceptedEndpoints& accepted_by_leg,double margin) {
   const CheckBreakdown::Scope stage(&CheckBreakdown::endpoint);
   constexpr std::size_t phases[]={0,0,1,1,1,2};
   constexpr const char* names[]={"pick_approach","pick","lift","opening_or_place_entry","place_release","place_retreat"};
@@ -97,7 +98,7 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
         if(leg==3 && overflight && &target==&targets[leg].front())
           probe.endpoint="pedestal_overflight";
         probe.seeds={previous};
-        auto result=deterministic_ik(scene,target,{previous},more);
+        auto result=deterministic_ik(scene,target,{previous},more,margin);
         probe.iterations=result.iterations;
         if(result.solutions.empty() && more()) {
           std::vector<Joints> seeds{start};
@@ -114,7 +115,7 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
               if(scene.in_bounds(q)) seeds.push_back(q);
             }
           }
-          result=deterministic_ik(scene,target,seeds,more);
+          result=deterministic_ik(scene,target,seeds,more,margin);
           probe.seeds.insert(probe.seeds.end(),seeds.begin(),seeds.end());
           probe.iterations+=result.iterations;
         }
@@ -167,10 +168,11 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
           continue;
         }
       }
-      auto phases=build_phase_scenes(base,box,binding,geometry.world_from_container);
+      auto phases=build_phase_scenes(base,box,binding,geometry.world_from_container,
+                                     config.tool_arm_planning_margin_m);
       const std::array<const SceneOwner*,3> owners{phases.owners[0].get(),phases.owners[1].get(),phases.owners[2].get()};
       const auto strict_align=owners[0]->alignment_phase(
-          box.pickup_object_id.empty() ? box.id : box.pickup_object_id);
+          box.pickup_object_id.empty() ? box.id : box.pickup_object_id,config.tool_arm_planning_margin_m);
       const auto& alignment_scene=*strict_align;
       auto capture_replay_scenes=[&](RouteDraft& route) {
         route.request.request_id=id;route.request.scene_revision=base.identity();
@@ -294,7 +296,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         AcceptedEndpoints accepted;
         const bool endpoints_valid=prescreen_endpoints(owners,targets,start,
             geometry.world_from_container.linear().col(2),guide.overflight,more,alignment_scene,attempt.endpoints,
-            accepted);
+            accepted,config.tool_arm_planning_margin_m);
         const double prescreen_wall=DeadlineOwner::steady_seconds()-prescreen_start;
         const double prescreen_check_s=check_seconds()-prescreen_checks;
         result.ik_prescreen_s+=prescreen_wall-prescreen_check_s;
@@ -314,7 +316,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
             empty_exit_guide(alignment_scene,world_opening,opening,start,attempt.endpoints.front());
         const double synthesis_checks=check_seconds();
         auto route=generate_route(owners,targets,start,binding.contact.box_from_tool,id,deadline,exit,
-                                  &attempt_context,config.timing);
+                                  &attempt_context,config.timing,config.tool_arm_planning_margin_m);
         const double route_check_s=check_seconds()-synthesis_checks;
         for(double seconds : route.synthesis_s)result.synthesis_s+=seconds;
         for(double seconds : route.sample_validation_s) {result.sample_validation_s+=seconds;result.synthesis_s+=seconds;}

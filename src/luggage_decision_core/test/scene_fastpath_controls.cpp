@@ -1,4 +1,5 @@
 #include "luggage_decision_core/phase_scenes.hpp"
+#include "luggage_decision_core/motion.hpp"
 #include "luggage_decision_core/route.hpp"
 #include <luggage_msgs/srv/validate_route_v2.hpp>
 #include <rclcpp/serialization.hpp>
@@ -242,6 +243,158 @@ void path_proof_controls(core::SceneOwner& owner, const core::Joints& healthy,
           after.boolean_queries-before.boolean_queries==7,"STAGE_OR_MARGIN_DRIFT");
 }
 
+void planning_margin_controls(core::SceneOwner& owner,const std::vector<core::Joints>& samples) {
+  const auto more=[] {return true;};
+  require(core::SearchConfig{}.tool_arm_planning_margin_m==.002,"SEARCH_CONFIG_DEFAULT_MARGIN");
+  // Every clone factory refuses margins below the historical 2 mm floor or
+  // non-finite values, before any scene work or identity is produced.
+  for (double bad : {0.,-1.,.0019,std::numeric_limits<double>::infinity(),
+                     std::numeric_limits<double>::quiet_NaN()}) {
+    bool refused=false;
+    try {(void)owner.phase(owner.message(),"bad-margin",bad);}
+    catch (const std::invalid_argument& error) {refused=std::string(error.what())=="INVALID_TOOL_ARM_PLANNING_MARGIN";}
+    require(refused,"PHASE_FACTORY_MARGIN_FLOOR");
+    core::Box box;box.id="margin_floor_payload";
+    core::Binding binding;binding.contact.collision_dimensions_wdh={.3,.2,.15};
+    refused=false;
+    try {(void)core::build_phase_scenes(owner,box,binding,core::Pose::Identity(),bad);}
+    catch (const std::invalid_argument& error) {refused=std::string(error.what())=="INVALID_TOOL_ARM_PLANNING_MARGIN";}
+    require(refused,"PHASE_BUILDER_MARGIN_FLOOR");
+    refused=false;
+    try {(void)owner.alignment_phase("missing-pickup",bad);}
+    catch (const std::invalid_argument& error) {refused=std::string(error.what())=="INVALID_TOOL_ARM_PLANNING_MARGIN";}
+    require(refused,"ALIGNMENT_FACTORY_MARGIN_FLOOR");
+  }
+  // Exact signed distance is the audit instrument. Real route samples stay far
+  // above 3 mm, so descend greedily from the closest-clearance sample until the
+  // protected minimum approaches the band, then bisect for precise tight/band
+  // states. Adjacent descent steps keep the two postures nearly parallel for the
+  // route tilt proof.
+  auto exact_minimum=[&](const core::Joints& q) {
+    return owner.check(q,0.,true).tool_arm_raw_minimum_m;
+  };
+  auto bisect_between=[&](core::Joints above,core::Joints below,double target) {
+    for (int i=0;i<60;++i) {
+      core::Joints middle;for (std::size_t j=0;j<6;++j) middle[j]=(above[j]+below[j])*.5;
+      if (exact_minimum(middle)<target) below=middle;else above=middle;
+    }
+    return above;
+  };
+  core::Joints band{},tight{};
+  bool paired=false;
+  auto starts=samples;
+  std::stable_sort(starts.begin(),starts.end(),[&](const core::Joints& a,const core::Joints& b) {
+    return exact_minimum(a)<exact_minimum(b);
+  });
+  for (const auto& start : starts) {
+    if (paired) break;
+    core::Joints current=start;
+    if (exact_minimum(current)>=.2) continue;
+    while (exact_minimum(current)>=.0031) {
+      double best_gain=0.;core::Joints best=current;
+      for (std::size_t joint=0;joint<6;++joint) for (double sign : {-1.,1.}) {
+        core::Joints candidate=current;candidate[joint]+=sign*.004;
+        if (!owner.in_bounds(candidate)) continue;
+        const double minimum=exact_minimum(candidate);
+        if (exact_minimum(current)-minimum>best_gain) {best_gain=exact_minimum(current)-minimum;best=candidate;}
+      }
+      if (best_gain<=0.) break;
+      current=best;
+    }
+    if (exact_minimum(current)>=.0031) continue;  // descent stalled above the window
+    tight=bisect_between(start,current,.0035);
+    if (exact_minimum(tight)<.0031 || exact_minimum(tight)>=.0039) continue;
+    // Keep descending below 2.6 mm, then bisect the band between tight and the
+    // deep state so the two synthesized postures stay nearly parallel.
+    core::Joints deep=tight;
+    while (exact_minimum(deep)>=.0026) {
+      double best_gain=0.;core::Joints best=deep;
+      for (std::size_t joint=0;joint<6;++joint) for (double sign : {-1.,1.}) {
+        core::Joints candidate=deep;candidate[joint]+=sign*.001;
+        if (!owner.in_bounds(candidate)) continue;
+        const double minimum=exact_minimum(candidate);
+        if (exact_minimum(deep)-minimum>best_gain) {best_gain=exact_minimum(deep)-minimum;best=candidate;}
+      }
+      if (best_gain<=0.) break;
+      deep=best;
+    }
+    if (exact_minimum(deep)>=.0026) continue;
+    band=bisect_between(tight,deep,.00275);
+    if (exact_minimum(band)>=.0026 && exact_minimum(band)<.0029) paired=true;
+  }
+  require(paired,"SYNTHESIZED_BAND_PAIR_REQUIRED");
+  require(exact_minimum(tight)>=.003,"TIGHT_STATE_REQUIRED");
+  require(exact_minimum(band)>=.002 && exact_minimum(band)<.003,"BAND_STATE_REQUIRED");
+  // The independent acceptance audit keeps its original 0 mm criterion: the
+  // same band state is admissible when measured without planning reservation.
+  require(owner.check(band,0.,true).valid,"INDEPENDENT_ACCEPTANCE_ZERO_MM_PRESERVED");
+  const core::Pose band_pose=owner.tool_pose(band);
+  // IK endpoint checkpoint: the final collision check honors the margin.
+  require(!core::deterministic_ik(owner,band_pose,{band},more,.002).solutions.empty(),
+          "IK_DEFAULT_MARGIN_BAND_ACCEPTED");
+  require(core::deterministic_ik(owner,band_pose,{band},more,.003).solutions.empty(),
+          "IK_RAISED_MARGIN_BAND_REJECTED");
+  // Path synthesis start checkpoint.
+  require(core::constrained_tool_path(owner,band,{band_pose},core::Pose::Identity(),false,more,.002).complete,
+          "PATH_DEFAULT_MARGIN_BAND_ACCEPTED");
+  const auto raised_path=core::constrained_tool_path(owner,band,{band_pose},core::Pose::Identity(),false,more,.003);
+  require(!raised_path.complete && raised_path.reason=="START_INVALID","PATH_RAISED_MARGIN_BAND_REJECTED");
+  // Empty-space alignment interpolation checkpoint.
+  require(core::empty_alignment(owner,band,band_pose,more,.002).complete,
+          "ALIGN_DEFAULT_MARGIN_BAND_ACCEPTED");
+  require(!core::empty_alignment(owner,band,band_pose,more,.003).complete,
+          "ALIGN_RAISED_MARGIN_BAND_REJECTED");
+  // Route checkpoint: the same six-leg problem passes at the default margin
+  // and fails on the band at the raised margin.
+  // The walk endpoints stay nearly parallel; derive the six-leg route's box
+  // binding from the tight posture so the tilt proof measures only the small
+  // relative rotation between tight and band.
+  const double relative_rotation=Eigen::AngleAxisd(
+      owner.tool_pose(band).linear().transpose()*owner.tool_pose(tight).linear()).angle();
+  require(relative_rotation<=8.*core::pi/180.,"WALK_ENDPOINT_PARALLEL_REQUIRED");
+  core::Pose binding=core::Pose::Identity();
+  binding.linear()=Eigen::Quaterniond::FromTwoVectors(
+      owner.tool_pose(tight).linear().inverse()*core::Vector3::UnitZ(),
+      core::Vector3::UnitZ()).toRotationMatrix();
+  const std::array<const core::SceneOwner*,3> scenes{&owner,&owner,&owner};
+  std::array<std::vector<core::Pose>,6> targets;
+  for (auto& leg : targets) leg={band_pose};
+  double clock=0.;
+  {
+    core::DeadlineOwner deadline(8.,1.,[&]{return clock;});
+    const auto draft=core::generate_route(scenes,targets,tight,binding,"margin-default-route",deadline,
+                                          std::nullopt,nullptr,{},.002);
+    if (!draft.complete) std::cerr<<"margin-default-route reason: "<<draft.reason<<'\n';
+    require(draft.complete,"ROUTE_DEFAULT_MARGIN_BAND_ACCEPTED");
+  }
+  {
+    core::DeadlineOwner deadline(8.,1.,[&]{return clock;});
+    const auto draft=core::generate_route(scenes,targets,tight,binding,"margin-raised-route",deadline,
+                                          std::nullopt,nullptr,{},.003);
+    if (!draft.complete) std::cerr<<"margin-raised-route reason: "<<draft.reason<<'\n';
+    // Synthesis rejects the band endpoint at 3 mm (proven at the IK checkpoint
+    // above); the align-leg fallback reports the same exhausted attempts.
+    require(!draft.complete && draft.reason.rfind("align:",0)==0,
+            "ROUTE_RAISED_MARGIN_BAND_REJECTED");
+  }
+  // A clone raised to 3 mm keys its proof caches at 3 mm: repeats hit the
+  // endpoint bound, while a 2 mm query on the same clone falls back to exact.
+  const auto raised_clone=owner.phase(owner.message(),"margin-proof-clone",.003);
+  {
+    core::CheckBreakdown::Scope endpoint(&core::CheckBreakdown::endpoint);
+    require(raised_clone->check(tight,.003,false).valid,"CLONE_COLD_RAISED_MARGIN");
+    const auto before=raised_clone->check_counters();
+    require(raised_clone->check(tight,.003,false).valid,"CLONE_RAISED_MARGIN_REPEAT");
+    const auto after=raised_clone->check_counters();
+    require(after.distance_bound_hits==before.distance_bound_hits+1 &&
+            after.exact_distance_queries==before.exact_distance_queries,"CLONE_PROOF_IDENTITY_MARGIN_KEY");
+    require(raised_clone->check(tight,.002,false).valid,"CLONE_LOWER_MARGIN_EXACT_FALLBACK");
+    require(raised_clone->check_counters().exact_distance_queries==after.exact_distance_queries+1,
+            "CLONE_MARGIN_MISMATCH_RESET");
+  }
+  std::cout<<"{\"margin_controls\":true,\"band_exact_minimum_m\":"<<std::setprecision(17)
+           <<exact_minimum(band)<<"}"<<std::endl;
+}
 int main(int argc,char** argv) {
   try {
     require(argc==5,"USAGE: scene_fastpath_controls URDF SRDF REQUEST_CDR WITNESSES_TXT");
@@ -305,6 +458,7 @@ int main(int argc,char** argv) {
     parity(owner,above);parity(owner,below);
     require(owner.check(above,.002,true).tool_arm_raw_minimum_m>=.002,"ABOVE_MARGIN");
     require(owner.check(below,.002,true).tool_arm_raw_minimum_m<.002,"BELOW_MARGIN");
+    planning_margin_controls(owner,samples);
     auto changed=unloaded;changed.name="next_generation";
     const auto old_generation=owner.generation();acquire(owner,changed,"next");
     require(owner.generation()>old_generation,"GENERATION_UNCHANGED");

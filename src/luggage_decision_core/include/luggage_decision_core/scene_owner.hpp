@@ -74,12 +74,15 @@ class SceneOwner {
   std::size_t generation() const { return generation_; }
   std::size_t retained_wire_bytes() const { return raw_.size(); }
   moveit_msgs::msg::PlanningScene message() const;
-  std::unique_ptr<SceneOwner> phase(const moveit_msgs::msg::PlanningScene&, const std::string& identity) const;
+  std::unique_ptr<SceneOwner> phase(const moveit_msgs::msg::PlanningScene&, const std::string& identity,
+                                    double planning_margin_m = .002) const;
   // Search-only local mutation. Payload and attachment must have the same ID;
   // touch permission is restricted to the two existing target-contact links.
   std::unique_ptr<SceneOwner> payload_phase(const moveit_msgs::msg::CollisionObject&,
-      const std::optional<moveit_msgs::msg::AttachedCollisionObject>&, const std::string& identity) const;
-  std::unique_ptr<SceneOwner> alignment_phase(const std::string& pickup_object_id) const;
+      const std::optional<moveit_msgs::msg::AttachedCollisionObject>&, const std::string& identity,
+      double planning_margin_m = .002) const;
+  std::unique_ptr<SceneOwner> alignment_phase(const std::string& pickup_object_id,
+                                              double planning_margin_m = .002) const;
   bool has_attached_bodies() const;
   std::optional<Bounds> pedestal_bounds_world() const;
   SceneCheckCounters check_counters() const;
@@ -93,6 +96,9 @@ class SceneOwner {
   moveit::core::RobotModelConstPtr model_;
   const moveit::core::JointModelGroup* group_ = nullptr;
   const moveit::core::LinkModel* tool_ = nullptr;
+  // Requested planning reservation for protected tool/arm pairs; keys this
+  // clone's proof caches. Independent 0 mm acceptance stays a caller choice.
+  double planning_margin_m_ = .002;
   planning_scene::PlanningScenePtr scene_;
   moveit_msgs::msg::PlanningScene message_;
   using PlacedBoxPoses = std::map<std::string,geometry_msgs::msg::Pose>;
