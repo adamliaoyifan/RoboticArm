@@ -17,6 +17,38 @@ certifier to check the exact knots. The existing latest-map finalizer and
 issuance registry retain sole authority. Recheck the source after certification.
 Forecasts and preloaded fixture truth never enter the observed map.
 
+## Vertical policy
+
+The default `scripts/production/config/observed_cpp.yaml` uses the existing
+50 mm release displacement. For an explicit simulation run use
+`observed_cpp_vertical.yaml`. Its `runtime.operation_vertical_policy_file`
+selects the installed `luggage_planning/config/vertical_adaptive.yaml` via
+`builtin_adaptive`. An explicit policy path uses the same schema. All distances
+are metres. Restart the stack after a change. The launch receipt records the
+effective configuration and its digest. The experimental selector requires
+the observer, C++ decision owner, disabled atlas and disabled postprocessing.
+
+The installed experiment tries 50, 15 and 10 mm gaps. The two additional
+profiles cross 10 or 5 mm above settlement with 20 mm entry and retreat above
+release. The C++ kernel owns the schedule within one deadline. The Prepare
+owner checks the selected pose, exact route and native result before issuance.
+Adaptive execution retrieves the recorded selection through
+`/joint_operation/check_prepared_v3`. Reject policy mismatch, missing authority
+or a changed selection before dispatch. V2 remains the compatible interface.
+The policy digest is separate from map source identity. Recheck actual
+attachment and release geometry. Retain the settled box geometry for the
+next observation and require evidence of a fresh map after release.
+
+For LiDAR top coverage, if the original carry views project too few missing
+columns, the empty wrist may propose new orientations from up to six spaced
+carry poses. Rank only above-top poses that improve projected coverage. Check
+each proposed motion against the current scene with the existing IK, connection
+and certification ports. After one measured carry view, configured views can
+compete again. Keep the three-view cap. Only measured coverage can pass.
+The offline audit `scripts/production/verify_vertical.py` checks both boxes,
+their individual receipts, map progression and prior cargo identity.
+`replay_vertical.py` measures only kernel and native verification.
+
 ## Review units and verification
 
 | PR | Deliverable | Verification and refusal controls |

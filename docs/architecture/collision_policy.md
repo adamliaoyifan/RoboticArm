@@ -29,6 +29,19 @@ generates the native lists from that source. Every scene-load boundary refuses
 without explicit required-pair overrides. Native `CONDITIONAL` numerical
 contact predicates retain the existing 1 mm contract.
 
+In observed C++ simulation the policy's `tool_arm_planning_margin_m`
+defaults to 0.002 m and may only increase. Apply it to endpoint IK, phase
+scenes, connections and timed samples. Include it in clearance proof cache
+identity. A proof miss requires exact checks. The independent validation
+threshold remains 0 m. A planning distance lower bound and an exhaustive
+audit minimum are distinct quantities.
+
+The horizontal and vertical additions `collision_margin_m` and
+`vertical_collision_margin_m` are nonnegative and default to zero. They
+configure the private snapshot and placement admission. The nominal footprint,
+existing payload padding and 1 mm numerical contact tolerance remain separate.
+Changing a release height changes the tested pose and grants no contact exemption.
+
 Online planning, certification and postprocessing never silently repair a
 submitted ACM. The explicit offline `derive_corrected_scene_acm` helper returns
 an independent copy; its caller must renew content hashes/identity and retain

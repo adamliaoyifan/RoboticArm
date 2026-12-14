@@ -44,9 +44,11 @@ original MoveIt scene. Only voxels with evidence source 5 (cargo model)
 explained by those boxes leave the raster blocker list. The same input carries their exact oriented collision
 boxes. Settling and release check these independently of sensor obstacles,
 inactive cells and unknown space. Carry guides use enclosing bounds. The
-native scene and the captured CDR stay unchanged. The frozen 50 mm
-release gap and already-owned conservative envelope determine release hull and
-volume checks. Nominal settled volume is checked too. The adapter retains the
+native scene and the captured CDR stay unchanged. The compatible profile keeps the 50 mm
+release gap. In adaptive simulation the kernel admits a set of gaps for each
+placement before trimming the beam. Each gap must clear the release hull and
+occupied volume with the existing conservative envelope. Check reach and
+contact binding at that gap. Reject an empty set. Nominal settled volume is checked too. The adapter retains the
 pinned hull margin (one observed raster cell by default) and 30 mm top clearance.
 Measured inputs carry the packing owner's minimum contact ratio. The C++ kernel
 and SelectedPoseAdmission use the same [horizontal contact](placement.md) rule.
@@ -74,12 +76,31 @@ extents with the next footprint in both orientations. Voxel Z alignment
 plays no role in that preference. A fresh snapshot replaces every
 prediction on the next request.
 
+### Vertical motion in the observed simulation
+
+One Prepare deadline covers the complete search. The kernel rotates eligible
+gap and placement pairs across contact ranks. The compatible guide uses
+150 mm entry, 250 mm preferred retreat and 150 mm crossing relative to
+release, subject to the existing low-clearance alternatives. Each adaptive
+profile instead specifies crossing above the settled pose and entry and
+retreat above release, along the container's positive Z axis. The crossing
+may lie below release. Profile entries and retreats must each be at least
+20 mm. Keep 50 mm in the requested gap set for comparison. A failed 50 mm
+admission never authorizes that height as a fallback.
+
+For adaptive requests the selected binding exposes both
+`world_from_settled_tool` and `world_from_release_tool`. Their translation
+difference must equal the chosen gap along container Z. Preserve orientation.
+The policy digest and `chosen_vertical` accompany the route through admission,
+refresh, issuance and execution. Only a fresh observed settlement can finish
+the cycle. See [simulation policy](live_decision.md#vertical-policy).
+
 ## Safety and certificates
 
 Submitted scenes fail closed on stale identities, malformed ACMs, any blanket
 tool/arm explicit or default allowance, and duplicate world/attachment IDs.
 All 24 movable tool–base/link1..5 pairs retain signed minimum distance >=0 m;
-planning states reserve 2 mm. Other collision decisions retain P0-A's canonical
+planning states reserve at least 2 mm (the default). Other collision decisions retain P0-A's canonical
 contact policy and fixed-assembly exemptions. No online ACM repair is allowed.
 Online timed-sample distance queries use FCL's distance threshold to prove a
 signed lower bound. Their receipt explicitly says `raw_signed_lower_bound`;
