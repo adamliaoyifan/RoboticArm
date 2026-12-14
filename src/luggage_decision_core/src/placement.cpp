@@ -445,7 +445,8 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
         const bool raised_entrance=scene.opening_center_z &&
             first.envelope.lower.x()<entrance_x && first.envelope.upper.z()>*scene.opening_center_z;
         child.key=selection_key(child.selection,boxes.size()>1 ? scene.hull.lower.z() : scene.hull.upper.z(),
-                                potential_base(scene,first,boxes),raised_entrance);
+                                potential_base(scene,first,boxes),raised_entrance,
+                                config.vertical.adaptive && boxes.size()==1);
         ++expanded;next.push_back(std::move(child));
         // Bounded beam storage at each admission, not after an unbounded Cartesian expansion.
         std::stable_sort(next.begin(),next.end(),less);

@@ -1,3 +1,4 @@
+#include "luggage_decision_core/selection_key.hpp"
 #include "luggage_decision_core/json_adapter.hpp"
 #include "luggage_decision_core/placement.hpp"
 #include "luggage_decision_core/binding_rounds.hpp"
@@ -233,15 +234,31 @@ void check_guide_targets() {
   require(((*legacy)[4].front().translation()-binding.world_from_release_tool.translation()
            -(.05*up)).norm()<1e-12,"legacy release stays settled+50mm");
 }
+void check_observed_support_order() {
+  core::Selection bridge, supported;
+  bridge.first.placement.support_ratio=.88;
+  bridge.entrance_volume_m3=.01;
+  supported.first.placement.support_ratio=1.;
+  supported.entrance_volume_m3=.02;
+  require(core::selection_key(bridge)<core::selection_key(supported),"legacy entrance preference");
+  auto key=[](const core::Selection& s){return core::selection_key(s,0.,false,true);};
+  require(key(supported)<key(bridge),"prefer fuller support before entrance volume");
+  supported.first.placement.support_ratio=.88;
+  require(key(bridge)<key(supported),"same support keeps existing order");
+  supported.first.placement.support_ratio=1.;
+  supported.peak_z_container=1.;
+  require(key(bridge)<key(supported),"do not trade a lower stack for support");
+}
 int main() {
   try {
+    check_observed_support_order();
     check_policy_parse();
     check_gap_admission();
     check_binding_gap();
     check_binding_rounds();
     check_guide_targets();
     std::cout<<"{\"pass\":true,\"controls\":[\"vertical_policy_parse\",\"gap_admission\","
-        "\"binding_gap\",\"binding_round_rotation\",\"guide_targets\"]}"<<std::endl;
+        "\"binding_gap\",\"observed_support_order\",\"binding_round_rotation\",\"guide_targets\"]}"<<std::endl;
     return 0;
   } catch(const std::exception& error) {std::cerr<<error.what()<<std::endl;return 1;}
 }

@@ -7,7 +7,7 @@
 #include <tuple>
 
 namespace luggage_decision_core {
-using SelectionKey = std::tuple<int64_t,bool,bool,int64_t,int64_t,int64_t,int64_t,int64_t,std::string,int64_t,int,int64_t,int64_t>;
+using SelectionKey = std::tuple<int64_t,bool,bool,int64_t,int64_t,int64_t,int64_t,int64_t,int64_t,std::string,int64_t,int,int64_t,int64_t>;
 inline int64_t score_bin(double value, double quantum) {
   const long double rounded=std::round(static_cast<long double>(value)/quantum);
   if (!std::isfinite(rounded) || rounded <= -0x1p63L ||
@@ -27,13 +27,14 @@ inline bool potential_base(const SceneGeometry& geometry,const Placement& pose,c
   });
 }
 inline SelectionKey selection_key(const Selection& s,double floor=0.,bool base=false,
-                                  bool raised_entrance=false) {
+                                  bool raised_entrance=false, bool prefer_support=false) {
   const auto& p=s.first.placement;
   const double tool_x=(p.container_from_box.linear()*s.first.contact.box_from_tool.linear())(0,0);
   const double first_volume=(p.envelope.upper-p.envelope.lower).prod();
   return {-score_bin(s.predicted_volume_m3,1e-7),raised_entrance,p.envelope.lower.z()<=floor+1e-10,
           base ? -score_bin(first_volume,1e-7) : 0,-score_bin(s.exposed_support_proxy_m2,1e-6),
-          score_bin(s.peak_z_container,1e-9),score_bin(s.entrance_volume_m3,1e-7),
+          score_bin(s.peak_z_container,1e-9),prefer_support ? -score_bin(p.support_ratio,1e-6) : 0,
+          score_bin(s.entrance_volume_m3,1e-7),
           score_bin(s.first_motion_proxy_m,1e-9),p.box_id,score_bin(tool_x,1e-9),p.directed_yaw_deg,
           score_bin(p.envelope.lower.x(),1e-9),score_bin(p.envelope.lower.y(),1e-9)};
 }
