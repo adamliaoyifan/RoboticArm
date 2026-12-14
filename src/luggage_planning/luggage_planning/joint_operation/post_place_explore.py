@@ -46,8 +46,8 @@ def carry_lidar_views(ports, targets, tool_from_camera, tool_from_lidar, tried):
     return proposals
 
 
-def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, best_count):
-    """Aim the empty wrist from spaced carry poses. Return one FK seed, never a path."""
+def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, best_count, *, current=None):
+    """After a failed approach, first try a short turn from the measured wrist."""
     if not len(targets) or best_count >= len(targets):
         return None
     model = ports.model
@@ -56,25 +56,15 @@ def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, b
     container_from_world = ports.container.inverse()
     best = None
     best_score = 0.
-    last = None
-    sampled = 0
-    for index, knot in enumerate(reversed(ports.plan.legs[3].knots)):
-        origin = model.urdf.tcp(knot.positions, model.path)[:3, 3]
-        if last is not None and np.linalg.norm(origin - last) < .15:
-            continue
-        if sampled == 6:
-            break
-        sampled += 1
-        last = origin
-        # Keep the first four arm joints fixed. Choose the half-turn
-        # towards zero so that equivalent rotations are not tried twice.
-        half_turn = -180 if knot.positions[5] > 0 else 180
-        for roll in (0, -90, 90, half_turn):
+
+    def consider(index, positions, rolls):
+        nonlocal best, best_score
+        for roll in rolls:
             for tilt in (0, -45, 45):
                 name = f'wrist_lidar_{index}_{tilt}_{roll}'
                 if (not roll and not tilt) or name in tried:
                     continue
-                q = np.array(knot.positions, dtype=float)
+                q = np.array(positions, dtype=float)
                 q[4:] += np.deg2rad((tilt, roll))
                 if any(not model.urdf.joints[j]['lower'] <= angle <= model.urdf.joints[j]['upper']
                        for j, angle in zip(OPERATION_JOINTS[4:], q[4:])):
@@ -93,6 +83,26 @@ def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, b
                 if score > best_score:
                     best_score = score
                     best = count, name, tool.compose(tool_from_camera), tuple(q)
+
+    if current is not None:
+        # Keep joints 1-4 fixed and limit each wrist delta to 45 degrees.
+        consider('current', current, (0, -15, 15, -30, 30, -45, 45))
+        return best
+
+    last = None
+    sampled = 0
+    for index, knot in enumerate(reversed(ports.plan.legs[3].knots)):
+        origin = model.urdf.tcp(knot.positions, model.path)[:3, 3]
+        if last is not None and np.linalg.norm(origin - last) < .15:
+            continue
+        if sampled == 6:
+            break
+        sampled += 1
+        last = origin
+        # Keep the first four arm joints fixed. Choose the half-turn
+        # towards zero so that equivalent rotations are not tried twice.
+        half_turn = -180 if knot.positions[5] > 0 else 180
+        consider(index, knot.positions, (0, -90, 90, half_turn))
     return best
 
 
@@ -305,7 +315,8 @@ class PostPlaceExplorer:
                     tool_from_lidar=None
                 views=[view for view in generate_interior_downward_views(self.config) if view['valid_geometry']]
                 camera_ready = True
-            current_tool=Transform.from_matrix(ports.model.urdf.tcp(ports.joints().positions,ports.model.path))
+            current_joints = ports.joints().positions
+            current_tool=Transform.from_matrix(ports.model.urdf.tcp(current_joints,ports.model.path))
             current_camera=current_tool.compose(tool_from_camera)
             ranked=[]
             for view in views:
@@ -338,8 +349,18 @@ class PostPlaceExplorer:
                 proposals = carry_lidar_views(ports, missing, tool_from_camera, tool_from_lidar, tried)
                 best_count = max((row[0] for row in proposals), default=0)
                 deficit = coverage['expected_columns'] * coverage['min_observed_ratio'] - coverage['matched_columns']
-                if best_count < deficit:
-                    wrist = wrist_lidar_view(ports, missing, tool_from_camera, tool_from_lidar, tried, best_count)
+                # Adjacent carry knots often share the same blocked approach.
+                # Reserve one retry for a local turn that could close the deficit.
+                local = None
+                if carry_attempts == 1 and not carry_executed:
+                    local = wrist_lidar_view(
+                        ports, missing, tool_from_camera, tool_from_lidar, tried,
+                        max(0, int(np.ceil(deficit)) - 1), current=current_joints)
+                if local is not None:
+                    proposals = [local]
+                elif best_count < deficit:
+                    wrist = wrist_lidar_view(
+                        ports, missing, tool_from_camera, tool_from_lidar, tried, best_count)
                     if wrist is not None:
                         proposals.append(wrist)
                 for count,name,camera,seed in proposals:

@@ -235,3 +235,45 @@ def test_wrist_view_uses_actual_lidar_cone_and_rejects_limits_and_repeats():
     assert propose(z=1.) is None
     limits[module.OPERATION_JOINTS[4]]['upper'] = .5
     assert propose() is None
+
+
+@pytest.mark.parametrize('carry_visible', [1, 475])
+def test_blocked_carry_connection_tries_a_short_turn_from_measured_joints(monkeypatch, carry_visible):
+    import luggage_planning.joint_operation.post_place_explore as module
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    ports = explorer.ports
+    measured = (.8, .1, .2, .3, 0., .1)
+    ports.joints = lambda: NS(positions=measured, stamp_ns=1)
+
+    def tcp(q, path):
+        pose = np.eye(4)
+        pose[2, 3] = q[0]
+        pose[0, 3] = q[5] - measured[5]
+        return pose
+
+    def mask(points, container, pose):
+        # A local turn can meet the threshold even when another unreachable
+        # carry pose projects more columns.
+        x, _, z = pose.translation
+        count = carry_visible if z != measured[0] else 0
+        if z == measured[0] and abs(x - np.pi / 12) < 1e-8:
+            count = 285
+        return [i < count for i in range(len(points))]
+
+    ports.model.urdf.tcp = tcp
+    monkeypatch.setattr(module, 'projected_missing_mask_lidar', mask)
+    starts = []
+    explorer.ik.refine = lambda snapshot, target, seed, **kw: NS(success=True, joints=seed)
+    def connect(snapshot, start, goal, **kw):
+        starts.append((start, goal))
+        return NS(success=len(starts) > 1, positions=(start, goal), constraint_spans=())
+
+    explorer.connection.connect = connect
+    initial = NS(source=NS(last_integrated_stamp_ns=5), accepted=False, matched=0, missing=475)
+    accepted = NS(source=NS(last_integrated_stamp_ns=11), accepted=True, matched=400, missing=75)
+    ports.capture = iter([initial, initial, accepted]).__next__
+    assert explorer.observe(initial, 2) is accepted
+    assert len(starts) == 2
+    assert starts[1][0] == measured
+    assert starts[1][1] == pytest.approx((*measured[:5], measured[5] + np.pi/12))
+    assert checkpoints == ['post_place_explore:wrist_lidar_current_0_15']
