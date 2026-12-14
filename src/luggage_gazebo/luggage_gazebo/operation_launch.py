@@ -20,10 +20,7 @@ from luggage_description.scene_tf_config_utils import load_scene_tf_config, worl
 from luggage_description.container_geometry import descriptor_from_scene_config
 from luggage_mapping.configuration import owner_configuration
 from luggage_gazebo.operation_map_launch import selected_map_backend, selected_map_nodes
-from luggage_planning.atlas.runtime import load_atlas_runtime_for_scene, resolve_atlas_files
-from luggage_planning.joint_operation.atlas_activation import atlas_mode
-from luggage_planning.joint_operation.atlas_configuration import preflight_atlas
-from luggage_planning.placement_prior.contracts import Transform
+from luggage_planning.joint_operation.atlas_activation import require_atlas_disabled
 
 
 def operation_search_parameters(config):
@@ -35,9 +32,8 @@ def operation_search_parameters(config):
         tuple(orientations),int(config.get('operation_search_session_max_bytes',1024*1024*1024)),
         pipeline_mode=str(config.get('operation_pipeline_mode', 'reference')),
         placement_policy=str(config.get('operation_placement_policy', 'legacy')))
-    if (selection.mode == 'canonical'
-            and config.get('operation_post_place_completion_policy','top_fresh') != 'top_fresh'):
-        raise ValueError('CANONICAL_GEOMETRY_REQUIRES_TOP_TERMINAL_OBSERVATION')
+    if config.get('operation_post_place_completion_policy', 'top_fresh') != 'top_fresh':
+        raise ValueError('POST_PLACE_TOP_FRESH_REQUIRED')
     return dict(search_mode=selection.mode,pipeline_mode=selection.pipeline_mode,placement_policy=selection.placement_policy,
         search_allowed_orientations=[value.value for value in selection.allowed_orientation_ids],
         search_session_max_bytes=selection.session_max_bytes)
@@ -111,11 +107,12 @@ def simulated_self_mask_error_bound(robot_xml):
     return max(bins,default=0.) / 2.
 
 
-def operation_atlas_config(config):
-    """Explicit overrides win; complete Gazebo uses its offline reviewed model."""
-    explicit = str(config.get('atlas_runtime_config', '')).strip()
-    return explicit or str(Path(get_package_share_directory('luggage_planning'))/
-                           'config/atlas_runtime_gazebo_operation.yaml')
+def check_operation_atlas(config):
+    require_atlas_disabled(config.get('operation_atlas_mode', 'disabled'))
+    if (str(config.get('atlas_enabled', 'false')).lower() != 'false'
+            or str(config.get('atlas_runtime_config', '')).strip()
+            or str(config.get('operation_atlas_prefer_branch_quality', 'false')).lower() != 'false'):
+        raise ValueError('OPERATION_ATLAS_RETIRED')
 
 
 def validate_operation_selection(config):
@@ -124,6 +121,7 @@ def validate_operation_selection(config):
     pipeline = config['planning_pipeline']
     if pipeline != 'joint_operation':
         raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: planning_pipeline must be joint_operation')
+    check_operation_atlas(config)
     selected_map_backend(config)
     operation_search_parameters(config)
     operation_path_cache_directory(config)
@@ -153,13 +151,13 @@ def operation_composition(config, robot_xml, semantic_xml):
     from luggage_planning.deploy.ranker_launch import launch_ranker, ranker_binding
     from luggage_planning.joint_operation.spatial_error_policy import phase_geometry_parameters
     # Fail closed on the policy before the evidence directory or any node exists.
+    check_operation_atlas(config)
     vertical_policy = operation_vertical_policy(config)
     policy_file = str(config.get('operation_vertical_policy_file') or '').strip()
-    # An omitted file means the legacy default: consumers then need neither key.
     from luggage_planning.joint_operation.vertical_policy import policy_path
     policy_consumption = ({'vertical_policy_file': str(policy_path(policy_file)),
                            'vertical_policy_digest': vertical_policy.digest}
-                          if policy_file else {})
+                          if vertical_policy is not None else {})
     binding = ranker_binding(launch_ranker(config))
     phase_parameters=phase_geometry_parameters(operation_search_parameters(config)['search_mode'],
         str(config.get('operation_settled_geometry_policy_file','')),
@@ -190,14 +188,9 @@ def operation_composition(config, robot_xml, semantic_xml):
         artifact_root=folder/'map_owner')
     revision = scene_revision_from_path(scene)
     self_mask_error = simulated_self_mask_error_bound(robot_xml)
-    mode = atlas_mode(str(config.get('operation_atlas_mode','disabled')))
-    atlas_files = (None if mode=='disabled' else resolve_atlas_files(
-        load_atlas_runtime_for_scene(scene,operation_atlas_config(config))))
-    # Same real loader as prepare, retaining all source/dependency gates.
-    atlas_preflight = preflight_atlas(atlas_files,scene,mode=mode,urdf=robot_xml,srdf=semantic_xml,
-        scene_revision=revision,world_from_container=Transform(tuple(translation),
-            tuple(Rotation.from_euler('xyz',rpy).as_quat())))
-    atlas_parameters = dict(atlas_preflight['parameters'],atlas_mode=mode)
+    atlas_parameters = dict(atlas_mode='disabled')
+    atlas_preflight = dict(mode='disabled', status='ATLAS_DISABLED', parameters={},
+                           artifact_sha256='', qualified=False)
     (folder/'atlas_preflight.json').write_text(json.dumps(atlas_preflight,indent=2)+'\n')
     common = dict(use_sim_time=True, frame_scene_revision=revision,
         pipeline_mode=operation_search_parameters(config)['pipeline_mode'],
@@ -211,8 +204,9 @@ def operation_composition(config, robot_xml, semantic_xml):
         map_backend=backend, map_static_environment=True, cargo_map_resolution_m=str(owner.resolution_m),
         # Occupied cells stay at their measured size. The safety envelope is
         # the collision body; do not grow OCC by a second hardcoded margin.
-        scene_tf_config=scene, collision_margin_m=vertical_policy.collision.collision_margin_m,
-        vertical_collision_margin_m=vertical_policy.collision.vertical_collision_margin_m)
+        scene_tf_config=scene,
+        collision_margin_m=vertical_policy.collision.collision_margin_m if vertical_policy else 0.,
+        vertical_collision_margin_m=vertical_policy.collision.vertical_collision_margin_m if vertical_policy else 0.)
     kinematics_path = Path(get_package_share_directory('elfin_moveit_config'))/'config/kinematics.yaml'
     kinematics = {'robot_description_kinematics': yaml.safe_load(kinematics_path.read_text())}
     owner_node, placement_map = selected_map_nodes(owner, scene=scene, revision=revision,
@@ -242,8 +236,7 @@ def operation_composition(config, robot_xml, semantic_xml):
             robot_description_semantic=common['robot_description_semantic'])),
         Node(package='luggage_packing', executable='placement_planner_node.py', name='placement_planner',
             output='screen', parameters=[dict(use_sim_time=True, scene_tf_config=scene,
-                atlas_enabled=(mode != 'disabled'),
-                atlas_runtime_config=('' if mode == 'disabled' else operation_atlas_config(config)),
+                atlas_enabled=False, atlas_runtime_config='',
                 **placement_map,
                 collision_margin_m=common['collision_margin_m'],
                 vertical_collision_margin_m=common['vertical_collision_margin_m'])])]
@@ -263,7 +256,6 @@ def operation_composition(config, robot_xml, semantic_xml):
             connection_guide_repair_enabled=str(config.get('operation_connection_guide_repair_enabled','true')).lower()=='true',
             connection_max_edge_s=float(config.get('operation_connection_max_edge_s',2.)),
             placement_batch_size=int(config.get('operation_placement_batch_size',4)),
-            atlas_prefer_branch_quality=str(config.get('operation_atlas_prefer_branch_quality','false')).lower()=='true',
             max_native_candidates=int(config.get('operation_max_native_candidates',16)),
             max_branch_attempts=int(config.get('operation_max_branch_attempts',3)),
             max_branch_attempts_per_candidate=int(config.get('operation_max_branch_attempts_per_candidate',2)),
@@ -303,8 +295,9 @@ def operation_composition(config, robot_xml, semantic_xml):
         source='direct_measured_pixels_no_interpolation', adapter_started=int(sources != 'lidar'))
     manifest['collision_policy'] = {key:common[key] for key in
         ('collision_margin_m','vertical_collision_margin_m')}
-    manifest['vertical_policy'] = dict(source=policy_file or 'builtin_default',
-        digest=vertical_policy.digest, **vertical_policy.as_dict())
+    if vertical_policy is not None:
+        manifest['vertical_policy'] = dict(source=policy_file or 'builtin_adaptive',
+            digest=vertical_policy.digest, **vertical_policy.as_dict())
     (folder/'launch.json').write_text(json.dumps(manifest, indent=2)+'\n')
     runtime = dict(common, enable_joint_operation=True,
         operation_o_sources=sources,

@@ -505,9 +505,10 @@ def main():
         profile_runtime = yaml.safe_load(profile.read_text()).get('runtime',{})
         from luggage_planning.joint_operation.vertical_policy import resolve_runtime_policy
         policy = resolve_runtime_policy(profile_runtime)
-        manifest['vertical_policy'] = dict(
-            source=str(profile_runtime.get('operation_vertical_policy_file') or '').strip() or 'builtin_default',
-            digest=policy.digest, **policy.as_dict())
+        if policy is not None:
+            manifest['vertical_policy'] = dict(
+                source=str(profile_runtime.get('operation_vertical_policy_file') or '').strip() or 'builtin_adaptive',
+                digest=policy.digest, **policy.as_dict())
         composed = str(profile_runtime.get('pickup_in_process', False)).lower() == 'true'
         manifest['pickup'] = {
             'mode': profile_runtime.get('pickup_mode', 'continuous'),

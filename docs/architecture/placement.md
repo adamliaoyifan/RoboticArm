@@ -815,7 +815,7 @@ release observation criterion, not a complete measured object model.
 
 ## Post-release top completion (2026-12-01)
 
-Default `operation_post_place_completion_policy=top_fresh` stops additional views as soon as existing top validation passes on a snapshot integrated after release and at/after settling. Side visibility is diagnostic, never an exit gate. An already accepted but stale snapshot gets at most three stationary captures; it cannot authorize success or justify a side-only move. Early acceptance requires neither camera calibration nor side reconstruction. Every exit emits one `explore_side_completion.json` receipt, including zero-view success and faults; uncomputed side counts are null, never zero. The existing return-ready chain is unchanged. `legacy_sides` is retained solely as an explicit comparison configuration. Thresholds, unknown semantics and maximum three-view cap are unchanged.
+Default `operation_post_place_completion_policy=top_fresh` stops additional views as soon as existing top validation passes on a snapshot integrated after release and at/after settling. Side visibility is diagnostic, never an exit gate. An already accepted but stale snapshot gets at most three stationary captures; it cannot authorize success or justify a side-only move. Early acceptance requires neither camera calibration nor side reconstruction. Every exit emits one `explore_side_completion.json` receipt, including zero-view success and faults; uncomputed side counts are null, never zero. The existing return-ready chain is unchanged. The retired `legacy_sides` selector is rejected before starting observation. Thresholds, unknown semantics and maximum three-view cap are unchanged.
 
 ## Experimental trajectory postprocessing boundary (2026-12-01)
 

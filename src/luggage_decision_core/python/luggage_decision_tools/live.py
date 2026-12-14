@@ -72,7 +72,7 @@ def same_pose(left, right):
 
 
 def policy_fields(policy):
-    if policy is None or policy.vertical.mode == 'legacy':
+    if policy is None:
         return {}
     vertical = policy.as_dict()['vertical']
     for profile in vertical['profiles']:
@@ -129,7 +129,9 @@ def process_identity(pid):
 
 
 class MeasuredDecision:
-    def __init__(self, root, config, xml, semantic, preparation, *, policy=None):
+    def __init__(self, root, config, xml, semantic, preparation, *, policy):
+        if policy is None:
+            raise ValueError('CPP_ADAPTIVE_VERTICAL_POLICY_REQUIRED')
         self.policy = policy
         self.root, self.config, self.owner = root, config, preparation
         root.mkdir()

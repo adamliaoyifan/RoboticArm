@@ -44,8 +44,7 @@ from luggage_planning.joint_operation.endpoints import NativeOperationEndpointPo
 from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
 from luggage_planning.joint_operation.aperture_geometry import ApertureGeometry
 from luggage_planning.joint_operation.scene_admission import StaticWorldAdmission
-from luggage_planning.joint_operation.atlas import AtlasOperationHints, load_operation_atlas
-from luggage_planning.joint_operation.atlas_activation import atlas_mode, activation_status, STATUS_PARAMETER
+from luggage_planning.joint_operation.atlas_activation import require_atlas_disabled, activation_status, STATUS_PARAMETER
 from luggage_planning.joint_operation.planner import JointOperationPlanner
 from luggage_planning.joint_operation.local_branch_search import LocalBranchSearch
 from luggage_planning.joint_operation.preparation import JointOperationPreparation, PreparationInputs
@@ -68,6 +67,10 @@ class JointOperationPrepareNode(Node):
         diagnostic_roots()
         super().__init__('joint_operation_prepare',**kwargs)
         def param(name,default): return self.declare_parameter(name,default).value
+        require_atlas_disabled(param('atlas_mode', 'disabled'))
+        if any(param(name, '') for name in
+               ('atlas_npz', 'atlas_yaml', 'atlas_qualification_file', 'atlas_scene_tf_config')):
+            raise ValueError('OPERATION_ATLAS_RETIRED')
         self.budget = PreparationBudget(float(param('max_preparation_budget_s',
                                                    DEFAULT_MAX_PREPARATION_BUDGET_S)))
         self.refresh_attempts = param('preparation_refresh_attempts',2)
@@ -194,36 +197,11 @@ class JointOperationPrepareNode(Node):
             max_branch_attempts_per_candidate=param('max_branch_attempts_per_candidate',2),
             aperture_router=aperture_router,path_cache=path_cache,
             branch_search=LocalBranchSearch(self.model))
-        atlas,reader,atlas_reason = None,None,'ATLAS_UNAVAILABLE_ONLINE_IK'
-        mode = atlas_mode(str(param('atlas_mode','disabled')))
-        atlas_paths = [str(param(name,'')) for name in
-            ('atlas_npz','atlas_yaml','atlas_qualification_file','atlas_scene_tf_config')]
-        if mode == 'disabled':
-            atlas_reason = 'ATLAS_DISABLED'
-        elif any(atlas_paths):
-            try:
-                if not all(atlas_paths): raise ValueError('all four explicit atlas paths required')
-                reader = load_operation_atlas(*atlas_paths,robot_description=xml,
-                    robot_description_semantic=semantic,
-                    model_sha256=self.model.model_sha256,scene_revision=self.revision,
-                    world_from_container=self.container)
-                atlas = AtlasOperationHints(reader,NativeSnapshotIKPort(self,self.model,
-                    recorder=recorder('atlas_ik')),connections,scene_revision=self.revision,
-                    prefer_branch_quality=param('atlas_prefer_branch_quality',False),
-                    model_sha256=self.model.model_sha256,
-                    operation_geometry_hash=descriptor_from_scene_config(
-                        load_scene_tf_config(atlas_paths[3])).geometry_hash,
-                    max_refinement_s=float(param('atlas_refinement_budget_s',1.)),
-                    fallback_time_fraction=float(param('atlas_fallback_time_fraction',.5)))
-                aperture_router.atlas = reader
-            except (OSError,TypeError,ValueError,KeyError) as error:
-                atlas_reason = 'ATLAS_REFUSED_ONLINE_IK:'+type(error).__name__+':'+str(error)
-        status = activation_status(mode,reader,aperture_router,atlas,
-            model_sha256=self.model.model_sha256,reason=atlas_reason)
+        status = activation_status('disabled', None, aperture_router, None,
+            model_sha256=self.model.model_sha256, reason='ATLAS_DISABLED')
         self.declare_parameter(STATUS_PARAMETER,json.dumps(status,sort_keys=True),
             ParameterDescriptor(read_only=True,description='Actual post-wiring atlas activation; not motion approval.'))
         self._record('atlas_activation',json.dumps(status,sort_keys=True).encode())
-        search_policy.configure_atlas(planner,atlas)
         self._record('search_configuration',json.dumps(dict(mode=search_configuration.mode,
             allowed_orientations=[value.value for value in search_configuration.allowed_orientation_ids],
             session_max_bytes=search_configuration.session_max_bytes,
@@ -232,8 +210,8 @@ class JointOperationPrepareNode(Node):
             search_policy=search_policy,
             max_center_checks=int(param('max_center_checks',256)),
             placement_batch_size=param('placement_batch_size',4),
-            max_contact_proposals_per_direction=param('max_contact_proposals_per_direction',2),atlas=atlas,
-            atlas_unavailable_reason=atlas_reason,budget=self.budget)
+            max_contact_proposals_per_direction=param('max_contact_proposals_per_direction',2),atlas=None,
+            atlas_unavailable_reason='ATLAS_DISABLED',budget=self.budget)
         from .vertical_selection import node_policy
         self.vertical_policy = node_policy(param, self.margin, self.vertical_margin)
         self.cpp_decision = None

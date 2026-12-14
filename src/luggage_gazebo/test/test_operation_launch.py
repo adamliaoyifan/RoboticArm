@@ -219,7 +219,6 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
     settings['operation_path_cache_scope']='run_local'
     settings['operation_source_refresh_attempts']='3'
     settings['operation_execution_budget_s']='540.0'
-    settings['operation_atlas_prefer_branch_quality']='true'
     xml,semantic='<robot name="test"><link name="world"/></robot>','<robot name="test"/>'
     nodes,runtime=operation_launch.operation_composition(settings,xml,semantic)
     assert [node['package'] for node in nodes].count('uld_occ_observer')==1
@@ -272,7 +271,7 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
         for key,value in block.items()}
     assert prepare_parameters['max_contact_proposals_per_direction']==3
     assert prepare_parameters['successful_path_cache_directory']==runtime['successful_path_cache_directory']==str(tmp_path/'fresh'/'successful_paths')
-    assert prepare_parameters['atlas_prefer_branch_quality'] is True
+    assert prepare_parameters['atlas_mode'] == 'disabled'
     prepare=next(node for node in consumers if node['executable']=='joint_operation_prepare_node.py')
     prepare_parameters={}
     for group in evaluate_parameters(LaunchContext(),normalize_parameters(prepare['parameters'])):
@@ -313,26 +312,39 @@ def test_depth_rate_and_lidar_settling_switch_reach_the_adapters(tmp_path,monkey
     assert parameters['observer_self_mask_node']['require_settled'] is False
 
 
-def test_full_gazebo_uses_reviewed_config_and_explicit_override_wins():
-    from luggage_gazebo.operation_launch import operation_atlas_config
-    from ament_index_python.packages import get_package_share_directory
-    from pathlib import Path
-    expected=str(Path(get_package_share_directory('luggage_planning'))/'config/atlas_runtime_gazebo_operation.yaml')
-    assert operation_atlas_config({})==expected
-    assert operation_atlas_config({'atlas_runtime_config':'/reviewed/custom.yaml'})=='/reviewed/custom.yaml'
+@pytest.mark.parametrize('options', [
+    {'operation_atlas_mode': 'optional'}, {'operation_atlas_mode': 'required'},
+    {'operation_atlas_prefer_branch_quality': 'true'}, {'atlas_runtime_config': '/old.yaml'},
+    {'atlas_enabled': True}])
+def test_retired_atlas_refuses_before_composition(tmp_path, options):
+    from luggage_gazebo.operation_launch import validate_operation_selection, operation_composition
+    settings = dict(config(tmp_path), **options)
+    with pytest.raises(ValueError, match='OPERATION_ATLAS_RETIRED'):
+        validate_operation_selection(settings)
+    with pytest.raises(ValueError, match='OPERATION_ATLAS_RETIRED'):
+        operation_composition(settings, '', '')
+    assert not (tmp_path/'fresh').exists()
+
+
+@pytest.mark.parametrize('mode', ['legacy', 'canonical'])
+def test_retired_side_gate_cannot_replace_top_fresh(mode):
+    from luggage_gazebo.operation_launch import operation_search_parameters
+    with pytest.raises(ValueError, match='POST_PLACE_TOP_FRESH_REQUIRED'):
+        operation_search_parameters(dict(operation_search_mode=mode,
+                                         operation_post_place_completion_policy='legacy_sides'))
 
 
 def test_stale_201_gazebo_atlas_is_refused_against_2117_scene():
     import hashlib
     from pathlib import Path
     from ament_index_python.packages import get_package_share_directory
-    from luggage_gazebo.operation_launch import operation_atlas_config
     from luggage_planning.atlas.runtime import load_atlas_runtime,resolve_atlas_files
     from luggage_planning.joint_operation.atlas import load_operation_atlas
     from luggage_description.scene_tf_config_utils import world_transform,load_scene_tf_config
     from luggage_planning.placement_prior.contracts import Transform
     from scipy.spatial.transform import Rotation
-    npz,meta=resolve_atlas_files(load_atlas_runtime(operation_atlas_config({})))
+    npz,meta=resolve_atlas_files(load_atlas_runtime(
+        str(Path(get_package_share_directory('luggage_planning'))/'config/atlas_runtime_gazebo_operation.yaml')))
     folder=Path(npz).parent
     xml=(folder/'robot_description.xml').read_text()
     srdf=(folder/'robot_description_semantic.xml').read_text()
@@ -443,40 +455,39 @@ def test_default_launch_keeps_the_policy_out_of_consumers(tmp_path, monkeypatch)
     import json
     from pathlib import Path
     from luggage_gazebo import operation_launch
-    from luggage_planning.joint_operation.vertical_policy import compatible_default_policy
     monkeypatch.setattr(operation_launch, 'Node', lambda **kwargs: kwargs)
     settings = _vertical_settings(tmp_path)
     xml, semantic = '<robot name="test"><link name="world"/></robot>', '<robot name="test"/>'
     nodes, runtime = operation_launch.operation_composition(settings, xml, semantic)
-    default = compatible_default_policy()
     manifest = json.loads((Path(settings['operation_run_dir'])/'launch.json').read_text())
-    assert manifest['vertical_policy'] == dict(source='builtin_default', digest=default.digest,
-                                               **default.as_dict())
-    # An omitted file means the legacy default: consumers need neither key.
+    assert 'vertical_policy' not in manifest
     assert 'vertical_policy_file' not in runtime and 'vertical_policy_digest' not in runtime
     assert all('vertical_policy_file' not in block
                for node in nodes for block in node['parameters'])
 
 
-def test_explicit_compatible_policy_reaches_runtime_and_prepare(tmp_path, monkeypatch):
+@pytest.mark.parametrize('explicit', [True, False])
+def test_adaptive_policy_reaches_runtime_and_prepare(tmp_path, monkeypatch, explicit):
     import json
-    import yaml
     from pathlib import Path
     from luggage_gazebo import operation_launch
-    from luggage_planning.joint_operation.vertical_policy import compatible_default_policy
+    from luggage_planning.joint_operation.vertical_policy import default_policy_path, load_policy
     monkeypatch.setattr(operation_launch, 'Node', lambda **kwargs: kwargs)
-    policy_file = tmp_path/'explicit_vertical_policy.yaml'
-    policy_file.write_text(yaml.safe_dump(compatible_default_policy().as_dict()))
     settings = _vertical_settings(tmp_path)
-    settings['operation_vertical_policy_file'] = str(policy_file)
+    settings.update(operation_cpp_decision=True, operation_atlas_mode='disabled',
+                    operation_search_mode='canonical', occupancy_backend='observer',
+                    trajectory_postprocess_backend='off')
+    policy_file = default_policy_path()
+    if explicit:
+        settings['operation_vertical_policy_file'] = str(policy_file)
     xml, semantic = '<robot name="test"><link name="world"/></robot>', '<robot name="test"/>'
     nodes, runtime = operation_launch.operation_composition(settings, xml, semantic)
-    default = compatible_default_policy()
+    default = load_policy(policy_file)
     assert runtime['vertical_policy_file'] == str(policy_file.resolve())
     assert runtime['vertical_policy_digest'] == default.digest
     manifest = json.loads((Path(settings['operation_run_dir'])/'launch.json').read_text())
-    assert manifest['vertical_policy'] == dict(source=str(policy_file), digest=default.digest,
-                                               **default.as_dict())
+    assert manifest['vertical_policy'] == dict(source=str(policy_file) if explicit else 'builtin_adaptive',
+                                               digest=default.digest, **default.as_dict())
     prepare = next(node for node in nodes if node['executable']=='joint_operation_prepare_node.py')
     prepared = {}
     for block in prepare['parameters']:
@@ -488,13 +499,11 @@ def test_explicit_compatible_policy_reaches_runtime_and_prepare(tmp_path, monkey
 def test_two_different_policies_can_never_start(tmp_path, monkeypatch):
     import yaml
     from luggage_gazebo import operation_launch
-    from luggage_planning.joint_operation.vertical_policy import (
-        compatible_default_policy, load_policy)
+    from luggage_planning.joint_operation.vertical_policy import load_policy
     documents = []
     for index, gaps in enumerate(([0.050, 0.010], [0.050, 0.020])):
-        document = compatible_default_policy().as_dict()
-        document['vertical'].update(mode='adaptive', guide_family='legacy',
-                                    release_gap_candidates_m=gaps)
+        document = load_policy('builtin_adaptive').as_dict()
+        document['vertical'].update(release_gap_candidates_m=gaps)
         path = tmp_path/f'policy_{index}.yaml'
         path.write_text(yaml.safe_dump(document))
         documents.append(path)

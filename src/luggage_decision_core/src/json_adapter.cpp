@@ -139,7 +139,7 @@ VerticalPolicy read_vertical_policy(const Json::Value& request) {
     if (!unique.insert(g).second) throw std::invalid_argument("DUPLICATE_RELEASE_GAP");
     policy.release_gap_candidates_m.push_back(g);
   }
-  if (!unique.count(.05)) throw std::invalid_argument("RELEASE_GAP_50MM_REQUIRED");
+  if (unique.size()<2) throw std::invalid_argument("MULTIPLE_RELEASE_GAPS_REQUIRED");
   const auto& profiles=value["profiles"];
   if (!profiles.isArray() || profiles.empty() || profiles.size()>16)
     throw std::invalid_argument("VERTICAL_PROFILES_REQUIRED_UPTO_16");

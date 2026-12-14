@@ -60,8 +60,4 @@ def node_policy(param, horizontal, vertical):
             (horizontal, vertical) != (policy.collision.collision_margin_m,
                                        policy.collision.vertical_collision_margin_m)):
         raise ValueError('VERTICAL_POLICY_LAUNCH_MISMATCH')
-    if policy.vertical.mode == 'legacy':
-        if policy.collision != load_policy(None).collision:
-            raise ValueError('NONDEFAULT_MARGIN_REQUIRES_POLICY_BINDING')
-        return None
     return policy

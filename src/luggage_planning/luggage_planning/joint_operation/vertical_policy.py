@@ -14,19 +14,11 @@ from ament_index_python.packages import get_package_share_directory
 import yaml
 
 POLICY_VERSION = 1
-# Compatible defaults mirror the frozen pre-V1 constants: the C++ decision
-# core's 50 mm release displacement, search_config.json's
-# tool_arm_planning_margin_m and the launch-composed collision margins.
-LEGACY_RELEASE_GAP_M = 0.050
-LEGACY_TOOL_ARM_PLANNING_MARGIN_M = 0.002
-LEGACY_COLLISION_MARGIN_M = 0.0
-LEGACY_VERTICAL_COLLISION_MARGIN_M = 0.0
+MIN_TOOL_ARM_PLANNING_MARGIN_M = 0.002
 MAX_RELEASE_GAP_CANDIDATES = 8
 MAX_VERTICAL_PROFILES = 16
 RELEASE_GAP_CEILING_M = 0.050
 MIN_PROFILE_ENTRY_OR_RETREAT_M = 0.020
-MODES = ('legacy', 'adaptive')
-GUIDE_FAMILIES = ('legacy', 'adaptive')
 _PROFILE_FIELDS = ('name', 'crossing_above_settled_m', 'entry_above_release_m',
                    'retreat_above_release_m')
 
@@ -86,22 +78,13 @@ class EffectivePolicy:
         return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def compatible_default_policy():
-    return EffectivePolicy(version=POLICY_VERSION,
-        vertical=VerticalPolicy(mode='legacy', guide_family='legacy',
-            release_gap_candidates_m=(LEGACY_RELEASE_GAP_M,), profiles=()),
-        collision=CollisionPolicy(tool_arm_planning_margin_m=LEGACY_TOOL_ARM_PLANNING_MARGIN_M,
-            collision_margin_m=LEGACY_COLLISION_MARGIN_M,
-            vertical_collision_margin_m=LEGACY_VERTICAL_COLLISION_MARGIN_M))
-
-
 def default_policy_path():
-    return Path(get_package_share_directory('luggage_planning')) / 'config' / 'vertical_policy.yaml'
+    return Path(get_package_share_directory('luggage_planning')) / 'config' / 'vertical_adaptive.yaml'
 
 
 def policy_path(path):
-    if path == 'builtin_adaptive':
-        return default_policy_path().with_name('vertical_adaptive.yaml')
+    if not path or not str(path).strip() or path == 'builtin_adaptive':
+        return default_policy_path()
     return Path(path).resolve()
 
 
@@ -116,9 +99,6 @@ class _PolicyLoader(yaml.SafeLoader):
 
 
 def load_policy(path=None):
-    """Parse one policy file; an absent path is the compatible default."""
-    if path is None or not str(path).strip():
-        return compatible_default_policy()
     file = policy_path(path)
     try:
         text = file.read_text()
@@ -145,14 +125,14 @@ def parse_policy(document):
 
 def resolve_runtime_policy(config):
     """Bind experimental guides only to the observed C++ simulation."""
-    policy = load_policy(config.get('operation_vertical_policy_file'))
-    if policy == compatible_default_policy():
-        return policy
+    path = config.get('operation_vertical_policy_file')
+    if not str(path or '').strip() and str(config.get('operation_cpp_decision', '')).lower() != 'true':
+        return None
+    policy = load_policy(path)
     if (str(config.get('operation_cpp_decision', '')).lower() != 'true'
             or config.get('occupancy_backend') != 'observer'
             or config.get('operation_atlas_mode') != 'disabled'
-            or config.get('trajectory_postprocess_backend') != 'off'
-            or policy.vertical.mode != 'adaptive' or policy.vertical.guide_family != 'adaptive'):
+            or config.get('trajectory_postprocess_backend') != 'off'):
         raise ValueError('VERTICAL_POLICY_REQUIRES_OBSERVED_CPP')
     return policy
 
@@ -183,11 +163,11 @@ def _vertical_policy(section):
     _section('vertical', section, ('mode', 'release_gap_candidates_m', 'guide_family'),
              ('mode', 'release_gap_candidates_m', 'guide_family', 'profiles'))
     mode = section['mode']
-    if mode not in MODES:
-        _reject('VERTICAL_POLICY_MODE_UNSUPPORTED', f'{mode!r} not in {MODES}')
+    if mode != 'adaptive':
+        _reject('VERTICAL_POLICY_MODE_UNSUPPORTED', str(mode))
     guide_family = section['guide_family']
-    if guide_family not in GUIDE_FAMILIES:
-        _reject('VERTICAL_POLICY_GUIDE_FAMILY_UNSUPPORTED', f'{guide_family!r} not in {GUIDE_FAMILIES}')
+    if guide_family != 'adaptive':
+        _reject('VERTICAL_POLICY_GUIDE_FAMILY_UNSUPPORTED', str(guide_family))
     gaps = section['release_gap_candidates_m']
     if not isinstance(gaps, list) or not gaps:
         _reject('VERTICAL_POLICY_GAP_SET_REQUIRED', 'release_gap_candidates_m must be a non-empty list')
@@ -213,22 +193,10 @@ def _vertical_policy(section):
                 profile.retreat_above_release_m) for profile in profiles]
     if len(set(triples)) != len(triples):
         _reject('VERTICAL_POLICY_DUPLICATE_PROFILE', f'{triples}')
-    if mode == 'legacy':
-        if guide_family != 'legacy' or values != (LEGACY_RELEASE_GAP_M,) or profiles:
-            _reject('VERTICAL_POLICY_LEGACY_MODE_FIXED',
-                    'legacy mode keeps the legacy guide family, the single '
-                    f'{LEGACY_RELEASE_GAP_M} gap and no profiles')
-    else:
-        if LEGACY_RELEASE_GAP_M not in values:
-            _reject('VERTICAL_POLICY_GAP_CONTROL_REQUIRED',
-                    f'adaptive gaps must keep the {LEGACY_RELEASE_GAP_M} control')
-        if guide_family == 'legacy':
-            if profiles:
-                _reject('VERTICAL_POLICY_PROFILES_NEED_ADAPTIVE_GUIDE',
-                        'profiles belong to the adaptive guide family')
-        elif not profiles:
-            _reject('VERTICAL_POLICY_PROFILE_SET_REQUIRED',
-                    'the adaptive guide family needs at least one profile')
+    if len(values) < 2:
+        _reject('VERTICAL_POLICY_MULTIPLE_GAPS_REQUIRED', 'supply at least two distinct release gaps')
+    if not profiles:
+        _reject('VERTICAL_POLICY_PROFILE_SET_REQUIRED', 'the adaptive guide family needs a profile')
     return VerticalPolicy(mode=mode, guide_family=guide_family,
                           release_gap_candidates_m=values, profiles=profiles)
 
@@ -254,8 +222,8 @@ def _collision_policy(section):
     keys = ('tool_arm_planning_margin_m', 'collision_margin_m', 'vertical_collision_margin_m')
     _section('collision', section, keys, keys)
     tool_arm = _metre('collision.tool_arm_planning_margin_m', section['tool_arm_planning_margin_m'])
-    if tool_arm < LEGACY_TOOL_ARM_PLANNING_MARGIN_M:
-        _reject('VERTICAL_POLICY_TOOL_ARM_MARGIN_FLOOR', f'{tool_arm} < {LEGACY_TOOL_ARM_PLANNING_MARGIN_M}')
+    if tool_arm < MIN_TOOL_ARM_PLANNING_MARGIN_M:
+        _reject('VERTICAL_POLICY_TOOL_ARM_MARGIN_FLOOR', f'{tool_arm} < {MIN_TOOL_ARM_PLANNING_MARGIN_M}')
     horizontal = _metre('collision.collision_margin_m', section['collision_margin_m'])
     vertical = _metre('collision.vertical_collision_margin_m', section['vertical_collision_margin_m'])
     if horizontal < 0. or vertical < 0.:

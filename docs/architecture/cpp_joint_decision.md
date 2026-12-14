@@ -44,8 +44,7 @@ original MoveIt scene. Only voxels with evidence source 5 (cargo model)
 explained by those boxes leave the raster blocker list. The same input carries their exact oriented collision
 boxes. Settling and release check these independently of sensor obstacles,
 inactive cells and unknown space. Carry guides use enclosing bounds. The
-native scene and the captured CDR stay unchanged. The compatible profile keeps the 50 mm
-release gap. In adaptive simulation the kernel admits a set of gaps for each
+native scene and the captured CDR stay unchanged. In measured simulation the kernel admits a set of gaps for each
 placement before trimming the beam. Each gap must clear the release hull and
 occupied volume with the existing conservative envelope. Check reach and
 contact binding at that gap. Reject an empty set. Nominal settled volume is checked too. The adapter retains the
@@ -81,18 +80,19 @@ prediction on the next request.
 With one observed input and the adaptive policy, break ties after peak height
 by descending measured support ratio (quantized to 1e-6) before comparing
 entrance volume. This reduces the incentive to bridge separate support
-patches. It uses no information about future arrivals. Multi-box lookahead
-and the compatible policy retain the base order in search_config.json.
+patches. It uses no information about future arrivals. Offline multi-box lookahead and
+historical replays retain the base order in search_config.json.
 
 One Prepare deadline covers the complete search. The kernel rotates eligible
-gap and placement pairs across contact ranks. The compatible guide uses
+gap and placement pairs across contact ranks. The nominal guide uses
 150 mm entry, 250 mm preferred retreat and 150 mm crossing relative to
 release, subject to the existing low-clearance alternatives. Each adaptive
 profile instead specifies crossing above the settled pose and entry and
 retreat above release, along the container's positive Z axis. The crossing
 may lie below release. Profile entries and retreats must each be at least
-20 mm. Keep 50 mm in the requested gap set for comparison. A failed 50 mm
-admission never authorizes that height as a fallback.
+20 mm. Request two to eight distinct release gaps in (0, 50] mm. Each
+height must pass admission. The installed profile includes 50 mm as a
+candidate. Only historical offline requests can omit the entire policy.
 
 For adaptive requests the selected binding exposes both
 `world_from_settled_tool` and `world_from_release_tool`. Their translation

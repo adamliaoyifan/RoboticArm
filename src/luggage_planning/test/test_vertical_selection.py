@@ -1,12 +1,13 @@
 """An issued gap belongs to one frozen policy and one directed pair of box poses."""
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from luggage_planning.joint_operation.place_targets import placement_waypoints
 from luggage_planning.joint_operation.vertical_policy import (
-    VerticalPolicy, VerticalProfile, compatible_default_policy)
+    VerticalPolicy, VerticalProfile, load_policy)
 from luggage_planning.joint_operation.vertical_selection import VerticalSelection
 from luggage_planning.placement_prior.contracts import Transform
 from test_joint_operation_issuance import registry, plan
@@ -14,7 +15,7 @@ from test_joint_operation_issuance import registry, plan
 
 @pytest.fixture
 def policy():
-    return replace(compatible_default_policy(), vertical=VerticalPolicy(
+    return replace(load_policy(Path(__file__).parents[1]/'config/vertical_adaptive.yaml'), vertical=VerticalPolicy(
         mode='adaptive', guide_family='adaptive', release_gap_candidates_m=(.05, .01),
         profiles=(VerticalProfile('low', .005, .02, .035),)))
 

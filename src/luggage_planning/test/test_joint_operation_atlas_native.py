@@ -123,7 +123,7 @@ def test_snapshot_ik_reports_nonnegative_stage_timings_for_native_positive(atlas
     assert diagnostic['terminal_stage']=='final_validation'
 
 
-def test_required_prepare_publishes_actual_activation_as_read_only_parameter(atlas_stack):
+def test_prepare_publishes_disabled_atlas_as_read_only_parameter(atlas_stack):
     """Real prepare constructor + standard parameter RPC, no scored operation."""
     from rclpy.parameter import Parameter
     from rcl_interfaces.srv import GetParameters, SetParameters
@@ -133,25 +133,23 @@ def test_required_prepare_publishes_actual_activation_as_read_only_parameter(atl
     a=atlas_stack;owner=a.fixture.root
     values={name:p.value for name,p in owner.get_parameters_by_prefix('').items()}
     values.pop(STATUS_PARAMETER,None)
-    values.update(atlas_mode='required',atlas_npz=str(a.paths[0]),atlas_yaml=str(a.paths[1]),
-        atlas_qualification_file=str(a.paths[2]),atlas_scene_tf_config=str(a.paths[3]),
-        evidence_dir=str(a.directory/'required_control'))
+    values.update(atlas_mode='disabled', evidence_dir=str(a.directory/'disabled_control'))
     root=JointOperationPrepareNode(context=owner.context,
-        cli_args=['--ros-args','-r','__node:=atlas_required_control'],
+        cli_args=['--ros-args','-r','__node:=atlas_disabled_control'],
         parameter_overrides=[Parameter(k,value=v) for k,v in values.items()])
     from rclpy.executors import SingleThreadedExecutor
     import threading
     executor=SingleThreadedExecutor(context=owner.context);executor.add_node(root)
     worker=threading.Thread(target=executor.spin,daemon=True);worker.start()
     try:
-        get=owner.create_client(GetParameters,'/atlas_required_control/get_parameters')
+        get=owner.create_client(GetParameters,'/atlas_disabled_control/get_parameters')
         assert get.wait_for_service(timeout_sec=5.)
         response=owner._call(get,GetParameters.Request(names=[STATUS_PARAMETER]),time.monotonic()+5.,'activation_get')
         status=json.loads(response.values[0].string_value)
-        assert root.preparation.atlas.reader is root.preparation.planner.aperture_router.atlas
-        assert require_activation(status,expected_mode='required',model_sha256=root.model.model_sha256,
-            artifact_sha256=a.reader.source.artifact_sha256)['active']
-        change=owner.create_client(SetParameters,'/atlas_required_control/set_parameters')
+        assert root.preparation.atlas is None and root.preparation.planner.aperture_router.atlas is None
+        assert require_activation(status,expected_mode='disabled',model_sha256=root.model.model_sha256,
+            artifact_sha256='')['active'] is False
+        change=owner.create_client(SetParameters,'/atlas_disabled_control/set_parameters')
         assert change.wait_for_service(timeout_sec=5.)
         request=SetParameters.Request(parameters=[WireParameter(name=STATUS_PARAMETER,
             value=ParameterValue(type=4,string_value='forged'))])

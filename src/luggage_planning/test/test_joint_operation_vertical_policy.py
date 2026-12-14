@@ -1,4 +1,4 @@
-"""The versioned vertical policy contract: strict parsing, typed defaults, V1 wiring gate."""
+"""The versioned vertical policy contract: adaptive gaps and launch binding."""
 import json
 import os
 from dataclasses import FrozenInstanceError
@@ -11,17 +11,16 @@ from luggage_planning.joint_operation.vertical_policy import (
     MAX_RELEASE_GAP_CANDIDATES,
     MAX_VERTICAL_PROFILES,
     MIN_PROFILE_ENTRY_OR_RETREAT_M,
-    compatible_default_policy,
     default_policy_path,
     load_policy,
     resolve_runtime_policy,
 )
 
-SHIPPED = Path(__file__).resolve().parents[1] / 'config' / 'vertical_policy.yaml'
+SHIPPED = Path(__file__).resolve().parents[1] / 'config' / 'vertical_adaptive.yaml'
 
 
 def adaptive_document():
-    document = compatible_default_policy().as_dict()
+    document = load_policy(SHIPPED).as_dict()
     document['vertical'].update(mode='adaptive', guide_family='adaptive',
         release_gap_candidates_m=[0.050, 0.010, 0.015],
         profiles=[
@@ -40,19 +39,16 @@ def write_policy(tmp_path, document, name='policy.yaml'):
 
 
 def refuses(tmp_path, mutate, code, name='policy.yaml'):
-    document = compatible_default_policy().as_dict()
+    document = load_policy(SHIPPED).as_dict()
     mutate(document)
     with pytest.raises(ValueError, match=code):
         load_policy(write_policy(tmp_path, document, name))
 
 
-def test_builtin_default_matches_the_shipped_yaml():
-    default = compatible_default_policy()
-    assert load_policy(None) == default
-    assert load_policy('') == default
-    assert load_policy('   ') == default
-    assert load_policy(SHIPPED) == default
-    assert load_policy(str(SHIPPED)).digest == default.digest
+def test_shipped_yaml_is_adaptive():
+    policy = load_policy(SHIPPED)
+    assert policy.vertical.mode == policy.vertical.guide_family == 'adaptive'
+    assert policy.vertical.release_gap_candidates_m == (.05, .015, .01)
 
 
 def test_installed_share_path_resolves_through_the_ament_index(tmp_path, monkeypatch):
@@ -60,11 +56,12 @@ def test_installed_share_path_resolves_through_the_ament_index(tmp_path, monkeyp
     (tmp_path / 'share/ament_index/resource_index/packages/luggage_planning').write_text('')
     installed = tmp_path / 'share/luggage_planning/config'
     installed.mkdir(parents=True)
-    (installed / 'vertical_policy.yaml').write_text(SHIPPED.read_text())
+    (installed / 'vertical_adaptive.yaml').write_text(SHIPPED.read_text())
     monkeypatch.setenv('AMENT_PREFIX_PATH',
                        str(tmp_path) + os.pathsep + os.environ.get('AMENT_PREFIX_PATH', ''))
-    assert default_policy_path() == installed / 'vertical_policy.yaml'
-    assert load_policy(default_policy_path()) == compatible_default_policy()
+    assert load_policy(None) == load_policy(' ') == load_policy('builtin_adaptive') == load_policy(SHIPPED)
+    assert default_policy_path() == installed / 'vertical_adaptive.yaml'
+    assert load_policy(default_policy_path()) == load_policy(SHIPPED)
 
 
 def test_missing_installed_policy_refuses_rather_than_guessing(tmp_path, monkeypatch):
@@ -98,13 +95,13 @@ def test_adaptive_policy_loads_typed_immutable_values(tmp_path):
     assert policy.vertical.profiles[0].crossing_above_settled_m == 0.010
     assert policy.vertical.profiles[0].entry_above_release_m == 0.020
     assert policy.vertical.profiles[0].retreat_above_release_m == 0.020
-    assert policy.collision == compatible_default_policy().collision
+    assert policy.collision == load_policy(SHIPPED).collision
     with pytest.raises(FrozenInstanceError):
         policy.vertical.mode = 'legacy'
 
 
 def test_as_dict_is_json_typed_and_excludes_the_digest(tmp_path):
-    policies = [compatible_default_policy(),
+    policies = [load_policy(SHIPPED),
                 load_policy(write_policy(tmp_path, adaptive_document(), name='asdict.yaml'))]
     for policy in policies:
         view = policy.as_dict()
@@ -120,9 +117,9 @@ def test_as_dict_is_json_typed_and_excludes_the_digest(tmp_path):
 
 
 def test_digest_tracks_every_value_and_stays_stable(tmp_path):
-    default = compatible_default_policy()
+    default = load_policy(SHIPPED)
     assert load_policy(write_policy(tmp_path, adaptive_document())).digest != default.digest
-    tweaked = compatible_default_policy().as_dict()
+    tweaked = load_policy(SHIPPED).as_dict()
     tweaked['collision']['tool_arm_planning_margin_m'] = 0.003
     assert load_policy(write_policy(tmp_path, tweaked, name='margin.yaml')).digest != default.digest
     reordered = adaptive_document()
@@ -134,26 +131,21 @@ def test_digest_tracks_every_value_and_stays_stable(tmp_path):
 
 def test_unit_errors_reject_millimetre_values_and_ceiling(tmp_path):
     def gap_in_mm(document):
-        document['vertical'].update(mode='adaptive', guide_family='legacy',
-                                    release_gap_candidates_m=[0.050, 50.0])
+        document['vertical'].update(release_gap_candidates_m=[0.050, 50.0])
     refuses(tmp_path, gap_in_mm, 'VERTICAL_POLICY_GAP_ABOVE_CEILING')
-    refuses(tmp_path, lambda d: d['vertical'].update(mode='adaptive', guide_family='legacy',
-                                                     release_gap_candidates_m=[0.060]),
+    refuses(tmp_path, lambda d: d['vertical'].update(release_gap_candidates_m=[0.060]),
             'VERTICAL_POLICY_GAP_ABOVE_CEILING')
 
 
 def test_boolean_numbers_nan_and_strings_refuse(tmp_path):
     refuses(tmp_path, lambda d: d['collision'].update(tool_arm_planning_margin_m=True),
             'VERTICAL_POLICY_NUMBER_REQUIRED')
-    refuses(tmp_path, lambda d: d['vertical'].update(
-        mode='adaptive', guide_family='legacy', release_gap_candidates_m=[0.050, False]),
+    refuses(tmp_path, lambda d: d['vertical'].update(release_gap_candidates_m=[0.050, False]),
         'VERTICAL_POLICY_NUMBER_REQUIRED')
-    refuses(tmp_path, lambda d: d['vertical'].update(
-        mode='adaptive', guide_family='legacy', release_gap_candidates_m=[0.050, '0.010']),
+    refuses(tmp_path, lambda d: d['vertical'].update(release_gap_candidates_m=[0.050, '0.010']),
         'VERTICAL_POLICY_NUMBER_REQUIRED')
-    nan_document = compatible_default_policy().as_dict()
-    nan_document['vertical'].update(mode='adaptive', guide_family='legacy',
-                                    release_gap_candidates_m=[0.050, float('nan')])
+    nan_document = load_policy(SHIPPED).as_dict()
+    nan_document['vertical'].update(release_gap_candidates_m=[0.050, float('nan')])
     path = tmp_path / 'nan.yaml'
     path.write_text(yaml.safe_dump(nan_document))
     with pytest.raises(ValueError, match='VERTICAL_POLICY_NUMBER_REQUIRED'):
@@ -161,11 +153,9 @@ def test_boolean_numbers_nan_and_strings_refuse(tmp_path):
 
 
 def test_negative_and_zero_values_refuse(tmp_path):
-    refuses(tmp_path, lambda d: d['vertical'].update(
-        mode='adaptive', guide_family='legacy', release_gap_candidates_m=[0.050, -0.005]),
+    refuses(tmp_path, lambda d: d['vertical'].update(release_gap_candidates_m=[0.050, -0.005]),
         'VERTICAL_POLICY_GAP_POSITIVE_REQUIRED')
-    refuses(tmp_path, lambda d: d['vertical'].update(
-        mode='adaptive', guide_family='legacy', release_gap_candidates_m=[0.050, 0.0]),
+    refuses(tmp_path, lambda d: d['vertical'].update(release_gap_candidates_m=[0.050, 0.0]),
         'VERTICAL_POLICY_GAP_POSITIVE_REQUIRED')
     refuses(tmp_path, lambda d: d['collision'].update(collision_margin_m=-0.001),
             'VERTICAL_POLICY_MARGIN_NONNEGATIVE_REQUIRED')
@@ -176,8 +166,7 @@ def test_negative_and_zero_values_refuse(tmp_path):
 
 
 def test_duplicate_gaps_and_duplicate_profiles_refuse(tmp_path):
-    refuses(tmp_path, lambda d: d['vertical'].update(
-        mode='adaptive', guide_family='legacy', release_gap_candidates_m=[0.050, 0.010, 0.010]),
+    refuses(tmp_path, lambda d: d['vertical'].update(release_gap_candidates_m=[0.050, 0.010, 0.010]),
         'VERTICAL_POLICY_DUPLICATE_GAP')
     duplicated = adaptive_document()
     duplicated['vertical']['profiles'][1]['name'] = 'low_crossing'
@@ -220,8 +209,7 @@ def test_mixed_and_unsupported_versions_refuse(tmp_path):
 
 def test_gap_and_profile_budget_bounds(tmp_path):
     def many_gaps(document):
-        document['vertical'].update(mode='adaptive', guide_family='legacy',
-                                    release_gap_candidates_m=[0.050] + [0.001 + 0.0005 * i
+        document['vertical'].update(release_gap_candidates_m=[0.050] + [0.001 + 0.0005 * i
                                         for i in range(MAX_RELEASE_GAP_CANDIDATES)])
     refuses(tmp_path, many_gaps, 'VERTICAL_POLICY_TOO_MANY_GAPS')
 
@@ -270,53 +258,36 @@ def test_profile_names_and_shapes(tmp_path):
             'VERTICAL_POLICY_PROFILE_LIST_REQUIRED')
 
 
-def test_legacy_mode_is_frozen_to_the_original_constants(tmp_path):
-    refuses(tmp_path, lambda d: d['vertical'].update(release_gap_candidates_m=[0.010, 0.050]),
-            'VERTICAL_POLICY_LEGACY_MODE_FIXED')
-    refuses(tmp_path, lambda d: d['vertical'].update(guide_family='adaptive'),
-            'VERTICAL_POLICY_LEGACY_MODE_FIXED')
-    refuses(tmp_path, lambda d: d['vertical'].update(profiles=[
-        {'name': 'p', 'crossing_above_settled_m': 0.010,
-         'entry_above_release_m': 0.020, 'retreat_above_release_m': 0.020}]),
-        'VERTICAL_POLICY_LEGACY_MODE_FIXED')
-    refuses(tmp_path, lambda d: d['vertical'].update(mode='joint'), 'VERTICAL_POLICY_MODE_UNSUPPORTED')
-    refuses(tmp_path, lambda d: d['vertical'].update(guide_family='raw'),
+def test_fixed_release_and_legacy_guides_are_retired(tmp_path):
+    refuses(tmp_path, lambda d: d['vertical'].update(mode='legacy', guide_family='legacy',
+            release_gap_candidates_m=[.05], profiles=[]), 'VERTICAL_POLICY_MODE_UNSUPPORTED')
+    refuses(tmp_path, lambda d: d['vertical'].update(guide_family='legacy'),
             'VERTICAL_POLICY_GUIDE_FAMILY_UNSUPPORTED')
-
-
-def test_adaptive_mode_requires_the_50mm_control_and_consistent_guide_family(tmp_path):
-    refuses(tmp_path, lambda d: d['vertical'].update(mode='adaptive', guide_family='legacy',
-                                                     release_gap_candidates_m=[0.010]),
-            'VERTICAL_POLICY_GAP_CONTROL_REQUIRED')
-    refuses(tmp_path, lambda d: d['vertical'].update(mode='adaptive', guide_family='legacy', profiles=[
-        {'name': 'p', 'crossing_above_settled_m': 0.010,
-         'entry_above_release_m': 0.020, 'retreat_above_release_m': 0.020}]),
-        'VERTICAL_POLICY_PROFILES_NEED_ADAPTIVE_GUIDE')
-    refuses(tmp_path, lambda d: d['vertical'].update(mode='adaptive', guide_family='adaptive',
-                                                     profiles=[]),
-            'VERTICAL_POLICY_PROFILE_SET_REQUIRED')
-    legacy_guided = adaptive_document()
-    legacy_guided['vertical']['guide_family'] = 'legacy'
-    legacy_guided['vertical']['profiles'] = []
-    policy = load_policy(write_policy(tmp_path, legacy_guided, name='legacy_guided.yaml'))
-    assert policy.vertical.guide_family == 'legacy' and policy.vertical.profiles == ()
+    for gap in (.05, .015):
+        refuses(tmp_path, lambda d: d['vertical'].update(release_gap_candidates_m=[gap]),
+                'VERTICAL_POLICY_MULTIPLE_GAPS_REQUIRED')
+    refuses(tmp_path, lambda d: d['vertical'].update(profiles=[]), 'VERTICAL_POLICY_PROFILE_SET_REQUIRED')
+    document = adaptive_document()
+    document['vertical']['release_gap_candidates_m'] = [.015, .01]
+    assert load_policy(write_policy(tmp_path, document)).vertical.release_gap_candidates_m == (.015, .01)
 
 
 def test_tool_arm_margin_can_only_rise(tmp_path):
     refuses(tmp_path, lambda d: d['collision'].update(tool_arm_planning_margin_m=0.0015),
             'VERTICAL_POLICY_TOOL_ARM_MARGIN_FLOOR')
-    raised = compatible_default_policy().as_dict()
+    raised = load_policy(SHIPPED).as_dict()
     raised['collision']['tool_arm_planning_margin_m'] = 0.003
     policy = load_policy(write_policy(tmp_path, raised, name='raised.yaml'))
     assert policy.collision.tool_arm_planning_margin_m == 0.003
 
 
 def test_resolve_runtime_policy_gate(tmp_path):
-    default = compatible_default_policy()
-    assert resolve_runtime_policy({}) == default
-    assert resolve_runtime_policy({'operation_vertical_policy_file': ''}) == default
-    assert resolve_runtime_policy({'operation_vertical_policy_file': None}) == default
-    assert resolve_runtime_policy({'operation_vertical_policy_file': str(SHIPPED)}) == default
+    for value in (None, ''):
+        assert resolve_runtime_policy({'operation_vertical_policy_file': value}) is None
+    assert resolve_runtime_policy({}) is None
+    config = dict(operation_cpp_decision=True, occupancy_backend='observer',
+                  operation_atlas_mode='disabled', trajectory_postprocess_backend='off')
+    assert resolve_runtime_policy(dict(config, operation_vertical_policy_file=SHIPPED)) == load_policy(SHIPPED)
     adaptive = write_policy(tmp_path, adaptive_document(), name='adaptive.yaml')
     with pytest.raises(ValueError, match='VERTICAL_POLICY_REQUIRES_OBSERVED_CPP'):
         resolve_runtime_policy({'operation_vertical_policy_file': adaptive})
@@ -327,6 +298,6 @@ def test_resolve_runtime_policy_gate(tmp_path):
 @pytest.mark.parametrize("line", ["version: 1", "  tool_arm_planning_margin_m: 0.003"])
 def test_repeated_keys_cannot_override_policy(tmp_path, line):
     path = tmp_path / 'duplicate.yaml'
-    path.write_text(yaml.safe_dump(compatible_default_policy().as_dict(), sort_keys=False) + line + '\n')
+    path.write_text(yaml.safe_dump(load_policy(SHIPPED).as_dict(), sort_keys=False) + line + '\n')
     with pytest.raises(ValueError, match='VERTICAL_POLICY_DUPLICATE_FIELD'):
         load_policy(path)

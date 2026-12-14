@@ -5,6 +5,11 @@ MODES = ('required', 'optional', 'disabled')
 STATUS_PARAMETER = 'atlas_activation_status'
 
 
+def require_atlas_disabled(mode):
+    if mode != 'disabled':
+        raise ValueError('OPERATION_ATLAS_RETIRED')
+
+
 def atlas_mode(value):
     if value not in MODES:
         raise ValueError('ATLAS_MODE_INVALID:'+str(value))

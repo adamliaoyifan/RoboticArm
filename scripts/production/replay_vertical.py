@@ -113,8 +113,6 @@ def main():
     if 'vertical_policy' in payload and payload.get('policy_digest') != policy.digest:
         raise ValueError('REPLAY_POLICY_MISMATCH')
     payload.update(policy_fields(policy))
-    if policy.vertical.mode == 'legacy':
-        policy = None
     out = args.output.resolve()
     out.mkdir(parents=True)
     prefix = Path(get_package_prefix('luggage_decision_core')).parent

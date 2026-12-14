@@ -1,8 +1,8 @@
 # Measured joint decisions in simulation
 
 The [standard simulation profile](../../src/luggage_gazebo/config/joint_operation.profile.yaml)
-leaves `operation_cpp_decision` off. Both C++ profiles below explicitly select
-it with canonical geometry, LiDAR-only occupancy and event pickup. They disable
+leaves `operation_cpp_decision` off. The [adaptive C++ profile](../../scripts/production/config/observed_cpp_vertical.yaml) selects
+it with canonical geometry, LiDAR-only occupancy and event pickup. It disables
 packing trajectory postprocessing to preserve the exact timed knots. Hardware
 has no C++ decision selector. A refusal ends the request without switching planners.
 
@@ -24,17 +24,16 @@ Forecasts and preloaded fixture truth never enter the observed map.
 
 ## Vertical policy
 
-The [compatible C++ profile](../../scripts/production/config/observed_cpp.yaml)
-keeps a fixed 50 mm release displacement for comparison. The
-[adaptive C++ profile](../../scripts/production/config/observed_cpp_vertical.yaml)
-sets `runtime.operation_vertical_policy_file` to `builtin_adaptive` to load
+The measured C++ profile sets `runtime.operation_vertical_policy_file` to `builtin_adaptive` to load
 the installed `luggage_planning/config/vertical_adaptive.yaml`. An explicit
 policy path uses the same schema. All distances are in metres. Restart the
 stack after a change. The launch receipt records the
 effective configuration and its digest. The experimental selector requires
 the observer, C++ decision owner, disabled atlas and disabled postprocessing.
 
-The installed experiment tries 50, 15 and 10 mm gaps. The two additional
+Fixed-gap selection is retired. Enabling C++ without a custom policy uses
+the installed adaptive policy. Supply two to eight distinct, positive gaps
+up to 50 mm. The installed profile tries 50, 15 and 10 mm. The two additional
 profiles cross 10 or 5 mm above settlement with 20 mm entry and retreat above
 release. The C++ kernel owns the schedule within one deadline. The Prepare
 owner checks the selected pose, exact route and native result before issuance.
@@ -108,7 +107,7 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "${run[@]}" -m pytest -q -p no:cacheprovider \
   src/luggage_decision_core/test/test_live_decision.py
 common=(--build-receipt "$out/build/manifest.json" --domain "$ROS_DOMAIN_ID"
   --semantic-deps "$HOME/.cache/elfin-semantic/20261112-operation-g1"
-  --profile-config "$PWD/scripts/production/config/observed_cpp.yaml"
+  --profile-config "$PWD/scripts/production/config/observed_cpp_vertical.yaml"
   --occupancy-backend observer --observation-sources lidar)
 ```
 

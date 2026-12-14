@@ -75,7 +75,8 @@ void check_policy_parse() {
   require(gaps({.05,.05}),"duplicate gap");
   require(gaps({.05,.06}),"gap above 50mm");
   require(gaps({.05,0.}),"non-positive gap");
-  require(gaps({.02}),"50mm required");
+  require(gaps({.05}) && gaps({.02}),"fixed release rejected");
+  require(!gaps({.015,.01}),"adaptive gaps can omit 50mm");
   require(policy_change([](Json::Value& policy){
       policy["release_gap_candidates_m"]=Json::Value(Json::arrayValue);}),"empty gaps");
   require(profile_rows(17,[](Json::Value&){}),"seventeen profiles");

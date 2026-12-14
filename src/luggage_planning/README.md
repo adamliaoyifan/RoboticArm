@@ -1,7 +1,7 @@
 # Planning routes and module ownership
 
 The Python algorithms live under `luggage_planning/`, grouped by responsibility.
-Prior and atlas are inputs to planning. Prepare/ExecuteJointOperationV2 is the
+Prepare/ExecuteJointOperationV2 is the
 only packing execution chain. Independent pickup/debug and read-only planning
 have explicitly separate launch entries; segmented packing and its Route Graph implementation are retired.
 
@@ -10,13 +10,12 @@ have explicitly separate launch entries; segmented packing and its Route Graph i
 | Use | Entry and boundary |
 |---|---|
 | Standard simulation | `sim_world.launch.py` loads `joint_operation.profile.yaml`. The C++ decision selector is off. |
-| Measured C++ simulation | Choose a [fixed or adaptive profile](../../docs/architecture/live_decision.md). Both submit a draft to Prepare. Adaptive execution reads the issued selection through `check_prepared_v3`. |
+| Measured C++ simulation | The [adaptive profile](../../docs/architecture/live_decision.md) submits a draft to Prepare. Adaptive execution reads the issued selection through `check_prepared_v3`. |
 | Hardware packing | `hardware_packing.launch.py` uses whole-operation planning. The `legacy` search mode is its serial baseline. |
 | [Retired segmented packing](#retired-segmented-implementation) | The old drivers exit before ROS initialization. A refused plan never activates them. |
 
-Canonical search requires `top_fresh`. The `legacy_sides` completion option
-belongs to noncanonical configurations. It cannot substitute for a failed
-top observation in the measured C++ profiles.
+All packing searches require `top_fresh`. The `legacy_sides` comparison is
+retired. The wrist may still turn after release to observe the top face.
 
 The independent [hardware placement replay](../../scripts/placement_prior/hardware_place_replay.py)
 requires `--launch-receipt` to read the observer configuration. It compares
@@ -50,22 +49,11 @@ admission, candidate materialization and selection. Dependencies enter through
 constructor fields; caches and the selected candidate belong to that producer.
 The split preserves scheduler accounting, deadlines and evidence ordering.
 
-Atlas qualification is owned by `joint_operation/atlas_qualification.py` and the
-real `load_operation_atlas` consumer. v1 retains exact raw-model matching; an
-explicitly migrated v2 also compares the resource-content identity from
-`luggage_description.atlas_model_identity`. Only the declared Gazebo controller
-YAML path may relocate; mesh/YAML content changes still reject reuse. Source
-NPZ/YAML and sampler metadata keep their original qualification. Raw
-`EndpointModel.model_sha256` still binds issued plans and execution certification.
-
-The operation launch knob `operation_atlas_mode` is `disabled` by default
-(2026-12-11 ruling: stale `2.01` atlases are not loaded or resampled while
-online IK / search runs directly); `optional` attempts loading with explicit
-online fallback, and `required` checks qualification before launching and
-actual prepare wiring at driver readiness. Prepare exposes
-read-only `atlas_activation_status` after wiring both router and hints. A launch
-preflight match alone is not activation. No mode grants motion authority or
-changes the native current-scene checks.
+Online packing uses direct IK and reports `ATLAS_DISABLED`. The simulation
+launch and Prepare node reject requests to reactivate historical hints.
+Offline atlas qualification and independent deployment manifest checks
+retain their recorded resource identities. The native certificate still
+binds the issued plan to `EndpointModel.model_sha256`.
 
 `joint_operation/pickup_recovery.py` owns the bounded node-layer pre-pick
 workflow. It consumes explicit observation-deficit probes, uses the actual

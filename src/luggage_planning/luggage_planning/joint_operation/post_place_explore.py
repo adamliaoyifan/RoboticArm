@@ -23,7 +23,6 @@ from luggage_planning.joint_operation.release_coverage import (
     projected_missing_mask_lidar, camera_aimed_at_missing)
 from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 from luggage_planning.placement_prior.contracts import Transform
-from luggage_planning.joint_operation.release_side_views import missing_side_samples, visible_side_samples
 
 
 def carry_lidar_views(ports, targets, tool_from_camera, tool_from_lidar, tried):
@@ -110,7 +109,7 @@ class PostPlaceExplorer:
     def __init__(self,node,ports,motion,*,max_views,refresh_attempts,settled,checkpoint,record,
                  completion_policy="top_fresh", postprocess_backend="off",
                  map_sources="rgbd", lidar_frame="livox_frame"):
-        if completion_policy not in ("top_fresh", "legacy_sides"):
+        if completion_policy != "top_fresh":
             raise ValueError("INVALID_POST_PLACE_COMPLETION_POLICY")
         if map_sources not in ("rgbd", "lidar", "rgbd_lidar"):
             raise ValueError("INVALID_POST_PLACE_MAP_SOURCES")
@@ -277,7 +276,7 @@ class PostPlaceExplorer:
                 coverage=coverage, source=dict(vars(captured.source)))
             if ports.cancelled():raise ValueError('POST_PLACE_CANCELLED')
             if time.monotonic()>=ports.deadline:raise ValueError('POST_PLACE_DEADLINE')
-            if self.completion_policy == 'top_fresh' and accepted:
+            if accepted:
                 if fresh:
                     receipt['exit_reason'] = 'TOP_ACCEPTED_FRESH'
                     return captured
@@ -294,14 +293,6 @@ class PostPlaceExplorer:
                 if accepted and not fresh:
                     raise ValueError('POST_PLACE_FRESH_OBSERVATION_UNAVAILABLE')
                 continue
-            if self.completion_policy == 'legacy_sides':
-                side_points, side_normals = self.side_samples(captured)
-                receipt.update(remaining_side_samples=len(side_points), side_samples_evaluated=True)
-                if accepted and fresh and not len(side_points):
-                    receipt['exit_reason'] = 'LEGACY_COVERAGE_COMPLETE'
-                    return captured
-            else:
-                side_points, side_normals = np.empty((0,3)), np.empty((0,3))
             map_sources = getattr(self, 'map_sources', 'rgbd')
             if not camera_ready:
                 if map_sources == 'lidar':
@@ -322,9 +313,7 @@ class PostPlaceExplorer:
             for view in views:
                 if view['name'] in tried:continue
                 camera=world_from_base.compose(Transform(tuple(view['camera_xyz']),tuple(view['orientation_quat'])))
-                camera_container=ports.container.inverse().compose(camera).translation
-                visible=visible_side_samples(side_points,side_normals,camera_container)
-                targets=(coverage['missing_points_container'] if not accepted else visible)
+                targets=coverage['missing_points_container']
                 if not len(targets):continue
                 camera=camera_aimed_at_missing(camera.translation,targets,ports.container)
                 if map_sources == 'lidar':
@@ -343,8 +332,7 @@ class PostPlaceExplorer:
             # columns while the actual top is occluded. Prefer a measured
             # approach from above, then fall back to the configured views.
             carry_seeds={}
-            if (map_sources=='lidar' and self.completion_policy=='top_fresh'
-                    and not accepted and carry_attempts<self.max_views):
+            if map_sources=='lidar' and carry_attempts<self.max_views:
                 missing = coverage['missing_points_container']
                 proposals = carry_lidar_views(ports, missing, tool_from_camera, tool_from_lidar, tried)
                 best_count = max((row[0] for row in proposals), default=0)
@@ -425,7 +413,3 @@ class PostPlaceExplorer:
             receipt['exit_reason']='TOP_ACCEPTED_FRESH'
             return captured
         raise ValueError('BOUNDED_POST_PLACE_VIEWS_EXHAUSTED')
-
-    def side_samples(self,captured):
-        target=self.ports.container.inverse().compose(self.ports.plan.world_from_settled_box)
-        return missing_side_samples(captured.volume,target,self.ports.geometry.measured_dimensions_wdh)

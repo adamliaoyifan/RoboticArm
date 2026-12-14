@@ -172,10 +172,6 @@ def _default_launch_values():
         # --placement-prior must be set to the SAME value for an actual
         # adoption path.
         "start_placement_prior": "false",
-        # Reachability-atlas runtime wiring (placement gate + motion IK
-        # seeds). Empty = the nodes pick the atlas whose stored scene hash
-        # matches scene_tf_config. atlas_runtime_config overrides that.
-        # atlas_enabled forces the whole chain on/off.
         "atlas_runtime_config": "",
         "atlas_enabled": "false",
         # trajectory_selector route planner: graph or lattice.
@@ -850,11 +846,9 @@ def _launch_setup(context):
     _check_renderer()
     cfg = _resolved_launch_config(context)
     scene_tf_config = cfg["scene_tf_config"]
-    from luggage_gazebo.operation_launch import validate_operation_selection, operation_composition, operation_atlas_config, server_render_engine, operation_perception_parameters
+    from luggage_gazebo.operation_launch import validate_operation_selection, operation_composition, server_render_engine, operation_perception_parameters
     render_engine = server_render_engine(cfg)
     complete_operation = validate_operation_selection(cfg)
-    if complete_operation and cfg["operation_atlas_mode"] != "disabled":
-        cfg['atlas_runtime_config'] = operation_atlas_config(cfg)
     gui = _as_bool(cfg["gui"])
     initial_joint_args = _initial_joint_xacro_args(cfg)
     frame_params = _frame_runtime_params(cfg, scene_tf_config,
@@ -1211,14 +1205,6 @@ def _launch_setup(context):
     # Pick/retreat shells (Todo 3). Default off so perception-only
     # debugging is unaffected; the closed-loop eval turns them on.
     poses_path = cfg["robot_poses_config"]
-    # Atlas overrides only when explicitly set; empty keeps the nodes on
-    # the installed atlas_runtime.yaml defaults.
-    atlas_params = {}
-    if cfg["atlas_runtime_config"]:
-        atlas_params["atlas_runtime_config"] = cfg["atlas_runtime_config"]
-    if cfg["atlas_enabled"]:
-        atlas_params["atlas_enabled"] = _as_bool(cfg["atlas_enabled"])
-
     motion_chain = [
         Node(
             package="luggage_planning",
@@ -1251,7 +1237,7 @@ def _launch_setup(context):
                 "acceleration_scaling": float(cfg["acceleration_scaling"]),
                 "enable_legacy_interfaces": False,
                 **frame_params,
-            }, atlas_params, operation_runtime],
+            }, {"atlas_enabled": False}, operation_runtime],
             condition=IfCondition(_bool_text(cfg["use_motion"])),
         ),
     ]
@@ -1397,7 +1383,7 @@ def generate_launch_description():
             profile_arg('operation_search_mode', 'Search organization: legacy, shared, joint, batched or canonical.'),
             profile_arg('operation_settled_geometry_policy_file', 'Shared explicit engineering spatial-error policy; canonical mode only.'),
             profile_arg('operation_settled_geometry_calibration_file', 'Legacy calibrated spatial-error evidence; mutually exclusive with policy.'),
-            profile_arg('operation_vertical_policy_file', 'Versioned vertical operation policy YAML; empty keeps the compatible default.'),
+            profile_arg('operation_vertical_policy_file', 'C++ decision policy YAML. Empty selects builtin_adaptive for C++ only.'),
             profile_arg('operation_search_allowed_orientations', 'Comma-separated supported horizontal subset: wdh,dwh.'),
             profile_arg('operation_search_session_max_bytes', 'Request result storage limit; resource exhaustion never means infeasible.'),
             profile_arg('operation_max_native_candidates', 'Bound placement/contact native budget (1..64); normal default 16.'),
@@ -1412,15 +1398,15 @@ def generate_launch_description():
             profile_arg('operation_connection_routing', 'ordered or aperture_mixture; mixture permits multiple observed crossings.'),
             profile_arg('operation_connection_guide_repair_enabled', 'Existing bounded OCC guide/prefix repair; freeze equally for comparisons.'),
             profile_arg('operation_placement_batch_size', 'Pinned placement batch size within unchanged total candidate and time caps.'),
-            profile_arg('operation_atlas_prefer_branch_quality', 'Experimental Atlas branch-quality ordering; online carrying checks remain mandatory.'),
-            profile_arg('operation_atlas_mode', 'Atlas availability: optional (explicit online fallback), required (preflight and actual activation), disabled.'),
+            profile_arg('operation_atlas_prefer_branch_quality', 'Retired. Only false is accepted.'),
+            profile_arg('operation_atlas_mode', 'Retired. Only disabled is accepted.'),
             profile_arg('operation_max_branch_attempts', 'Complete-operation branch attempts within the shared deadline.'),
             profile_arg('operation_max_branch_attempts_per_candidate', 'Branch attempts per coupled grasp and placement candidate.'),
             profile_arg('operation_max_contact_proposals_per_direction', 'Observed contact proposals per directed heading, 1..4; a search bound, not an error tolerance.'),
             profile_arg('operation_source_refresh_attempts', 'Bounded full suffix recertifications after an unsubmitted source-change refusal (1..8).'),
             profile_arg('trajectory_postprocess_backend', 'Experimental carry postprocess: off, ompl_totg, drake, trajopt; independently certified.'),
             profile_arg('observation_postprocess_backend', 'Experimental post-place view postprocess: off, ompl_totg, drake, trajopt; bounded per box.'),
-            profile_arg('operation_post_place_completion_policy', 'top_fresh or legacy_sides observation completion policy.'),
+            profile_arg('operation_post_place_completion_policy', 'Post-place observation requires top_fresh.'),
             profile_arg('operation_post_place_views', 'Maximum additional measured post-place camera views (0 disables, 1..3).'),
             profile_arg('operation_depth_pixel_stride', 'Measured depth pixel sampling stride for the joint O owner.'),
             profile_arg('operation_depth_max_rate_hz', 'Most admitted depth O updates per second on the acquisition clock; 0 keeps every settled frame.'),
@@ -1597,13 +1583,11 @@ def generate_launch_description():
             ),
             profile_arg(
                 "atlas_runtime_config",
-                "Reachability-atlas runtime YAML path (empty = installed "
-                "atlas_runtime.yaml).",
+                "Retired. Keep empty.",
             ),
             profile_arg(
                 "atlas_enabled",
-                "Force the atlas chain on/off for placement and motion "
-                "(empty = yaml default).",
+                "Retired. Only false is accepted.",
             ),
             profile_arg(
                 "box_count",

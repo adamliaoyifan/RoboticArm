@@ -60,6 +60,7 @@
     "luggage_gazebo.typed_driver_adapter": "luggage_planning.deploy.typed_driver_adapter"
   },
   "retired_modules": [
+    "luggage_planning.joint_operation.release_side_views",
     "luggage_planning.atlas.graph",
     "luggage_planning.atlas.prior",
     "luggage_planning.atlas.seed_chain",

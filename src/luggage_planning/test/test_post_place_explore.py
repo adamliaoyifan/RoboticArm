@@ -8,11 +8,16 @@ from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.geometry.interior_view_scorer import CameraIntrinsics
 
 
-@pytest.mark.parametrize('policy', ['legacy_sides', 'top_fresh'])
-@pytest.mark.parametrize('fresh,side_pending',[(True,False),(False,False),(True,True),(False,True)])
-def test_new_view_must_integrate_after_settle_and_release(monkeypatch,fresh,side_pending,policy):
+def test_retired_side_policy_refuses_before_creating_ports():
+    with pytest.raises(ValueError, match='INVALID_POST_PLACE_COMPLETION_POLICY'):
+        PostPlaceExplorer(None, None, None, max_views=1, refresh_attempts=1, settled=None,
+                          checkpoint=None, record=None, completion_policy='legacy_sides')
+
+
+@pytest.mark.parametrize('fresh', [True, False])
+def test_new_view_must_integrate_after_settle_and_release(monkeypatch, fresh):
     import luggage_planning.joint_operation.post_place_explore as module
-    initial=NS(source=NS(last_integrated_stamp_ns=5),accepted=side_pending and policy=='legacy_sides')
+    initial=NS(source=NS(last_integrated_stamp_ns=5),accepted=False)
     stale=NS(source=NS(last_integrated_stamp_ns=9),accepted=True)
     latest=NS(source=NS(last_integrated_stamp_ns=11),accepted=True)
     captures=iter([initial,stale,latest if fresh else stale,stale])
@@ -28,10 +33,8 @@ def test_new_view_must_integrate_after_settle_and_release(monkeypatch,fresh,side
         return captured.accepted,1
     ports.observed_target=target
     explorer=object.__new__(PostPlaceExplorer);explorer.ports=ports;explorer.config={}
-    explorer.completion_policy=policy;explorer.max_views=3 if policy=='top_fresh' and fresh else 1;explorer.velocity_scale=.2;explorer.acceleration_scale=.1
+    explorer.completion_policy='top_fresh';explorer.max_views=3 if fresh else 1;explorer.velocity_scale=.2;explorer.acceleration_scale=.1
     explorer.camera_geometry=lambda:(CameraIntrinsics(100,100,50,50),identity,identity)
-    explorer.side_samples=lambda captured:((np.array([[0.,0.,1.]]),np.array([[0.,0.,1.]]))
-        if side_pending else (np.empty((0,3)),np.empty((0,3))))
     explorer.ik=NS(refine=lambda *a,**k:NS(success=True,joints=(.01,0.,0.,0.,0.,0.)))
     explorer.connection=NS(connect=lambda *a,**k:NS(success=True,constraint_spans=(),positions=((0.,)*6,(.01,0.,0.,0.,0.,0.))))
     explorer.checkpoint=lambda stage:None;explorer.settled=lambda:10
@@ -83,7 +86,6 @@ def test_lidar_only_post_place_explore_scores_without_camera_info(monkeypatch):
     explorer.max_views, explorer.velocity_scale, explorer.acceleration_scale = 1, .2, .1
     explorer.camera_geometry = lambda: (_ for _ in ()).throw(AssertionError('lidar mode must not require CameraInfo'))
     explorer.lidar_geometry = lambda: (identity, tool_from_lidar, identity)
-    explorer.side_samples = lambda captured: (np.empty((0, 3)), np.empty((0, 3)))
     explorer.ik = NS(refine=lambda *a, **k: NS(success=True, joints=(.01, 0., 0., 0., 0., 0.)))
     explorer.connection = NS(connect=lambda *a, **k: NS(success=True, constraint_spans=(), positions=((0.,)*6, (.01, 0., 0., 0., 0., 0.))))
     explorer.checkpoint = lambda stage: None

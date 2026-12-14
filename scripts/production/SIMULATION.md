@@ -184,13 +184,11 @@ consume identical expanded URDF/SRDF bytes; launch.json records model and map-ow
 identity. The old frame_runtime switch belongs to the legacy peer graph and must
 remain false here; complete-operation typed identity is bound independently.
 
-For an experiment that requires atlas proposals, set
-`operation_atlas_mode:=required` in its frozen launch/profile. Launch preflight
-uses the real qualification loader. Driver readiness additionally reads the
-prepare node's read-only `atlas_activation_status`, checking current raw model,
-artifact and actual router/hints wiring before any observed cycle. Default
-`optional` explicitly records an online-only fallback; `disabled` skips loading.
-Relocatable v2 qualification never changes the raw model hash used by execution.
+Joint-operation simulation uses online IK and requires
+`operation_atlas_mode:=disabled`. Activation modes, an explicit atlas path
+and atlas ranking overrides are rejected before the run. The launch and
+Prepare receipts record the disabled state. Historical qualification data
+remain available for offline inspection.
 
 To select G, add `occupancy_backend:=grid_g` to the launch command, or pass
 `--occupancy-backend grid_g` to `scripts/production/simulation.py`. Exactly one
@@ -225,10 +223,10 @@ and requires measured view redesign. Driver records the first failure and origin
 RPC/action messages; prepare/runtime retain full native scene/collision inputs.
 Capture bounded raw sensor/TF/joint data during integration for replay.
 
-`planning_pipeline=legacy_segments` retains the old segmented services/profile.
-`start_placement_prior`, `volume_evidence_source` or `frame_runtime` alone never
-select complete-operation planning. New mode is the explicit integration entry;
-whole-cycle success, default production promotion and real baseline remain open.
+Only `planning_pipeline=joint_operation` is accepted. For the measured C++
+kernel select `scripts/production/config/observed_cpp_vertical.yaml`.
+It uses adaptive vertical planning and `top_fresh`. The previous fixed-gap
+profile and the `legacy_sides` comparison are retired.
 
 The owned runner captures a bounded sensor snapshot and tears down its process
 group automatically.
@@ -295,14 +293,6 @@ produces startup observations, never a product pass or reliability estimate.
 After readiness, use a separate frozen scored invocation with its own budget.
 The legacy `sim_startup_rehearsal.sh` is not this route; sharing the colcon
 directory name does not make its startup protocol equivalent.
-
-The complete-operation entry defaults to `atlas_runtime_gazebo_operation.yaml`,
-whose unchanged empty-load seed arrays passed all12,098 FK/native state checks
-against the exact full Gazebo model. The hardware model retains its separate
-receipt. `atlas_runtime_config` explicitly overrides this selection.
-`runtime/launch.json` reports the actual model/scene/artifact binding. Any mismatch
-remains an explicit online-IK fallback; runtime never reissues a receipt. Atlas
-qualification alone does not establish live consumption or a successful cycle.
 
 The client binds preparation to a real current O snapshot lease. GetValidity
 metadata is transition-time evidence, not the latest map revision. Settled view
