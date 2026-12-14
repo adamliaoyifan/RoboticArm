@@ -78,6 +78,12 @@ prediction on the next request.
 
 ### Vertical motion in the observed simulation
 
+With one observed input and the adaptive policy, break ties after peak height
+by descending measured support ratio (quantized to 1e-6) before comparing
+entrance volume. This reduces the incentive to bridge separate support
+patches. It uses no information about future arrivals. Multi-box lookahead
+and the compatible policy retain the base order in search_config.json.
+
 One Prepare deadline covers the complete search. The kernel rotates eligible
 gap and placement pairs across contact ranks. The compatible guide uses
 150 mm entry, 250 mm preferred retreat and 150 mm crossing relative to
