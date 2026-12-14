@@ -365,6 +365,7 @@ def test_real_root_finalization_binds_latest_issuance_and_releases_lock(mode, la
         return run(query, response, inputs, deadline=deadline, finalize=finalize)
     root = SimpleNamespace(_active=threading.Lock(), budget=PreparationBudget(60.),
         cpp_decision=SimpleNamespace(prepare=run_cpp) if cpp else None,
+        vertical_policy=None,
         postprocess_backend="off",
         connection_sessions=NoConnectionSession(),
         model=SimpleNamespace(model_sha256='model', urdf=SimpleNamespace(tcp=lambda *args:np.eye(4)), path='fixture'),

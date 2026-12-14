@@ -70,14 +70,41 @@ def same_pose(left, right):
             and abs(np.dot(left.quaternion_xyzw, right.quaternion_xyzw)) >= 1 - 1e-10)
 
 
+def policy_fields(policy):
+    if policy is None or policy.vertical.mode == 'legacy':
+        return {}
+    vertical = policy.as_dict()['vertical']
+    for profile in vertical['profiles']:
+        profile.pop('name')
+    return dict(vertical_policy=vertical, policy_digest=policy.digest,
+                tool_arm_planning_margin_m=policy.collision.tool_arm_planning_margin_m)
+
+
+def selected_vertical(policy, result):
+    from luggage_planning.joint_operation.vertical_selection import VerticalSelection
+    selected = result['selected']
+    if policy is None:
+        if 'chosen_vertical' in selected or 'policy_digest' in result:
+            raise ValueError('UNEXPECTED_VERTICAL_POLICY')
+        return None
+    value = VerticalSelection(policy_digest=result['policy_digest'], **selected['chosen_vertical'])
+    value.validate(policy)
+    return value
+
+
 def check_binding(bound, selected):
     local = bound.world_from_pick_box.inverse().compose(bound.world_from_pick_tool)
-    # The core's binding is at the support height. Its release leg and the
-    # native certifier separately apply the vertical release gap.
+    # Only the legacy wire format names the settled reference "release".
+    reference = 'world_from_release_tool'
+    if 'chosen_vertical' in selected:
+        reference = 'world_from_settled_tool'
+        release_tool = getattr(bound, 'world_from_release_tool', None) or bound.world_from_place_tool
+        if not same_pose(release_tool, Transform(**selected['world_from_release_tool'])):
+            raise ValueError('CPP_RELEASE_MISMATCH')
     if (not same_pose(bound.world_from_pick_tool, Transform(**selected['world_from_pick_tool']))
             or not same_pose(local, Transform(**selected['box_from_tool']))
             or not same_pose(bound.world_from_settled_box.compose(local),
-                             Transform(**selected['world_from_release_tool']))):
+                             Transform(**selected[reference]))):
         raise ValueError('CPP_CONTACT_MISMATCH')
 
 
@@ -101,7 +128,8 @@ def process_identity(pid):
 
 
 class MeasuredDecision:
-    def __init__(self, root, config, xml, semantic, preparation):
+    def __init__(self, root, config, xml, semantic, preparation, *, policy=None):
+        self.policy = policy
         self.root, self.config, self.owner = root, config, preparation
         root.mkdir()
         urdf, srdf = root/'robot.urdf', root/'robot.srdf'
@@ -180,6 +208,7 @@ class MeasuredDecision:
                        geometry=geometry, opening=opening, boxes=[box], start=list(map(float, request.start_joints)),
                        candidate_limit=request.candidate_limit,
                        require_opening_knot=True, draft_path=str(route), motion_path=str(folder/'motion.cdr'))
+        payload.update(policy_fields(self.policy))
         atomic_json(folder/'input.json', payload)
         result = self.core.call(payload, deadline=deadline)
         atomic_json(folder/'result.json', result)
@@ -191,6 +220,7 @@ class MeasuredDecision:
         raw = route.read_bytes()
         legs = checked_route(raw, result, identity, payload['scene_sha256'],
                              motion=(folder/'motion.cdr').read_bytes())
+        vertical = selected_vertical(self.policy, result)
         selected = result['selected']
         placement = selected['placement']
         authorities = placement['support_authority'].removesuffix(';').split(';')
@@ -199,7 +229,16 @@ class MeasuredDecision:
             raise ValueError('CPP_SELECTION_IDENTITY')
         contact = contacts[selected['contact_sha256']]
         target = PlacementCandidate('cpp-'+result['draft_sha256'][:16], Transform(**placement['container_from_box']))
-        bound = binding.bind(contact, target, rank=0, pick_clearances={'pre_grasp': .25})
+        bound = binding.bind(contact, target, rank=0, pick_clearances={'pre_grasp': .25}, vertical=vertical)
+        if vertical is not None:
+            vertical.check_release(snapshot.world_from_container, bound.world_from_settled_box,
+                                   bound.world_from_release_box)
+            if (not same_pose(bound.place_entry, Transform(**selected['place_entry']))
+                    or not same_pose(bound.place_retreat, Transform(**selected['place_retreat']))):
+                raise ValueError('CPP_VERTICAL_WAYPOINT_MISMATCH')
+            inputs = replace(inputs, vertical=vertical,
+                placement_admission=inputs.placement_admission.for_release(vertical.release_gap_m))
+            trace.append(('chosen_vertical', asdict(vertical)))
         check_binding(bound, selected)
         verdict = inputs.placement_admission(bound)
         trace.append(('bound_placement_admission', bound.candidate_id, verdict))
@@ -215,7 +254,8 @@ class MeasuredDecision:
             candidate.world_from_settled_box, candidate.predicted_attachment,
             tuple(map(float, request.start_joints)), legs,
             (OperationBarrier(2, 'attachment_confirmed'), OperationBarrier(5, 'release_confirmed')), ''))
-        receipt = certifier.certify(draft, candidate, deadline=deadline, cancelled=lambda: False)
+        receipt = certifier.certify(draft, candidate, deadline=deadline, cancelled=lambda: False,
+                                    vertical=vertical)
         if not certificate_matches(receipt, draft, candidate):
             raise ValueError('CPP_CERTIFICATION_REFUSED:'+receipt.reason)
         plan = seal_operation_plan(replace(draft, certificate_id=receipt.certificate_id, plan_digest=''))
@@ -228,3 +268,4 @@ class MeasuredDecision:
         if time.monotonic() >= deadline:
             raise TimeoutError('CPP_PREPARE_DEADLINE')
         response.plan, response.success, response.reason = message, True, 'PLAN_READY'
+        return vertical

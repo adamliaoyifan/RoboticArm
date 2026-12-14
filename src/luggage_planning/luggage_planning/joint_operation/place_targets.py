@@ -7,10 +7,11 @@ from luggage_planning.place.waypoint_generator import (
 
 
 def placement_waypoints(world_from_container, settled_container, box_from_tcp, *,
-                        measured_height, corridor_surface_max=None):
+                        measured_height, corridor_surface_max=None, vertical=None):
     settled = world_from_container.compose(settled_container)
+    gap = PLACE_RELEASE_GAP_M if vertical is None else vertical.release_gap_m
     released_container = Transform(tuple(v+d for v,d in zip(settled_container.translation,
-        (0.,0.,PLACE_RELEASE_GAP_M))), settled_container.quaternion_xyzw)
+        (0.,0.,gap))), settled_container.quaternion_xyzw)
     released = world_from_container.compose(released_container)
     release_tool = released.compose(box_from_tcp)
     clearance = corridor_clearance(corridor_surface_max, measured_height,
@@ -19,4 +20,7 @@ def placement_waypoints(world_from_container, settled_container, box_from_tcp, *
     def raised(distance):
         return Transform(tuple(p+distance*n for p,n in zip(release_tool.translation, up)),
                          release_tool.quaternion_xyzw)
+    if vertical is not None:
+        return (settled, released, release_tool, raised(vertical.entry_above_release_m),
+                raised(vertical.retreat_above_release_m))
     return settled, released, release_tool, raised(clearance), raised(clearance+EXIT_EXTRA_LIFT_M)

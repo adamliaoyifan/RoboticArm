@@ -149,7 +149,7 @@ class NativeOperationCertificationPort:
         self.request_sequence = 0
         self.submitted_calls, self.last_request_id = 0, ''
 
-    def certify(self, draft, candidate, *, deadline, cancelled, query_budget_s=None):
+    def certify(self, draft, candidate, *, deadline, cancelled, query_budget_s=None, vertical=None):
         from moveit_msgs.msg import PlanningScene
         from rclpy.serialization import deserialize_message, serialize_message
         def receipt(reason, certificate_id=''):
@@ -176,7 +176,7 @@ class NativeOperationCertificationPort:
              candidate.world_from_settled_box, candidate.predicted_attachment)):
             return receipt('CANDIDATE_PLAN_MISMATCH')
         up_gap = rotate_vector(candidate.scenes.pick.world_from_container.quaternion_xyzw,
-                               (0.,0.,self.release_drop_m))
+                               (0.,0.,self.release_drop_m if vertical is None else vertical.release_gap_m))
         expected_release = tuple(a+b for a,b in zip(draft.world_from_settled_box.translation,up_gap))
         if not np.allclose(draft.world_from_place_box.translation, expected_release, atol=1e-9, rtol=0):
             return receipt('RELEASE_SETTLED_POLICY_MISMATCH')

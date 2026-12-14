@@ -234,6 +234,8 @@ class JointOperationPrepareNode(Node):
             placement_batch_size=param('placement_batch_size',4),
             max_contact_proposals_per_direction=param('max_contact_proposals_per_direction',2),atlas=atlas,
             atlas_unavailable_reason=atlas_reason,budget=self.budget)
+        from .vertical_selection import node_policy
+        self.vertical_policy = node_policy(param, self.margin, self.vertical_margin)
         self.cpp_decision = None
         if param('simulation_cpp_decision', False):
             if (not self.get_parameter('use_sim_time').value or not self._evidence
@@ -242,8 +244,10 @@ class JointOperationPrepareNode(Node):
                 raise ValueError('CPP_SIMULATION_PROFILE_REQUIRED')
             from luggage_decision_tools.live import MeasuredDecision
             self.cpp_decision = MeasuredDecision(Path(self._evidence)/'cpp', scene_config, xml, semantic,
-                                                 self.preparation)
+                                                 self.preparation, policy=self.vertical_policy)
             self.context.on_shutdown(self.cpp_decision.close)
+        elif self.vertical_policy is not None:
+            raise ValueError('VERTICAL_POLICY_REQUIRES_SIMULATION_CPP')
         self.scene_client = self.create_client(GetPlanningScene,'/get_planning_scene')
         self.map_backend = str(param('map_backend','observer'))
         canonical_geometry = param('canonical_phase_geometry', search_configuration.mode == 'canonical')
@@ -283,6 +287,11 @@ class JointOperationPrepareNode(Node):
         self.create_service(CheckPreparedOperationV2,'/joint_operation/check_prepared',self._check_prepared,
                             callback_group=ReentrantCallbackGroup())
 
+        if self.vertical_policy is not None:
+            from luggage_msgs.srv import CheckPreparedOperationV3
+            self.create_service(CheckPreparedOperationV3, '/joint_operation/check_prepared_v3',
+                                self._check_prepared, callback_group=ReentrantCallbackGroup())
+
     def _check_prepared(self,request,response):
         from luggage_msgs.msg import FrozenSuctionObservationV2
         response.current = False
@@ -294,12 +303,24 @@ class JointOperationPrepareNode(Node):
             if issued is not None:
                 # Expectations come from the owner, not the client's fields.
                 plan = operation_plan_from_message(request.plan,issued.identity,issued.plan_digest)
+                selected = self.issued.vertical_selection(plan)
+                if selected is not None:
+                    if selected.policy_digest != getattr(request, 'policy_digest', None):
+                        response.reason = 'VERTICAL_POLICY_MISMATCH'
+                        return response
+                    from dataclasses import asdict
+                    for key, value in asdict(selected).items():
+                        setattr(response, key, value)
+                elif hasattr(request, 'policy_digest'):
+                    response.reason = 'VERTICAL_SELECTION_REQUIRED'
+                    return response
                 response.current = self.issued.current(plan)
                 binding = self.issued.contact_binding(plan) if response.current else None
                 if binding is not None:response.frozen_observation = binding_to_message(binding)
                 if response.current:response.map_source = map_source_to_message(self.issued.map_source(plan))
                 response.reason = 'OWNER_ISSUANCE_CURRENT' if response.current else 'PLAN_NOT_CURRENTLY_ISSUED'
         except Exception as error:
+            response.current = False
             response.reason = 'ISSUANCE_CHECK_REFUSED:'+type(error).__name__
         return response
 
@@ -526,6 +547,7 @@ class JointOperationPrepareNode(Node):
         started = time.monotonic();response.success = False;response.plan = JointOperationPlanV2()
         response.unresolved_contacts = []
         issued_plan = None
+        selected_vertical = None
         domain = None
         observed = None
         map_source = None
@@ -663,8 +685,10 @@ class JointOperationPrepareNode(Node):
             if self.cpp_decision is None:
                 timing.call('whole_preparation',self.preparation.prepare,request,response,inputs,**kwargs)
             else:
-                timing.call('measured_cpp', self.cpp_decision.prepare, request, response, inputs,
-                            captured_maps[map_source], started, deadline, finalize, root_trace)
+                selected_vertical = timing.call('measured_cpp', self.cpp_decision.prepare,
+                    request, response, inputs, captured_maps[map_source], started, deadline, finalize, root_trace)
+                if response.success and self.vertical_policy is not None and selected_vertical is None:
+                    raise ValueError('MISSING_VERTICAL_SELECTION')
             if response.success:
                 # Internal owner output, before publication; external check
                 # requests instead decode against the retained owner identity.
@@ -708,7 +732,8 @@ class JointOperationPrepareNode(Node):
                 if response.success:
                     try:
                         timing.call('plan_issuance',self.issued.issue,issued_plan,
-                                    contact_binding=observed.binding,map_source=map_source)
+                                    contact_binding=observed.binding,map_source=map_source,
+                                    vertical=selected_vertical)
                     except Exception as error:
                         response.success = False;response.plan = JointOperationPlanV2()
                         response.reason = 'PREPARATION_ISSUANCE_FAILED:'+type(error).__name__

@@ -1,0 +1,14 @@
+# Read-only lookup. Both parties must use the same startup policy.
+luggage_msgs/JointOperationPlanV2 plan
+string policy_digest
+---
+bool current
+string reason
+luggage_msgs/FrozenSuctionObservationV2 frozen_observation
+luggage_msgs/OperationMapSourceV2 map_source
+string policy_digest
+float64 release_gap_m
+float64 crossing_above_settled_m
+float64 entry_above_release_m
+float64 retreat_above_release_m
+string guide_id

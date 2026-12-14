@@ -79,6 +79,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/EvaluateDirectedSuctionV2.srv"
   "srv/PrepareJointOperationV2.srv"
   "srv/CheckPreparedOperationV2.srv"
+  "srv/CheckPreparedOperationV3.srv"
   "srv/PlanSnapshotJointPathV2.srv"
   "srv/PlanSnapshotJointPathV3.srv"
   "srv/RefineSnapshotToolTargetV2.srv"

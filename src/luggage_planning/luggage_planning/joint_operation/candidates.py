@@ -284,12 +284,12 @@ class CandidateBindingContext:
         prepared = self._contact_bindings.get(contact, rank, pick_clearances)
         return _ContactBinding(self, contact, prepared)
 
-    def bind(self, contact, placement, *, rank, pick_clearances=None,
+    def bind(self, contact, placement, *, rank, pick_clearances=None, vertical=None,
              corridor_surface_max=None, pick_entry_seeds=(), place_entry_seeds=()):
         if type(placement) is not PlacementCandidate:
             raise ValueError('exact admitted placement required')
         return self.for_contact(contact, rank=rank, pick_clearances=pick_clearances).bind(
-            placement, corridor_surface_max=corridor_surface_max,
+            placement, corridor_surface_max=corridor_surface_max, vertical=vertical,
             pick_entry_seeds=pick_entry_seeds, place_entry_seeds=place_entry_seeds)
 
     def contact_cache_stats(self):
@@ -313,12 +313,12 @@ class _ContactBinding:
     contact: object
     prepared: object
 
-    def bind(self, placement, *, corridor_surface_max=None,
+    def bind(self, placement, *, corridor_surface_max=None, vertical=None,
              pick_entry_seeds=(), place_entry_seeds=()):
         if type(placement) is not PlacementCandidate:
             raise ValueError('exact admitted placement required')
         return _bind_contact_geometry(self.owner.snapshot, self.owner.domain,
-            self.contact, placement, self.prepared, pickup_object_id=self.owner.pickup_object_id,
+            self.contact, placement, self.prepared, pickup_object_id=self.owner.pickup_object_id, vertical=vertical,
             corridor_surface_max=corridor_surface_max, pick_entry_seeds=pick_entry_seeds,
             place_entry_seeds=place_entry_seeds)
 
@@ -340,15 +340,17 @@ def _bind_associated_geometry(snapshot, domain, contact, placement, limits, *,
         pick_entry_seeds=pick_entry_seeds, place_entry_seeds=place_entry_seeds)
 
 
-def _bind_contact_geometry(snapshot, domain, contact, placement, prepared, *,
+def _bind_contact_geometry(snapshot, domain, contact, placement, prepared, *, vertical=None,
         pickup_object_id, corridor_surface_max, pick_entry_seeds, place_entry_seeds):
     grasp, geometry, pick_box = prepared.grasp, prepared.geometry, prepared.pick_box
     from luggage_planning.joint_operation.place_targets import placement_waypoints
     settled,released,release_tool,entry,retreat = placement_waypoints(
         snapshot.world_from_container,placement.container_from_box,grasp.box_from_tcp,
-        measured_height=domain.box_wdh[2],corridor_surface_max=corridor_surface_max)
+        measured_height=domain.box_wdh[2],corridor_surface_max=corridor_surface_max,vertical=vertical)
     material = (snapshot.identity,placement,contact.quality.evidence_sha256,prepared.geometry_digest,
                 grasp.pick_references,entry,retreat,pickup_object_id)
+    if vertical is not None:
+        material += (vertical,)
     identifier = placement.slot_id+':'+contact.query_id+':'+hashlib.sha256(repr(material).encode()).hexdigest()[:16]
     from luggage_planning.joint_operation.candidate_geometry import BoundCandidateGeometry
     return BoundCandidateGeometry(identifier,pick_box,contact.world_from_contact,released,release_tool,settled,

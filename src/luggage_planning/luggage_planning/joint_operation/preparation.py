@@ -34,6 +34,7 @@ class PreparationInputs:
     retained_observation: object = None
     placement_admission: object = None
     boundary_voxels: object = None
+    vertical: object = None
 
     def __post_init__(self):
         placements = tuple(self.placements)

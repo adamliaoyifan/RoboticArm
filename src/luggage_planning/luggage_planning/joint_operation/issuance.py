@@ -14,6 +14,7 @@ import time
 from luggage_planning.joint_operation.contracts import JointOperationPlan, admit_operation_plan
 from luggage_perception.frozen_suction_observation import FrozenObservationBinding
 from luggage_planning.joint_operation.map_source import OperationMapSource
+from .vertical_selection import VerticalSelection
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,7 @@ class _IssuedPlan:
     size_bytes: int
     contact_binding: object = None
     map_source: object = None
+    vertical: VerticalSelection | None = None
 
 
 class IssuedOperationRegistry:
@@ -51,7 +53,7 @@ class IssuedOperationRegistry:
             if now >= entry.expires_at:
                 self._remove(digest)
 
-    def issue(self, plan, *, contact_binding=None, map_source=None):
+    def issue(self, plan, *, contact_binding=None, map_source=None, vertical=None):
         """Owner-only publication; callers cannot issue through the check RPC.
 
         Repeating an identical publication does not extend its lifetime. A new
@@ -77,12 +79,18 @@ class IssuedOperationRegistry:
                        (plan.identity.scene_revision,plan.identity.geometry_hash,plan.identity.map_revision)):
                 raise ValueError('ISSUED_MAP_SOURCE_IDENTITY_MISMATCH')
             size += len(json.dumps(asdict(map_source),sort_keys=True,separators=(',',':')).encode())
+        if vertical is not None:
+            if type(vertical) is not VerticalSelection:
+                raise ValueError('ISSUED_VERTICAL_SELECTION_REQUIRED')
+            size += len(json.dumps(asdict(vertical), allow_nan=False).encode())
         if size > self.max_bytes:
             raise ValueError('ISSUED_PLAN_EXCEEDS_BYTE_LIMIT')
         with self._lock:
             now = self._now()
             self._expire(now)
             if plan.plan_digest in self._entries:
+                if self._entries[plan.plan_digest].vertical != vertical:
+                    raise ValueError('ISSUED_VERTICAL_REBIND_REFUSED')
                 if self._entries[plan.plan_digest].contact_binding != contact_binding:
                     raise ValueError('ISSUED_CONTACT_BINDING_REBIND_REFUSED')
                 if self._entries[plan.plan_digest].map_source != map_source:
@@ -99,7 +107,7 @@ class IssuedOperationRegistry:
             while (len(self._entries) >= self.max_plans
                    or self._bytes + size > self.max_bytes):
                 self._remove(next(iter(self._entries)))
-            self._entries[plan.plan_digest] = _IssuedPlan(plan, now + self.lifetime_s, size,contact_binding,map_source)
+            self._entries[plan.plan_digest] = _IssuedPlan(plan, now + self.lifetime_s, size,contact_binding,map_source,vertical)
             self._bytes += size
 
     def lookup(self, digest):
@@ -120,6 +128,14 @@ class IssuedOperationRegistry:
         # Digest validation can take time; expiry or replacement during it
         # cannot leave a stale positive admission.
         return self.lookup(plan.plan_digest) is issued
+
+    def vertical_selection(self, plan):
+        with self._lock:
+            self._expire(self._now())
+            entry = self._entries.get(plan.plan_digest)
+            if entry is None or entry.plan != plan:
+                raise ValueError('PLAN_NOT_CURRENTLY_ISSUED')
+            return entry.vertical
 
     def contact_binding(self, plan):
         """Independent owner provenance, never a client-provided replacement."""

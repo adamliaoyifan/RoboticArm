@@ -141,8 +141,10 @@ class LatestMapFinalizer:
                     certificate_id='pending-native-certification', plan_digest=''))
                 trace.append(('map_recertification', attempt, previous.map_revision,
                               fresh.source.map_revision, scenes.digests, draft.plan_digest))
+                selected = getattr(inputs, 'vertical', None)
                 receipt = timing.call('whole_chain_certification', self.certification.certify,
-                    draft, refreshed, deadline=deadline, cancelled=cancelled)
+                    draft, refreshed, deadline=deadline, cancelled=cancelled,
+                    **({'vertical': selected} if selected is not None else {}))
                 if not certificate_matches(receipt, draft, refreshed):
                     return finish('REFRESH_NATIVE_CERTIFICATE_REFUSED')
                 certified = seal_operation_plan(replace(draft, certificate_id=receipt.certificate_id, plan_digest=''))

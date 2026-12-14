@@ -28,6 +28,14 @@ class BoundPlacementAdmission:
         self.replay_store = (replay_store if isinstance(replay_store,AdmissionReplayStore) else
             AdmissionReplayStore(replay_store,request_id=request_id) if replay_store is not None else None)
 
+    def for_release(self, gap):
+        # Reuse frozen observation evidence, never a verdict for another gap.
+        from copy import copy
+        admission = copy(self)
+        admission.release_gap_m = gap
+        admission._geometry_digest = admission._admission = None
+        return admission
+
     def check(self, geometry, target, *, candidate_id=None, branch_id=None):
         if self.surface is None:
             self.surface, _ = _placement_surface(self.confirmed)
