@@ -241,7 +241,7 @@ void check_observed_support_order() {
   supported.first.placement.support_ratio=1.;
   supported.entrance_volume_m3=.02;
   require(core::selection_key(bridge)<core::selection_key(supported),"legacy entrance preference");
-  auto key=[](const core::Selection& s){return core::selection_key(s,0.,false,true);};
+  auto key=[](const core::Selection& s){return core::selection_key(s,0.,false,false,true);};
   require(key(supported)<key(bridge),"prefer fuller support before entrance volume");
   supported.first.placement.support_ratio=.88;
   require(key(bridge)<key(supported),"same support keeps existing order");
