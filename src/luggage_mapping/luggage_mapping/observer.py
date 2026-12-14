@@ -36,6 +36,7 @@ class ObserverConfiguration:
     config_digest: str
     dimensions_xyz: tuple
     structure_model_sha256: str = ''
+    measured_top: bool = False
 
     @classmethod
     def load(cls, geometry_file, config_file):
@@ -128,7 +129,7 @@ class ObserverConfiguration:
                     or not isinstance(calibration, str) or len(calibration) != 64
                     or any(c not in '0123456789abcdef' for c in calibration)):
                 raise ValueError('VERIFICATION_DEPLOYMENT_CONTEXT_REQUIRED')
-        return cls(canonical, resolution, digest, dimensions, structure_model_sha256)
+        return cls(canonical, resolution, digest, dimensions, structure_model_sha256, policy == 'bounded_surface')
 
     def descriptor(self):
         return json.loads(self.descriptor_json)
@@ -278,16 +279,19 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
     context = BoundaryContext('JOINT_O_OCC', 'uld_occ_observer', 'joint_operation', request_id,
         scene_revision, 'container_link', '', record['time_basis'], source.geometry_hash, source.map_revision)
     cdr = serialize_message(surface_to_message(record, context))
-    # Measured comparison channel (cargo_grid.md): container-absolute mirror of
-    # surface_z_container, absent (None) where the observer reported no height.
-    # Never enters record/content_digest; old captures read as absent.
-    measured_top_z_container = [[None]*ny for _ in range(nx)]
-    for (x, y), column in by_index.items():
-        if column.get('has_measured_top') and column.get('measured_top_z') is not None:
-            measured_top_z_container[x][y] = float(column['measured_top_z'])
     metadata = dict(legacy, source='observer', acquisition_stamp_ns=source.last_integrated_stamp_ns,
-                    observer_source=asdict(source),
-                    measured_top_z_container=measured_top_z_container)
+                    observer_source=asdict(source))
+    if any(column.get('has_measured_top') for column in columns):
+        measured = [[None]*ny for _ in range(nx)]
+        for (x, y), column in by_index.items():
+            if not column.get('has_measured_top'):
+                continue
+            z = column.get('measured_top_z')
+            if (not column['has_occupied'] or z is None or not math.isfinite(z)
+                    or not column['top_z']-config.resolution_m-1e-12 <= z < column['top_z']):
+                raise ValueError('MEASURED_TOP_OUTSIDE_OCCUPIED_CELL')
+            measured[x][y] = float(z)
+        metadata['measured_top_z_container'] = measured
     surface = ConfirmedSurface(freeze(record), cdr, freeze(metadata))
     volume = ObserverVolume(source, config.resolution_m,
         (*record['origin_xy_container'], record['floor_z_container']), config.dimensions_xyz,
@@ -319,6 +323,9 @@ class ObserverSnapshotPort:
                              release_snapshot=ReleaseSnapshot)
         from uld_occ_observer.srv import ReadCargoGeometry
         self.services['read_cargo_geometry'] = ReadCargoGeometry
+        if configuration.measured_top:
+            from uld_occ_observer.srv import ReadMeasuredTop
+            self.services['read_measured_top'] = ReadMeasuredTop
         self.clients = {name:node.create_client(service,prefix.rstrip('/')+'/'+name)
                         for name,service in self.services.items()}
         self._pending_releases, self._release_lock = [], threading.Lock()
@@ -515,6 +522,12 @@ class ObserverSnapshotPort:
                 states = self._pages('read_cells',handle,nx*ny*nz,identity,generation,deadline,
                     region=CellRegion((0,0,0),(nx,ny,nz)), evidence=evidence)
                 evidence = bytes(evidence)
+            # Log odds can saturate while the measured endpoint still moves.
+            if self.config.measured_top:
+                tops = self._pages('read_measured_top',handle,nx*ny,identity,generation,deadline)
+                for column in columns:
+                    present, z = tops[column['y']*nx+column['x']]
+                    column.update(has_measured_top=present, measured_top_z=z)
             snapshot = assemble_snapshot(self.config,identity,generation,columns,states,
                 scene_revision=scene_revision,request_id=request_id,evidence_sources=evidence,
                 cargo_geometry_json=cargo, cargo_sensor_free_indices=cargo_sensor_free)
@@ -574,22 +587,15 @@ class ObserverSnapshotPort:
                     if len(sources) != len(chunk):
                         raise ValueError('OBSERVER_EVIDENCE_SOURCE_SHAPE')
                     evidence.extend(sources)
+            elif name == 'read_measured_top':
+                if len(page.has_measured_top) != len(page.measured_top_z):
+                    raise ValueError('OBSERVER_MEASURED_PAGE_SHAPE')
+                chunk = list(zip(page.has_measured_top, page.measured_top_z))
             else:
                 fields = ('x','y','active_count','known_count','has_occupied','top_z')
                 if len({len(getattr(page,field)) for field in fields}) != 1:
                     raise ValueError('OBSERVER_SURFACE_PAGE_SHAPE')
-                # Trailing measured channel: absent on old captures, never implied.
-                measured_has = tuple(getattr(page,'has_measured_top',()) or ())
-                measured_top = tuple(getattr(page,'measured_top_z',()) or ())
-                page_n = len(page.x)
-                if bool(measured_has) != bool(measured_top) or (
-                        measured_has and (len(measured_has) != page_n or len(measured_top) != page_n)):
-                    raise ValueError('OBSERVER_SURFACE_PAGE_SHAPE')
-                if not measured_has:
-                    measured_has = (False,)*page_n
-                    measured_top = (float('nan'),)*page_n
-                all_fields = fields+('has_measured_top','measured_top_z')
-                chunk = [dict(zip(all_fields,row)) for row in zip(*(getattr(page,f) for f in all_fields))]
+                chunk = [dict(zip(fields,row)) for row in zip(*(getattr(page,f) for f in fields))]
             if (not len(chunk) or len(chunk) > OBSERVER_PAGE_CELLS
                     or page.next_cursor != cursor+len(chunk) or cursor+len(chunk) > count
                     or page.done != (cursor+len(chunk) == count)):

@@ -151,7 +151,7 @@ if(OBSERVER_WITH_ROS)
   rosidl_generate_interfaces(${PROJECT_NAME}
     "msg/SnapshotIdentity.msg" "msg/UpdateReceipt.msg" "msg/ValidityStamp.msg" "msg/VerifiedEmptyRegion.msg"
     "srv/IntegrateObservation.srv" "srv/GetSnapshot.srv" "srv/ReadCells.srv"
-    "srv/ReadSurface.srv" "srv/ReleaseSnapshot.srv" "srv/ResetObservation.srv"
+    "srv/ReadMeasuredTop.srv" "srv/ReadSurface.srv" "srv/ReleaseSnapshot.srv" "srv/ResetObservation.srv"
     "srv/CheckpointObservation.srv" "srv/InitializeEmpty.srv"
     "srv/ApplyVerifiedEmpty.srv" "srv/InvalidateVerifiedEmpty.srv"
     "srv/ApplyCargoGeometry.srv" "srv/ApplyCargoStateV2.srv" "srv/ReadCargoGeometry.srv"

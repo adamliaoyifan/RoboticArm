@@ -365,7 +365,35 @@ void test_local_surface_misses() {
 }
 }  // namespace
 
+void measured_top_is_pinned_to_the_observed_revision() {
+  ObservationStore store(test_geometry(), .02, DepthZConfig{.52, 6.}, "ros",
+                         "static_top_hold_digest", false, {}, 0., 0., {}, 2.,
+                         false, RayPolicy::BoundedSurface);
+  auto hit = [&](int i, double z) {
+    store.integrate(lidar_from({0.,0.,1.85}, std::to_string(i), i, {{.005,.005,z}}));
+  };
+  for (int i=1; i<=20; ++i) hit(i, .741);
+  auto first = store.snapshot(20);
+  hit(21, .748);
+  auto second = store.snapshot(21);
+  expect(first->identity().map_revision == second->identity().map_revision, "saturation control");
+  auto verify = [&](const Snapshot& snapshot, double z) {
+    int count=0;
+    auto surface=snapshot.surface();
+    for (const auto& column : *surface) {
+      if (!column.has_measured) continue;
+      ++count;
+      expect(column.has_occupied && std::abs(column.top_z-.75)<1e-9, "upper bound retained");
+      expect(std::abs(column.measured_top_z-z)<1e-9, "height from this observation");
+    }
+    expect(count==1, "one measured column");
+  };
+  verify(*first,.741);
+  verify(*second,.748);
+}
+
 int main() {
+  measured_top_is_pinned_to_the_observed_revision();
   test_local_surface_misses();
   test_grazing_terminal_band_held();
   test_removal_after_real_clear_rays();

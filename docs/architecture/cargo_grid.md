@@ -126,19 +126,20 @@ XY. Its occupied height is the upper face of the highest active occupied voxel,
 clamped to the ceiling, so quantization may overestimate the top by one cell.
 A smaller grid is not improved sensor accuracy. No interpolation fills holes.
 
-Per column OCC also carries a measured height: the last LiDAR endpoint Z
-(surface Z, container_link) observed in that column, copied from the fusion
-grid into the immutable snapshot at the same freeze that captures the blocks,
-so a snapshot's measured and voxel views always describe one integration.
-`read_surface` returns it as trailing optional arrays (`has_measured_top`,
-`measured_top_z`); the legacy JSON map and the mapping capture's confirmation
-record carry it as additive keys (`measured_top_z`). The typed v2 record, the
-content digest and every admission gate are unchanged. `top_z` keeps the
-voxel-upper definition above; the measured channel is comparison-only
-evidence: a consumer may compare it against an expected surface on a column
-that already holds the occupied top voxel, must fall back to `top_z` when it
-is absent, and it never grants contact, support or acceptance on its own.
-Old captures without the arrays read as absent everywhere.
+For bounded surface observations, the owner freezes the LiDAR endpoint Z
+of each highest sensor-occupied cell in container coordinates. The separate
+`read_measured_top` page uses the same handle, acquisition identity and
+validity generation as `read_surface`. Index order is y * nx + x.
+Even at unchanged log odds a new observation can change the measured height.
+Cache the occupancy separately and read measurements from the current lease.
+Store these values in confirmation metadata as `measured_top_z_container`.
+The planning digest and the original ReadSurface wire layout are unchanged.
+
+Post-release top coverage compares measured points in the top cell to the
+expected plane. Without a measurement use the voxel upper face. Neither
+comparison adds contact or changes collision geometry. Old captures without
+measurement pages retain their original semantics.
+
 Geometry commits use positive footprint-cell area and positive vertical overlap;
 unknown columns remain unknown. Unoccupied gaps are not necessarily observed free.
 

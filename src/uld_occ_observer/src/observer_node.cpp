@@ -14,6 +14,7 @@
 #include "uld_occ_observer/srv/get_snapshot.hpp"
 #include "uld_occ_observer/srv/read_cells.hpp"
 #include "uld_occ_observer/srv/read_surface.hpp"
+#include "uld_occ_observer/srv/read_measured_top.hpp"
 #include "uld_occ_observer/srv/release_snapshot.hpp"
 #include "uld_occ_observer/srv/reset_observation.hpp"
 #include "uld_occ_observer/srv/initialize_empty.hpp"
@@ -797,7 +798,6 @@ class ObserverNode : public rclcpp::Node {
           response->sensor_known_count.reserve(count);
           response->active_count.reserve(count); response->known_count.reserve(count);
           response->has_occupied.reserve(count); response->top_z.reserve(count);
-          response->has_measured_top.reserve(count); response->measured_top_z.reserve(count);
           // Deterministic V1 injection boundaries: the page slice and the
           // payload serialization.
           test::gate_checkpoint("page_work");
@@ -822,20 +822,44 @@ class ObserverNode : public rclcpp::Node {
             response->sensor_known_count.push_back(column.sensor_known_count);
             response->active_count.push_back(column.active_count); response->known_count.push_back(column.known_count);
             response->has_occupied.push_back(column.has_occupied); response->top_z.push_back(column.top_z);
-            response->has_measured_top.push_back(column.has_measured);
-            response->measured_top_z.push_back(column.has_measured ? column.measured_top_z : 0.0);
           }
           inflight = repository_->begin_response(
               reserved_bytes(response->x) + reserved_bytes(response->y) +
               reserved_bytes(response->sensor_known_count) + reserved_bytes(response->active_count) + reserved_bytes(response->known_count) +
-              reserved_bytes(response->has_occupied) + reserved_bytes(response->top_z) +
-              reserved_bytes(response->has_measured_top) + reserved_bytes(response->measured_top_z));
+              reserved_bytes(response->has_occupied) + reserved_bytes(response->top_z));
           response->response_fill_ms = std::chrono::duration<double, std::milli>(
               std::chrono::steady_clock::now() - fill_started).count();
           response->identity = ros_identity(snapshot->identity());
           response->next_cursor = stop; response->done = stop == surface->size();
           response->server_total_ms = std::chrono::duration<double, std::milli>(
               std::chrono::steady_clock::now() - started).count();
+          response->status = "OK";
+        } catch (const std::exception& error) { response->status = error.what(); }
+      });
+    measured_top_ = service<srv::ReadMeasuredTop>("read_measured_top",
+      [this](const std::shared_ptr<srv::ReadMeasuredTop::Request> request,
+             std::shared_ptr<srv::ReadMeasuredTop::Response> response) {
+        InflightResponse inflight;
+        try {
+          const auto snapshot = repository_->get(request->handle);
+          const auto surface = snapshot->surface();
+          if (!request->limit || request->limit > 65536 || request->cursor > surface->size())
+            throw Error("INVALID_SURFACE_PAGE");
+          const auto stop = std::min<std::uint64_t>(request->cursor + request->limit, surface->size());
+          response->identity = ros_identity(snapshot->identity());
+          response->validity = ros_validity(validity_.load());
+          if (!validity_admits(snapshot->identity().epoch)) throw Error("INVALIDATED");
+          response->has_measured_top.reserve(stop - request->cursor);
+          response->measured_top_z.reserve(stop - request->cursor);
+          for (auto i = request->cursor; i < stop; ++i) {
+            const auto& column = surface->at(i);
+            response->has_measured_top.push_back(column.has_measured);
+            response->measured_top_z.push_back(column.measured_top_z);
+          }
+          inflight = repository_->begin_response(reserved_bytes(response->has_measured_top) +
+                                                 reserved_bytes(response->measured_top_z));
+          response->next_cursor = stop;
+          response->done = stop == surface->size();
           response->status = "OK";
         } catch (const std::exception& error) { response->status = error.what(); }
       });
@@ -1450,6 +1474,7 @@ class ObserverNode : public rclcpp::Node {
   rclcpp::Service<srv::GetValidity>::SharedPtr validity_svc_;
   rclcpp::Service<srv::ReadCells>::SharedPtr cells_;
   rclcpp::Service<srv::ReadSurface>::SharedPtr surface_;
+  rclcpp::Service<srv::ReadMeasuredTop>::SharedPtr measured_top_;
   rclcpp::Service<srv::ReleaseSnapshot>::SharedPtr release_;
   rclcpp::Service<srv::QueryFreespace>::SharedPtr freespace_;
   rclcpp::Service<srv::ResetObservation>::SharedPtr reset_;

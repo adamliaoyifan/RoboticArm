@@ -215,13 +215,6 @@ std::shared_ptr<const std::vector<SurfaceColumn>> Snapshot::surface(SurfaceProfi
       column.x = x;
       column.y = y;
       column.active_count = active_counts[column_index];
-      if (measured_top_z_ && column_index < measured_top_z_->size()) {
-        const double measured = (*measured_top_z_)[column_index];
-        if (std::isfinite(measured)) {
-          column.has_measured = true;
-          column.measured_top_z = measured;
-        }
-      }
     }
   }
   std::uint64_t scanned = 0;
@@ -244,6 +237,12 @@ std::shared_ptr<const std::vector<SurfaceColumn>> Snapshot::surface(SurfaceProfi
         highest_occupied[column_index] = index.z;
         column.has_occupied = true;
         column.top_z = std::min(ceiling, origin_z + (index.z + 1) * resolution);
+        if (measured_top_z_) {
+          const double z = measured_top_z_->at(column_index);
+          column.has_measured = std::isfinite(z) && z >= origin_z + index.z * resolution &&
+                                z < column.top_z;
+          column.measured_top_z = column.has_measured ? z : 0.;
+        }
       }
     });
   }

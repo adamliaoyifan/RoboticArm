@@ -46,6 +46,10 @@ def restore(folder, lease, config, revision, request_id, blobs):
     from uld_occ_observer.srv import ReadCells,ReadSurface,ReadCargoGeometry
     from luggage_mapping.observer import identity_record,assemble_snapshot
     types=dict(observer_read_cells=ReadCells,observer_read_surface=ReadSurface,read_cargo_geometry=ReadCargoGeometry)
+    measured=[]
+    if any(name(row).startswith('observer_read_measured_top_') for row in lease['rows']):
+        from uld_occ_observer.srv import ReadMeasuredTop
+        types['observer_read_measured_top']=ReadMeasuredTop
     pending={};states=bytearray();sources=bytearray();odds=[];columns=[];cargo=();under=();refs=[]
     for row in lease['rows']:
         kind=name(row); stem,_,suffix=kind.rpartition('_')
@@ -62,6 +66,12 @@ def restore(folder, lease, config, revision, request_id, blobs):
         refs.append(dict(path=str(folder/row['file']),sha256=row['sha256']))
         if stem=='read_cargo_geometry':
             cargo=tuple(obj.geometry_json);under=tuple(obj.sensor_free_indices_under_cargo);continue
+        if stem=='observer_read_measured_top':
+            n=len(obj.measured_top_z)
+            if not n or len(obj.has_measured_top)!=n or query.cursor!=len(measured) or obj.next_cursor!=len(measured)+n or obj.done!=(obj.next_cursor==config.dimensions_xyz[0]*config.dimensions_xyz[1]):
+                raise ValueError('MEASURED_PAGE_COVERAGE_OR_ORDER')
+            measured.extend(zip(obj.has_measured_top,obj.measured_top_z))
+            continue
         values=obj.states if stem=='observer_read_cells' else obj.x
         target=states if stem=='observer_read_cells' else columns
         expected=config.dimensions_xyz[0]*config.dimensions_xyz[1]
@@ -78,6 +88,13 @@ def restore(folder, lease, config, revision, request_id, blobs):
             fields=('x','y','active_count','known_count','has_occupied','top_z')
             if any(len(getattr(obj,f))!=len(values) for f in fields):raise ValueError('SURFACE_FIELD_LENGTH')
             columns.extend(dict(zip(fields,v)) for v in zip(*(getattr(obj,f) for f in fields)))
+    if 'observer_read_measured_top' in types:
+        nx,ny,_=config.dimensions_xyz
+        if len(measured)!=nx*ny or 'observer_read_measured_top' in pending:
+            raise ValueError('MEASURED_PAGE_INCOMPLETE')
+        for column in columns:
+            present,z=measured[column['y']*nx+column['x']]
+            column.update(has_measured_top=present,measured_top_z=z)
     snapshot=assemble_snapshot(config,lease['identity'],lease['generation'],columns,states,
         scene_revision=revision,request_id=request_id,evidence_sources=sources,
         cargo_geometry_json=cargo,cargo_sensor_free_indices=under)

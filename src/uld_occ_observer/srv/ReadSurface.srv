@@ -20,7 +20,3 @@ float64 response_fill_ms
 float64 server_total_ms
 
 uld_occ_observer/ValidityStamp validity
-# Trailing optional measured channel (cargo_grid.md): absent on pre-channel
-# responses; readers must treat empty arrays as unavailable, never as data.
-bool[] has_measured_top
-float64[] measured_top_z
