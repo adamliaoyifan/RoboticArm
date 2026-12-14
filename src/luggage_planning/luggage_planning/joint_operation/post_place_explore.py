@@ -46,6 +46,56 @@ def carry_lidar_views(ports, targets, tool_from_camera, tool_from_lidar, tried):
     return proposals
 
 
+def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, best_count):
+    """Aim the empty wrist from spaced carry poses. Return one FK seed, never a path."""
+    if not len(targets) or best_count >= len(targets):
+        return None
+    model = ports.model
+    center = np.mean(targets, axis=0)
+    highest = max(point[2] for point in targets)
+    container_from_world = ports.container.inverse()
+    best = None
+    best_score = 0.
+    last = None
+    sampled = 0
+    for index, knot in enumerate(reversed(ports.plan.legs[3].knots)):
+        origin = model.urdf.tcp(knot.positions, model.path)[:3, 3]
+        if last is not None and np.linalg.norm(origin - last) < .15:
+            continue
+        if sampled == 6:
+            break
+        sampled += 1
+        last = origin
+        # Keep the first four arm joints fixed. Choose the half-turn
+        # towards zero so that equivalent rotations are not tried twice.
+        half_turn = -180 if knot.positions[5] > 0 else 180
+        for roll in (0, -90, 90, half_turn):
+            for tilt in (0, -45, 45):
+                name = f'wrist_lidar_{index}_{tilt}_{roll}'
+                if (not roll and not tilt) or name in tried:
+                    continue
+                q = np.array(knot.positions, dtype=float)
+                q[4:] += np.deg2rad((tilt, roll))
+                if any(not model.urdf.joints[j]['lower'] <= angle <= model.urdf.joints[j]['upper']
+                       for j, angle in zip(OPERATION_JOINTS[4:], q[4:])):
+                    continue
+                tool = Transform.from_matrix(model.urdf.tcp(q, model.path))
+                lidar = tool.compose(tool_from_lidar)
+                position = container_from_world.compose(lidar).translation
+                if position[2] <= highest:
+                    continue
+                count = int(np.count_nonzero(projected_missing_mask_lidar(targets, ports.container, lidar)))
+                if count <= best_count:
+                    continue
+                # Near-horizontal rays overestimate visibility of a top face.
+                offset = position - center
+                score = count * offset[2] / np.linalg.norm(offset)
+                if score > best_score:
+                    best_score = score
+                    best = count, name, tool.compose(tool_from_camera), tuple(q)
+    return best
+
+
 class PostPlaceExplorer:
     def __init__(self,node,ports,motion,*,max_views,refresh_attempts,settled,checkpoint,record,
                  completion_policy="top_fresh", postprocess_backend="off",
@@ -284,8 +334,15 @@ class PostPlaceExplorer:
             carry_seeds={}
             if (map_sources=='lidar' and self.completion_policy=='top_fresh'
                     and not accepted and carry_attempts<self.max_views):
-                for count,name,camera,seed in carry_lidar_views(ports,coverage['missing_points_container'],
-                                                               tool_from_camera,tool_from_lidar,tried):
+                missing = coverage['missing_points_container']
+                proposals = carry_lidar_views(ports, missing, tool_from_camera, tool_from_lidar, tried)
+                best_count = max((row[0] for row in proposals), default=0)
+                deficit = coverage['expected_columns'] * coverage['min_observed_ratio'] - coverage['matched_columns']
+                if best_count < deficit:
+                    wrist = wrist_lidar_view(ports, missing, tool_from_camera, tool_from_lidar, tried, best_count)
+                    if wrist is not None:
+                        proposals.append(wrist)
+                for count,name,camera,seed in proposals:
                     distance=float(np.linalg.norm(np.asarray(camera.translation)-current_camera.translation))
                     carry_seeds[name]=seed
                     ranked.append((-count,distance,name,camera))

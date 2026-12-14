@@ -64,12 +64,12 @@ def test_lidar_only_post_place_explore_scores_without_camera_info(monkeypatch):
         released=True, release_stamp_ns=1, deadline=time.monotonic() + 10,
         cancelled=lambda: False, container=identity, revision='scene', snapshot=object(),
         joints=lambda: NS(positions=(0.,)*6, stamp_ns=1), capture=lambda: next(captures),
-        model=NS(urdf=NS(tcp=lambda *a: np.eye(4)), path=()),
+        model=NS(urdf=NS(joints={j:dict(lower=-6.,upper=6.) for j in module.OPERATION_JOINTS},tcp=lambda *a: np.eye(4)), path=()),
         plan=NS(identity=NS(request_id='op'), legs=[NS(knots=[NS(positions=(0.,)*6)])]*4),
     )
     def target(captured):
         ports.last_release_coverage = dict(
-            accepted=captured.accepted, expected_columns=1,
+            accepted=captured.accepted, min_observed_ratio=.6, expected_columns=1,
             matched_columns=int(captured.accepted),
             missing_points_container=[] if captured.accepted else [(0., 0., 1.)],
         )
@@ -137,13 +137,13 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
         released=True, release_stamp_ns=1, deadline=time.monotonic() + 10,
         cancelled=lambda: False, container=identity, revision='scene', snapshot=object(),
         joints=lambda: NS(positions=(0.,) * 6, stamp_ns=1), capture=None,
-        model=NS(urdf=NS(tcp=tcp), path=()),
+        model=NS(urdf=NS(joints={j:dict(lower=-6.,upper=6.) for j in module.OPERATION_JOINTS},tcp=tcp), path=()),
         plan=NS(identity=NS(request_id='operation'), legs=[None, None, None, NS(knots=knots)]),
     )
 
     def target(captured):
         ports.last_release_coverage = dict(
-            accepted=captured.accepted, expected_columns=475,
+            accepted=captured.accepted, min_observed_ratio=.6, expected_columns=475,
             matched_columns=captured.matched,
             missing_points_container=[(0., 0., .5)] * captured.missing)
         return captured.accepted, 1
@@ -213,3 +213,25 @@ def test_carry_priority_survives_a_failed_carry_attempt(monkeypatch):
     assert checkpoints == ['post_place_explore:carry_lidar_1',
                            'post_place_explore:interior_probe',
                            'post_place_explore:interior_other']
+
+
+def test_wrist_view_uses_actual_lidar_cone_and_rejects_limits_and_repeats():
+    import luggage_planning.joint_operation.post_place_explore as module
+    identity = Transform((0., 0., 0.), (0., 0., 0., 1.))
+    def tcp(q, path):
+        pose = np.eye(4)
+        pose[:3,:3] = module.Rotation.from_euler('y', q[4]).as_matrix()
+        pose[2,3] = 1.
+        return pose
+    limits = {name: dict(lower=-1., upper=1.) for name in module.OPERATION_JOINTS}
+    limits[module.OPERATION_JOINTS[5]]['upper'] = 0.
+    ports = NS(container=identity, model=NS(urdf=NS(tcp=tcp, joints=limits), path=()),
+               plan=NS(legs=[None]*3 + [NS(knots=[NS(positions=(0.,)*6)])]))
+    def propose(tried=(), z=0.):
+        return module.wrist_lidar_view(ports, [(1.,0.,z)], identity, identity, tried, 0)
+    count, name, _, seed = propose()
+    assert count == 1 and seed[4] == pytest.approx(np.pi/4)
+    assert propose({name}) is None
+    assert propose(z=1.) is None
+    limits[module.OPERATION_JOINTS[4]]['upper'] = .5
+    assert propose() is None
