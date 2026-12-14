@@ -161,6 +161,20 @@ the voxel floor, when it stays inside the voxel band, or when current
 same-plane returns support the recorded height. No other ray policy is
 affected, and timeouts and neighbour-only clearing remain unavailable.
 
+## Empty-container validation on 2026-12-15
+
+The [mixed-load report](../../plans/2026-12-15-occ-closure.md) covers the
+adaptive C++ profile at `39397e56`. The five scored Gazebo sequences completed
+25 of 30 presented boxes. All five stopped before their ten-box limit. A
+separate repeat of sequence 2 completed ten boxes with six certified legs
+per box and fresh map handoffs. This run does not qualify hardware or the
+preloaded G scene.
+
+The archived sequence 3, box 5 input passed native certification in three
+replays with the release-edge search from `9cf7ff01`. The live run used a
+different, stacked placement. The historical map change between revisions
+5283 and 5957 still needs a separate release check at the original pose.
+
 ## Local review ledger for 2026-12-14
 
 These entries record the initial integration at the listed revisions. See
@@ -176,7 +190,6 @@ below belongs to the earlier kernel.
 | 05 | `85b5f0ed`, `dcb3a2bf`, `450c4257` | G still misses both coverage thresholds. Modification and removal under a changed viewpoint, steady-state windows and A–F remain open. |
 | 06 | `8c49eb1a` | A7–A9 certified on the resumed A path. A10 reached 144 attempts with no certificate. B fixed-input selections stayed identical. Full B recertification, G404 and A08 performance remain open. |
 | 07 | `b2543e27` and `144941b9` | Both one-box engineering runs passed. The latter includes the survey, observer, planning and world changes. Hardware and scored multi-box acceptance remain separate. |
-| 08 | branch `occ1215/edge` (base `8f14af00`) | Release-edge tie-break and grid-boundary shift candidates per `cpp_joint_decision.md`. Offline replay of the archived s3 prepare inputs: boxes 1-4 selections unchanged, box 5 selects a release envelope that clears the flipped boundary cell (14.3 mm margin, [evidence](../../docs/status/evidence/live_decision/placement-refusal-pr3-20261215/summary.md)). Native certification, serial simulation and the in-place 5283/5957 rejection audit remain open. |
 
 Local evidence lives under `docs/status/evidence/live_decision/20261214`.
 The two cases use different revisions. They establish functional execution,
