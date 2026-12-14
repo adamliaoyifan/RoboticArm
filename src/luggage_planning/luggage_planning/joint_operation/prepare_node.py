@@ -218,7 +218,7 @@ class JointOperationPrepareNode(Node):
         if param('simulation_cpp_decision', False):
             if (not self.get_parameter('use_sim_time').value or not self._evidence
                     or search_mode != 'canonical' or ranker_identity or self.postprocess_backend != 'off'
-                    or mode != 'disabled'):
+                    or self.vertical_policy is None):
                 raise ValueError('CPP_SIMULATION_PROFILE_REQUIRED')
             from luggage_decision_tools.live import MeasuredDecision
             self.cpp_decision = MeasuredDecision(Path(self._evidence)/'cpp', scene_config, xml, semantic,
