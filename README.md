@@ -11,6 +11,11 @@ differences within one grid-cell perimeter band permit adjacency to decide.
 The trace retains every certified score and its selection reason. This changes ranking
 only; map evidence, safety margins and full-motion certification remain authoritative.
 
+See the [2026-12-15 OCC and mixed-load report](plans/2026-12-15-occ-closure.md)
+for five scored Gazebo runs, the separate ten-box repeat and remaining
+execution and planning failures. The [preloaded ULD trials](plans/2026-12-14-adaptive-vertical-results.md)
+used a different starting layout.
+
 Repository layout: [source packages](src/README.md), [tools](scripts/README.md),
 [generated outputs and dependencies](docs/architecture/workspace_layout.md).
 Motion planning source is in `src/luggage_planning`; `install-*` directories are
