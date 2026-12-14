@@ -20,6 +20,7 @@ def test_next_goal_refusal_resets_request_state_without_old_world_effects(tmp_pa
     def result(**kw):return NS(success=False,reason='',**kw)
     r.action=NS(Result=result)
     p=object.__new__(OperationRuntimePorts)
+    p.vertical_policy = None
     from luggage_planning.joint_operation.suffix_prefetch import SuffixPrefetch
     p.prefetch_job=SuffixPrefetch()
     p.native=NS(unresolved=lambda:False,next_request=None,witnesses=None)
@@ -44,6 +45,7 @@ def test_next_goal_refusal_resets_request_state_without_old_world_effects(tmp_pa
 def test_reset_cannot_discard_timed_out_native_request():
     from luggage_planning.joint_operation.suffix_prefetch import SuffixPrefetch
     p=object.__new__(OperationRuntimePorts)
+    p.vertical_policy = None
     p.prefetch_job=SuffixPrefetch()
     p.native=NS(unresolved=lambda:True,next_request='old-request',witnesses=None)
     p.geometry='original-owner'
@@ -92,6 +94,7 @@ def test_unresolved_session_refuses_before_open_reset():
 
 def test_check_issued_associates_argument_before_rpc():
     p=object.__new__(OperationRuntimePorts)
+    p.vertical_policy = None
     p.plan='issued';p.message='wire';p.check_client=object();p.deadline=1.
     p.check_type=NS(Request=lambda **kw:NS(**kw))
     sent=[]

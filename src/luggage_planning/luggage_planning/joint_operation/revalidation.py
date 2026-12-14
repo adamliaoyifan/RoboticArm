@@ -78,7 +78,7 @@ class NativeOperationRevalidationPort:
     def validate(self, plan, *, expected_identity, expected_digest, snapshot,
                  pickup_object_id, next_leg_index, actual_joints, geometry,
                  certificate_current, source_current, admit_actual_contact, admit_settled_box,
-                 deadline, cancelled, map_refresh=None):
+                 deadline, cancelled, map_refresh=None, vertical=None):
         """Validate remaining original legs from one captured current state.
 
         `geometry` is None before pickup, the provider's actual frozen geometry
@@ -157,15 +157,15 @@ class NativeOperationRevalidationPort:
             if (error_m > self.model.position_tolerance_m
                     or error_rad.magnitude() > self.model.orientation_tolerance_rad):
                 return result('ACTUAL_GRASP_MISSES_BOUND_BOX_TARGET')
-            up_gap = rotate_vector(snapshot.world_from_container.quaternion_xyzw,
-                                   (0.,0.,self.release_drop_m))
+            gap = self.release_drop_m if vertical is None else vertical.release_gap_m
+            up_gap = rotate_vector(snapshot.world_from_container.quaternion_xyzw, (0.,0.,gap))
             expected_release = tuple(a+b for a,b in zip(plan.world_from_settled_box.translation,up_gap))
             if (max(abs(a-b) for a,b in zip(expected_release,intended.translation)) > 1e-9
                     or abs(sum(a*b for a,b in zip(intended.quaternion_xyzw,
                                                 plan.world_from_settled_box.quaternion_xyzw))) < 1.-1e-12):
                 return result('RELEASE_SETTLED_POLICY_MISMATCH')
             settled_from_grasp = settled_box_from_release(self.model,plan,active_geometry,
-                snapshot.world_from_container,self.release_drop_m)
+                snapshot.world_from_container,gap)
             # Layout admission belongs to the bound requested slot. FK accuracy
             # was checked above; exact FK-derived geometry remains in every
             # native collision phase below, including the released obstacle.

@@ -30,7 +30,7 @@ class RecoveryTarget:
     support_identity: str
 
 
-def pickup_return_target(scene,geometry,original_box):
+def pickup_return_target(scene,geometry,original_box,*,vertical=None):
     from luggage_planning.joint_operation.search_keys import input_key
     supports=[obj for obj in scene.world.collision_objects if obj.id=='pickup_platform']
     if len(supports)!=1:raise ValueError('RECOVERY_CURRENT_PICKUP_SUPPORT_REQUIRED')
@@ -59,9 +59,10 @@ def pickup_return_target(scene,geometry,original_box):
     points=transform_vertices(envelope_pose,box_vertices(geometry.conservative.dimensions_wdh))
     if any(np.max(np.abs(points[:,axis]))>size[axis]/2+1e-7 for axis in (0,1)):
         raise ValueError('RECOVERY_FOOTPRINT_OUTSIDE_SUPPORT')
-    released=Transform((settled.translation[0],settled.translation[1],settled.translation[2]+PLACE_RELEASE_GAP_M),
+    gap = PLACE_RELEASE_GAP_M if vertical is None else vertical.release_gap_m
+    released=Transform((settled.translation[0],settled.translation[1],settled.translation[2]+gap),
                        settled.quaternion_xyzw)
-    if np.min(points[:,2])+PLACE_RELEASE_GAP_M<=size[2]/2+1e-7:
+    if np.min(points[:,2])+gap<=size[2]/2+1e-7:
         raise ValueError('RECOVERY_RELEASE_ENVELOPE_NOT_CLEAR')
     tool_from_box=Transform(geometry.t_tool_box_translation,geometry.t_tool_box_quaternion_xyzw)
     release_tool=released.compose(tool_from_box.inverse())
@@ -72,7 +73,7 @@ def pickup_return_target(scene,geometry,original_box):
         raised(DEFAULT_PLACE_CLEARANCE_Z+EXIT_EXTRA_LIFT_M),input_key('recovery-support',support))
 
 
-def recovery_candidate(snapshot,geometry,current_tool,original_box,*,pickup_object_id,request_id):
+def recovery_candidate(snapshot,geometry,current_tool,original_box,*,pickup_object_id,request_id,vertical=None):
     """Verify and replace only our measured attachment in a private snapshot."""
     from moveit_msgs.msg import PlanningScene
     from rclpy.serialization import deserialize_message,serialize_message
@@ -81,7 +82,7 @@ def recovery_candidate(snapshot,geometry,current_tool,original_box,*,pickup_obje
     attached=tuple(scene.robot_state.attached_collision_objects)
     if len(attached)!=1 or attached[0].object.id!=pickup_object_id:
         raise ValueError('RECOVERY_EXACT_OWNED_ATTACHMENT_REQUIRED')
-    target=pickup_return_target(scene,geometry,original_box)
+    target=pickup_return_target(scene,geometry,original_box,vertical=vertical)
     scene.robot_state.attached_collision_objects=[]
     raw=serialize_message(scene)
     baseline=replace(snapshot,scene_cdr=raw,scene_content_hash=hashlib.sha256(raw).hexdigest(),proposal_scene_hash='')

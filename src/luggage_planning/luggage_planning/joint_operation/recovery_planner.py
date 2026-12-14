@@ -53,12 +53,12 @@ class HeldReturnPlanner:
         self.clock=clock
 
     def prepare(self,failed_plan,snapshot,geometry,start_joints,*,request_id,robot_state_stamp_ns,
-                pickup_object_id,deadline,cancelled,source_current,record):
+                pickup_object_id,deadline,cancelled,source_current,record,vertical=None):
         if cancelled() or self.clock()>=deadline:raise ValueError('RECOVERY_ORIGINAL_DEADLINE_EXHAUSTED')
         start=finite_tuple(start_joints,6,'recovery current joints')
         current_tool=Transform.from_matrix(self.model.urdf.tcp(start,self.model.path))
         candidate,target=recovery_candidate(snapshot,geometry,current_tool,failed_plan.world_from_pick_box,
-            pickup_object_id=pickup_object_id,request_id=request_id)
+            pickup_object_id=pickup_object_id,request_id=request_id,vertical=vertical)
         identity=replace(failed_plan.identity,request_id=request_id,
             snapshot_id=hashlib.sha256(repr(snapshot.identity).encode()).hexdigest(),map_revision=snapshot.map_revision,
             robot_state_stamp_ns=robot_state_stamp_ns)

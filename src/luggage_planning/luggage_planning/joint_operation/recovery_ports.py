@@ -52,13 +52,14 @@ class HeldRecoveryPorts:
         self.base.capture()
         snapshot=self.base.snapshot
         scene=deserialize_message(snapshot.scene_cdr,PlanningScene)
-        target=pickup_return_target(scene,plan.geometry,self.base.plan.world_from_pick_box)
+        target=pickup_return_target(scene,plan.geometry,self.base.plan.world_from_pick_box,
+                                    vertical=self.base.vertical)
         if target!=plan.target:raise ValueError('RECOVERY_SUPPORT_TARGET_CHANGED')
         if index<2 or before_release:
             self.geometry_current()
             current_tool=Transform.from_matrix(self.base.model.urdf.tcp(self.base.joints().positions,self.base.model.path))
             candidate,_=recovery_candidate(snapshot,plan.geometry,current_tool,self.base.plan.world_from_pick_box,
-                pickup_object_id=self.base.pickup_id,request_id=plan.request_id)
+                pickup_object_id=self.base.pickup_id,request_id=plan.request_id,vertical=self.base.vertical)
             return candidate.scenes.carry if index<2 else candidate.scenes.retreat
         if scene.robot_state.attached_collision_objects or self.skip.fresh_vacuum()!=(False,False):
             raise ValueError('RECOVERY_RELEASED_EMPTY_STATE_REQUIRED')
@@ -109,6 +110,8 @@ class HeldRecoveryPorts:
     def recover(self,request,safety):
         base=self.base
         geometry=self.geometry_current()
+        if base.vertical_policy is not None and (base.vertical is None or not base.check_issued(base.plan)):
+            raise ValueError('RECOVERY_VERTICAL_CONTEXT_REQUIRED')
         self.skip.checkpoint('RECOVERY_CAPTURE_CURRENT_INPUTS')
         base.capture()
         sample=base.joints()
@@ -118,7 +121,7 @@ class HeldRecoveryPorts:
         plan=self.planner.prepare(base.plan,base.snapshot,geometry,sample.positions,
             request_id=self.skip.handle.request.request_id,robot_state_stamp_ns=sample.stamp_ns,
             pickup_object_id=base.pickup_id,deadline=self.skip.deadline,cancelled=self.skip.cancelled,
-            source_current=self.source_current,record=self.record)
+            source_current=self.source_current,record=self.record,vertical=base.vertical)
         from luggage_planning.joint_operation.certification import _wire_leg
         for index,leg in enumerate(plan.legs):self.parent.record('recovery_leg_'+str(index),_wire_leg(leg))
         self.record('held_return_plan.json',dict(request_id=plan.request_id,failed_plan_digest=plan.failed_plan_digest,

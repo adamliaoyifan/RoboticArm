@@ -84,8 +84,17 @@ class OperationRuntimePorts:
             policy_file=str(param('settled_geometry_policy_file','')),
             calibration_file=str(param('settled_geometry_calibration_file','')),
             canonical=getattr(self.map_port, 'canonical_geometry', False))
+        from .vertical_selection import node_policy
+        self.vertical_policy = node_policy(param, self.margin, self.vertical_margin)
         self.check_type, self.vacuum_type = CheckPreparedOperationV2, VacuumCommandV2
-        self.check_client = node.create_client(CheckPreparedOperationV2,'/joint_operation/check_prepared')
+        service = '/joint_operation/check_prepared'
+        if self.vertical_policy is not None:
+            if not param('use_sim_time', False):
+                raise ValueError('ADAPTIVE_VERTICAL_SIMULATION_ONLY')
+            from luggage_msgs.srv import CheckPreparedOperationV3
+            self.check_type = CheckPreparedOperationV3
+            service += '_v3'
+        self.check_client = node.create_client(self.check_type, service)
         self.vacuum_client = node.create_client(VacuumCommandV2,'/vacuum/command_v2')
         self.scene_type, self.apply_type = GetPlanningScene, ApplyPlanningScene
         self.scene_client = node.create_client(GetPlanningScene,'/get_planning_scene')
@@ -117,6 +126,7 @@ class OperationRuntimePorts:
         self.private_scenes = PrivateSceneReuse()
         self._last_world_hash = None
         self.plan = self.message = self.observation = self.original_source = None
+        self.vertical = None
         self.provider = self.attachment = self.detection = None
         self.snapshot = self.refresh = self.released_target = None
         self.backup_owned_objects = []
@@ -142,13 +152,33 @@ class OperationRuntimePorts:
         return MeasuredJointSample(tuple(positions[name] for name in OPERATION_JOINTS),stamp,stamp>0,
             tuple(velocities[name] for name in OPERATION_JOINTS) if velocities else ())
 
+    @property
+    def release_gap_m(self):
+        if self.vertical_policy is None:
+            return PLACE_RELEASE_GAP_M
+        if self.vertical is None:
+            raise ValueError('ISSUED_VERTICAL_SELECTION_REQUIRED')
+        return self.vertical.release_gap_m
+
+    def _check_owner(self, deadline):
+        request = self.check_type.Request(plan=self.message)
+        if self.vertical_policy is not None:
+            request.policy_digest = self.vertical_policy.digest
+        result = self.rpc.call(self.check_client, request, deadline, 'check_prepared')
+        if result.current and self.vertical_policy is not None:
+            from .vertical_selection import VerticalSelection
+            selected = VerticalSelection.from_response(result)
+            selected.validate(self.vertical_policy)
+            if self.vertical is not None and selected != self.vertical:
+                raise ValueError('ISSUED_VERTICAL_REBIND_REFUSED')
+        return result
+
     def check_issued(self, plan):
         # Native suffix revalidation keeps the issued plan; only map evidence
         # changes. Never certify a different argument using our retained wire.
         if self.plan is None or plan != self.plan:
             return False
-        result = self.rpc.call(self.check_client,self.check_type.Request(plan=self.message),
-                               self.deadline,'check_prepared')
+        result = self._check_owner(self.deadline)
         return (result.current is True and map_source_from_message(result.map_source)==self.original_source
                 and result.frozen_observation.binding_sha256==self.observation.binding.digest())
 
@@ -159,10 +189,16 @@ class OperationRuntimePorts:
         self.deadline,self.cancelled = deadline,cancelled
         self.rpc.cancelled = cancelled
         self.message = copy.deepcopy(goal.plan)
-        checked = self.rpc.call(self.check_client,self.check_type.Request(plan=self.message),deadline,'check_prepared')
+        checked = self._check_owner(deadline)
         if checked.current is not True:raise ValueError('PREPARED_OWNER_REFUSED:'+checked.reason)
         identity = OperationIdentity(**{name:getattr(self.message,name) for name in OperationIdentity.__dataclass_fields__})
         self.plan = operation_plan_from_message(self.message,identity,self.message.plan_digest)
+        if self.vertical_policy is not None:
+            from .vertical_selection import VerticalSelection
+            self.vertical = VerticalSelection.from_response(checked)
+            self.vertical.check_release(self.container, self.plan.world_from_settled_box,
+                                        self.plan.world_from_place_box)
+            self.record('vertical_selection.json', json.dumps(asdict(self.vertical)).encode())
         if identity.scene_revision!=self.revision or identity.model_sha256!=self.model.model_sha256:
             raise ValueError('OPERATION_RUNTIME_MODEL_OR_SCENE_MISMATCH')
         domain = domain_from_message(goal.top_domain)
@@ -354,7 +390,7 @@ class OperationRuntimePorts:
         target = self.container.inverse().compose(settled)
         return admit_placement_targets(self.last_map.surface,geometry.measured_dimensions_wdh,
             (target,),volume=self.last_map.volume,on_verdict=record_verdict,geometry=geometry,
-            release_gap_m=PLACE_RELEASE_GAP_M,
+            release_gap_m=self.release_gap_m,
             obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))[0]
 
     def readonly_unresolved(self):
@@ -386,7 +422,8 @@ class OperationRuntimePorts:
             next_leg_index=index,actual_joints=self.joints().positions,geometry=geometry,
             certificate_current=self.check_issued,source_current=self.source_current,
             admit_actual_contact=actual_contact,admit_settled_box=self.settled_admission,
-            deadline=self.deadline,cancelled=self.cancelled,map_refresh=self.refresh)
+            deadline=self.deadline,cancelled=self.cancelled,map_refresh=self.refresh,
+            vertical=self.vertical)
         self.record('native_suffix_verdict.json',json.dumps(dict(index=index,
             accepted=self.validated.receipt.accepted,reason=self.validated.receipt.reason,
             native_validation_id=self.validated.native_validation_id,
@@ -405,7 +442,7 @@ class OperationRuntimePorts:
         baseline = copy.deepcopy(live)
         baseline.robot_state.attached_collision_objects=[]
         snapshot = replace(self.snapshot,scene_cdr=serialize_message(baseline))
-        settled = (settled_box_from_release(self.model,self.plan,geometry,self.container,PLACE_RELEASE_GAP_M)
+        settled = (settled_box_from_release(self.model,self.plan,geometry,self.container,self.release_gap_m)
                    if phase=='retreat' else self.plan.world_from_settled_box)
         phases = build_operation_scenes(snapshot,pickup_object_id=self.pickup_id,geometry=geometry,
             world_from_pick_box=self.plan.world_from_pick_box,
@@ -465,7 +502,7 @@ class OperationRuntimePorts:
             from .cargo_transition import publish_pending_release
             from .revalidation import settled_box_from_release
             self.released_target = settled_box_from_release(self.model,self.plan,self.geometry,
-                self.container,PLACE_RELEASE_GAP_M)
+                self.container,self.release_gap_m)
             publish_pending_release(self)
         if getattr(getattr(self, 'original_source', None), 'verified_empty_sha256', ''):
             from luggage_planning.joint_operation.release_map_invalidation import invalidate_released_region

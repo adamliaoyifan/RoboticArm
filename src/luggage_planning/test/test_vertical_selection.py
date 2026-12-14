@@ -81,3 +81,26 @@ def test_owner_refuses_v2_and_policy_mismatch(choice):
         assert result.current is expected, result.reason
         if expected:
             assert VerticalSelection.from_response(result) == choice
+
+
+def test_owner_query_requires_same_policy_and_choice(policy, choice):
+    from luggage_msgs.srv import CheckPreparedOperationV3
+    from luggage_msgs.msg import JointOperationPlanV2
+    from luggage_planning.joint_operation.runtime_ports import OperationRuntimePorts
+    from dataclasses import asdict
+    ports = object.__new__(OperationRuntimePorts)
+    ports.vertical_policy, ports.vertical = policy, None
+    ports.message, ports.check_type = JointOperationPlanV2(), CheckPreparedOperationV3
+    ports.check_client = object()
+    def lookup(client, request, deadline, stage):
+        assert request.policy_digest == policy.digest
+        return CheckPreparedOperationV3.Response(current=True, **asdict(choice))
+    ports.rpc = SimpleNamespace(call=lookup)
+    with pytest.raises(ValueError, match='SELECTION_REQUIRED'):
+        _ = ports.release_gap_m
+    result = ports._check_owner(1.)
+    ports.vertical = VerticalSelection.from_response(result)
+    assert ports.release_gap_m == .01
+    ports.vertical = replace(choice, release_gap_m=.05)
+    with pytest.raises(ValueError, match='REBIND_REFUSED'):
+        ports._check_owner(2.)
