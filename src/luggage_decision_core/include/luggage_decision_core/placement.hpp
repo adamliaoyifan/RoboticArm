@@ -18,6 +18,9 @@ class PlacementRegions {
 };
 std::vector<Binding> bind_grasps(const SceneGeometry&, const Box&, const Placement&,
                                std::size_t contact_limit, double release_gap_m=.05);
+// Union of non-overlapping alternative locations for the current footprint,
+// in units of one box area. A ranking proxy, never a reservation.
+double remaining_footprints(const SceneGeometry&, const Placement&, const PlacementBatch&);
 Bounds complete_top_cells(const SceneGeometry& scene, const Bounds& nominal);
 void forecast_placement(SceneGeometry& scene, const Binding& binding);
 struct Selection {

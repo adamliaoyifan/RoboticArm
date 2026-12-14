@@ -77,11 +77,25 @@ prediction on the next request.
 
 ### Vertical motion in the observed simulation
 
-With one observed input and the adaptive policy, break ties after peak height
-by descending measured support ratio (quantized to 1e-6) before comparing
-entrance volume. This reduces the incentive to bridge separate support
-patches. It uses no information about future arrivals. Offline multi-box lookahead and
-historical replays retain the base order in search_config.json.
+For a single observed box with the adaptive policy, compare layouts after
+peak height by multiplying measured support ratio by one plus the remaining
+same-level footprint area in units of this box's area. Use the union of the
+other admitted, grasp-bindable footprints in the bounded batch, excluding
+those that intersect the selected footprint's touched cells. Duplicate
+headings and overlapping samples count only once. Break ties by support ratio
+then entrance volume. Quantize both dimensionless scores to 1e-6.
+
+This ranks options on the observed floor and on stacks alike. It uses no
+future arrival, preferred wall, absolute height or box count from the scene.
+The proxy gives no guarantee of a future route. No choice bypasses motion,
+certification, unknown-space or support checks. Multi-box lookahead and
+historical replays retain their existing order.
+
+After a blocked LiDAR approach, the same `top_fresh` policy can propose
+a measured-joint wrist turn. Prefer a view covering the whole deficit,
+then one projecting at least the deficit divided by remaining views.
+Only fresh measured returns count towards acceptance. The number of
+executed views, time limits and motion validation stay unchanged.
 
 One Prepare deadline covers the complete search. The kernel rotates eligible
 gap and placement pairs across contact ranks. The nominal guide uses

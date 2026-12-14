@@ -250,8 +250,47 @@ void check_observed_support_order() {
   supported.peak_z_container=1.;
   require(key(bridge)<key(supported),"do not trade a lower stack for support");
 }
+void check_remaining_space() {
+  core::SceneGeometry scene;
+  auto make=[](double y, double z) {
+    core::Placement p;
+    p.envelope={{0.,y,z},{.5,y+.25,z+.25}};
+    p.support_ratio=1.;
+    return p;
+  };
+  for (double z : {0.,.73}) {
+    for (double sign : {-1.,1.}) {
+      auto position=[&](double y) {return make(sign>0 ? y : -y-.25,z);};
+      auto edge=position(0.), center=position(.25), far=position(.5);
+      core::PlacementBatch batch;
+      batch.placements={edge,center,far,position(.375),far,make(.9,z+.25)};
+      // Two .25 wide alternatives. Duplicates and unrelated layers add nothing.
+      require(std::abs(core::remaining_footprints(scene,center,batch)-2.)<1e-9,"deduplicate footprints");
+      batch.placements.push_back(position(.125));
+      batch.placements.push_back(position(.875));
+      const double left=core::remaining_footprints(scene,edge,batch);
+      require(std::abs(left-3.)<1e-9,"overlapping alternatives count once");
+      core::Selection a,b;
+      a.first.placement=edge; b.first.placement=center;
+      a.first.placement.support_ratio=.94;
+      require(core::selection_key(a,0.,false,false,true,left) <
+              core::selection_key(b,0.,false,false,true,2.),"room can break the support preference");
+      require(core::selection_key(b,0.,false,false,true,left) <
+              core::selection_key(a,0.,false,false,true,left),"equal room keeps stronger support");
+      a.peak_z_container=1.;
+      require(core::selection_key(b,0.,false,false,true,0.) <
+              core::selection_key(a,0.,false,false,true,left),"never buy room with peak height");
+    }
+  }
+  scene.surface_pitch_m=.1;
+  scene.surface_origin_xy.setZero();
+  core::PlacementBatch batch;
+  batch.placements={make(.25,0.)};
+  require(core::remaining_footprints(scene,make(0.,0.),batch)==0.,"exclude touched surface cells");
+}
 int main() {
   try {
+    check_remaining_space();
     check_observed_support_order();
     check_policy_parse();
     check_gap_admission();

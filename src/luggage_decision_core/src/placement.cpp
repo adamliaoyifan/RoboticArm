@@ -102,6 +102,22 @@ void subtract_footprint(SupportPatch patch,const Bounds& mask,std::vector<Suppor
 Bounds complete_top_cells(const SceneGeometry& scene,const Bounds& nominal) {
   return top_cells(scene,nominal,true);
 }
+double remaining_footprints(const SceneGeometry& scene, const Placement& selected,
+                            const PlacementBatch& batch) {
+  const auto& b=selected.envelope;
+  const auto shadow=top_cells(scene,b,false);
+  std::vector<Bounds> alternatives;
+  for (const auto& other : batch.placements) {
+    const auto& a=other.envelope;
+    if (std::abs(a.lower.z()-b.lower.z())>contact_epsilon_m) continue;
+    if ((a.lower.head<2>().array()<shadow.upper.head<2>().array()).all() &&
+        (a.upper.head<2>().array()>shadow.lower.head<2>().array()).all()) continue;
+    alternatives.push_back(a);
+  }
+  // Coincident yaws and densely sampled edges must not inflate the score.
+  return union_area(alternatives)/(b.upper-b.lower).head<2>().prod();
+}
+
 void forecast_placement(SceneGeometry& scene,const Binding& binding) {
   const auto& p=binding.placement;
   const auto& c=binding.contact;
@@ -444,9 +460,11 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
         const auto& first=child.selection.first.placement;
         const bool raised_entrance=scene.opening_center_z &&
             first.envelope.lower.x()<entrance_x && first.envelope.upper.z()>*scene.opening_center_z;
+        const bool observed=config.vertical.adaptive && boxes.size()==1;
+        const double remaining=observed ? remaining_footprints(parent.scene,placement,batch) : 0.;
         child.key=selection_key(child.selection,boxes.size()>1 ? scene.hull.lower.z() : scene.hull.upper.z(),
                                 potential_base(scene,first,boxes),raised_entrance,
-                                config.vertical.adaptive && boxes.size()==1);
+                                observed,remaining);
         ++expanded;next.push_back(std::move(child));
         // Bounded beam storage at each admission, not after an unbounded Cartesian expansion.
         std::stable_sort(next.begin(),next.end(),less);
