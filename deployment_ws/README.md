@@ -35,6 +35,14 @@ simulation stack. Do not treat it as a replacement for
 
 原图、彩色 JPEG、深度 compressedDepth 和隐藏的动作反馈仍在订阅范围内。其他订阅者也可能触发编码。用 `ros2 bag info` 查看每个话题的消息数。若持续出现 `Failure in topics discovery`，请停止录制，检查本仓库的消息包构建版本和发布端是否匹配。
 
+### Humble 的 Action 反馈定义
+
+系统版 rosbag2_storage_mcap 0.15.17 会把 `action/*_FeedbackMessage` 的定义留空。本仓的可选补丁从对应的 `.action` 文件生成反馈定义，保留原始话题、ROS 类型名和 CDR 数据。只影响新包。在 Orin 上从 `deployment_ws` 执行一次 `./scripts/recording/build_mcap_humble.sh`，该命令校验上游 0.15.17 源码压缩包，编译到本机 `build/` 目录。也可传入已下载的压缩包路径。
+
+录制脚本在 Humble 0.15.17 下自动选择该构建。用 `ELFIN_SYSTEM_MCAP=1 ./scripts/record.sh all` 临时跳过。清理构建目录后需重新编译。回放端仍需匹配的 ROS 类型包，第三方工具对 Action 名称的支持各不相同。
+
+离线验证需本仓及 MoveIt、RealSense、控制器的接口包和 Python 包 `mcap`、`rosbags==0.10.11`。加载工作区并执行 `source scripts/recording/mcap.bash` 后运行 `python3 scripts/recording/check_action_feedback.py "$(mktemp -d)/bag"`，应读回 7 种反馈。
+
 ### 菜单与兼容入口
 
 旧命令 `record_all_topics.sh`、`record_site.sh` 和 `record_perception_case.sh` 分别转发到 `record.sh all`、`record.sh site` 和 `record.sh case`。旧全量入口未设置域时从 11 改为 7。需要域 11 时请显式设置 `ROS_DOMAIN_ID=11`。验收会话需要统一停止和状态管理时，使用 `./scripts/acceptance.sh record --topics all`，由同一录制脚本执行。

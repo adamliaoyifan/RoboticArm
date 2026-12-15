@@ -1,0 +1,52 @@
+--- a/src/message_definition_cache.cpp
++++ b/src/message_definition_cache.cpp
+@@ -55,3 +55,3 @@
+ static const std::regex PACKAGE_TYPENAME_REGEX{
+-  R"(^([a-zA-Z][a-zA-Z0-9_]*)/((?:msg|srv)/)?([a-zA-Z][a-zA-Z0-9_]*)$)"};
++  R"(^([a-zA-Z][a-zA-Z0-9_]*)/((?:msg|srv|action)/)?([a-zA-Z][a-zA-Z0-9_]*)$)"};
+
+@@ -175,9 +175,38 @@
+   }
+-  std::ifstream file{share_dir + "/" + namespace_name + "/" + type_name +
+-                     extension_for_format(definition_identifier.format)};
+-  if (!file.good()) {
+-    throw DefinitionNotFoundError(definition_identifier.package_resource_name);
++  std::string contents;
++  if (namespace_name == "action/" && definition_identifier.format == Format::MSG) {
++    // ROS generates the envelope and its inner message from a single .action file.
++    static const std::regex feedback_type{R"(^([A-Z][A-Za-z0-9]*)_FeedbackMessage$)"};
++    std::smatch parts;
++    if (!std::regex_match(type_name, parts, feedback_type)) {
++      throw DefinitionNotFoundError(definition_identifier.package_resource_name);
++    }
++    const std::string action = parts[1];
++    std::ifstream file{share_dir + "/action/" + action + ".action"};
++    static const std::regex separator{R"(^\s*---\s*(#.*)?$)"};
++    int section = 0;
++    std::string feedback;
++    for (std::string line; std::getline(file, line); ) {
++      if (std::regex_match(line, separator)) {
++        ++section;
++      } else if (section == 2) {
++        feedback += line + "\n";
++      }
++    }
++    if (section != 2 || file.bad()) {
++      throw DefinitionNotFoundError(definition_identifier.package_resource_name);
++    }
++    // .msg field references use package/Type even when the root is package/action/Type.
++    const std::string inner = package + "/" + action + "_Feedback";
++    msg_specs_by_definition_identifier_.emplace(
++      DefinitionIdentifier{Format::MSG, inner}, MessageSpec(Format::MSG, std::move(feedback), package));
++    contents = "unique_identifier_msgs/UUID goal_id\n" + inner + " feedback\n";
++  } else {
++    std::ifstream file{share_dir + "/" + namespace_name + "/" + type_name +
++                       extension_for_format(definition_identifier.format)};
++    if (!file.good()) {
++      throw DefinitionNotFoundError(definition_identifier.package_resource_name);
++    }
++    contents.assign(std::istreambuf_iterator<char>(file), {});
+   }
+-
+-  std::string contents{std::istreambuf_iterator(file), {}};
+   const MessageSpec & spec =
