@@ -35,7 +35,7 @@ import numpy as np
 import rclpy
 from luggage_perception.local_pickup import pickup_inputs, pickup_outputs
 from rcl_interfaces.msg import SetParametersResult
-from rclpy.executors import ExternalShutdownException
+from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import (
     DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy,
@@ -720,15 +720,15 @@ class SemanticSegmenterNode(Node):
 
 
 def main(argv=None):
-    rclpy.init(args=argv)
-    node = SemanticSegmenterNode()
-    try:
-        rclpy.spin(node)
-    except (KeyboardInterrupt, ExternalShutdownException):
-        pass
-    finally:
-        node.destroy_node()
-        rclpy.shutdown()
+    from luggage_perception.standalone_runtime import perception_runtime
+
+    with perception_runtime(argv) as spin:
+        node = SemanticSegmenterNode()
+        executor = SingleThreadedExecutor()
+        try:
+            spin(node, executor)
+        finally:
+            node.destroy_node()
 
 
 if __name__ == "__main__":

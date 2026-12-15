@@ -641,10 +641,10 @@ class LuggageDetector(Node):
                 Image, self.get_parameter("instance_mask_topic").value,
                 self._instance_mask_cb, support_qos,
                 callback_group=inputs_group)
-        # Capture only. Authorization does not read this buffer.
+        # Capture-only label masks are BEST_EFFORT. Keep depth and instance masks reliable.
         subscribe(
             Image, "/luggage/semantic/mask",
-            self._label_mask_cb, support_qos, callback_group=inputs_group)
+            self._label_mask_cb, stream_qos, callback_group=inputs_group)
         self._frame_pub = self.create_publisher(
             DetectionFrame,
             self.get_parameter("detection_frame_topic").value,
@@ -2700,24 +2700,24 @@ def _maybe_tracemalloc(node):
 
 
 def main(argv=None):
-    rclpy.init(args=argv)
-    node = LuggageDetector()
-    gc_timer = _maybe_gc_timer(node)
-    node._gc_on_epoch = gc_timer[2] if gc_timer else None
-    dump = _maybe_tracemalloc(node)
-    executor = MultiThreadedExecutor()
-    executor.add_node(node)
-    if gc_timer is not None:
-        node.create_timer(gc_timer[0], gc_timer[1])
-    if dump is not None:
-        _tm_dump, _census = dump
-        node.create_timer(15.0, _tm_dump)
-        node.create_timer(30.0, _census)
-    try:
-        executor.spin()
-    finally:
-        node.destroy_node()
-        rclpy.shutdown()
+    from luggage_perception.standalone_runtime import perception_runtime
+
+    with perception_runtime(argv) as spin:
+        node = LuggageDetector()
+        gc_timer = _maybe_gc_timer(node)
+        node._gc_on_epoch = gc_timer[2] if gc_timer else None
+        dump = _maybe_tracemalloc(node)
+        executor = MultiThreadedExecutor()
+        if gc_timer is not None:
+            node.create_timer(gc_timer[0], gc_timer[1])
+        if dump is not None:
+            _tm_dump, _census = dump
+            node.create_timer(15.0, _tm_dump)
+            node.create_timer(30.0, _census)
+        try:
+            spin(node, executor)
+        finally:
+            node.destroy_node()
 
 
 if __name__ == "__main__":
