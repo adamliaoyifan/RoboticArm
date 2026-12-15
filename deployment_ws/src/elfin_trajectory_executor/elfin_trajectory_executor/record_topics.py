@@ -124,6 +124,7 @@ CATALOG = (
     _topic("receipts", "/uld_occ_observer/receipts", "uld_occ_observer/msg/UpdateReceipt", "reliable"),
     _topic("validity", "/uld_occ_observer/validity", "std_msgs/msg/String", "reliable", "transient_local"),
     _topic("detection_frame", "/luggage/perception/detection_frame", "luggage_msgs/msg/DetectionFrame", "best_effort"),
+    _topic("suction_top", "/luggage/suction_top_domain_v2", "luggage_msgs/msg/SuctionTopDomainV2", "best_effort"),
 )
 
 BY_ID = {spec.topic_id: spec for spec in CATALOG}
@@ -191,4 +192,7 @@ PRESETS = {
     "pick": RAW + ("yolo", "mask", "instance_mask", "preprocessed_status"),
     "occ": RAW + MAP_OUTPUTS,
     "native_occ": NATIVE + MAP_OUTPUTS,
+    "s20": tuple(key for key in MOTION if key not in ("executor_status", "executor_events")),
 }
+PRESETS["acceptance"] = tuple(dict.fromkeys(
+    PRESETS["s20"] + PERCEPTION + MAP_OUTPUTS + ("suction_top", "vacuum_state")))

@@ -1,0 +1,316 @@
+"""Two-host acceptance. Start each owner once, then attach a passive recorder."""
+import argparse
+from datetime import datetime
+import fcntl
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shlex
+import sys
+import time
+
+from elfin_trajectory_executor.record_topics import BY_ID, PRESETS
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+SCENE = ROOT / 'src/luggage_description/config/scene_tf_site_20261210.yaml'
+OBSERVER = ROOT / 'src/uld_occ_observer/config/observer.yaml'
+
+
+def cli():
+    parser = argparse.ArgumentParser(description=__doc__)
+    roles = parser.add_subparsers(dest='role', required=True)
+    for role, help_text in [('orin', 'D555 + YOLO-World + Mid-360 + OCC'),
+                            ('plan', 'S20 只读遥测 + TF + 联合规划服务')]:
+        command = roles.add_parser(role, help=help_text)
+        command.add_argument('--dry-run', action='store_true')
+        command.add_argument('--scene', type=Path, default=SCENE)
+        command.add_argument('--observer', type=Path, default=OBSERVER)
+        if role == 'plan':
+            command.add_argument('--orin-host', help='通过 SSH 同时启动 Orin，例如 user@orin')
+            command.add_argument('--orin-root', type=Path, help='Orin 上的仓库绝对路径')
+            command.add_argument('--run-dir', type=Path)
+            command.add_argument('--robot-ip', default=os.getenv('ROBOT_IP', '192.168.0.10'))
+            command.add_argument('--robot-port', type=int, default=os.getenv('ROBOT_PORT', '10003'))
+            command.add_argument('--rate-hz', type=float, default=50.)
+    record = roles.add_parser('record', help='仅订阅已有话题，默认交互选题')
+    record.add_argument('--topics', help='acceptance、s20、native_occ 或逗号分隔的话题 ID')
+    record.add_argument('--list', action='store_true')
+    record.add_argument('--dry-run', action='store_true')
+    record.add_argument('-n', '--name')
+    record.add_argument('-o', '--out', type=Path)
+    record.add_argument('--storage', choices=('sqlite3', 'mcap'), default='sqlite3')
+    check = roles.add_parser('check', help='检查唯一关节源、传感器流、OCC 和规划服务')
+    check.add_argument('--s20-only', action='store_true', help='仅检查 S20 和规划服务')
+    return parser.parse_args()
+
+
+def record(args):
+    if args.list or not args.topics:
+        print('预设组  ' + ', '.join(PRESETS))
+        for i, spec in enumerate(BY_ID.values(), 1):
+            print(f'{i:2}  {spec.topic_id:22} {spec.name}  {spec.msg_type}')
+        if args.list:
+            return
+        if not sys.stdin.isatty():
+            raise SystemExit('非交互录制请指定 --topics')
+        selection = input('输入预设组或话题编号，用空格分隔 [acceptance]，q 退出 > ').strip()
+        if selection == 'q':
+            return
+        ids = dict(enumerate(BY_ID, 1))
+        args.topics = ','.join(ids.get(int(s), s) if s.isdecimal() else s
+                               for s in selection.replace(',', ' ').split()) or 'acceptance'
+    if args.topics == 'all':
+        raise SystemExit('请明确选择验收话题')
+    cmd = [str(HERE / 'record.sh'), 'continuous', '--topics', args.topics, '--storage', args.storage]
+    if args.name:
+        cmd.extend(['-n', args.name])
+    if args.out:
+        cmd.extend(['-o', str(args.out)])
+    if args.dry_run:
+        cmd.append('--dry-run')
+    os.execv(cmd[0], cmd)
+
+
+def planning_args(args, common):
+    if not (args.robot_ip.strip() and 0 < args.robot_port < 65536
+            and math.isfinite(args.rate_hz) and args.rate_hz >= 1):
+        raise SystemExit('无效的 S20 地址、端口或采样率')
+    run = args.run_dir or Path.home() / 'robotarm_bags' / datetime.now().strftime('plan_%Y%m%d_%H%M%S_%f')
+    if run.exists():
+        raise SystemExit(f'规划目录已存在 {run}')
+    return dict(common, plan_only='true', start_executor='false', start_d555='false',
+                start_perception='false', start_scene='true', start_planning='true',
+                use_moveit='true', map_owner='external', operation_search_mode='canonical',
+                operation_run_dir=str(run.resolve()))
+
+
+def remote_orin(args):
+    if not args.orin_host and not args.orin_root:
+        return []
+    if not args.orin_host or not args.orin_root or not args.orin_root.is_absolute():
+        raise SystemExit('同时指定 --orin-host 与绝对路径 --orin-root')
+    if os.getenv('ROS_LOCALHOST_ONLY') == '1' and not args.dry_run:
+        raise SystemExit('双机模式不支持 ROS_LOCALHOST_ONLY=1')
+    if args.scene != SCENE or args.observer != OBSERVER:
+        raise SystemExit('自定义配置请在两台主机上分别启动，核对配置摘要')
+    command = ['env', 'ROS_DOMAIN_ID=' + os.environ['ROS_DOMAIN_ID'],
+               str(args.orin_root / 'deployment_ws/scripts/acceptance.sh'), 'orin']
+    return ['ssh', '-tt', '-oBatchMode=yes', '-oConnectTimeout=10', '--', args.orin_host,
+            'exec ' + shlex.join(command)]
+
+
+def plan(args, settings, remote):
+    from ament_index_python.packages import get_package_share_directory
+    from launch import LaunchDescription, LaunchService
+    from launch.actions import ExecuteProcess, IncludeLaunchDescription, RegisterEventHandler, Shutdown
+    from launch.event_handlers import OnProcessExit
+    from launch.launch_description_sources import PythonLaunchDescriptionSource
+    from launch_ros.actions import Node
+
+    model = Path("/proc/device-tree/model")
+    if Path("/etc/nv_tegra_release").exists() or (model.exists() and "Orin" in model.read_text()):
+        raise SystemExit('Orin 不能运行关节发布端')
+    path = Path(get_package_share_directory('luggage_planning')) / 'launch/hardware_packing.launch.py'
+    monitor = Node(package='elfin_trajectory_executor', executable='cps_telemetry',
+                   name='cps_telemetry', output='screen', parameters=[dict(use_sim_time=False,
+                   robot_ip=args.robot_ip, robot_port=args.robot_port, rate_hz=args.rate_hz)])
+    failed = []
+
+    def stopped(event, context):
+        if not context.is_shutdown:
+            failed.append(event.process_name)
+            return [Shutdown(reason=f'{event.process_name} exited')]
+
+    service = LaunchService(argv=[])
+    service.include_launch_description(LaunchDescription([
+        RegisterEventHandler(OnProcessExit(on_exit=stopped)),
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path)), launch_arguments=settings.items()),
+        monitor,
+        *([ExecuteProcess(cmd=remote, output='screen')] if remote else []),
+    ]))
+    status = service.run()
+    if failed:
+        raise SystemExit(f'验收进程提前退出 {failed}')
+    return status
+
+
+def check_feedback(samples):
+    if len(samples) < 2:
+        raise SystemExit('未持续收到 CPS 遥测')
+    data = json.loads(samples[-1].data)
+    if data.get('schema') != 'elfin_cps_telemetry/v6':
+        raise SystemExit('需要 S20 遥测 v6，请检查工作区版本')
+    motion = data['joint_motion']
+    print('S20', data['rate_hz_act'], 'Hz', motion['sources'], '电流 A', data['i_a'])
+    print('指令速度来源', data['q_cmd_vel_source'], '指令电流来源', data['i_cmd_source'])
+    fields = [data['q_rad'], data['qd_rad_s'], data['qdd_rad_s2'], motion['jerk_rad_s3'], data['i_a']]
+    if (not all(len(v) == 6 and all(map(math.isfinite, v)) for v in fields)
+            or not all(data['sample_ok'][key] for key in ('acs', 'cur'))
+            or any(motion['sources'][key] == 'none' for key in ('vel', 'acc', 'jerk'))):
+        raise SystemExit('S20 反馈不完整')
+
+
+def query(node, name, service_type, request):
+    import rclpy
+    service = node.create_client(service_type, name)
+    if not service.wait_for_service(timeout_sec=1.):
+        raise SystemExit(f'未发现服务 {name}')
+    future = service.call_async(request)
+    rclpy.spin_until_future_complete(node, future, timeout_sec=2.)
+    if not future.done():
+        raise SystemExit(f'查询超时 {name}')
+    return future.result()
+
+
+def check_planner(node, mask_status):
+    from luggage_description.scene_tf_config_utils import load_scene_tf_config
+    from luggage_planning.motion.static_workspace import required_static_object_ids
+    from moveit_msgs.msg import PlanningSceneComponents
+    from moveit_msgs.srv import GetPlanningScene
+    from rcl_interfaces.srv import GetParameters
+    from rclpy.parameter import parameter_value_to_python
+
+    def params(owner, *names):
+        response = query(node, '/' + owner + '/get_parameters', GetParameters,
+                         GetParameters.Request(names=list(names)))
+        return [parameter_value_to_python(v) for v in response.values]
+
+    if (params('move_group', 'allow_trajectory_execution') != [False]
+            or params('vacuum_controller', 'backend') != ['stub']):
+        raise SystemExit('需要只规划模式和模拟真空接口')
+    scene, geometry, config = params('joint_operation_prepare', 'scene_tf_config',
+                                     'observer_geometry_file', 'observer_config_file')
+    request = GetPlanningScene.Request()
+    request.components.components = PlanningSceneComponents.WORLD_OBJECT_NAMES
+    world = query(node, '/get_planning_scene', GetPlanningScene, request).scene.world
+    missing = required_static_object_ids(load_scene_tf_config(scene)) - {o.id for o in world.collision_objects}
+    if missing:
+        raise SystemExit(f'MoveIt 缺少静态物体 {sorted(missing)}')
+    if mask_status is not None:
+        xml, srdf = params('joint_operation_prepare', 'robot_description', 'robot_description_semantic')
+        model = hashlib.sha256((xml + srdf).encode()).hexdigest()
+        if not any('model_sha256=' + model in msg.data.split() for msg in mask_status):
+            raise SystemExit('未收到与规划模型匹配的 LiDAR 自遮挡过滤状态')
+    return geometry, config
+
+
+def check_map(node, receipts, geometry, config):
+    from luggage_mapping.observer import ObserverConfiguration
+    from uld_occ_observer.srv import GetValidity
+
+    expected = ObserverConfiguration.load(geometry, config)
+    state = query(node, '/uld_occ_observer/get_validity', GetValidity, GetValidity.Request())
+    print('OCC', state.state, state.reason, 'epoch', state.epoch, 'revision', state.observed_revision)
+    if (state.geometry_hash != expected.descriptor()['geometry_hash']
+            or state.config_digest != expected.config_digest):
+        raise SystemExit('Orin 地图与规划端几何或配置不一致')
+    if (node.count_publishers('/uld_occ_observer/receipts') != 1 or state.state != 'VALID'
+            or not any(r.status == 'INTEGRATED' and r.accepted_points and r.hit_keys + r.free_keys
+                       and r.identity.epoch == state.epoch and r.identity.geometry_hash == state.geometry_hash
+                       and r.identity.config_digest == state.config_digest for r in receipts)):
+        raise SystemExit('未确认唯一、有效且正在融合的 OCC 地图')
+
+
+def graph(role, s20_only=False):
+    import rclpy
+    from rclpy.action.graph import get_action_server_names_and_types_by_node
+    from rclpy.qos import qos_profile_sensor_data
+    from std_msgs.msg import String
+
+    rclpy.init(args=[])
+    node = rclpy.create_node('acceptance_probe', enable_rosout=False)
+    try:
+        samples, receipts, mask_status = [], [], []
+        if role == 'check':
+            node.create_subscription(String, '/elfin/cps_telemetry', samples.append, qos_profile_sensor_data)
+            if not s20_only:
+                from uld_occ_observer.msg import UpdateReceipt
+                node.create_subscription(UpdateReceipt, '/uld_occ_observer/receipts', receipts.append, 10)
+                node.create_subscription(String, '/luggage/observation/lidar_status',
+                                         mask_status.append, qos_profile_sensor_data)
+        end = time.monotonic() + 2
+        while time.monotonic() < end:
+            rclpy.spin_once(node, timeout_sec=0.1)
+        owners = [p.node_name for p in node.get_publishers_info_by_topic('/joint_states')]
+        if role != 'orin' and any(
+                'control_msgs/action/FollowJointTrajectory' in types
+                for pair in node.get_node_names_and_namespaces()
+                for _, types in get_action_server_names_and_types_by_node(node, *pair)):
+            raise SystemExit('已发现轨迹执行服务，拒绝只读验收')
+        if role == 'orin':
+            for topic in ('/uld_occ_observer/receipts', '/livox/lidar', '/camera/d555/color/image_raw'):
+                if node.count_publishers(topic):
+                    raise SystemExit(f'已有发布者 {topic}')
+        elif role == 'plan':
+            if owners or {'trajectory_executor', 'cps_telemetry'} & set(node.get_node_names()):
+                raise SystemExit(f'关节发布者或执行器已存在 {owners}')
+        else:
+            print('/joint_states', owners)
+            if owners != ['cps_telemetry'] or 'trajectory_executor' in node.get_node_names():
+                raise SystemExit('需要唯一只读 CPS 关节源')
+            if '/joint_operation/prepare' not in dict(node.get_service_names_and_types()):
+                raise SystemExit('联合规划服务缺失')
+            check_feedback(samples)
+            geometry, config = check_planner(node, None if s20_only else mask_status)
+            if not s20_only:
+                check_map(node, receipts, geometry, config)
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()
+
+
+def main():
+    args = cli()
+    print('ROS_DOMAIN_ID=' + os.environ['ROS_DOMAIN_ID'], flush=True)
+    if args.role == 'record':
+        return record(args)
+    if args.role == 'check':
+        from elfin_trajectory_executor.record_probe import probe
+        graph('check', args.s20_only)
+        keys = ('joint_states', 'joint_motion', 'joint_kinematics', 'tcp_pose', 'robot_fault')
+        if not args.s20_only:
+            keys += ('color_raw', 'depth_raw', 'color_info', 'depth_info', 'yolo', 'livox_cloud', 'lidar_points')
+        report = probe(keys, seconds=4)
+        if report.error:
+            raise SystemExit(report.error)
+        for key, value in report.readings.items():
+            print(BY_ID[key].name, value.count, value.issue)
+        return int(any(row.issue for row in report.readings.values()))
+
+    common = dict(scene_tf_config=str(args.scene.resolve()), observer_config_file=str(args.observer.resolve()))
+    for path in common.values():
+        if not Path(path).is_file():
+            raise SystemExit(f'找不到配置文件 {path}')
+        print(path, hashlib.sha256(Path(path).read_bytes()).hexdigest())
+    if args.role == 'orin':
+        cmd = [str(HERE / 'orin_perception.sh'), '--with-map', 'semantic_device:=cuda',
+               'publish_suction_top_domain:=true', 'pickup_mode:=continuous',
+               *(key + ':=' + value for key, value in common.items())]
+        print(shlex.join(cmd), flush=True)
+        if not args.dry_run:
+            graph('orin')
+            os.environ['ORIN_REQUIRE_JUMBO'] = '1'
+            os.chdir(ROOT)
+            os.execv(cmd[0], cmd)
+        return
+    settings = planning_args(args, common)
+    remote = remote_orin(args)
+    if remote:
+        print(shlex.join(remote))
+    print(f'cps_telemetry monitor_only {args.robot_ip}:{args.robot_port} {args.rate_hz} Hz')
+    print('hardware_packing.launch.py', json.dumps(settings, indent=2), flush=True)
+    if not args.dry_run:
+        with (Path.home() / '.s20-acceptance.lock').open('a') as lock:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise SystemExit('本机已启动 S20 验收') from None
+            graph('plan')
+            return plan(args, settings, remote)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

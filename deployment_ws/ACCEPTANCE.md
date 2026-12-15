@@ -1,0 +1,93 @@
+# S20 与 Orin 双机验收
+
+在两台主机的仓库根目录运行 [acceptance.sh](scripts/acceptance.sh)。规划主机连接 S20，只读采样并启动联合规划服务。Orin 采集 RGB-D、运行 YOLO-World 和 Mid-360 LiDAR 建图。**只有规划主机发布关节状态。** 录制可以在任一台主机单独启停。
+
+启动前确认工具空载，现场标定与配置相符。不要同时运行现场执行器、其他 CPS 客户端、关节模拟器或回放。启动脚本不会上电、使能、下发运动、操作真空、声明空舱或发送规划请求。
+
+## 一条命令启动双机
+
+在规划主机替换下方 SSH 用户、主机名和 Orin 上的仓库绝对路径。先加 `--dry-run` 查看命令、配置摘要、控制器地址和输出目录。去掉它才会连接。
+
+```bash
+unset ROS_LOCALHOST_ONLY
+export ROS_DOMAIN_ID=7
+./deployment_ws/scripts/acceptance.sh plan \
+  --orin-host user@orin --orin-root /home/user/elfin_humble_ws
+```
+
+此方式要求已核验 SSH 主机密钥，能免交互登录，且远端非交互环境能找到传感器依赖。SSH 只启动 Orin 的 `orin` 角色。两端使用相同版本和默认配置。规划主机发现 SSH 子进程退出时会停止本次启动。断网后重试前，在两端核对是否有残留节点。
+
+也可分别启动。先在规划主机运行第一行，再在 Orin 运行第二行。已通过 SSH 启动时无需重复运行。
+
+```bash
+./deployment_ws/scripts/acceptance.sh plan
+./deployment_ws/scripts/acceptance.sh orin
+```
+
+- 规划主机默认连接 `192.168.0.10:10003`，目标采样率 50 Hz。可用 `--robot-ip`、`--robot-port`、`--rate-hz` 覆盖。实际频率以 `/elfin/cps_rate` 为准。规划记录在 `~/robotarm_bags/plan_时间戳/launch.json`，也可用 `--run-dir` 指向新目录。
+- 默认场景为 [现场标定](../src/luggage_description/config/scene_tf_site_20261210.yaml)，顶板 2.117 m。默认 [观测配置](../src/uld_occ_observer/config/observer.yaml) 使用 10 mm 栅格。自定义时分机启动，分别传 `--scene 文件 --observer 文件`，核对两端同类文件摘要。地图有效配置见规划目录中的 `map_owner`。
+- 规划主机提供 TF、MoveIt 静态场景、原生验证服务和 `/joint_operation/prepare`。当前实机预览采用 `canonical`、外部 OCC、模拟真空和禁用轨迹执行的 MoveIt。该模式不读取历史 Atlas，仿真专用的自适应 C++ 搜索仍未开放给实机。
+
+## 检查与预览
+
+等相机时钟锁定、YOLO 加载、TF 就绪和雷达完成融合。在规划主机新开终端，与启动端使用相同的 `ROS_DOMAIN_ID`。
+
+```bash
+./deployment_ws/scripts/acceptance.sh check
+```
+
+退出码 0 表示观察到唯一的 `/joint_states` 来源 `cps_telemetry`、六轴反馈、规划服务和静态物体，收到图像、内参、YOLO 消息、原始及过滤后的点云，并核对了自遮挡模型、地图几何和配置、有效状态和本轮融合回执。非零退出时按输出排查。可先用 `check --s20-only` 单独检查 S20 与规划端。
+
+- 关节源冲突或发现轨迹执行服务时，检查 ROS 域以及其他进程。脚本不会自动停止已有程序。
+- 无图像时检查 D555 序列号、时钟锁定和链路 MTU。无 OCC 回执时检查 LiDAR、两机时钟、关节与 TF 时间范围、空载遮罩确认和两端配置。单独启动 Orin 需要等待规划主机提供这些输入。
+- 此配置下 Humble 的 MoveIt 可能报告 `No 3D sensor plugin(s) defined for octomap updates` 和 `No controller_names specified`。这里使用外部 OCC，未配置 MoveIt 内置地图采集和运动控制器。仍须通过上述检查。
+- 消息可达不能证明识别正确或存在可行轨迹。现场需要实际规划预览时，使用下方已有工具查看入参。传入本次 `--run-dir`、独立核准的场景和机器人标定摘要、目标体素区域、静止判据与操作员信息。按会话提示显式确认交接。保留会话输出目录和 `launch.json`。
+
+```bash
+source scripts/setup/env.sh
+export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-7}"
+ros2 run luggage_planning manual_handoff.py --help
+```
+
+## 选择话题录制
+
+另开终端运行下方第一行进入菜单。输入空格分隔的编号、话题 ID 或一个预设名，回车默认选 `acceptance`，输入 `q` 退出。后几行是独立用法。脚本只订阅已有话题，不会再启动设备。
+
+```bash
+./deployment_ws/scripts/acceptance.sh record
+./deployment_ws/scripts/acceptance.sh record --list
+./deployment_ws/scripts/acceptance.sh record --topics acceptance -n cell01
+./deployment_ws/scripts/acceptance.sh record --topics s20 -n arm01
+./deployment_ws/scripts/acceptance.sh record --topics joint_states,cps_telemetry,joint_motion --dry-run
+```
+
+`s20` 包含关节、TCP、故障、TF、采样率和真空 IO。`acceptance` 还包含原生 RGB-D 和内参、语义输出、吸取域、LiDAR、过滤状态和 OCC 回执。原始图像和点云带宽高，优先在 Orin 本地录制并预留磁盘空间。部分事件话题需要检测到目标才有数据。录包不会保存全部服务请求或完整 OCC 快照。
+
+默认目录 `~/robotarm_bags`，可用 `-o` 指定父目录。每次使用新的 `-n` 名称。默认 SQLite3，装有 MCAP 插件时可选 `--storage mcap`。先在录制终端按 Ctrl+C，等缓存写完，再停止规划和感知。分机启动时两端分别停止。用 `source scripts/setup/env.sh` 后执行 `ros2 bag info ~/robotarm_bags/cell01` 检查消息数。
+
+| 话题 | 验收读数 |
+|---|---|
+| `/joint_states` | 六轴位置 rad、速度 rad/s，本站的 `effort` 存放电流 A，不能用作扭矩 |
+| `/elfin/cps_telemetry` | v6 JSON。实际位置、速度、加速度、jerk、电流，指令位置、速度、电流，TCP、IO、各项读取状态和实际采样率 |
+| `/elfin/joint_motion` | 运动量、来源、控制器限值、超限标记和急停状态 |
+| `/elfin/joint_kinematics`、`/elfin/tcp_pose` | 关节反馈与指令位置、末端位姿 |
+| `/elfin/cps_rate`、`/elfin/robot_fault` | 设定频率、实测频率、读取耗时和故障记录 |
+
+速度优先读取 CPS，回退时标为 `finite_diff`。加速度和 jerk 按实际采样时间差分得到。导数还未建立时来源为 `none`。指令速度 `q_cmd_vel_deg_s` 和指令电流 `i_cmd_a` 缺失时为空数组，检查 `sample_ok`、`q_cmd_vel_source` 与 `i_cmd_source`。实际电流见 `i_a`。区分 `/vacuum/io` 的现场读数与 `/vacuum/state` 的模拟状态。
+
+## 首次安装
+
+两端使用 ROS 2 Humble、系统 Python 3 和未激活 conda 的终端，校准时钟并确保 DDS 能跨机发现。避免叠加旧安装或 Jazzy 工作区。规划主机需要华沿 CPS Python SDK，可用 `HUAYAN_SDK` 指定含 `CPS.py` 的目录。
+
+```bash
+source scripts/setup/env.sh
+scripts/production/build.sh --evidence "docs/status/evidence/s20-build-$(date +%Y%m%d-%H%M%S)"
+```
+
+Orin 需要 CUDA 版 PyTorch、YOLO-World 权重、D555 DDS 库 `/home/hku_reconova/librealsense_dds/lib`、RealSense 驱动和 Livox SDK。默认读取 `deployment_ws/livox_ws/env.sh`，可用 `LIVOX_WS` 指定包含 `env.sh` 的目录。核对 D555 默认序列号 `419222302385`、[相机配置](config/d555_orin.yaml) 和 [Mid-360 配置](config/MID360s_config.json)。D555 网卡默认 `eno1`，可设置 `ORIN_JUMBO_NIC`。验收入口要求 MTU 9000，不会自动重置网卡。Orin 构建命令如下。
+
+```bash
+source scripts/setup/env.sh
+colcon build --base-paths src --paths deployment_ws/src/luggage_orin_bringup \
+  --packages-up-to luggage_orin_bringup --cmake-args -DBUILD_TESTING=OFF
+```

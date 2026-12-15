@@ -161,6 +161,7 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("pickup_in_process", default_value="false"),
+            DeclareLaunchArgument("publish_suction_top_domain", default_value="false"),
             DeclareLaunchArgument("pickup_compatibility_outputs", default_value="false"),
             DeclareLaunchArgument("pickup_evidence_dir", default_value="auto",
                                   description="Save local event picks per run, a directory, or disabled"),
@@ -229,7 +230,8 @@ def generate_launch_description():
                     "use_sim_time": "false",
                     **{name: LaunchConfiguration(name) for name in (
                         "scene_tf_config", "preprocessor_config", "pickup_mode",
-                        "pickup_in_process", "pickup_compatibility_outputs", "pickup_evidence_dir", "semantic_device", "publish_overlay")},
+                        "pickup_in_process", "pickup_compatibility_outputs", "pickup_evidence_dir", "semantic_device",
+                        "publish_overlay", "publish_suction_top_domain")},
                 }.items(),
                 condition=start_perception,
             ),

@@ -70,12 +70,22 @@ PY
 
 _ensure_jumbo() {
   local nic="${ORIN_JUMBO_NIC:-eno1}"
-  [[ -e "/sys/class/net/$nic" ]] || return 0
+  if [[ ! -e "/sys/class/net/$nic" ]]; then
+    if [[ ${ORIN_REQUIRE_JUMBO:-0} == 1 ]]; then
+      echo "D555 interface $nic missing. Set ORIN_JUMBO_NIC." >&2
+      exit 1
+    fi
+    return 0
+  fi
   local mtu
   mtu="$(cat "/sys/class/net/$nic/mtu")"
   if [[ "$mtu" == "9000" ]]; then
     echo "$nic mtu=9000"
     return 0
+  fi
+  if [[ ${ORIN_REQUIRE_JUMBO:-0} == 1 ]]; then
+    echo "D555 requires MTU 9000 on $nic (currently $mtu). Network unchanged." >&2
+    exit 1
   fi
   echo "$nic mtu=$mtu (need 9000 for D555); applying via /sbin/ip" >&2
   if ! sudo -n /sbin/ip link set "$nic" down; then

@@ -1,0 +1,120 @@
+"""Expand the actual acceptance commands without connecting to the cell."""
+import json
+import os
+from pathlib import Path
+import runpy
+import shlex
+import subprocess
+from types import SimpleNamespace
+
+import pytest
+from ament_index_python import packages
+from launch import LaunchContext
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, SetLaunchConfiguration
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.actions import Node
+
+ROOT = Path(__file__).resolve().parents[4]
+CLI = ROOT / 'deployment_ws/scripts/acceptance.sh'
+
+
+def run(*args, success=True):
+    result = subprocess.run([CLI, *args], text=True, capture_output=True,
+                            env=dict(os.environ, ROS_DOMAIN_ID='174'))
+    assert (result.returncode == 0) == success, result.stderr or result.stdout
+    return result.stdout
+
+
+def test_orin_acceptance_graph(tmp_path, monkeypatch):
+    command = shlex.split(run('orin', '--dry-run').splitlines()[-1])
+    assert command[1] == '--with-map'
+    context = LaunchContext()
+    context.launch_configurations.update(dict(arg.split(':=', 1) for arg in command[2:]))
+    monkeypatch.setenv('ROBOTICARM_ROOT', str(ROOT))
+    monkeypatch.setenv('ROS_HOME', str(tmp_path))
+    sdk = tmp_path / 'lib'
+    sdk.mkdir()
+    (sdk / 'liblivox_lidar_sdk_shared.so').touch()
+    monkeypatch.setenv('LIVOX_SDK_PREFIX', str(tmp_path))
+    real = packages.get_package_share_directory
+    monkeypatch.setattr(packages, 'get_package_share_directory',
+                        lambda name: str(tmp_path) if name == 'livox_ros_driver2' else real(name))
+    path = Path(real('luggage_orin_bringup')) / 'launch/orin_mapping.launch.py'
+    nodes = {}
+
+    def traverse(actions):
+        for action in actions:
+            if getattr(action, 'condition', None) and not action.condition.evaluate(context):
+                continue
+            if isinstance(action, Node):
+                name = action.node_executable
+                assert name not in nodes
+                nodes[name] = action
+            elif isinstance(action, (DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction)):
+                traverse(action.execute(context) or [])
+            elif hasattr(action, 'entities'):
+                traverse(action.entities)
+            elif isinstance(action, SetLaunchConfiguration):
+                action.execute(context)
+
+    traverse(PythonLaunchDescriptionSource(str(path)).get_launch_description(context).entities)
+    assert set(nodes) == {'realsense2_camera_node', 'd555_transport_adapter_node.py',
+                          'livox_ros_driver2_node', 'observer_node', 'observer_self_mask_node',
+                          'sensor_preprocessor_node.py', 'semantic_segmenter_node.py',
+                          'semantic_point_filter_node.py', 'luggage_detector_node.py'}
+    assert context.launch_configurations['semantic_device'] == 'cuda'
+    assert context.launch_configurations['publish_suction_top_domain'] == 'true'
+
+
+def test_plan_and_record_are_separate(tmp_path):
+    output = run('plan', '--dry-run', '--run-dir', tmp_path/'plan')
+    config = json.loads(output[output.index('{'):])
+    assert not (tmp_path/'plan').exists()
+    assert config['plan_only'] == 'true' and config['map_owner'] == 'external'
+    assert config['operation_search_mode'] == 'canonical'
+    assert all(config[key] == 'false' for key in ('start_executor', 'start_d555', 'start_perception'))
+    assert 'monitor_only' in output
+    run('plan', '--dry-run', '--run-dir', tmp_path, success=False)
+    run('plan', '--dry-run', '--rate-hz', 'nan', success=False)
+
+
+def test_feedback_requires_measured_current_but_allows_optional_command_gaps(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / 'deployment_ws/src/elfin_trajectory_executor'))
+    check = runpy.run_path(str(CLI.with_suffix('.py')))['check_feedback']
+    fields = {key: [0.] * 6 for key in ('q_rad', 'qd_rad_s', 'qdd_rad_s2', 'i_a')}
+    fields.update(schema='elfin_cps_telemetry/v6', rate_hz_act=48.,
+                  sample_ok={'acs': True, 'cur': True}, q_cmd_vel_source='sdk_missing',
+                  i_cmd_source='none', joint_motion={'jerk_rad_s3': [0.] * 6,
+                  'sources': {'vel': 'cps', 'acc': 'finite_diff', 'jerk': 'finite_diff'}})
+    check([SimpleNamespace(data=json.dumps(fields))] * 2)
+    fields['sample_ok']['cur'] = False
+    with pytest.raises(SystemExit, match='反馈不完整'):
+        check([SimpleNamespace(data=json.dumps(fields))] * 2)
+
+
+def test_one_command_remote_only_starts_perception():
+    output = run('plan', '--dry-run', '--orin-host', 'user@orin', '--orin-root', '/cell/robot arm')
+    ssh = shlex.split(next(line for line in output.splitlines() if line.startswith('ssh ')))
+    assert ssh[-2] == 'user@orin'
+    assert shlex.split(ssh[-1]) == ['exec', 'env', 'ROS_DOMAIN_ID=174',
+                                    '/cell/robot arm/deployment_ws/scripts/acceptance.sh', 'orin']
+    run('plan', '--dry-run', '--orin-host', 'user@orin', success=False)
+
+
+def test_record_exact_selection_and_defaults():
+    def command(topics):
+        return shlex.split(run('record', '--dry-run', '--topics', topics).splitlines()[-1])
+
+    cmd = command('joint_states,cps_telemetry')
+    assert cmd[:3] == ['ros2', 'bag', 'record']
+    assert cmd[-2:] == ['/joint_states', '/elfin/cps_telemetry']
+    assert '/tf' not in cmd and '-a' not in cmd
+    full = command('acceptance')
+    for topic in ('/joint_states', '/elfin/joint_motion', '/elfin/cps_telemetry',
+                  '/camera/d555/aligned_depth_to_color/image_raw', '/livox/lidar',
+                  '/uld_occ_observer/receipts', '/luggage/semantic/yolo_detections',
+                  '/luggage/suction_top_domain_v2'):
+        assert full.count(topic) == 1
+    assert '/livox/lidar/zstd' not in full
+    run('record', '--dry-run', '--topics', 'typo', success=False)
+    run('orin', 'start_executor:=true', success=False)
