@@ -119,3 +119,80 @@ def test_case_and_continuous_honor_selection(tmp_path):
 def test_invalid_selections_do_not_launch(tmp_path, args):
     with pytest.raises(subprocess.CalledProcessError):
         preview(tmp_path, *args)
+
+
+def test_all_entry_points_match_and_preserve_storage(tmp_path):
+    full, = preview(tmp_path, "all")
+    assert full[:3] == ["ros2", "bag", "record"]
+    assert "-a" in full and "--include-hidden-topics" in full and "-x" not in full
+    assert full[full.index("-s") + 1] == "mcap"
+    assert preview(tmp_path, "continuous", "--topics", "all") == [full]
+    legacy = subprocess.check_output(
+        [SCRIPT.with_name("record_all_topics.sh"), "-o", tmp_path, "-n", "case one", "--dry-run"],
+        text=True)
+    assert shlex.split(legacy) == full
+    sqlite, = preview(tmp_path, "all", "--storage", "sqlite3")
+    assert sqlite[sqlite.index("-s") + 1] == "sqlite3"
+    assert not list(tmp_path.iterdir())
+
+
+def test_d555_filter_is_explicit_and_preserves_valid_transports(tmp_path):
+    import re
+
+    command, = preview(tmp_path, "all", "--skip-invalid-d555")
+    assert "-a" in command and "--include-hidden-topics" in command
+    skip = re.compile(command[command.index("-x") + 1])
+    invalid = [
+        "color/image_raw/compressedDepth",
+        "depth/image_rect_raw/compressed",
+        "depth/image_rect_raw/theora",
+        "aligned_depth_to_color/image_hw/compressed",
+        "aligned_depth_to_color/image_raw/theora",
+    ]
+    assert all(skip.search("/camera/d555/" + suffix) for suffix in invalid)
+    for suffix in ("color/image_raw", "color/image_hw/compressed", "color/image_raw/theora",
+                   "depth/image_rect_raw/compressedDepth", "aligned_depth_to_color/image_hw",
+                   "aligned_depth_to_color/image_raw/compressedDepth", "depth/image_rect_raw"):
+        assert not skip.search("/camera/d555/" + suffix)
+    assert not skip.search("/other/camera/d555/depth/image_rect_raw/theora")
+    assert not skip.search("/joint_operation/execute_pickup_view/_action/feedback")
+    for args in (("continuous",), ("event",), ("site", "--topics", "all"),
+                 ("case", "--topics", "all"), ("all", "--topics", "native")):
+        with pytest.raises(subprocess.CalledProcessError):
+            preview(tmp_path, *args, "--skip-invalid-d555")
+    assert not list(tmp_path.iterdir())
+
+
+def test_menu_can_toggle_d555_exclusions_without_changing_the_all_default(tmp_path):
+    def select(keys):
+        output = terminal_preview(tmp_path, "\n\n5\n" + keys + "\n", "--storage", "mcap")
+        return shlex.split(output.splitlines()[-1])
+
+    assert "-x" in select("f\n")
+    assert "-x" not in select("f\nf\n")
+    assert "-x" not in select("")
+
+
+def test_attach_prioritizes_current_workspace_even_when_already_sourced(tmp_path):
+    # Emulate colcon's prepend-unless-present hook in a shell with two overlays.
+    install = tmp_path / "install"
+    install.mkdir()
+    (install / "local_setup.bash").write_text("""
+for var in AMENT_PREFIX_PATH LD_LIBRARY_PATH PYTHONPATH; do
+  if [[ :${!var}: != *":$repo/install/luggage_msgs:"* ]]; then
+    export "$var=$repo/install/luggage_msgs:${!var}"
+  fi
+done
+""")
+    env = dict(os.environ, ROS_DISTRO="humble", ROS_DOMAIN_ID="184", ROS_LOCALHOST_ONLY="1")
+    for var in ("AMENT_PREFIX_PATH", "LD_LIBRARY_PATH", "PYTHONPATH"):
+        env[var] = f"/old/install/luggage_msgs:{install}/luggage_msgs:/external"
+    output = subprocess.check_output(["bash", "-eu", "-c", """
+source "$1"
+DEPLOY=$2/deployment_ws STORAGE=sqlite3
+prepare_ros attach
+prepare_ros attach
+echo "$AMENT_PREFIX_PATH" "$LD_LIBRARY_PATH" "$PYTHONPATH" "$ROS_DOMAIN_ID" "$ROS_LOCALHOST_ONLY"
+""", "test", SCRIPT.parent / "recording/environment.bash", tmp_path], env=env, text=True)
+    expected = f"{install}/luggage_msgs:/old/install/luggage_msgs:/external"
+    assert output.split() == [expected] * 3 + ["184", "1"]

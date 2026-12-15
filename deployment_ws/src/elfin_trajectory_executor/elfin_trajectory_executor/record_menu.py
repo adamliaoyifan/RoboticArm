@@ -33,6 +33,7 @@ class Recording:
     dry_run: bool
     duration: str = "15"
     note: str = ""
+    skip_invalid_d555: bool = False
 
     def arguments(self, token):
         args = [self.action]
@@ -47,6 +48,8 @@ class Recording:
         if self.note:
             args.extend(["--note", self.note])
         args.extend(["--storage", self.storage])
+        if self.skip_invalid_d555:
+            args.append("--skip-invalid-d555")
         if self.dry_run:
             args.append("--dry-run")
         return args
@@ -386,6 +389,11 @@ def _review(ask, write, probe, plan, selection):
             duration = f" · 时长 {plan.duration} 秒" if plan.action == "case" else ""
             write(f"备注 {plan.note or '无'}{duration}")
             hints = ["n 改名", "m 备注"]
+            filter_available = plan.action == "continuous" and pack == "all"
+            if filter_available:
+                state = "已跳过 D555 的 5 路不兼容编码" if plan.skip_invalid_d555 else "全量，可能触发 D555 编码报错"
+                write(state)
+                hints.append("f 切换 D555 过滤")
             if ids:
                 hints.append("d 详情")
             if active:
@@ -403,7 +411,9 @@ def _review(ask, write, probe, plan, selection):
                 return None
             if key == "r" and active:
                 break
-            if key == "d" and ids:
+            if key == "f" and filter_available:
+                plan.skip_invalid_d555 = not plan.skip_invalid_d555
+            elif key == "d" and ids:
                 _catalog(write, mode, ids, edit=False)
             elif key == "n":
                 new = ask("新名称，回车保留", text=True)

@@ -41,12 +41,13 @@ def cli():
             command.add_argument('--robot-port', type=int, default=os.getenv('ROBOT_PORT', '10003'))
             command.add_argument('--rate-hz', type=float, default=50.)
     record = roles.add_parser('record', help='仅订阅已有话题，默认交互选题')
-    record.add_argument('--topics', help='acceptance、s20、native_occ 或逗号分隔的话题 ID')
+    record.add_argument('--topics', help='acceptance、s20、native_occ、all 或逗号分隔的话题 ID')
+    record.add_argument('--skip-invalid-d555', action='store_true', help='仅 all，跳过 5 路不兼容编码')
     record.add_argument('--list', action='store_true')
     record.add_argument('--dry-run', action='store_true')
     record.add_argument('-n', '--name')
     record.add_argument('-o', '--out', type=Path)
-    record.add_argument('--storage', choices=('sqlite3', 'mcap'), default='sqlite3')
+    record.add_argument('--storage', choices=('sqlite3', 'mcap'))
     check = roles.add_parser('check', help='检查唯一关节源、传感器流、OCC 和规划服务')
     check.add_argument('--s20-only', action='store_true', help='仅检查 S20 和规划服务')
     return parser.parse_args()
@@ -54,7 +55,7 @@ def cli():
 
 def record(args):
     if args.list or not args.topics:
-        print('预设组  ' + ', '.join(PRESETS))
+        print('预设组  ' + ', '.join([*PRESETS, 'all (含隐藏话题)']))
         for i, spec in enumerate(BY_ID.values(), 1):
             print(f'{i:2}  {spec.topic_id:22} {spec.name}  {spec.msg_type}')
         if args.list:
@@ -67,9 +68,11 @@ def record(args):
         ids = dict(enumerate(BY_ID, 1))
         args.topics = ','.join(ids.get(int(s), s) if s.isdecimal() else s
                                for s in selection.replace(',', ' ').split()) or 'acceptance'
-    if args.topics == 'all':
-        raise SystemExit('请明确选择验收话题')
-    cmd = [str(HERE / 'record.sh'), 'continuous', '--topics', args.topics, '--storage', args.storage]
+    cmd = [str(HERE / 'record.sh'), 'continuous', '--topics', args.topics]
+    if args.storage or args.topics != 'all':
+        cmd.extend(['--storage', args.storage or 'sqlite3'])
+    if args.skip_invalid_d555:
+        cmd.append('--skip-invalid-d555')
     if args.name:
         cmd.extend(['-n', args.name])
     if args.out:

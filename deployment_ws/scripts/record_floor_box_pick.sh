@@ -53,8 +53,6 @@ if [[ ! -s "${EV}/observe_startup.yaml" ]]; then
   cat "${EV}/observe_startup.err" >&2 || true
 fi
 
-# record_all_topics.sh defaults domain 11; env already exported 7.
-export ROS_DOMAIN_ID="${ROS_DOMAIN_ID}"
 stdbuf -oL -eL "${DEPLOY}/scripts/record_all_topics.sh" \
   -o "${EV}/bags" -n pick > "${EV}/bag_record.log" 2>&1 &
 BAG_PID=$!

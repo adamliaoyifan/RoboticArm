@@ -13,6 +13,32 @@ simulation stack. Do not treat it as a replacement for
 
 ## 录制和回灌
 
+### 常用命令
+
+在本仓库的 `deployment_ws` 下运行。已有感知和规划节点时，下面的命令只订阅数据。一次运行一条，按 Ctrl+C 停止，等写盘完成再退出其他节点。
+
+| 目的 | 命令 |
+|---|---|
+| 全部话题，含隐藏和后续发现的话题，写入 MCAP | `./scripts/record.sh all` |
+| 跳过 D555 的 5 路不兼容编码，其余同上 | `./scripts/record.sh all --skip-invalid-d555` |
+| 只录验收话题 | `./scripts/record.sh continuous --topics acceptance --storage mcap` |
+| 查看最终命令，不录包 | `./scripts/record.sh all --dry-run` |
+| 离线核对传感器 | `./scripts/record.sh check ~/robotarm_bags/包名` |
+
+默认保存到 `~/robotarm_bags`，可用 `-o 父目录 -n 包名` 指定新目录。Attach 未设置 `ROS_DOMAIN_ID` 时使用 7，已有值优先。脚本会加载本仓库已构建的消息包。无需加载其他检出目录或临时脚本。全量命令缺少 MCAP 插件时会报错，显式加 `--storage sqlite3` 才切换格式。
+
+全量订阅可能触发按需编码。D555 过滤只针对 `/camera/d555/` 下的以下路径。
+
+- `color/image_raw/compressedDepth`
+- `depth/image_rect_raw/compressed` 和 `depth/image_rect_raw/theora`
+- `aligned_depth_to_color/image_hw/compressed` 和 `aligned_depth_to_color/image_raw/theora`
+
+原图、彩色 JPEG、深度 compressedDepth 和隐藏的动作反馈仍在订阅范围内。其他订阅者也可能触发编码。用 `ros2 bag info` 查看每个话题的消息数。若持续出现 `Failure in topics discovery`，请停止录制，检查本仓库的消息包构建版本和发布端是否匹配。
+
+### 菜单与兼容入口
+
+旧命令 `record_all_topics.sh`、`record_site.sh` 和 `record_perception_case.sh` 分别转发到 `record.sh all`、`record.sh site` 和 `record.sh case`。旧全量入口未设置域时从 11 改为 7。需要域 11 时请显式设置 `ROS_DOMAIN_ID=11`。验收会话需要统一停止和状态管理时，使用 `./scripts/acceptance.sh record --topics all`，由同一录制脚本执行。
+
 在 `deployment_ws` 运行 `./scripts/record.sh` 打开中文菜单，`./scripts/record.sh event` 直接选用急停窗口。
 想先熟悉流程可用 `./scripts/record.sh --dry-run`。每一步都能按 `q` 取消，按 `b` 返回上一步。
 
@@ -23,7 +49,7 @@ simulation stack. Do not treat it as a replacement for
 3. 默认选 Raw。输入 `d 3` 展开 Pick 的话题名、类型与 QoS，`e 3` 从 Pick 增减话题。
    Custom 从空白开始，输入空格分隔的编号切换，再按回车完成。按 `a` 查看高级包。
    驱动模式的 Raw、Pick、OCC 使用原生深度和点云。Event 只允许明确的话题列表。
-4. Attach 实录前采样约 2 秒，显示接收频率和按消息大小估计的写入量。All 只抽查 Raw。
+4. Attach 连续录制选 All 后，确认页可按 `f` 切换 D555 过滤，默认不过滤。Attach 实录前采样约 2 秒，显示接收频率和按消息大小估计的写入量。All 只抽查 Raw。
    缺少所选核心传感器数据或 Event 触发源时按 `r` 重试。仅缺可选话题时须按 `y` 确认。
    按 `n` 改名、`m` 写备注、`d` 查详情。Case 可按 `t` 改时长。预演和待启动的驱动不做实时探测。
 

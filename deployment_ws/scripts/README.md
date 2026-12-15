@@ -54,6 +54,7 @@ A=./deployment_ws/scripts/acceptance.sh
 | 规划机检查整条链路 | `$A check` |
 | 只检查 S20 与规划服务 | `$A check --s20-only` |
 | 查看可选话题 | `$A record --list` |
+| 全量 MCAP，含隐藏话题 | `$A record --topics all`，见[录制速查](../README.md#常用命令) |
 | Orin 录制已有数据 | `$A record --topics acceptance` |
 
 ## 版本和旧入口

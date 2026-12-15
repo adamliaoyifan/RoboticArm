@@ -5,6 +5,7 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage: record.sh [--dry-run]     open the guided menu
+       record.sh all [--skip-invalid-d555] [--storage mcap|sqlite3]
        record.sh [event] [--mode pendant|real|attach --joints y|n --topics SET]
        record.sh continuous [--topics raw|native|pick|occ|motion|all|LIST]
        record.sh check BAG_DIR  (sensor counts and types, offline)
@@ -13,6 +14,9 @@ Usage: record.sh [--dry-run]     open the guided menu
        record.sh case -n NAME [-t SEC]
 
 Common: [-o DIR] [-n NAME] [--storage mcap|sqlite3] [--topics SET] [--note TEXT] [--dry-run]
+all        Attach to every topic including hidden ones. Defaults to MCAP.
+           --skip-invalid-d555 omits five incompatible D555 image transports.
+           Ctrl+C stops recording. ROS_DOMAIN_ID defaults to 7.
 event      Emergency-stop window, 10 s before + 2 s after. No flags opens the event menu.
 continuous Existing graph only. Default raw uses RGB, both CameraInfo, Zstd depth
            and Zstd LiDAR. native uses Image and PointCloud2. all includes hidden topics.
@@ -22,7 +26,8 @@ case       Starts the static perception graph including the executor. No pick co
            PICKUP_MODE=event requests one observation after the recorder subscribes.
 SET        motion, site, perception, native, raw, pick, occ, native_occ or comma-separated topic IDs.
            Orin raw/pick/occ require attach. For example:
-  ./scripts/record.sh continuous --topics raw --storage mcap
+  ./scripts/record.sh all
+  ./scripts/record.sh continuous --topics native --storage mcap
   ./scripts/record.sh --mode attach --joints n --topics motion --storage mcap
 EOF
 }
@@ -39,48 +44,18 @@ profile() {
     /usr/bin/python3 -m elfin_trajectory_executor.record_profiles "$@"
 }
 
-prepare_ros() {
-  local repo prefix
-  repo="$(dirname "$DEPLOY")"
-  if [[ $1 == attach ]]; then
-    set +u
-    if [[ -z ${ROS_DISTRO:-} ]]; then
-      if [[ -f /opt/ros/jazzy/setup.bash ]]; then
-        source /opt/ros/jazzy/setup.bash
-      else
-        source /opt/ros/humble/setup.bash
-      fi
-    fi
-    for prefix in "$repo/install" "$DEPLOY/install"; do
-      if [[ -f "$prefix/local_setup.bash" ]]; then
-        source "$prefix/local_setup.bash"
-      fi
-    done
-    set -u
-  else
-    [[ -f /opt/ros/jazzy/setup.bash ]] || fail "驱动模式需要 ROS Jazzy"
-    [[ -f $DEPLOY/install/local_setup.bash ]] || fail "先构建 deployment_ws"
-    [[ -f $DEPLOY/livox_ws/install/local_setup.bash ]] || fail "缺少 Livox overlay"
-    [[ -f $repo/install/local_setup.bash || -f $repo/elfin_humble_ws/install/local_setup.bash ]] ||
-      fail "缺少主工作区 install"
-    source "$DEPLOY/scripts/env_jazzy_real.sh"
-  fi
-  if [[ $STORAGE == mcap ]]; then
-    source "$DEPLOY/scripts/recording/mcap.bash"
-    /usr/bin/python3 -c 'import rosbag2_py; raise SystemExit("mcap" not in rosbag2_py.get_registered_writers())' ||
-      fail "缺少 ros-${ROS_DISTRO}-rosbag2-storage-mcap，可选择 --storage sqlite3"
-  fi
-}
-
 DEPLOY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG_SRC="$DEPLOY/src/elfin_trajectory_executor"
+source "$DEPLOY/scripts/recording/environment.bash"
 ACTION=event
+SKIP_INVALID_D555=0
 MENU_ARGS=()
 case ${1:-} in
   check)
     [[ $# == 2 ]] || fail "record.sh check BAG_DIR"
     export PYTHONPATH="$PKG_SRC${PYTHONPATH:+:$PYTHONPATH}"
     exec /usr/bin/python3 -m elfin_trajectory_executor.recorded_inputs "$2" ;;
+  all) ACTION=continuous; shift; set -- --topics all "$@" ;;
   event) MENU_ARGS+=(--event-only); shift ;;
   continuous|site|case) ACTION=$1; shift ;;
 esac
@@ -98,8 +73,13 @@ while (( $# )); do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --dry-run) DRY=1 ;;
+    --skip-invalid-d555) SKIP_INVALID_D555=1 ;;
+    --topics)
+      [[ -z $TOPICS && $# -gt 1 && -n $2 && $2 != -* ]] || fail "请只指定一次 --topics 和话题组"
+      TOPICS=$2
+      shift ;;
     --attach) [[ $ACTION == site ]] || fail "仅 site 支持 --attach"; ATTACH=1 ;;
-    -o|--out|-n|--name|--storage|--mode|--joints|--topics|-t|--duration|--note)
+    -o|--out|-n|--name|--storage|--mode|--joints|-t|--duration|--note)
       [[ $# -gt 1 && -n $2 && $2 != --attach && $2 != --dry-run ]] || fail "缺少 $1 的值"
       case "$1" in
         -o|--out) OUT_DIR=$2 ;;
@@ -107,7 +87,6 @@ while (( $# )); do
         --storage) STORAGE=$2 ;;
         --mode) [[ $ACTION == event ]] || fail "仅 event 支持 --mode"; MODE=$2 ;;
         --joints) [[ $ACTION == event || $ACTION == site ]] || fail "仅 event 和 site 支持 --joints"; JOINTS=$2 ;;
-        --topics) TOPICS=$2 ;;
         -t|--duration) [[ $ACTION == case && $2 =~ ^[0-9]+$ ]] || fail "case 需要非负整数秒"; DURATION=$2 ;;
         --note) NOTE=$2 ;;
       esac
@@ -126,6 +105,9 @@ while (( $# )); do
 done
 [[ $NAME != */* && $NAME != .* ]] || fail "名称必须是单个目录名"
 [[ -z $STORAGE || $STORAGE == mcap || $STORAGE == sqlite3 ]] || fail "存储格式需要 mcap 或 sqlite3"
+if (( SKIP_INVALID_D555 )) && [[ $TOPICS != all || ( $ACTION != continuous && $ATTACH != 1 ) ]]; then
+  fail "--skip-invalid-d555 仅用于已有话题的全量录制 (record.sh all)"
+fi
 if [[ $ACTION == event ]]; then
   if [[ -z $MODE && -z $JOINTS && -z $TOPICS ]]; then
     [[ -t 0 ]] || fail "需要交互终端，或显式传入 --mode --joints --topics"
@@ -161,7 +143,12 @@ case $ACTION in
   continuous)
     TOPICS=${TOPICS:-raw}
     if [[ $TOPICS == all ]]; then
-      NAME=${NAME:-all_topics_$STAMP}
+      STORAGE=${STORAGE:-mcap}
+      if (( SKIP_INVALID_D555 )); then
+        NAME=${NAME:-d555_filtered_$STAMP}
+      else
+        NAME=${NAME:-all_topics_$STAMP}
+      fi
     else
       NAME=${NAME:-record_orin_$STAMP}
     fi ;;
@@ -173,38 +160,8 @@ BAG_PATH="$OUT_DIR/$NAME"
 if [[ $DRY == 0 ]]; then mkdir -p "$OUT_DIR"; fi
 
 if [[ $ACTION == site ]]; then
-  for arg in "${EXTRA[@]}"; do
-    [[ $arg != --dry-run && $arg != --attach ]] || fail "$arg 请放在 -- 前面"
-    [[ ${arg,,} != execution_backend:=servo_esj ]] || fail "servo_esj is rejected on this S20"
-    [[ $arg != record_mode:=* ]] || fail "请用 site pendant 或 site real 选择模式"
-  done
-  cmd=(ros2 launch elfin_trajectory_executor record_site.launch.py
-    "record_mode:=$MODE" "bag_path:=$BAG_PATH" use_rviz:=false "${EXTRA[@]}")
-  if [[ -n $JOINTS ]]; then
-    case "$JOINTS" in
-      y) cmd+=(publish_joint_states:=true) ;;
-      n) cmd+=(publish_joint_states:=false) ;;
-      *) fail "--joints 需要 y 或 n" ;;
-    esac
-  fi
-  if [[ -n $TOPICS ]]; then
-    if [[ $TOPICS == all ]]; then
-      cmd+=(bag_topics:=all)
-    else
-      topic_args="$(profile --site-topics "$MODE" "$TOPICS")"
-      mapfile -t selected <<<"$topic_args"
-      cmd+=("${selected[@]}")
-    fi
-  fi
-  [[ -z $STORAGE ]] || cmd+=("bag_storage:=$STORAGE")
-  if [[ $DRY == 1 ]]; then show_command "${cmd[@]}"; exit; fi
-  prepare_ros "$MODE"
-  if pgrep -f '[l]ivox_ros_driver2_node' >/dev/null; then
-    fail "Livox 正在运行。请用 continuous 录制现有话题。"
-  fi
-  if [[ $MODE == real ]]; then echo "REAL 模式将使能机械臂，请安排人员值守急停"; fi
-  save_note "$BAG_PATH.note.txt"
-  exec "${cmd[@]}"
+  source "$DEPLOY/scripts/recording/site.bash"
+  exit
 fi
 
 cmd=(ros2 bag record -o "$BAG_PATH" --max-cache-size 67108864)
@@ -215,6 +172,10 @@ QOS="$PKG_SRC/config/bag_qos_overrides.yaml"
 if [[ $ACTION == case ]]; then cmd+=(--disable-keyboard-controls); fi
 if [[ $TOPICS == all ]]; then
   cmd+=(-a --include-hidden-topics)
+  if (( SKIP_INVALID_D555 )); then
+    # D555 remaps aligned JPEG to image_hw, but Theora stays on image_raw.
+    cmd+=(-x '^/camera/d555/(color/image_raw/compressedDepth|depth/image_rect_raw/(compressed|theora)|aligned_depth_to_color/(image_hw/compressed|image_raw/theora))$')
+  fi
 else
   names="$(profile --names "$TOPICS" "$ACTION")"
   mapfile -t selected <<<"$names"
@@ -227,5 +188,8 @@ fi
 if [[ $DRY == 1 ]]; then show_command "${cmd[@]}"; exit; fi
 prepare_ros attach
 save_note "$BAG_PATH.note.txt"
-echo "ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}  $TOPICS -> $BAG_PATH" >&2
+if (( SKIP_INVALID_D555 )); then
+  echo "已跳过 D555 的 5 路不兼容编码，保留原图和 compressedDepth 深度" >&2
+fi
+echo "ROS_DOMAIN_ID=$ROS_DOMAIN_ID  $TOPICS  ${STORAGE:-ROS默认格式} -> $BAG_PATH" >&2
 exec "${cmd[@]}"

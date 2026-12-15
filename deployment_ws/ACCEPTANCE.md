@@ -141,6 +141,7 @@ ROS_DOMAIN_ID=7 ./deployment_ws/scripts/perception_web.sh
 ```bash
 ./deployment_ws/scripts/acceptance.sh record
 ./deployment_ws/scripts/acceptance.sh record --list
+./deployment_ws/scripts/acceptance.sh record --topics all
 ./deployment_ws/scripts/acceptance.sh record --topics acceptance -n cell01
 ./deployment_ws/scripts/acceptance.sh record --topics s20 -n arm01
 ./deployment_ws/scripts/acceptance.sh record --topics joint_states,cps_telemetry,joint_motion --dry-run
@@ -148,7 +149,7 @@ ROS_DOMAIN_ID=7 ./deployment_ws/scripts/perception_web.sh
 
 `s20` 包含关节、TCP、故障、TF、采样率和真空 IO。`acceptance` 还包含原生 RGB-D 和内参、语义输出、吸取域、LiDAR、过滤状态和 OCC 回执。原始图像和点云带宽高，优先在 Orin 本地录制并预留磁盘空间。部分事件话题需要检测到目标才有数据。录包不会保存全部服务请求或完整 OCC 快照。
 
-默认目录 `~/robotarm_bags`，可用 `-o` 指定父目录。每次使用新的 `-n` 名称。默认 SQLite3，装有 MCAP 插件时可选 `--storage mcap`。先在录制终端按 Ctrl+C，等缓存写完，再停止规划和感知。分机启动时两端分别停止。用 `source scripts/setup/env.sh` 后执行 `ros2 bag info ~/robotarm_bags/cell01` 检查消息数。
+默认目录 `~/robotarm_bags`，可用 `-o` 指定父目录。每次使用新的 `-n` 名称。全量 `--topics all` 默认 MCAP，含隐藏话题，可加 `--skip-invalid-d555` 跳过[五路不兼容编码](README.md#常用命令)。其他验收选择默认 SQLite3，装有 MCAP 插件时可选 `--storage mcap`。先在录制终端按 Ctrl+C，等缓存写完，再停止规划和感知。分机启动时两端分别停止。用 `source scripts/setup/env.sh` 后执行 `ros2 bag info ~/robotarm_bags/cell01` 检查消息数。
 
 | 话题 | 验收读数 |
 |---|---|

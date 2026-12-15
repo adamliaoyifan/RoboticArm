@@ -290,3 +290,16 @@ def test_prepare_waits_for_matching_server_without_request(tmp_path, monkeypatch
     finally:
         node.destroy_node()
         rclpy.shutdown()
+
+
+def test_record_all_uses_continuous_recorder_defaults():
+    def preview(*args):
+        return shlex.split(run('record', '--dry-run', '--topics', 'all', *args).splitlines()[-1])
+
+    full = preview()
+    assert full[:3] == ['ros2', 'bag', 'record']
+    assert full[full.index('-s') + 1] == 'mcap'
+    assert '--include-hidden-topics' in full and '-x' not in full
+    filtered = preview('--skip-invalid-d555', '--storage', 'sqlite3')
+    assert '-x' in filtered and filtered[filtered.index('-s') + 1] == 'sqlite3'
+    run('record', '--dry-run', '--topics', 's20', '--skip-invalid-d555', success=False)

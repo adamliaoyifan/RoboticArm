@@ -27,6 +27,7 @@ S20 / Orin 只读验收    仓库根目录运行 ./deployment_ws/scripts/accepta
   web --port 8788       Orin 查看器 http://127.0.0.1:8788
   check                 规划端检查整条链路，单查规划端用 check --s20-only
   record --topics acceptance   录制已有话题，选题用 record --list
+  record --topics all          全量 MCAP，含隐藏话题，可加 --skip-invalid-d555
 
 local、plan、orin、sensors 可加 --dry-run 查看命令。local、plan 可加 --preflight 查冲突。
 场景由规划端启动。只有 sensors 时不能用 --plan-only。更多说明见 deployment_ws/scripts/README.md
