@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orin · 现场监视器</title>
+<link rel="stylesheet" href="/style.css">
+<main>
+<header>
+  <svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true">
+    <rect width="42" height="42" rx="12" fill="#087868"/>
+    <path stroke="#e2fff4" stroke-width="2" stroke-linejoin="round" d="M21 7 34 14.5 21 22 8 14.5Z M8 21 21 28.5 34 21 M8 27 21 34.5 34 27"/>
+  </svg>
+  <h1>ORIN <span>现场监视器</span></h1>
+  <em>轻量版</em>
+  <div class="right"><span id="link">连接中</span><span id="domain">ROS —</span><button id="pause">暂停刷新</button></div>
+</header>
+<section class="metrics">
+  <div><label>关节反馈 <small>S20</small></label><strong id="jRate">—</strong> Hz<p id="jHint">等待关节反馈</p></div>
+  <div><label>目标检测 <small>YOLO</small></label><strong id="yRate">—</strong> Hz<p id="yHint">等待检测框</p></div>
+  <div><label>雷达过滤 <small>MID-360</small></label><strong id="lRate">—</strong> Hz<p id="lHint">等待过滤状态</p></div>
+  <div><label>地图版本 <small>OCC</small></label><strong id="rev">—</strong><p id="mHint">等待地图状态</p></div>
+</section>
+<section class="panels">
+<article>
+  <h2>感知视图 <select id="source" aria-label="预览来源">
+    <option value="boxes">检测框 · 实时</option><option value="overlay">YOLO 标注</option>
+    <option value="rgb">RGB 彩色</option><option value="depth">深度图</option>
+    <option value="lidar">雷达原始点云</option><option value="filtered">过滤点云</option>
+  </select><button id="grab" disabled>取一帧</button></h2>
+  <div class="stage" id="sensorStage">
+    <canvas id="view" width="960" height="540"></canvas>
+    <img id="photo" alt="传感器快照" hidden>
+    <div class="center" id="wait">等待检测消息</div>
+  </div>
+  <footer id="caption">只接收框坐标，不传输原图</footer>
+</article>
+<article>
+  <h2>ULD 高程图 <span id="state">等待数据</span><button class="primary" id="surface">读取高程</button></h2>
+  <div class="stage" id="mapStage">
+    <img id="map" alt="OCC 高程快照" hidden>
+    <div class="center" id="mapWait">按需读取高程快照</div>
+    <div id="legend" hidden>0 m <i></i> <span id="high"></span></div>
+  </div>
+  <footer id="mapNote">相对舱底高度 · 深色区没有占据高度记录</footer>
+</article>
+</section>
+<section class="panels bottom">
+<article>
+  <h2>关节角度 <small>单位 °</small></h2>
+  <div id="joints"></div>
+</article>
+<article>
+  <h2>融合状态 <span id="receipt">等待回执</span></h2>
+  <div class="stats">
+    <div>已融合<b id="integrated">—</b></div><div>队列拒绝<b id="reject">—</b></div>
+    <div>排队耗时<b id="queue">—</b></div><div>融合耗时<b id="fusion">—</b></div>
+  </div>
+</article>
+</section>
+<div class="foot"><span id="updated">尚未刷新</span><span>只读监视 · 状态每秒刷新 · 图像、点云与高程按需读取</span></div>
+</main>
+<script src="/dashboard.js"></script>
+</html>
