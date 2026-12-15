@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orin · 感知监视器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091018;color:#e9f3fa;font:14px system-ui,sans-serif}
+main{max-width:1750px;margin:auto;padding:2vw}header,section,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:22px;margin:0 auto 0 0}b{color:#61e5c1;letter-spacing:.12em}button,select{background:#182b39;color:#bce7fa;border:1px solid #344c5e;padding:7px 12px;border-radius:7px;cursor:pointer}
+button:hover{background:#204159}section{margin:18px 0;color:#9db3c6;font:14px monospace}strong{color:#63e4c1}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+article{background:#101e2b;border:1px solid #223847;border-radius:12px;overflow:hidden}
+#mini{position:absolute;bottom:5%;right:1.5%;width:31%;height:auto;border:1px solid #7195a7;border-radius:5px;cursor:default;pointer-events:none}
+h2 small{padding:0}h2{font-size:15px;margin:0;padding:12px 15px;height:54px;display:flex;align-items:center;justify-content:space-between}
+.stage{position:relative;aspect-ratio:16/10;background:#060d14;display:grid;place-items:center}
+canvas,img{position:absolute;width:100%;height:100%;object-fit:contain}canvas{cursor:grab;touch-action:none}
+img:not([src]){display:none}small{font-size:13px;color:#a9c2d1;display:block;padding:11px 14px;overflow-wrap:anywhere}
+span{color:#8ea8bc;padding:10px;text-align:center}footer{margin-top:15px;color:#8ea8bc;font-size:13px}
+i{display:inline-block;width:90px;height:7px;border-radius:5px;background:linear-gradient(90deg,#30123b,#4688fa,#1ae4b6,#a4fc3c,#faba39,#e3430a,#7a0403)}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.grid{grid-template-columns:1fr}main{padding:14px}}
+
+#cell{display:grid;grid-template-columns:minmax(0,1fr) 328px;gap:14px;margin-bottom:14px}
+#world{width:100%;height:auto;display:block;position:static;background:#091521}
+aside{padding:17px;background:#101e2b;border:1px solid #223847;border-radius:12px;line-height:1.6}
+aside small{padding:4px 0}aside output{display:block;font:14px monospace;color:#d8e6ef;margin:4px 0 12px}
+#joints{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+#joints div{font:14px monospace;background:#192d3d;border-radius:6px;padding:9px 6px}
+#poseStatus{font-weight:600;color:#ffc16d}
+#cell h2{height:auto;gap:8px;flex-wrap:wrap}#cell button{padding:5px 10px}
+@media(max-width:980px){#cell{grid-template-columns:1fr}}
+</style>
+<main><header><h1><b>ORIN</b>　感知监视器</h1><label><input type="checkbox" id="inset" checked> 图像显示场景小窗</label><button id="pause">暂停预览</button><label><input type="checkbox" id="autoOcc"> OCC 每 6 秒刷新</label><button id="read">读取 OCC 快照</button></header>
+<section id="rates">正在连接本机 ROS 2 …</section>
+<div id="cell">
+<article><h2>S20　/　ULD　现场布局 <div><button id="homeView">复位视角</button>
+<button id="planView">俯视</button> <button id="shell">隐藏舱体</button></div></h2>
+<canvas id="world" width="1100" height="540"></canvas>
+<small id="assetInfo">加载本地 URDF 和仿真模型…</small></article>
+<aside><div id="poseStatus">读取关节状态…</div>
+<div id="joints"></div><small>舱体原点 · 基座系 XYZ / m</small><output id="relative"></output>
+<small>舱体姿态 · 基座系 RPY / °</small><output id="rotation"></output>
+<small>舱口参考点 · 基座系 XYZ / m</small><output id="door"></output>
+<small id="toolTitle">吸盘接触点 · ULD 系 XYZ / m</small><output id="tool"></output>
+<small id="site"></small><small>青色为舱口，网格间距 0.5 m。仅显示，不下发动作。</small></aside></div>
+<div class="grid"></div>
+<footer>拖动旋转 · 滚轮缩放 · 双击复位　<i></i> 低 → 高　 深度与高程黑色区域无有效值　·　点云为抽样显示，地图仅手动刷新</footer></main>
+<script>
+const $=id=>document.getElementById(id);
+let paused=false;
+const cards=[
+ ['rgb','D555 · 彩色','<select id="mode"><option value="overlay">YOLO 检测</option><option value="rgb">原始 RGB</option><option value="aperture">RGB + 舱口投影</option></select>'],
+ ['depth','对齐深度','0 – 4 m'],
+ ['cloud','RGB-D · 彩色点云','相机坐标'],
+ ['raw','Mid-360 · 点云','<select id="source"><option value="raw">原始扫描</option><option value="uld">ULD 内部</option></select>'],
+ ['occ','OCC · 占据体素中心','ULD'],
+ ['height','高程图 · 相对舱底','+Y ↑　+X →']
+];
+const plots={};
+for(const [id,title,tools] of cards){
+ const box=document.createElement('article');
+ const plot=['raw','cloud','occ'].includes(id);
+ box.innerHTML='<h2>'+title+'<small>'+tools+'</small></h2><div class="stage"><span id="'+id+'wait">等待数据</span>'+
+ (plot?'<canvas width="720" height="450" id="'+id+'"></canvas>':'<img id="'+id+'">')+
+ '</div><small id="'+id+'note">—</small>';
+ document.querySelector('.grid').append(box);
+ if(plot)plots[id]=scatter($(id));
+}
+const insetCanvas=document.createElement('canvas');
+insetCanvas.id='mini';insetCanvas.width=440;insetCanvas.height=216;
+$('rgb').parentNode.append(insetCanvas);insetCanvas.hidden=true;
+function refreshInset(){
+ insetCanvas.hidden=!$('inset').checked||!insetCanvas.dataset.ready||!$('rgb').src||$('rgb').style.visibility==='hidden';
+}
+$('inset').onchange=refreshInset;
+function scatter(canvas){
+ const ctx=canvas.getContext('2d');
+ let yaw=0,pitch=.25,zoom=1,points,colors,drag;
+ const palette=Array.from({length:128},(_,i)=>'hsl('+(193-i*1.22)+',80%,60%)');
+ function draw(){
+  ctx.clearRect(0,0,720,450);
+  if(!points)return;
+  const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch);
+  const scale=zoom*(canvas.id==='occ'?175:canvas.id==='raw'?50:105);
+  for(let j=0;j<points.length;j+=4){
+   const x=points[j],y=points[j+1],z=points[j+2];
+   const px=360+(a*x-b*y)*scale;
+   const py=225-(c*(z-(canvas.id==='occ'?1.32:0))+d*(b*x+a*y))*scale;
+   if(px<0||px>720||py<0||py>450)continue;
+   ctx.fillStyle=colors[j/4];ctx.fillRect(px,py,3,3);
+  }
+ }
+ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]};
+ canvas.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pitch+=(e.clientY-drag[1])*.01;drag=[e.clientX,e.clientY];draw()};
+ canvas.onlostpointercapture=()=>drag=null;
+ canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.15,Math.min(15,zoom*Math.exp(-e.deltaY*.001)));draw()};
+ canvas.ondblclick=()=>{yaw=0;pitch=.25;zoom=1;draw()};
+ return buffer=>{
+  points=new Float32Array(buffer);const bytes=new Uint8Array(buffer);colors=[];
+  for(let j=0;j<points.length;j+=4){
+   const k=j*4+12;
+   colors.push(bytes[k+3]?'rgb('+bytes[k]+','+bytes[k+1]+','+bytes[k+2]+')':
+     palette[Math.min(127,Math.max(0,Math.floor((points[j+2]+.5)*48)))]);
+  }
+  draw();
+ };
+}
+function show(id,msg,error=''){
+ $(id+'wait').textContent=error;
+ $(id+'note').textContent=msg;
+ $(id).style.visibility=error?'hidden':'visible';
+ if(id==='rgb')refreshInset();
+}
+const active=()=>!paused&&!document.hidden;
+async function loop(fn,ms){
+ try{if(active())await fn()}finally{setTimeout(()=>loop(fn,ms),ms)}
+}
+const selected=id=>id==='rgb'?$('mode').value:id==='raw'?$('source').value:id;
+async function update(id){
+ const key=selected(id);
+ try{
+  let res=await fetch('/view/'+key,{cache:'no-store'});
+  if(key!==selected(id)||!active())return;
+  if(!res.ok)throw Error((await res.json()).error);
+  if(plots[id])plots[id](await res.arrayBuffer());
+  else{
+   const old=$(id).src;
+   $(id).src=URL.createObjectURL(await res.blob());
+   if(old)URL.revokeObjectURL(old);
+  }
+  show(id,decodeURIComponent(res.headers.get('X-Details')));
+ }catch(e){show(id,'等待数据',e.message)}
+}
+for(const id of ['rgb','depth','cloud','raw'])loop(()=>update(id),plots[id]?850:300);
+loop(async()=>{
+ try{
+  const s=await (await fetch('/status',{cache:'no-store'})).json();
+  $('rates').innerHTML=['rgb','depth','raw','masked','yolo'].map((k,i)=>
+    ['RGB','Depth','Livox','已过滤','YOLO'][i]+' <strong>'+(s[k]??'—')+'</strong> Hz').join('　')+'　检测框 '+(s.boxes??'—');
+ }catch(e){$('rates').textContent='无法连接 Orin'}
+},1000);
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'继续预览':'暂停预览'};
+$('source').onchange=()=>show('raw','切换中','等待新扫描');
+$('mode').onchange=()=>show('rgb','切换中','等待新图像');
+let lastOccRequest=-Infinity;
+async function readOccupancy(){
+ if($('read').disabled)return;
+ lastOccRequest=performance.now();
+ $('read').disabled=true;
+ $('read').textContent='读取中…';
+ try{
+  const r=await fetch('/snapshot',{method:'POST'});
+  const s=await r.json();if(!r.ok)throw Error(s.error);
+  const occupied=Uint8Array.from(atob(s.cloud),c=>c.charCodeAt(0)).buffer;
+  plots.occ(occupied);window.showOccupancy?.(occupied,s.label);
+  $('height').src='data:image/png;base64,'+s.image;
+  const label=s.label+' · '+new Date().toLocaleTimeString();
+  show('height',label+' · 0 – '+s.high+' m');show('occ',label);
+ }catch(e){
+  window.showOccupancy?.(new ArrayBuffer(0),'');
+  for(const id of ['occ','height'])show(id,'快照不可用',e.message);
+ }finally{$('read').disabled=false;$('read').textContent='读取 OCC 快照'}
+}
+$('read').onclick=readOccupancy;
+loop(async()=>{
+ if($('autoOcc').checked && performance.now()-lastOccRequest>=6000)await readOccupancy();
+},500);
+for(const id of ['occ','height'])show(id,'尚未读取','点击上方「读取 OCC 快照」');
+</script><script src="/scene.js" onerror="document.getElementById('cell').hidden=true;document.getElementById('cell').style.display='none';document.getElementById('inset').parentNode.hidden=true"></script></html>

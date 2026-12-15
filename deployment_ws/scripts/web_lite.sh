@@ -4,7 +4,7 @@ set -eo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source /opt/ros/humble/setup.bash
 source "$here/../../install/local_setup.bash"
-export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-7}"
+source "$here/acceptance_dds.bash"
 export OPENBLAS_NUM_THREADS=1
 # Pass the default explicitly so the session registry tracks the same port.
 case " $* " in

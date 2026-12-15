@@ -219,3 +219,74 @@ def test_preflight_checks_graph_without_starting_plan(tmp_path, monkeypatch, cap
     assert calls == [('plan', 'start')]
     assert '检查通过' in capsys.readouterr().out
     assert not (tmp_path / 'robotarm_bags').exists()
+
+
+def test_quick_guide_without_ros(tmp_path):
+    result = subprocess.run([CLI], cwd=tmp_path, env={'PATH': '/usr/bin:/bin', 'ROS_DISTRO':'jazzy'},
+                            text=True, capture_output=True, check=True)
+    assert 'local --plan-only' in result.stdout
+    assert 'web --port' in result.stdout
+    assert run('--help') == run() == run('help')
+
+
+def test_local_shortcuts_reuse_existing_commands(tmp_path):
+    for mode in ([], ['--plan-only']):
+        args = [*mode, '--dry-run', '--run-dir', tmp_path/'plan']
+        assert run('local', *args) == run(*args, cli=CLI.with_name('orin_plan.sh'))
+    assert not (tmp_path/'plan').exists()
+    assert run('sensors', '--dry-run').strip() == (
+        'ORIN_REQUIRE_JUMBO=1 ' + str(CLI.with_name('orin_perception.sh')))
+    run('sensors', '--with-map', success=False)
+
+
+def test_passive_web_forwarding(tmp_path):
+    # Run against an echo-only viewer, without starting ROS or a socket.
+    entry = tmp_path / CLI.name
+    entry.write_bytes(CLI.read_bytes())
+    entry.chmod(0o755)
+    viewer = tmp_path / 'perception_web.sh'
+    viewer.write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')
+    viewer.chmod(0o755)
+    assert run('web', '--port', '8788', '--scene', 'a b', cli=entry).splitlines() == [
+        '--port', '8788', '--scene', 'a b']
+
+
+def test_prepare_waits_for_matching_server_without_request(tmp_path, monkeypatch):
+    import rclpy
+    from luggage_msgs.srv import PrepareJointOperationV2
+    from std_srvs.srv import Trigger
+
+    monkeypatch.syspath_prepend(str(ROOT / 'deployment_ws/src/elfin_trajectory_executor'))
+    monkeypatch.setenv('ROS_LOCALHOST_ONLY', '1')
+    monkeypatch.setenv('ROS_DOMAIN_ID', '173')
+    monkeypatch.setenv('ROS_LOG_DIR', str(tmp_path))
+    wait = runpy.run_path(str(CLI.with_suffix('.py')))['wait_for_prepare']
+    rclpy.init(args=[])
+    node = rclpy.create_node('joint_operation_prepare')
+    name = '/joint_operation/prepare'
+    calls = []
+
+    def reject(request, response):
+        calls.append(request)
+        return response
+
+    try:
+        with pytest.raises(SystemExit, match='节点可见'):
+            wait(node, timeout=.25)
+        wrong = node.create_service(Trigger, name, reject)
+        with pytest.raises(SystemExit, match='PrepareJointOperationV2'):
+            wait(node, timeout=.3)
+        node.destroy_service(wrong)
+
+        def register():
+            timer.cancel()
+            node.create_service(PrepareJointOperationV2, name, reject)
+
+        timer = node.create_timer(2.2, register)
+        wait(node, timeout=6)
+        assert timer.is_canceled()
+        rclpy.spin_once(node, timeout_sec=.1)
+        assert not calls
+    finally:
+        node.destroy_node()
+        rclpy.shutdown()

@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # Orin Humble perception graph. Planning runs separately.
+# For S20 acceptance use acceptance.sh orin, paired with acceptance.sh plan.
+# Direct invocation defaults to sensors only. See README.md for other modes.
+#
+# Legacy ThinkPad workflow only. Do not combine it with read-only acceptance.
 # Frozen flow: docs/hardware/2026-09-22_orin_deploy_baseline.md
 # Later perception edits must keep this entry point and the ThinkPad
 # commands below. Do not fold CPS, MoveIt, or a second camera into it.
@@ -22,6 +26,15 @@
 set -euo pipefail
 
 DEPLOY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+  echo 'orin_perception.sh [--with-map] [ROS 参数]  默认无 OCC。验收配对见 acceptance.sh help。'
+  exit 0
+fi
+if [[ -z ${ROBOTICARM_ACCEPTANCE_SESSION:-} ]]; then
+  role=sensors
+  if [[ ${1:-} == --with-map ]]; then role=orin; fi
+  exec /usr/bin/python3 -B "$DEPLOY/scripts/acceptance_session.py" run "$role" "$DEPLOY/scripts/orin_perception.sh" "$@"
+fi
 WITH_MAP=false
 if [[ "${1:-}" == --with-map ]]; then
   WITH_MAP=true
@@ -102,8 +115,8 @@ _ensure_jumbo
 if ping -c 1 -W 1 -M do -s 8972 192.168.11.55 >/dev/null 2>&1; then
   echo "D555 jumbo path OK"
 else
-  echo "WARNING: jumbo ping to 192.168.11.55 failed. Host MTU may be 9000" >&2
-  echo "  while a switch/camera hop is 1500. Color/depth may stay 0 Hz." >&2
+  echo "WARNING: no reply to 9000-byte IPv4 ping (DF) at 192.168.11.55." >&2
+  echo "  Check camera and path MTU separately. Verify DDS discovery and RGB/depth rates independently." >&2
 fi
 
 unset PYTHONPATH COLCON_PREFIX_PATH AMENT_PREFIX_PATH CMAKE_PREFIX_PATH
@@ -120,8 +133,7 @@ if [[ -f "$DEPLOY/install/local_setup.bash" ]]; then
 fi
 set -u
 
-export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-7}"
-unset ROS_LOCALHOST_ONLY
+source "$DEPLOY/scripts/acceptance_dds.bash"
 export ROBOTICARM_ROOT="$REPO"
 export LUGGAGE_CLIP_VENDOR_DIR="$REPO/third_party/perception/vendor"
 if [[ -d "$DDS_LIB" ]]; then
@@ -132,6 +144,6 @@ echo "ROS_DOMAIN_ID=${ROS_DOMAIN_ID} ROBOTICARM_ROOT=${ROBOTICARM_ROOT}"
 echo "Orin perception launch. The planning launch owns CPS and scene TF."
 
 if [[ "$WITH_MAP" == true ]]; then
-  exec ros2 launch luggage_orin_bringup orin_mapping.launch.py "$@"
+  exec ros2 launch --noninteractive luggage_orin_bringup orin_mapping.launch.py "$@"
 fi
-exec ros2 launch luggage_perception orin_perception.launch.py "$@"
+exec ros2 launch --noninteractive luggage_perception orin_perception.launch.py "$@"

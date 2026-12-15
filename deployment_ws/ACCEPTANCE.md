@@ -2,9 +2,20 @@
 
 现场联调先做 [P0-1 双机只读验收](../plans/2026-12-15-loading-priorities.md)。新 C++ 规划器接入实机预览单独验收，见同一清单的 P0-5。
 
+忘记启动顺序时，运行 `./deployment_ws/scripts/acceptance.sh` 查看[启动配对速查](scripts/README.md)。
 在各主机的仓库根目录运行 [acceptance.sh](scripts/acceptance.sh)。规划主机连接 S20，只读采样并启动联合规划服务。Orin 采集 RGB-D、运行 YOLO-World 和 Mid-360 LiDAR 建图。**只有规划主机发布关节状态。** 录制可以在任一台主机单独启停。
 
 启动前确认工具空载，现场标定与配置相符。不要同时运行现场执行器、其他 CPS 客户端、关节模拟器或回放。启动脚本不会上电、使能、下发运动、操作真空、声明空舱或发送规划请求。
+
+正常退出按一次 Ctrl+C。另开终端运行 `./deployment_ws/scripts/acceptance.sh status` 查看登记任务，`stop` 停止本机当前仓库和域内的登记任务，`cleanup` 只清理管理进程已退出的残留。分机需分别核对。参见[退出和残留清理](scripts/README.md#退出和残留清理)。
+
+## 双机 DDS 配置
+
+两端在各自的 ROS 终端运行 `./deployment_ws/scripts/acceptance.sh dds`。应看到相同的 `ROS_DOMAIN_ID=7`、`RMW_IMPLEMENTATION=rmw_fastrtps_cpp` 和 `discovery=SUBNET`。如需覆盖域，在两端显式设置同一个 `ROS_DOMAIN_ID`。脚本保留已设置的值，包括 0。
+
+验收入口使用 Fast DDS 默认传输和子网发现，忽略旧 XML、静态对端、Discovery Server 和仅本机发现设置。独立运行 ROS CLI 时，在加载 ROS 和工作区后执行 `source deployment_ws/scripts/acceptance_dds.bash`。已有进程不会自动切换。可用 `ros2 topic list --no-daemon --spin-time 3` 绕过旧 CLI 缓存。
+
+现场规划机使用 Jazzy，Orin 使用 Humble。跨版本端点可能显示 `_NODE_NAME_UNKNOWN_` 并产生 `sequence size exceeds remaining buffer`。用实际消息验证收发，例如 `timeout 8 ros2 topic echo /joint_states --once --qos-reliability best_effort`。节点归属无法核实时保留原有验收检查。
 
 ## Orin 单机只读预览
 
@@ -88,6 +99,8 @@ export ROS_DOMAIN_ID=7
 ./deployment_ws/scripts/acceptance.sh check
 ```
 
+Orin 的 `check` 和 `check --s20-only` 在初始 2 秒采样后确认唯一 CPS 关节源，随后最多再等 15 秒，确认 `/joint_operation/prepare` 能匹配 `PrepareJointOperationV2` 客户端。等待期间继续接收遥测，不发送规划请求。若超时，查看启动终端中 `joint_operation_prepare_node.py` 的日志。单独启动 `orin` 或 `sensors` 不会提供此服务。服务匹配成功后仍需检查 MoveIt 场景和相应数据流。
+
 退出码 0 表示观察到唯一的 `/joint_states` 来源 `cps_telemetry`、六轴反馈、规划服务和静态物体，收到图像、内参、YOLO 消息、原始及过滤后的点云，并核对了自遮挡模型、地图几何和配置、有效状态和本轮融合回执。非零退出时按输出排查。可先用 `check --s20-only` 单独检查 S20 与规划端。
 
 - 关节源冲突或发现轨迹执行服务时，检查 ROS 域以及其他进程。脚本不会自动停止已有程序。
@@ -100,6 +113,26 @@ source scripts/setup/env.sh
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-7}"
 ros2 run luggage_planning manual_handoff.py --help
 ```
+
+## 轻量网页预览
+
+在已经运行感知的 Orin 上另开终端，从仓库根目录运行。脚本使用 Humble、系统 Python 3、aiohttp、NumPy、OpenCV 和已安装的本仓库 ROS 包。它只连接已有数据源，不会启动驱动或发送运动请求。
+
+```bash
+ROS_DOMAIN_ID=7 ./deployment_ws/scripts/perception_web.sh
+```
+
+本机打开 <http://127.0.0.1:8787>。远程查看可在电脑上执行 `ssh -N -L 8787:127.0.0.1:8787 用户名@Orin地址`，然后访问同一网址。默认仅监听本机，服务无身份验证。用 Ctrl+C 退出。
+
+- 三维布局使用现场启动入口的 S20 URDF、基座标定、末端组件和仓库中的 Gazebo ULD 视觉网格。无需启动 Gazebo。选择「俯视」「隐藏舱体」查看舱口和 OCC。端口被旧查看器占用时，可以加 `--port 8788` 启动新版。
+- ULD 原点、姿态和舱口参考点以 `elfin_base_link` 为基准，接触点以 `container_link` 为基准。位置单位 m，角度单位 °。三维显示按名称映射唯一发布源的六轴 `/joint_states`，每 200 ms 查询一次。数据缺失、重复、过期超过 1 s 或时间戳超前超过 100 ms 时，回到 SRDF home 并标注静态参考。该姿态只用于显示，不会发布关节或 TF。
+- 彩色图右下角可关闭场景小窗。小窗显示当前三维视角，并非按相机像素配准。选择「RGB + 舱口投影」时使用彩色相机内参和图像时间戳对应的 TF 绘制几何轮廓，不进行遮挡推断。缺少 TF 时等待，不用静态姿态推算现场投影。
+- 彩色图可切换原图与 YOLO 叠加图。深度伪彩范围 0 到 4 m。彩色点云以时间差不超过 5 ms 的对齐深度和 RGB 结合彩色内参反投影，每 5 个像素抽样。顶部频率是本机订阅接收频率。浏览器按较低频率刷新。
+- Mid-360 默认显示原始扫描。切换到 ULD 内部后按扫描时间查询 TF，优先使用自遮挡过滤点云，否则明确标记原始裁剪。按舱内尺寸和倒角裁剪。缺少 TF 时不显示裁剪结果。拖动旋转，滚轮缩放，双击复位。
+- 建图就绪后点击「读取 OCC 快照」。按需分页读取同一快照的占据体素中心和相对舱底的保守高程，点云最多显示 16000 点。黑色表示没有占据高度，不能由此推断为空闲。默认手动读取，也可勾选「OCC 每 6 秒刷新」。暂停或隐藏页面时停止自动读取。显示的滞后是获取快照时距最后融合帧的时间，超过 2 秒标记「过期 · 仅预览」。规划端独立检查新鲜度。自定义场景时传入与建图一致的 `--scene 文件 --observer 文件`。默认使用现场配置和 10 mm 栅格。
+- 暂停或隐藏页面会停止预览轮询，ROS 订阅仍在。正式测量性能前退出查看器，避免额外订阅和快照开销。
+
+离线测试在加载 Humble 和仓库安装环境后运行 `python3 -m unittest discover -s deployment_ws/scripts/perception_web -p 'test_*.py'`。
 
 ## 选择话题录制
 
@@ -129,7 +162,7 @@ ros2 run luggage_planning manual_handoff.py --help
 
 ## 首次安装
 
-两端使用 ROS 2 Humble、系统 Python 3 和未激活 conda 的终端，校准时钟并确保 DDS 能跨机发现。避免叠加旧安装或 Jazzy 工作区。规划主机需要华沿 CPS Python SDK，可用 `HUAYAN_SDK` 指定含 `CPS.py` 的目录。
+以下首次安装步骤使用 ROS 2 Humble、系统 Python 3 和未激活 conda 的终端，校准时钟并确保 DDS 能跨机发现。避免叠加旧安装或 Jazzy 工作区。规划主机需要华沿 CPS Python SDK，可用 `HUAYAN_SDK` 指定含 `CPS.py` 的目录。
 
 ```bash
 source scripts/setup/env.sh
@@ -143,3 +176,20 @@ source scripts/setup/env.sh
 colcon build --base-paths src --paths deployment_ws/src/luggage_orin_bringup \
   --packages-up-to luggage_orin_bringup --cmake-args -DBUILD_TESTING=OFF
 ```
+
+## Orin 单机诊断与退出复核
+
+D555 启动脚本用 `ping -M do -s 8972` 检查禁止分片的 9000 字节 IPv4 报文。该检查独立于 DDS 发现和 RGB-D 接收。主机 MTU 9000 不代表相机或交换机支持同样大小。可在停流后以 `~/librealsense_dds/bin/rs-dds-config --serial-number 419222302385` 读取相机配置。检查实际出图时分别记录彩色和对齐深度接收率以及 DDS 丢样日志。避免仅根据 ping 结果修改相机参数。
+
+在已有 Humble Livox 工作空间中，停驱动后可运行 `deployment_ws/scripts/build_livox_humble_sdk.sh` 重建启动时使用的共享 SDK。已验证 SDK 源码版本为 `08f523c9`。脚本保留上游源码，将临时构建目录与旧库备份路径打印到终端。回退时在停驱动后将该目录的 `original.so` 复制回 `sdk_prefix/lib/liblivox_lidar_sdk_shared.so`。脚本只更新这个共享库，未改静态库或其他安装副本。检查启动日志中的 `[mid360]` SDK 目录。主机调试点云 UDP 端口默认为 26632，可在构建时设置 `LIVOX_DEBUG_PORT`，须选择未占用端口。数据及 IMU 仍使用 56301 和 56401。SDK 内部 C++ 符号保持局部，避免其自带 spdlog 与 ROS 系统日志库共享析构实现。
+
+持续感知开启后，在已加载安装环境的另一终端检查实际端点和至少十个不同时间戳的标签掩码。标签掩码发布和订阅使用 BEST_EFFORT，支撑深度和实例掩码保留 RELIABLE。退出测试使用独立解释器，不连接硬件。
+
+```bash
+source /opt/ros/humble/setup.bash
+source install/local_setup.bash
+ROS_DOMAIN_ID=7 ORIN_LIVE_QOS=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -qs src/luggage_perception/test/test_orin_mask_qos.py
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q src/luggage_perception/test/test_standalone_runtime.py
+```
+
+按 Ctrl+C 停止单机感知后，核对七个进程均正常退出，无 SDK 绑定失败、内存释放错误、QoS 冲突、重复关闭或无效上下文发布。确认设备端口已释放再重启。

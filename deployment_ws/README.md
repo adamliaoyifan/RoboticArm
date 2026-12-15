@@ -4,7 +4,9 @@
 simulation stack. Do not treat it as a replacement for
 `src/luggage_perception` canonical preprocessor configs.
 
-## S20 与 Orin 双机验收
+## S20 与 Orin 单机和双机验收
+
+先看[启动配对速查](scripts/README.md)。在仓库根目录运行 `./deployment_ws/scripts/acceptance.sh` 可显示所有常用组合。
 
 [实机验收手册](ACCEPTANCE.md) 包含一键启动、分机启动、只读规划检查和选题录制。
 在 `deployment_ws` 下运行 `./scripts/acceptance.sh --help` 查看入口。只有规划主机发布关节状态，Orin 负责感知和 OCC 建图。

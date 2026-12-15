@@ -259,6 +259,36 @@ def check_owners(node, role, owners, local_orin):
         raise SystemExit('\n'.join(conflicts))
 
 
+def wait_for_prepare(node, timeout=15.0):
+    """Match the actual server without submitting a planning request."""
+    import rclpy
+    from luggage_msgs.srv import PrepareJointOperationV2
+
+    name = '/joint_operation/prepare'
+    try:
+        client = node.create_client(PrepareJointOperationV2, name)
+    except RuntimeError as exc:
+        raise SystemExit(f'无法创建 {name} 的 PrepareJointOperationV2 客户端，{exc}') from exc
+    try:
+        if client.service_is_ready():
+            return
+        start = time.monotonic()
+        print(f'等待联合规划服务 {name}，最多 {timeout:g} 秒', flush=True)
+        while not client.service_is_ready():
+            remaining = timeout - (time.monotonic() - start)
+            if remaining <= 0:
+                visible = 'joint_operation_prepare' in node.get_node_names()
+                state = '可见' if visible else '未发现'
+                raise SystemExit(
+                    f'联合规划服务 {name} 等待 {timeout:g} 秒超时，'
+                    f'joint_operation_prepare 节点{state}，'
+                    '未匹配 PrepareJointOperationV2 服务端。请检查 local 或 plan 的启动日志')
+            rclpy.spin_once(node, timeout_sec=min(remaining, 0.1))
+        print(f'{name} 已就绪，等待 {time.monotonic() - start:.2f} 秒', flush=True)
+    finally:
+        node.destroy_client(client)
+
+
 def graph(role, s20_only=False, local_orin=None):
     import rclpy
     from rclpy.action.graph import get_action_server_names_and_types_by_node
@@ -279,6 +309,12 @@ def graph(role, s20_only=False, local_orin=None):
         end = time.monotonic() + 2
         while time.monotonic() < end:
             rclpy.spin_once(node, timeout_sec=0.1)
+        if role == 'check':
+            initial = [p.node_name for p in node.get_publishers_info_by_topic('/joint_states')]
+            if initial != ['cps_telemetry']:
+                raise SystemExit(f'需要唯一只读 CPS 关节源，当前 /joint_states {initial}')
+            wait_for_prepare(node)
+        # Recheck ownership and execution conflicts after discovery has settled.
         owners = [p.node_name for p in node.get_publishers_info_by_topic('/joint_states')]
         if role != 'orin' and any(
                 'control_msgs/action/FollowJointTrajectory' in types
@@ -291,8 +327,6 @@ def graph(role, s20_only=False, local_orin=None):
             print('/joint_states', owners)
             if owners != ['cps_telemetry'] or 'trajectory_executor' in node.get_node_names():
                 raise SystemExit('需要唯一只读 CPS 关节源')
-            if '/joint_operation/prepare' not in dict(node.get_service_names_and_types()):
-                raise SystemExit('联合规划服务缺失')
             check_feedback(samples)
             geometry, config = check_planner(node, None if s20_only else mask_status)
             if not s20_only:
