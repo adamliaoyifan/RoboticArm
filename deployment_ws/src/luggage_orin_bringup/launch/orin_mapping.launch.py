@@ -33,6 +33,9 @@ def _map_nodes(context):
     srdf = semantic_srdf_text((description / 'config/S20_with_camera.srdf').read_text())
     nodes = map_observer_nodes(
         owner, use_sim_time=False, sources='lidar',
+        # At ~300 ms per fusion on Orin an eight-scan backlog alone exceeds
+        # the 2 s preview budget. Bound waiting at both admission stages.
+        ingress_queue_capacity=1, worker_queue_capacity=1,
         robot_description=urdf, robot_description_semantic=srdf,
         structure_calibration_file=calibration, structure_sensor_mount_id=mount,
         structure_geometry_hash=descriptor_from_scene_config(load_scene_tf_config(scene)).geometry_hash)
