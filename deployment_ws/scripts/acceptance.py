@@ -1,4 +1,4 @@
-"""Two-host acceptance. Start each owner once, then attach a passive recorder."""
+"""Local Orin or two-host acceptance. Start each owner once, then attach a passive recorder."""
 import argparse
 from datetime import datetime
 import fcntl
@@ -29,6 +29,8 @@ def cli():
         command.add_argument('--scene', type=Path, default=SCENE)
         command.add_argument('--observer', type=Path, default=OBSERVER)
         if role == 'plan':
+            command.add_argument('--local-orin', choices=('start', 'existing'),
+                                 help='在 Orin 本机启动或复用感知和地图')
             command.add_argument('--orin-host', help='通过 SSH 同时启动 Orin，例如 user@orin')
             command.add_argument('--orin-root', type=Path, help='Orin 上的仓库绝对路径')
             command.add_argument('--run-dir', type=Path)
@@ -87,7 +89,21 @@ def planning_args(args, common):
                 operation_run_dir=str(run.resolve()))
 
 
-def remote_orin(args):
+def orin_command(common):
+    return [str(HERE / 'orin_perception.sh'), '--with-map', 'semantic_device:=cuda',
+            'publish_suction_top_domain:=true', 'pickup_mode:=continuous',
+            *(key + ':=' + value for key, value in common.items())]
+
+
+def perception_command(args, common):
+    if args.local_orin:
+        if args.orin_host or args.orin_root:
+            raise SystemExit('单机模式不支持 SSH 参数')
+        if os.getenv('ROS_LOCALHOST_ONLY') == '1' and not args.dry_run:
+            raise SystemExit('orin_perception.sh 使用网络发现，请先 unset ROS_LOCALHOST_ONLY')
+        if args.local_orin == 'existing':
+            return []
+        return ['env', 'ORIN_REQUIRE_JUMBO=1', *orin_command(common)]
     if not args.orin_host and not args.orin_root:
         return []
     if not args.orin_host or not args.orin_root or not args.orin_root.is_absolute():
@@ -102,7 +118,7 @@ def remote_orin(args):
             'exec ' + shlex.join(command)]
 
 
-def plan(args, settings, remote):
+def plan(args, settings, perception):
     from ament_index_python.packages import get_package_share_directory
     from launch import LaunchDescription, LaunchService
     from launch.actions import ExecuteProcess, IncludeLaunchDescription, RegisterEventHandler, Shutdown
@@ -111,8 +127,9 @@ def plan(args, settings, remote):
     from launch_ros.actions import Node
 
     model = Path("/proc/device-tree/model")
-    if Path("/etc/nv_tegra_release").exists() or (model.exists() and "Orin" in model.read_text()):
-        raise SystemExit('Orin 不能运行关节发布端')
+    jetson = Path("/etc/nv_tegra_release").exists() or (model.exists() and "Orin" in model.read_text())
+    if jetson and not args.local_orin:
+        raise SystemExit('Orin 本机只读规划请使用 orin_plan.sh')
     path = Path(get_package_share_directory('luggage_planning')) / 'launch/hardware_packing.launch.py'
     monitor = Node(package='elfin_trajectory_executor', executable='cps_telemetry',
                    name='cps_telemetry', output='screen', parameters=[dict(use_sim_time=False,
@@ -124,12 +141,14 @@ def plan(args, settings, remote):
             failed.append(event.process_name)
             return [Shutdown(reason=f'{event.process_name} exited')]
 
-    service = LaunchService(argv=[])
+    # Propagate shutdown even if a supervisor signals only this process.
+    service = LaunchService(argv=[], noninteractive=True)
     service.include_launch_description(LaunchDescription([
         RegisterEventHandler(OnProcessExit(on_exit=stopped)),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path)), launch_arguments=settings.items()),
         monitor,
-        *([ExecuteProcess(cmd=remote, output='screen')] if remote else []),
+        *([ExecuteProcess(cmd=perception, cwd=str(ROOT), output='screen',
+                          sigterm_timeout='15')] if perception else []),
     ]))
     status = service.run()
     if failed:
@@ -214,7 +233,24 @@ def check_map(node, receipts, geometry, config):
         raise SystemExit('未确认唯一、有效且正在融合的 OCC 地图')
 
 
-def graph(role, s20_only=False):
+def check_owners(node, role, owners, local_orin):
+    if role == 'plan':
+        names = set(node.get_node_names())
+        if owners or {'trajectory_executor', 'cps_telemetry'} & names:
+            raise SystemExit(f'关节发布者或执行器已存在 {owners}')
+        if local_orin:
+            scene = {'robot_state_publisher', 'container_tf_publisher', 'scene_assets'} & names
+            if scene:
+                raise SystemExit(f'场景发布者已存在 {sorted(scene)}')
+    if role == 'orin' or local_orin:
+        expected = 1 if local_orin == 'existing' else 0
+        for topic in ('/uld_occ_observer/receipts', '/livox/lidar', '/camera/d555/color/image_raw'):
+            count = node.count_publishers(topic)
+            if count != expected:
+                raise SystemExit(f'{topic} 需要 {expected} 个发布者，发现 {count}')
+
+
+def graph(role, s20_only=False, local_orin=None):
     import rclpy
     from rclpy.action.graph import get_action_server_names_and_types_by_node
     from rclpy.qos import qos_profile_sensor_data
@@ -240,13 +276,8 @@ def graph(role, s20_only=False):
                 for pair in node.get_node_names_and_namespaces()
                 for _, types in get_action_server_names_and_types_by_node(node, *pair)):
             raise SystemExit('已发现轨迹执行服务，拒绝只读验收')
-        if role == 'orin':
-            for topic in ('/uld_occ_observer/receipts', '/livox/lidar', '/camera/d555/color/image_raw'):
-                if node.count_publishers(topic):
-                    raise SystemExit(f'已有发布者 {topic}')
-        elif role == 'plan':
-            if owners or {'trajectory_executor', 'cps_telemetry'} & set(node.get_node_names()):
-                raise SystemExit(f'关节发布者或执行器已存在 {owners}')
+        if role != 'check':
+            check_owners(node, role, owners, local_orin)
         else:
             print('/joint_states', owners)
             if owners != ['cps_telemetry'] or 'trajectory_executor' in node.get_node_names():
@@ -286,9 +317,7 @@ def main():
             raise SystemExit(f'找不到配置文件 {path}')
         print(path, hashlib.sha256(Path(path).read_bytes()).hexdigest())
     if args.role == 'orin':
-        cmd = [str(HERE / 'orin_perception.sh'), '--with-map', 'semantic_device:=cuda',
-               'publish_suction_top_domain:=true', 'pickup_mode:=continuous',
-               *(key + ':=' + value for key, value in common.items())]
+        cmd = orin_command(common)
         print(shlex.join(cmd), flush=True)
         if not args.dry_run:
             graph('orin')
@@ -297,9 +326,11 @@ def main():
             os.execv(cmd[0], cmd)
         return
     settings = planning_args(args, common)
-    remote = remote_orin(args)
-    if remote:
-        print(shlex.join(remote))
+    perception = perception_command(args, common)
+    if perception:
+        print(shlex.join(perception))
+    elif args.local_orin:
+        print('复用本机感知与地图')
     print(f'cps_telemetry monitor_only {args.robot_ip}:{args.robot_port} {args.rate_hz} Hz')
     print('hardware_packing.launch.py', json.dumps(settings, indent=2), flush=True)
     if not args.dry_run:
@@ -308,8 +339,8 @@ def main():
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise SystemExit('本机已启动 S20 验收') from None
-            graph('plan')
-            return plan(args, settings, remote)
+            graph('plan', local_orin=args.local_orin)
+            return plan(args, settings, perception)
 
 
 if __name__ == '__main__':

@@ -1,10 +1,39 @@
-# S20 与 Orin 双机验收
+# S20 与 Orin 单机和双机验收
 
 现场联调先做 [P0-1 双机只读验收](../plans/2026-12-15-loading-priorities.md)。新 C++ 规划器接入实机预览单独验收，见同一清单的 P0-5。
 
-在两台主机的仓库根目录运行 [acceptance.sh](scripts/acceptance.sh)。规划主机连接 S20，只读采样并启动联合规划服务。Orin 采集 RGB-D、运行 YOLO-World 和 Mid-360 LiDAR 建图。**只有规划主机发布关节状态。** 录制可以在任一台主机单独启停。
+在各主机的仓库根目录运行 [acceptance.sh](scripts/acceptance.sh)。规划主机连接 S20，只读采样并启动联合规划服务。Orin 采集 RGB-D、运行 YOLO-World 和 Mid-360 LiDAR 建图。**只有规划主机发布关节状态。** 录制可以在任一台主机单独启停。
 
 启动前确认工具空载，现场标定与配置相符。不要同时运行现场执行器、其他 CPS 客户端、关节模拟器或回放。启动脚本不会上电、使能、下发运动、操作真空、声明空舱或发送规划请求。
+
+## Orin 单机只读预览
+
+单机时，Orin 同时承担下表中的感知和规划职责。规划进程通过 ROS 读取独立的 OCC 进程，仍使用 `map_owner:=external`。不要再从另一台主机启动规划。启动前确认旧的场景、感知、CPS 连接和执行器已退出。先用 `--dry-run` 核对控制器地址、场景、地图配置和输出目录。默认控制器为 `192.168.0.10:10003`，可传 `--robot-ip` 和 `--robot-port`。
+
+```bash
+unset ROS_LOCALHOST_ONLY
+export ROS_DOMAIN_ID=7
+./deployment_ws/scripts/orin_plan.sh --dry-run
+./deployment_ws/scripts/orin_plan.sh
+```
+
+如果已经用 `./deployment_ws/scripts/acceptance.sh orin` 启动了感知和建图，改用 `./deployment_ws/scripts/orin_plan.sh --plan-only`，两端须使用相同的场景和观测配置。普通的 `orin_perception.sh` 缺少 OCC，不能直接复用。Ctrl+C 退出时，独立启动的感知和建图进程仍由原终端管理。
+
+待传感器、模型和规划服务就绪，在同一仓库的另一终端运行下方命令。退出码 0 的含义见「检查与预览」。该检查不会提交规划请求，也不读取完整快照。
+
+```bash
+unset ROS_LOCALHOST_ONLY
+ROS_DOMAIN_ID=7 ./deployment_ws/scripts/acceptance.sh check
+```
+
+首次在 Orin 合并构建时，在「首次安装」列出的硬件依赖之外，准备 Humble MoveIt、华沿 SDK、SciPy 和 trimesh。在未加载其他工作区的终端执行以下命令。
+
+```bash
+source /opt/ros/humble/setup.bash
+colcon build --base-paths src deployment_ws/src \
+  --packages-up-to luggage_decision_core luggage_orin_bringup elfin_trajectory_executor pymoveit2 \
+  --cmake-args -DBUILD_TESTING=OFF
+```
 
 ## 两台主机的职责
 

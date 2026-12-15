@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[4]
 CLI = ROOT / 'deployment_ws/scripts/acceptance.sh'
 
 
-def run(*args, success=True):
-    result = subprocess.run([CLI, *args], text=True, capture_output=True,
+def run(*args, success=True, cli=CLI):
+    result = subprocess.run([cli, *args], text=True, capture_output=True,
                             env=dict(os.environ, ROS_DOMAIN_ID='174'))
     assert (result.returncode == 0) == success, result.stderr or result.stdout
     return result.stdout
@@ -118,3 +118,81 @@ def test_record_exact_selection_and_defaults():
     assert '/livox/lidar/zstd' not in full
     run('record', '--dry-run', '--topics', 'typo', success=False)
     run('orin', 'start_executor:=true', success=False)
+
+
+def test_local_orin_read_only(tmp_path):
+    cli = CLI.with_name('orin_plan.sh')
+    path = tmp_path / 'plan'
+    output = run('--dry-run', '--run-dir', path, cli=cli)
+    config = json.loads(output[output.index('{'):])
+    assert not path.exists() and 'ssh ' not in output
+    assert config['plan_only'] == 'true' and config['map_owner'] == 'external'
+    assert all(config[key] == 'false' for key in ('start_executor', 'start_d555', 'start_perception'))
+    assert output.count('monitor_only') == 1
+    command = shlex.split(next(line for line in output.splitlines() if line.startswith('env ')))
+    assert command[:2] == ['env', 'ORIN_REQUIRE_JUMBO=1']
+    assert command[2:] == shlex.split(run('orin', '--dry-run').splitlines()[-1])
+    for key in ('scene_tf_config', 'observer_config_file'):
+        assert key + ':=' + config[key] in command
+    reuse = run('--plan-only', '--dry-run', '--run-dir', path, cli=cli)
+    assert 'orin_perception.sh' not in reuse and 'ssh ' not in reuse
+    assert json.loads(reuse[reuse.index('{'):]) == config
+    run('--dry-run', '--orin-host', 'user@orin', '--orin-root', '/root', cli=cli, success=False)
+
+
+def test_local_orin_requires_unique_owners(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / 'deployment_ws/src/elfin_trajectory_executor'))
+    check = runpy.run_path(str(CLI.with_suffix('.py')))['check_owners']
+    names = []
+    counts = {}
+    node = SimpleNamespace(get_node_names=lambda: names, count_publishers=lambda t: counts.get(t, 0))
+    check(node, 'plan', [], 'start')
+    for name in ('robot_state_publisher', 'container_tf_publisher', 'cps_telemetry', 'trajectory_executor'):
+        names.append(name)
+        with pytest.raises(SystemExit):
+            check(node, 'plan', [], 'start')
+        names.clear()
+    with pytest.raises(SystemExit):
+        check(node, 'plan', ['other'], 'start')
+    counts.update({'/livox/lidar': 1, '/camera/d555/color/image_raw': 1})
+    with pytest.raises(SystemExit):
+        check(node, 'plan', [], 'start')
+    with pytest.raises(SystemExit, match='receipts'):
+        check(node, 'plan', [], 'existing')
+    counts['/uld_occ_observer/receipts'] = 1
+    check(node, 'plan', [], 'existing')
+    counts['/livox/lidar'] = 2
+    with pytest.raises(SystemExit, match='livox'):
+        check(node, 'plan', [], 'existing')
+
+
+def test_local_orin_process_failure_stops_sibling(tmp_path, monkeypatch):
+    from launch.actions import ExecuteProcess
+    monkeypatch.syspath_prepend(str(ROOT / 'deployment_ws/src/elfin_trajectory_executor'))
+    monkeypatch.setenv('ROS_LOG_DIR', str(tmp_path))
+    plan = runpy.run_path(str(CLI.with_suffix('.py')))['plan']
+    # Use the real launch event loop with no ROS or hardware processes.
+    monkeypatch.setattr(packages, 'get_package_share_directory', lambda name: str(tmp_path))
+    monkeypatch.setattr('launch.actions.IncludeLaunchDescription', lambda *a, **kw: OpaqueFunction(
+        function=lambda context: []))
+    monitor = """import pathlib, sys, time
+for _ in range(100):
+    if pathlib.Path(sys.argv[1]).exists():
+        sys.exit(1)
+    time.sleep(0.05)
+"""
+    ready = tmp_path / 'ready'
+    stopped = tmp_path / 'stopped'
+    monkeypatch.setattr('launch_ros.actions.Node', lambda **kw: ExecuteProcess(
+        cmd=['/usr/bin/python3', '-c', monitor, str(ready)], name='fake_monitor'))
+    perception = """import pathlib, sys, time
+try:
+    pathlib.Path(sys.argv[1]).touch()
+    time.sleep(10)
+except KeyboardInterrupt:
+    pathlib.Path(sys.argv[2]).touch()
+"""
+    args = SimpleNamespace(local_orin='start', robot_ip='unused', robot_port=1, rate_hz=50.)
+    with pytest.raises(SystemExit, match='fake_monitor'):
+        plan(args, {}, ['/usr/bin/python3', '-c', perception, str(ready), str(stopped)])
+    assert stopped.exists()
