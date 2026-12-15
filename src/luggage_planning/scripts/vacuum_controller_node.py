@@ -27,6 +27,7 @@ import tf2_ros
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool, String
 from std_srvs.srv import SetBool
@@ -695,7 +696,8 @@ class VacuumControllerNode(Node):
 
 
 def main(argv=None):
-    rclpy.init(args=argv)
+    # On Ctrl+C, join the dedicated TF listener before invalidating its ROS context.
+    rclpy.init(args=argv, signal_handler_options=SignalHandlerOptions.SIGTERM)
     node = VacuumControllerNode()
     executor = MultiThreadedExecutor(num_threads=4)
     executor.add_node(node)
@@ -705,6 +707,7 @@ def main(argv=None):
         pass
     finally:
         executor.remove_node(node)
+        executor.shutdown()
         listener = getattr(node, "_tf_listener", None)
         tf_exec = getattr(listener, "executor", None) if listener else None
         if tf_exec is not None:
@@ -716,7 +719,7 @@ def main(argv=None):
         node.destroy_node()
         if tf_node is not None:
             tf_node.destroy_node()
-        rclpy.shutdown()
+        rclpy.try_shutdown()
 
 
 if __name__ == "__main__":

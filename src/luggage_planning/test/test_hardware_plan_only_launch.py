@@ -69,6 +69,20 @@ def test_plan_only_gates_actual_node_parameters_and_executor_include(
     assert move_group['parameters'][-1]['allow_trajectory_execution'] is execute
 
 
+def test_external_preview_has_no_moveit_controller_or_execution_actions(monkeypatch):
+    module = launch_module()
+    monkeypatch.setattr(module, 'Node', lambda **kwargs: kwargs)
+    context = LaunchContext()
+    context.launch_configurations.update(plan_only='true', planning_pipeline='joint_operation',
+        map_owner='external', operation_search_mode='canonical', start_planning='true',
+        use_moveit='true', scene_tf_config='/offline/scene.yaml')
+    params = module._move_group(context)[0]['parameters']
+    assert params[-1]['allow_trajectory_execution'] is False
+    assert 'moveit_simple_controller_manager' not in params[0]
+    assert set(params[0]['disable_capabilities'].split()) == {
+        'move_group/MoveGroupExecuteTrajectoryAction', 'move_group/MoveGroupMoveAction'}
+
+
 @pytest.mark.parametrize('distro,plugin_key', [('humble','planning_plugin'),('jazzy','planning_plugins')])
 def test_moveit_configuration_matches_installed_distro(monkeypatch,distro,plugin_key):
     module=launch_module()
@@ -127,3 +141,26 @@ def test_certifier_receives_exact_planning_model(monkeypatch):
     assert node['parameters'][3]['robot_description_kinematics']['elfin_arm']['kinematics_solver']
     context.launch_configurations['start_planning']='false'
     assert module._certification_nodes(context)==[]
+
+
+@pytest.mark.parametrize('change, strict', [
+    ({}, False), ({'plan_only': 'false'}, True), ({'map_owner': 'local'}, True),
+    ({'deploy_asset_manifest': '/site/manifest.yaml'}, True),
+    ({'planning_pipeline': 'isolated_pick'}, True), ({'operation_search_mode': 'legacy'}, True),
+])
+def test_external_canonical_preview_uses_only_its_deployment_assets(monkeypatch, change, strict):
+    from luggage_planning.deploy import deploy_profile
+    context = LaunchContext()
+    context.launch_configurations.update(plan_only='true', planning_pipeline='joint_operation',
+        map_owner='external', operation_search_mode='canonical', start_planning='true',
+        scene_tf_config='/site/measured.yaml', atlas_runtime_config='/site/atlas.yaml')
+    context.launch_configurations.update(change)
+    calls = []
+
+    def resolve(scene, atlas, **kwargs):
+        calls.append((scene, kwargs['check_atlas']))
+        return dict(scene_tf_path=scene, atlas_runtime_config=atlas)
+
+    monkeypatch.setattr(deploy_profile, 'resolve_deploy_profile', resolve)
+    launch_module()._deploy_profile_gate(context)
+    assert calls == [('/site/measured.yaml', strict)]

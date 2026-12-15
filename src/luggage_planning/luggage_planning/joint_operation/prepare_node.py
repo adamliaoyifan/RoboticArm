@@ -734,6 +734,11 @@ def main(args=None):
     node = JointOperationPrepareNode()
     executor = MultiThreadedExecutor(num_threads=4)
     executor.add_node(node)
-    try: executor.spin()
+    try:
+        executor.spin()
+    except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
+        pass
     finally:
-        executor.shutdown();node.destroy_node();rclpy.shutdown()
+        executor.shutdown()
+        node.destroy_node()
+        rclpy.try_shutdown()

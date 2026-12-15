@@ -54,6 +54,11 @@ def _external_map(context):
     return LaunchConfiguration('map_owner', default='local').perform(context) == 'external'
 
 
+def _external_preview(context):
+    return (_joint_pipeline(context) and _plan_only(context) and _external_map(context)
+            and LaunchConfiguration('operation_search_mode', default='legacy').perform(context) == 'canonical')
+
+
 def _ranker_overrides(context):
     """Resolve an explicit native reset before the generic profile merge loses its origin."""
     from luggage_planning.deploy.ranker_launch import ranker_overrides
@@ -342,26 +347,27 @@ def _deploy_profile_gate(context, *args, **kwargs):
     Empty arguments must select the installed deploy scene and
     atlas_runtime_deploy_update.yaml, never a simulation asset. Missing,
     ambiguous, sim-named, or hash-mismatched assets raise here so the
-    hardware chain never starts on the wrong cell identity. The
-    atlas/manifest identity checks run with the planning chain; a
-    detect-only bringup still resolves the scene and config strictly.
+    hardware chain never starts on the wrong cell identity. Detection and
+    canonical external-map preview use no atlas. Explicit manifests stay
+    binding during planning.
     """
     from luggage_planning.deploy.deploy_profile import resolve_deploy_profile
 
     scene = LaunchConfiguration("scene_tf_config").perform(context)
     atlas_cfg = str(
         LaunchConfiguration("atlas_runtime_config").perform(context) or "")
+    manifest = LaunchConfiguration("deploy_asset_manifest", default="").perform(context)
+    external_preview = _external_preview(context) and not manifest
     record = resolve_deploy_profile(
         scene, atlas_cfg,
-        manifest_arg=LaunchConfiguration(
-            "deploy_asset_manifest", default="").perform(context),
-        check_atlas=_bool_text(
+        manifest_arg=manifest,
+        check_atlas=not external_preview and _bool_text(
             LaunchConfiguration("start_planning").perform(context)))
     if "atlas_npz" not in record:
         return [
             LogInfo(msg=(
                 "[hardware_pick] deploy profile: scene=%s atlas_cfg=%s "
-                "(atlas identity not checked: start_planning=false)"
+                "(atlas unused by this profile)"
                 % (record["scene_tf_path"], record["atlas_runtime_config"]))),
             SetLaunchConfiguration(
                 "deploy_scene_resolved", record["scene_tf_path"]),
@@ -451,6 +457,15 @@ def _move_group(context, *args, **kwargs):
     )
     moveit_config.robot_description = robot_description
     params = dict(moveit_config.to_dict())
+    moveit_env = {}
+    if _external_preview(context):
+        params.pop("moveit_simple_controller_manager", None)
+        params["disable_capabilities"] = "move_group/MoveGroupExecuteTrajectoryAction move_group/MoveGroupMoveAction"
+        # Humble 2.5.9 unloads the callback code before rclcpp destroys its callback groups.
+        library = os.path.join(get_package_prefix("moveit_ros_move_group"),
+                               "lib/libmoveit_move_group_default_capabilities.so.2.5.9")
+        if os.path.isfile(library):
+            moveit_env["LD_PRELOAD"] = (library + " " + os.getenv("LD_PRELOAD", "")).rstrip()
     # Humble sim yaml uses scalar plugin keys nested under ompl.
     # Jazzy move_group rejects those; overlay the site string-array file.
     if os.environ.get("ROS_DISTRO", "") == "jazzy":
@@ -474,6 +489,7 @@ def _move_group(context, *args, **kwargs):
             executable="move_group",
             name="move_group",
             output="screen",
+            additional_env=moveit_env,
             parameters=[
                 params,
                 _semantic_srdf(),
@@ -698,7 +714,7 @@ def _launch_description():
             LogInfo(
                 msg=(
                     "[hardware_pick] No Gazebo. e-stop person required. "
-                    "CPS via jazzy_real only. D555 colour+aligned depth. "
+                    "Plan-only uses an external joint source. "
                     "Ctrl+C does not BlackOut. Observe pose default=current "
                     "(no sim pickup_observe swing)."
                 )

@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
-from moveit_msgs.msg import PlanningScene, CollisionObject
+from moveit_msgs.msg import PlanningScene, CollisionObject, PlanningSceneComponents
 from moveit_msgs.srv import GetPlanningScene
 
 from luggage_planning.motion.static_workspace import (
@@ -147,19 +147,22 @@ def sync_owner(guarded_scene):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     f = guarded_scene
-    objects = {'unrelated': object(), 'pickup_platform': object()}
+    objects = {'unrelated': object(), 'pickup_platform': platform_object(f.config)}
     calls = []
     def apply(diff, timeout):
         calls.append(('apply', diff))
         for obj in diff.world.collision_objects:
             if obj.operation == CollisionObject.REMOVE:
-                objects.pop(obj.id, None)
+                if obj.id not in objects:
+                    return False, 'cannot remove absent object'
+                objects.pop(obj.id)
             else:
                 objects[obj.id] = obj
         return True, ''
     def read(components, timeout):
         scene = PlanningScene()
-        scene.world.collision_objects = [obj for obj in objects.values() if isinstance(obj, CollisionObject)]
+        if components & (PlanningSceneComponents.WORLD_OBJECT_NAMES | PlanningSceneComponents.WORLD_OBJECT_GEOMETRY):
+            scene.world.collision_objects = [obj for obj in objects.values() if isinstance(obj, CollisionObject)]
         return scene
     values = {'container_collision_mesh': str(f.mesh), 'mesh_max_faces': 0}
     owner = SimpleNamespace(_sync_lock=threading.Lock(), _config=lambda:f.config, _sync_timeout_s=30.,
@@ -185,6 +188,15 @@ def test_sync_removes_disabled_owned_platform(sync_owner):
     f.fixture.config['pickup_platform']['enabled'] = False
     assert f.sync()[0]
     assert 'pickup_platform' not in f.objects and 'unrelated' in f.objects
+
+
+def test_disabled_platform_already_absent(sync_owner):
+    f = sync_owner
+    f.fixture.config['pickup_platform']['enabled'] = False
+    del f.objects['pickup_platform']
+    assert f.sync()[0]
+    assert len(f.calls) == 1
+    assert all(obj.operation == CollisionObject.ADD for obj in f.calls[0][1].world.collision_objects)
 
 
 def test_invalid_static_geometry_refuses_before_first_scene_write(sync_owner):

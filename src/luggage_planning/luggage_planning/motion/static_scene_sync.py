@@ -40,7 +40,7 @@ def sync_static_workspace(client, config, object_id, boxes, mesh, mesh_path,
 
     # Service discovery is not readiness. Probe is read-only; no writes on miss.
     live = stage('responsive_probe', lambda:client.get_scene(
-        PlanningSceneComponents.ALLOWED_COLLISION_MATRIX,
+        PlanningSceneComponents.ALLOWED_COLLISION_MATRIX | PlanningSceneComponents.WORLD_OBJECT_NAMES,
         timeout=min(RESPONSIVE_PROBE_TIMEOUT_S, remaining())))
     if live is None or not remaining():
         return False, 'SYNC_STATIC_PROBE_NOT_READY'
@@ -52,8 +52,9 @@ def sync_static_workspace(client, config, object_id, boxes, mesh, mesh_path,
     diff.world.collision_objects = [build_mesh_collision_object(
         object_id, xyz, quat, mesh, world_frame, CollisionObject.ADD)]
     enabled = {box.object_id for box in boxes}
+    present = {obj.id for obj in live.world.collision_objects}
     diff.world.collision_objects.extend(build_remove_object(name)
-        for name in STATIC_BOX_IDS if name not in enabled)
+        for name in STATIC_BOX_IDS if name in present and name not in enabled)
     diff.world.collision_objects.extend(build_collision_object(box.object_id,
         box.centre_world, box.quaternion_world_xyzw, box.dimensions,
         world_frame, CollisionObject.ADD) for box in boxes)
