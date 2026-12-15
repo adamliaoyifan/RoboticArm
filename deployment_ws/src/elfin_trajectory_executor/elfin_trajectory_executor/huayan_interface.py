@@ -450,6 +450,11 @@ class HuayanInterface:
         self._vel_source: str = "none"
         self._acc_source: str = "none"
         self._jerk_source: str = "none"
+        self._cmd_velocities_deg: Optional[List[float]] = None
+        self._cmd_currents_a: Optional[List[float]] = None
+        self._cmd_vel_source: str = "none"
+        self._cmd_cur_source: str = "none"
+        self._sdk_missing_warned: set = set()
         self.last_derivative_dt_s: float = 0.0
         self._last_refresh_mono: float = 0.0
         self.last_refresh_dt_s: float = 0.0
@@ -459,6 +464,8 @@ class HuayanInterface:
         self.last_vel_cps_ok: bool = False
         self.last_cur_ok: bool = False
         self.last_cmd_ok: bool = False
+        self.last_cmd_vel_ok: bool = False
+        self.last_cmd_cur_ok: bool = False
         self.last_io_ok: bool = False
         self.vacuum_io_kind: str = "box"
         self.vacuum_di_bit: int = 0
@@ -616,9 +623,38 @@ class HuayanInterface:
         return list(self._current_jerk_deg)
 
     @property
+    def current_jerk(self) -> List[float]:
+        """Joint jerk in rad/s^3 from successive acceleration samples."""
+        return [math.radians(v) for v in self._current_jerk_deg]
+
+    @property
     def jerk_source(self) -> str:
         """``finite_diff`` or ``none``. CPS has no joint-jerk read."""
         return self._jerk_source
+
+    @property
+    def cmd_velocities_deg(self) -> Optional[List[float]]:
+        """This tick's ``HRIF_ReadCmdJointVel`` in deg/s. None if unavailable."""
+        if self._cmd_velocities_deg is None:
+            return None
+        return list(self._cmd_velocities_deg)
+
+    @property
+    def cmd_currents_a(self) -> Optional[List[float]]:
+        """This tick's ``HRIF_ReadCmdJointCur`` in ampere. None if unavailable."""
+        if self._cmd_currents_a is None:
+            return None
+        return list(self._cmd_currents_a)
+
+    @property
+    def cmd_vel_source(self) -> str:
+        """``cps``, ``sdk_missing``, or ``none`` for the last cmd-vel read."""
+        return self._cmd_vel_source
+
+    @property
+    def cmd_cur_source(self) -> str:
+        """``cps``, ``sdk_missing``, or ``none`` for the last cmd-cur read."""
+        return self._cmd_cur_source
 
     def joint_motion_dict(self) -> dict:
         """Position, velocity, acceleration, jerk, command, and controller limits."""
@@ -1478,7 +1514,13 @@ class HuayanInterface:
         self.last_vel_cps_ok = False
         self.last_cur_ok = False
         self.last_cmd_ok = False
+        self.last_cmd_vel_ok = False
+        self.last_cmd_cur_ok = False
         self.last_io_ok = False
+        self._cmd_velocities_deg = None
+        self._cmd_currents_a = None
+        self._cmd_vel_source = "none"
+        self._cmd_cur_source = "none"
         self._cps_velocities_deg = None
         self._current_currents_a = []
         self._command_positions_deg = []
@@ -1545,6 +1587,9 @@ class HuayanInterface:
             self._command_positions_deg = parsed_cmd
             self.last_cmd_ok = True
 
+        if self._monitor_only:
+            self._read_cmd_telemetry()
+
         self._vacuum_di0 = self._read_di_bit(self.vacuum_di_bit)
         self._vacuum_do0 = self._read_do_bit(self.vacuum_do0_bit)
         self._vacuum_do1 = self._read_do_bit(self.vacuum_do1_bit)
@@ -1556,6 +1601,47 @@ class HuayanInterface:
 
         self.last_refresh_dt_s = time.monotonic() - t0
         self._last_refresh_mono = t0
+
+    def _read_cmd_telemetry(self) -> None:
+        """Monitor-only command vel/current reads for the telemetry bag.
+
+        Two extra RTTs the motion path never pays. A missing SDK method or
+        a non-zero return marks the field unavailable for this tick —
+        nothing is held over from the previous frame.
+        """
+        self._cmd_velocities_deg, self._cmd_vel_source = self._read_cmd_field(
+            "HRIF_ReadCmdJointVel",
+        )
+        self.last_cmd_vel_ok = self._cmd_velocities_deg is not None
+        self._cmd_currents_a, self._cmd_cur_source = self._read_cmd_field(
+            "HRIF_ReadCmdJointCur",
+        )
+        self.last_cmd_cur_ok = self._cmd_currents_a is not None
+
+    def _read_cmd_field(self, method_name: str) -> Tuple[Optional[List[float]], str]:
+        """One SDK read: (values, source). (None, source) when unavailable."""
+        read = getattr(self._cps, method_name, None)
+        if read is None:
+            self._warn_sdk_missing(method_name)
+            return None, "sdk_missing"
+        result = []
+        try:
+            n_ret = read(BOX_ID, RBT_ID, result)
+        except Exception:
+            return None, "none"
+        parsed = as_float_list(result, 6) if n_ret == 0 else None
+        if parsed is None or not all(map(math.isfinite, parsed)):
+            return None, "none"
+        return parsed, "cps"
+
+    def _warn_sdk_missing(self, method_name: str) -> None:
+        if method_name in self._sdk_missing_warned:
+            return
+        self._sdk_missing_warned.add(method_name)
+        self._node.get_logger().warn(
+            f'[huayan] {method_name} not in this CPS SDK; '
+            'command telemetry stays unavailable'
+        )
 
     def _read_di_bit(self, bit: int) -> Optional[int]:
         result = []

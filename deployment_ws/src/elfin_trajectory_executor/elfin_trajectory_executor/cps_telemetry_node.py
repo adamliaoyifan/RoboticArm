@@ -9,7 +9,10 @@ complete CPS snapshot of the real machine (no held-over fields, no padded Hz):
 - ``/elfin/joint_kinematics`` — actual + cmd ACS + finite-diff accel
 - ``/elfin/joint_motion`` — q, qd, qdd, jerk, command, controller limits, estop bit
 - ``/elfin/tcp_pose`` — actual TCP from the same ``ReadActPos`` packet
-- ``/elfin/cps_telemetry`` — JSON with CPS raw + sources + actual sample rate
+- ``/elfin/cps_telemetry`` — JSON with CPS raw + sources + actual sample rate.
+  v6 adds jerk (finite diff), command vel/current (monitor-only SDK reads;
+  ``[]`` + ``sample_ok`` false when the SDK lacks the method or the read
+  fails), and their sources.
 - ``/elfin/cps_rate`` — ``[rate_hz_set, rate_hz_act, refresh_ms]``
 - ``/vacuum/io`` ``/vacuum/di0`` ``/vacuum/do0`` ``/vacuum/do1`` — box DI/DO
 
@@ -154,7 +157,8 @@ class CpsTelemetryNode(Node):
         )
         if self._iface.last_cmd_ok and len(q_cmd) == 6:
             kin.reference = JointTrajectoryPoint(positions=q_cmd)
-        kin.speed_scaling_factor = 1.0
+        if hasattr(kin, "speed_scaling_factor"):
+            kin.speed_scaling_factor = 1.0
         self._kin_pub.publish(kin)
 
         if not self._logged_nonzero and any(abs(v) > 1e-6 for v in q):
@@ -179,10 +183,12 @@ class CpsTelemetryNode(Node):
             self._tcp_pub.publish(pose)
 
         cps_vel = self._iface.cps_velocities_deg
+        cmd_vel = self._iface.cmd_velocities_deg
+        cmd_cur = self._iface.cmd_currents_a
         motion = self._iface.joint_motion_dict()
         self._motion_pub.publish(String(data=json.dumps(motion, separators=(",", ":"))))
         payload = {
-            "schema": "elfin_cps_telemetry/v5",
+            "schema": "elfin_cps_telemetry/v6",
             "joint_motion": motion,
             "rate_hz_set": self._rate_hz_set,
             "rate_hz_act": round(self._rate_hz_act, 3),
@@ -193,19 +199,28 @@ class CpsTelemetryNode(Node):
                 "vel_cps": self._iface.last_vel_cps_ok,
                 "cur": self._iface.last_cur_ok,
                 "cmd": self._iface.last_cmd_ok,
+                "cmd_vel": self._iface.last_cmd_vel_ok,
+                "cmd_cur": self._iface.last_cmd_cur_ok,
                 "io": self._iface.last_io_ok,
             },
             "q_deg": list(self._iface.current_positions_deg),
             "q_cmd_deg": list(self._iface.command_positions_deg),
             "qd_deg_s": list(self._iface.current_velocities_deg),
             "qd_cps_deg_s": cps_vel,
+            "q_cmd_vel_deg_s": list(cmd_vel) if cmd_vel is not None else [],
             "qdd_deg_s2": list(self._iface.current_accelerations_deg),
             "q_rad": q,
             "qd_rad_s": qd,
             "qdd_rad_s2": qdd,
+            "jerk_deg_s3": list(self._iface.current_jerk_deg),
+            "jerk_rad_s3": list(self._iface.current_jerk),
             "i_a": effort if self._iface.last_cur_ok else [],
+            "i_cmd_a": list(cmd_cur) if cmd_cur is not None else [],
             "vel_source": self._iface.vel_source,
             "qdd_source": self._iface.acc_source,
+            "jerk_source": self._iface.jerk_source,
+            "q_cmd_vel_source": self._iface.cmd_vel_source,
+            "i_cmd_source": self._iface.cmd_cur_source,
             "tcp_mm_deg": tcp,
             "vacuum": vacuum_snapshot(self._iface),
         }
