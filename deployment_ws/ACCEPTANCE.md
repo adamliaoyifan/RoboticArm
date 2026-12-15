@@ -8,6 +8,15 @@
 
 ## Orin 单机只读预览
 
+| 启动端 | 负责节点 |
+|---|---|
+| 规划端 | CPS 只读关节反馈、场景、MoveIt 和联合规划 |
+| 感知端 | D555、YOLO、Mid-360、自遮挡过滤和 OCC |
+
+两种单机模式都由规划端加载 `scene_hardware.launch.py`，启动 `container_tf_publisher`、`robot_state_publisher` 和 `scene_assets`。请勿另开场景。默认模式同时拉起两端。`--plan-only` 只复用感知和 OCC，仍会启动场景。
+
+启动前可运行 `./deployment_ws/scripts/orin_plan.sh --preflight` 检查当前 ROS 域的发布者。复用模式加 `--plan-only`。预检不会连接 CPS 或启动驱动，也不能证明设备可用。
+
 单机时，Orin 同时承担下表中的感知和规划职责。规划进程通过 ROS 读取独立的 OCC 进程，仍使用 `map_owner:=external`。不要再从另一台主机启动规划。启动前确认旧的场景、感知、CPS 连接和执行器已退出。先用 `--dry-run` 核对控制器地址、场景、地图配置和输出目录。默认控制器为 `192.168.0.10:10003`，可传 `--robot-ip` 和 `--robot-port`。
 
 ```bash

@@ -155,8 +155,14 @@ def test_local_orin_requires_unique_owners(monkeypatch):
     with pytest.raises(SystemExit):
         check(node, 'plan', ['other'], 'start')
     counts.update({'/livox/lidar': 1, '/camera/d555/color/image_raw': 1})
-    with pytest.raises(SystemExit):
+    names.append('scene_assets')
+    with pytest.raises(SystemExit) as error:
         check(node, 'plan', [], 'start')
+    for item in ('scene_hardware.launch.py', 'scene_assets', *counts):
+        assert item in str(error.value)
+    with pytest.raises(SystemExit, match='scene_assets'):
+        check(node, 'plan', [], 'existing')
+    names.clear()
     with pytest.raises(SystemExit, match='receipts'):
         check(node, 'plan', [], 'existing')
     counts['/uld_occ_observer/receipts'] = 1
@@ -196,3 +202,20 @@ except KeyboardInterrupt:
     with pytest.raises(SystemExit, match='fake_monitor'):
         plan(args, {}, ['/usr/bin/python3', '-c', perception, str(ready), str(stopped)])
     assert stopped.exists()
+
+
+def test_preflight_checks_graph_without_starting_plan(tmp_path, monkeypatch, capsys):
+    import sys
+    monkeypatch.syspath_prepend(str(ROOT / 'deployment_ws/src/elfin_trajectory_executor'))
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setenv('ROS_DOMAIN_ID', '7')
+    monkeypatch.delenv('ROS_LOCALHOST_ONLY', raising=False)
+    monkeypatch.setattr(sys, 'argv', ['acceptance.py', 'plan', '--local-orin', 'start', '--preflight'])
+    main = runpy.run_path(str(CLI.with_suffix('.py')))['main']
+    calls = []
+    monkeypatch.setitem(main.__globals__, 'graph', lambda role, local_orin: calls.append((role, local_orin)))
+    monkeypatch.setitem(main.__globals__, 'plan', lambda *args: pytest.fail('started planning'))
+    main()
+    assert calls == [('plan', 'start')]
+    assert '检查通过' in capsys.readouterr().out
+    assert not (tmp_path / 'robotarm_bags').exists()

@@ -25,10 +25,13 @@ def cli():
     for role, help_text in [('orin', 'D555 + YOLO-World + Mid-360 + OCC'),
                             ('plan', 'S20 只读遥测 + TF + 联合规划服务')]:
         command = roles.add_parser(role, help=help_text)
-        command.add_argument('--dry-run', action='store_true')
+        mode = command.add_mutually_exclusive_group()
+        mode.add_argument('--dry-run', action='store_true')
         command.add_argument('--scene', type=Path, default=SCENE)
         command.add_argument('--observer', type=Path, default=OBSERVER)
         if role == 'plan':
+            mode.add_argument('--preflight', action='store_true',
+                              help='只检查当前 ROS 域的发布者冲突，不启动设备和规划')
             command.add_argument('--local-orin', choices=('start', 'existing'),
                                  help='在 Orin 本机启动或复用感知和地图')
             command.add_argument('--orin-host', help='通过 SSH 同时启动 Orin，例如 user@orin')
@@ -234,20 +237,26 @@ def check_map(node, receipts, geometry, config):
 
 
 def check_owners(node, role, owners, local_orin):
+    conflicts = []
     if role == 'plan':
         names = set(node.get_node_names())
-        if owners or {'trajectory_executor', 'cps_telemetry'} & names:
-            raise SystemExit(f'关节发布者或执行器已存在 {owners}')
+        joint_nodes = set(owners) | ({'trajectory_executor', 'cps_telemetry'} & names)
+        if joint_nodes:
+            conflicts.append(f'关节发布者或执行器已存在 {sorted(joint_nodes)}')
         if local_orin:
             scene = {'robot_state_publisher', 'container_tf_publisher', 'scene_assets'} & names
             if scene:
-                raise SystemExit(f'场景发布者已存在 {sorted(scene)}')
+                conflicts.append(f'规划端会启动 scene_hardware.launch.py，请先退出已有场景 {sorted(scene)}')
     if role == 'orin' or local_orin:
         expected = 1 if local_orin == 'existing' else 0
         for topic in ('/uld_occ_observer/receipts', '/livox/lidar', '/camera/d555/color/image_raw'):
             count = node.count_publishers(topic)
             if count != expected:
-                raise SystemExit(f'{topic} 需要 {expected} 个发布者，发现 {count}')
+                conflicts.append(f'{topic} 需要 {expected} 个发布者，发现 {count}')
+    if conflicts:
+        if local_orin == 'start':
+            conflicts.append('默认启动感知和 OCC。仅当已运行完整感知和建图时，才可用 --plan-only 复用。')
+        raise SystemExit('\n'.join(conflicts))
 
 
 def graph(role, s20_only=False, local_orin=None):
@@ -340,6 +349,9 @@ def main():
             except BlockingIOError:
                 raise SystemExit('本机已启动 S20 验收') from None
             graph('plan', local_orin=args.local_orin)
+            if args.preflight:
+                print('ROS 发布者检查通过，未启动设备和规划。')
+                return
             return plan(args, settings, perception)
 
 
