@@ -908,16 +908,8 @@ directory. It does not start G, Livox, an independent selector or a waypoint
 packing owner. Hardware qualification and real ULD acquisition remain separate
 from no-motion launch validation.
 
-In [two-host acceptance](../../deployment_ws/ACCEPTANCE.md), Orin owns
-D555 RGB-D, YOLO, directed suction observations, Mid-360 and O. Orin only
-subscribes to joint feedback. The planning host owns TF and one monitor-only
-CPS connection. Motion derivatives retain their source and controller current
-is in amperes. Recording only subscribes to the operator's selected topics.
-The planning host runs canonical whole-operation preview with external O,
-stub vacuum and MoveIt execution disabled. This profile uses no atlas.
-It validates the deployment scene independently of historical atlas files.
-Explicit deployment manifests still require full validation. Startup sends
-no Prepare or Execute request and does not initialize the map.
+The [two-host acceptance contract](../../deployment_ws/ACCEPTANCE.md)
+defines the Orin and planning host roles, read-only preview and recording.
 
 Independent O Select and Probe capture through `standalone.context` and use the
 same complete-scene native IK, local endpoint, aperture, timing and sampled
