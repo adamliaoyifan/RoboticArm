@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orin · 联合三维视图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e7f4ff;background:#091421;font:14px system-ui,"Noto Sans CJK SC",sans-serif}
+main{display:flex;flex-direction:column;height:100dvh;min-height:540px}header,footer,nav,.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer{padding:14px 2vw;background:#101e2e}header{border-bottom:1px solid #24374c}
+h1{font-size:17px;margin:0 auto 0 0}b{letter-spacing:.08em;color:#68e2c4;margin-right:12px}
+button,a,select{color:#c7d8e9;background:#182c3f;border:1px solid #35495c;border-radius:7px;padding:7px 12px;cursor:pointer;font:inherit;text-decoration:none}
+button:hover,a:hover{border-color:#71dfd3;color:white}input{accent-color:#65e3ca}
+#viewport{position:relative;flex:1;min-height:290px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.bar{position:absolute;left:2vw;top:16px;gap:6px}
+#telemetry{position:absolute;top:16px;right:2vw;padding:13px 16px;border-radius:10px;background:#0c1c2ddd;border:1px solid #253c50;pointer-events:none;line-height:1.9;max-width:92%}
+#telemetry div{display:flex;justify-content:space-between;gap:16px}span{font-variant-numeric:tabular-nums}
+small,footer{font-size:13px;color:#91aabd}
+#map,#pose,#cloud{color:#9de9d8}.warn{color:#ffb57b!important}
+#connection{position:absolute;bottom:16px;left:2vw;background:#102338e8;padding:7px 12px;border-radius:8px;color:#bad4e9}
+i{display:inline-block;background:linear-gradient(90deg,#3570e8,#21d4cc,#b9ee66,#ff674a);width:96px;height:7px;border-radius:8px}
+footer{justify-content:space-between;border-top:1px solid #1c344b}
+#hz{font:600 14px monospace;color:#69e6c5}#legend{color:#ecf4ff}#pts{color:#ffd384}
+@media(max-width:850px){header,footer,nav{gap:7px;font-size:12px}header,footer{padding:10px}h1{font-size:15px}.bar{top:8px}
+#telemetry{top:50px;font-size:11px;line-height:1.5;padding:6px 9px}button,a,select{padding:6px 8px}#connection{font-size:12px;bottom:8px}footer small{display:none}}
+</style>
+<main>
+<header><h1><b>ORIN</b>S20 / ULD 联合视图</h1>
+<nav><label><input type="checkbox" id="arm" checked>机械臂</label><label><input type="checkbox" id="shell" checked>ULD</label>
+<label><input type="checkbox" id="height" checked>高程</label><select id="mode" aria-label="高程来源"><option value="scan">单帧雷达 · 快速</option><option value="occ">OCC 融合</option></select><label id="pts"><input type="checkbox" id="points" checked>● 雷达点云</label></nav>
+<button id="pause">暂停</button><a href="/dashboard">轻量面板</a></header>
+<section id="viewport">
+<canvas id="world" width="1200" height="700"></canvas>
+<div class="bar"><button id="home">全景</button><button id="top">俯视</button><button id="focus">聚焦货舱</button></div>
+<div id="telemetry">
+<div>关节 <span id="pose">等待反馈</span></div>
+<div>高程 <span id="map">等待地图</span></div>
+<div>点云 <span id="cloud">等待扫描</span></div>
+<div><small>显示 / 关节 / 高程 / 点云</small><span id="hz">— Hz</span></div>
+</div>
+<span id="connection">加载现场模型…</span>
+</section>
+<footer><span id="legend">舱底 0 m　<i></i>　<span id="scale">—</span></span><small>拖动旋转 · 右键平移 · 滚轮缩放 · 双击复位</small><span>只读预览 · 各层按独立时间戳更新</span></footer>
+</main>
+<script src="/render.js"></script><script src="/world.js"></script></html>

@@ -49,6 +49,8 @@ class Dashboard:
             node.create_subscription(cls, topic, lambda msg, k=key: self.receive(k, msg), qos)
 
     def receive(self, key, message):
+        if key == 'receipt' and message.status == 'INTEGRATED':
+            self.last['integrated'] = message.identity
         self.last[key] = message
         self.arrivals[key].append(time.monotonic())
 
@@ -146,17 +148,27 @@ class Dashboard:
 
 
 async def serve(args):
-    geometry = descriptor_from_scene_config(yaml.safe_load(args.scene.read_text()))
+    import sys
+    sys.path.insert(0, str(HERE.parent))
+    from perception_web.scene import Scene, ordered_angles
+    from live_scene import LiveScene
+
+    config = yaml.safe_load(args.scene.read_text())
+    geometry = descriptor_from_scene_config(config)
+    model = Scene(args.scene, config)
     resolution = yaml.safe_load(args.observer.read_text())['resolution_m']
     node = rclpy.create_node('orin_web_lite', enable_rosout=False, start_parameter_services=False)
     dashboard = Dashboard(node, SurfaceReader(node, geometry, resolution))
     app = web.Application()
+    live = LiveScene(dashboard, model, ordered_angles)
+    live.routes(app)
 
     async def asset(request):
-        return web.FileResponse(HERE / (request.path[1:] or 'index.html'),
+        name = {'/': 'world.html', '/dashboard': 'index.html'}.get(request.path, request.path[1:])
+        return web.FileResponse(HERE / name,
                                 headers={'Cache-Control': 'no-cache'})
 
-    for path in ('/', '/dashboard.js', '/style.css'):
+    for path in ('/', '/dashboard', '/dashboard.js', '/style.css', '/world.js', '/render.js'):
         app.router.add_get(path, asset)
     app.router.add_get('/status', dashboard.report)
     app.router.add_post('/preview/{key}', dashboard.preview)
@@ -168,7 +180,8 @@ async def serve(args):
         # ROS callbacks and HTTP handlers share a thread. No cross-thread subscription changes.
         while rclpy.ok():
             rclpy.spin_once(node, timeout_sec=0)
-            await asyncio.sleep(.006)
+            live.tick(time.monotonic())
+            await asyncio.sleep(.003 if live.subscription else .006)
     finally:
         await runner.cleanup()
         node.destroy_node()

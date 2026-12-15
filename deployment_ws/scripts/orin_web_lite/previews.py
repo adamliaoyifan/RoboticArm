@@ -82,6 +82,7 @@ class SurfaceReader:
     """One immutable lease per request, no voxel pages or planning writes."""
     def __init__(self, node, geometry, resolution):
         self.geometry = geometry
+        self.resolution = resolution
         self.shape = tuple(math.ceil(d / resolution) for d in (geometry.width, geometry.length))
         self.clients = {srv: node.create_client(srv, '/uld_occ_observer/' + name)
                         for srv, name in [(GetSnapshot, 'get_snapshot'), (ReadSurface, 'read_surface'),
@@ -97,13 +98,18 @@ class SurfaceReader:
             if time.monotonic() > deadline:
                 client.remove_pending_request(future)
                 raise asyncio.TimeoutError()
-            await asyncio.sleep(.01)
+            await asyncio.sleep(.002)
         result = future.result()
         if result.status != 'OK':
             raise ValueError(result.status)
         return result
 
     async def read(self):
+        height, occupied, lease = await self.grid()
+        image = heat(height[::-1], self.geometry.height, occupied[::-1])
+        return cv2.imencode('.png', image)[1].tobytes(), lease
+
+    async def grid(self):
         lease = await self.call(GetSnapshot, max_age_ms=2000, allow_stale=True)
         try:
             if lease.identity.geometry_hash != self.geometry.geometry_hash:
@@ -130,7 +136,6 @@ class SurfaceReader:
                     raise ValueError('高程分页错误')
             if cursor != height.size:
                 raise ValueError('高程图不完整')
-            image = heat(height[::-1], self.geometry.height, occupied[::-1])
-            return cv2.imencode('.png', image)[1].tobytes(), lease
+            return height, occupied, lease
         finally:
             await self.call(ReleaseSnapshot, handle=lease.handle)
