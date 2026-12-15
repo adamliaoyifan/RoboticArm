@@ -1,4 +1,4 @@
-"""Static checks for the Orin Humble perception launch (no ROS graph)."""
+"""Offline checks for the Orin Humble perception launch (no ROS graph)."""
 
 from pathlib import Path
 
@@ -47,3 +47,31 @@ def test_orin_launch_does_not_start_planning_or_cps():
     assert "jazzy_real.launch.py" not in src
     assert 'executable="trajectory_executor"' not in src
     assert "d555_rgbd.launch.py" not in src
+
+
+def test_orin_d555_transports_match_camera_pixel_formats(monkeypatch):
+    """Expand the real launch without opening a camera or starting a driver."""
+    import runpy
+    from launch import LaunchContext
+
+    build_nodes = runpy.run_path(str(LAUNCH))["_d555_nodes"]
+    monkeypatch.setitem(build_nodes.__globals__, "Node", lambda **kwargs: kwargs)
+    config = LAUNCH.parents[3] / "deployment_ws/config/d555_orin.yaml"
+    for name in ("d555", "wrist"):
+        context = LaunchContext()
+        context.launch_configurations.update(
+            camera_namespace="camera", camera_name=name, start_d555="true",
+            d555_config_file=str(config), serial_no="1234", profile="640x360x15",
+            jpeg_quality="90")
+        _, driver, adapter = build_nodes(context)
+        params, = driver["parameters"]
+        # Humble image_transport uses the base topic before the image_hw remap.
+        assert set(params[f"{name}.color.image_raw.enable_pub_plugins"]) == {
+            "image_transport/raw", "image_transport/compressed", "image_transport/theora"}
+        for stream in ("depth.image_rect_raw", "aligned_depth_to_color.image_raw"):
+            assert set(params[f"{name}.{stream}.enable_pub_plugins"]) == {
+                "image_transport/raw", "image_transport/compressedDepth"}
+        assert ("color/image_raw", "color/image_hw") in driver["remappings"]
+        assert ("aligned_depth_to_color/image_raw",
+                "aligned_depth_to_color/image_hw") in driver["remappings"]
+        assert adapter["parameters"][0]["publish_raw"] is True

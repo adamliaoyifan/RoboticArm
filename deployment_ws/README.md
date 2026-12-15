@@ -27,7 +27,9 @@ simulation stack. Do not treat it as a replacement for
 
 默认保存到 `~/robotarm_bags`，可用 `-o 父目录 -n 包名` 指定新目录。Attach 未设置 `ROS_DOMAIN_ID` 时使用 7，已有值优先。脚本会加载本仓库已构建的消息包。无需加载其他检出目录或临时脚本。全量命令缺少 MCAP 插件时会报错，显式加 `--storage sqlite3` 才切换格式。
 
-全量订阅可能触发按需编码。D555 过滤只针对 `/camera/d555/` 下的以下路径。
+Orin 的 `local`、`orin` 和 `sensors` 启动时按图像格式启用编码器。RGB8 保留原图、JPEG 和 Theora，两路 16UC1 深度保留原图和 compressedDepth。更新后需重启拥有相机的那组进程，重新开始录制即可用 `all`。复用已有感知时只重启规划端不会更新相机参数。
+
+旧相机节点仍在运行时，可用 `--skip-invalid-d555` 避免录制触发不兼容编码。过滤只针对 `/camera/d555/` 下的以下路径。
 
 - `color/image_raw/compressedDepth`
 - `depth/image_rect_raw/compressed` 和 `depth/image_rect_raw/theora`
