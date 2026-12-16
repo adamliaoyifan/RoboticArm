@@ -8,6 +8,7 @@ import pytest
 from test_placement_prior_requests import confirmed_grid, confirmed_volume
 from luggage_mapping.source import OperationMapSource
 from luggage_planning.joint_operation.runtime_ports import OperationRuntimePorts
+from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M
 from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.placement_prior.requests import admit_placement_targets
 
@@ -22,6 +23,7 @@ def test_runtime_records_actual_admission_without_motion_or_map_write(state, exp
     source = OperationMapSource('scene','hull',2,297,2375,10,'a'*64,'ros',1,'b'*64)
     recorded = []
     host = SimpleNamespace(released=False, container=I, margin=0., vertical_margin=0.,
+        release_gap_m=PLACE_RELEASE_GAP_M,
         last_map=SimpleNamespace(source=source, surface=confirmed_grid(),volume=volume),
         record=lambda name,raw:recorded.append((name,json.loads(raw))))
     from luggage_planning.planning_contract.attachment_geometry import freeze_geometry

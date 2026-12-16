@@ -8,6 +8,8 @@ import math
 import numpy as np
 from .placement_frontier import FrontierRanking, eroded_xy_bounds
 from .compact_layout import MeasuredBoundaries
+from .orientations import oriented_dimensions
+from luggage_description.placement_rotation import placement_rotation
 
 FIELDS = ('upper', 'depth_cell', 'not_corner', 'gap_excess_m',
           'unusable_cells', 'fragments', 'expansion_m2', 'support_height_m')
@@ -20,12 +22,17 @@ def unusable_cells(free, dimensions, *, allow_swap=True):
     Integral images test every origin; difference images union the rectangles.
     This is a nominal 2D preference, not a 3D/arm feasibility claim.
     """
+    shapes = {tuple(dimensions)}
+    if allow_swap:
+        shapes.add(tuple(reversed(dimensions)))
+    return _unusable_cells(free, shapes)
+
+
+def _unusable_cells(free, shapes):
     free = np.asarray(free, dtype=bool)
     nx, ny = free.shape
     summed = np.pad(free.astype(np.int64), ((1, 0), (1, 0))).cumsum(0).cumsum(1)
     covered = np.zeros_like(free)
-    shapes = {tuple(dimensions)}
-    if allow_swap:shapes.add(tuple(reversed(dimensions)))
     for w, d in shapes:
         if w > nx or d > ny:
             continue
@@ -51,7 +58,8 @@ class PriorityRanking(FrontierRanking):
     def priority_prefix(self, placement):
         """Exact grasp-independent prefix of evaluate; never a validity gate."""
         x, _, z = placement.container_from_box.translation
-        bottom = z-self.dimensions[2]/2-self.hull.floor_z
+        height = placement_rotation(placement.container_from_box.quaternion_xyzw).base_size(self.dimensions)[2]
+        bottom = z-height/2-self.hull.floor_z
         return (abs(bottom)>1e-8,
                 math.floor((self.hull.half_x-x)/self.region_width+1e-9))
 
@@ -62,9 +70,9 @@ class PriorityRanking(FrontierRanking):
         if key in self.nominal_cache:
             return self.nominal_cache[key]
         x, y, z = pose.translation
-        q = pose.quaternion_xyzw
-        yaw = 2*math.atan2(q[2], q[3])
-        w, d, h = self.dimensions
+        rotation = placement_rotation(pose.quaternion_xyzw)
+        yaw = rotation.yaw
+        w, d, h = rotation.base_size(self.dimensions)
         half = np.array((abs(math.cos(yaw))*w+abs(math.sin(yaw))*d,
                          abs(math.sin(yaw))*w+abs(math.cos(yaw))*d))/2
         low, high = np.array((x, y))-half, np.array((x, y))+half
@@ -73,9 +81,10 @@ class PriorityRanking(FrontierRanking):
         first = np.clip(np.floor((low-self.origin)/self.resolution+1e-9).astype(int), 0, free.shape)
         stop = np.clip(np.ceil((high-self.origin)/self.resolution-1e-9).astype(int), 0, free.shape)
         free[first[0]:stop[0], first[1]:stop[1]] = False
-        size = (d,w) if self.allowed_orientation_ids == ('dwh',) else (w,d)
-        loss = unusable_cells(free, tuple(math.ceil(v/self.resolution-1e-9) for v in size),
-                              allow_swap=len(self.allowed_orientation_ids)>1)
+        shapes = {tuple(math.ceil(v/self.resolution-1e-9)
+                        for v in oriented_dimensions(self.dimensions, orientation)[:2])
+                  for orientation in self.allowed_orientation_ids}
+        loss = _unusable_cells(free, shapes)
         old = self.key(placement, 0)
         # No per-position free raster is retained. Only scalar/footprint facts
         # are shared across grasp bindings; returned arrays are read-only.
@@ -93,7 +102,8 @@ class PriorityRanking(FrontierRanking):
             return self.priority_cache[cache_key]
         x, y, z = pose.translation
         q = pose.quaternion_xyzw
-        w, d, h = self.dimensions
+        rotation = placement_rotation(q)
+        w, d, h = rotation.base_size(self.dimensions)
         yaw, half, low, high, bottom, loss, old = self._nominal(placement)
         if bottom not in self.measured_face_cache:
             faces = MeasuredBoundaries(self.states, self.heights, bottom,
@@ -102,7 +112,8 @@ class PriorityRanking(FrontierRanking):
             self.measured_face_cache[bottom] = faces
         faces = self.measured_face_cache[bottom]
         bounds = eroded_xy_bounds(self.surface['geometry_descriptor'], geometry, yaw, z,
-                                 admission.release_gap_m, nominal_hull_margin_m=self.resolution)
+                                 admission.release_gap_m, nominal_hull_margin_m=self.resolution,
+                                 depth_up=rotation.depth_up)
         from luggage_packing.attachment_geometry_adapter import placement_geometry
         from luggage_packing.placement_geometry import box_corners
         bound = placement_geometry(geometry)

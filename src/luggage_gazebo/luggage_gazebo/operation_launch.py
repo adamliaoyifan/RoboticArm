@@ -32,6 +32,10 @@ def operation_search_parameters(config):
         tuple(orientations),int(config.get('operation_search_session_max_bytes',1024*1024*1024)),
         pipeline_mode=str(config.get('operation_pipeline_mode', 'reference')),
         placement_policy=str(config.get('operation_placement_policy', 'legacy')))
+    from luggage_planning.joint_operation.orientations import check_orientation_backend
+    check_orientation_backend(selection.allowed_orientation_ids,
+        native_ranker=config.get('operation_position_ranker', 'native') == 'native',
+        cpp_decision=str(config.get('operation_cpp_decision', 'false')).lower() == 'true')
     if config.get('operation_post_place_completion_policy', 'top_fresh') != 'top_fresh':
         raise ValueError('POST_PLACE_TOP_FRESH_REQUIRED')
     return dict(search_mode=selection.mode,pipeline_mode=selection.pipeline_mode,placement_policy=selection.placement_policy,

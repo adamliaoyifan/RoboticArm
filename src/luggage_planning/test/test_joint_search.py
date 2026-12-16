@@ -206,7 +206,7 @@ def test_factory_defaults_legacy_and_rejects_unqualified_orientation():
         planner,policy=create_search(SearchConfiguration(mode),None,values[4],values[5],phase_factory=lambda:values[3],velocity_scale=.2,acceleration_scale=.1,certification_reserve_s=2.)
         assert type(planner).__name__==expected
     with pytest.raises(ValueError,match='UNSUPPORTED_OPERATION_ORIENTATION'):
-        SearchConfiguration(allowed_orientation_ids=('whd',))
+        SearchConfiguration(allowed_orientation_ids=('dhw',))
 
 
 def test_session_resource_exhaustion_is_incomplete_not_geometric_refusal():

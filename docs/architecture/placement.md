@@ -11,11 +11,20 @@ First-certificate return applies to the legacy placement preference within this 
 and legacy policies remain available; production defaults do not change.
 
 Request-local joint search represents settled placement poses in container
-absolute coordinates. Orientation IDs identify dimension permutations; physical
-rotation and measured grasp identity remain distinct. Six permutations are
-representable, but the current qualified operation allows only horizontal WDH
-and DWH. An unsupported configured flip must refuse explicitly. Search records
-reference the existing immutable map/scene; they do not own a second map.
+absolute coordinates. Orientation IDs identify dimension permutations. The
+default set is WDH and DWH with +H up. Python joint search with the native
+position ranker also accepts WHD and HWD with +D up. DHW and HDW remain
+unsupported. The simulation C++ decision backend requires the default pair.
+Unsupported combinations must fail explicitly before search.
+
+Each base face has four directed rotations, two per permutation. For +D up,
+apply Rz(yaw) Rx(+90°) to the pickup box. Use (W,H,D) as the unyawed grid
+size for footprint, support and ceiling checks. Keep the measured WDH and
+frozen grasp transform in the pickup frame for binding, collision geometry
+and certification. Enter along container down, release at the configured gap
+and withdraw along the original +H face normal. Check the newly uppermost +D
+face against the fresh observation. Search records reference the existing
+immutable map and scene.
 Callable local, connection, timing and certification stages retain the original
 geometry and execution boundaries. A partial local witness is never execution
 authority. Legacy remains the default search policy during qualification.
@@ -123,8 +132,8 @@ actual transform, observed hull/map identity, effective predicate parameters and
 settled/release poses; missing archived fields remain unavailable, not defaults.
 
 Within one pinned request, proposals are ordered by floor/support height, then a
-common depth region of width equal to the maximum current measured horizontal
-projection across the two horizontal orientations. Within a region preserve the
+common depth region of width max(W,D) in the measured pickup frame. This
+reference width stays fixed across both bearing faces. Within a region preserve the
 largest connected known-free remainder, minimize fragment count, favor boundary
 and observed-neighbor contact, then use occupied bounding-box expansion and stable
 ties. These values rank proposals, never certify robot reachability. Actual
@@ -275,7 +284,9 @@ candidate at XY cells whose `peak` is that box's top.
 The new shared production query defaults nominal `same_layer_clearance_m` to
 zero, per the user's 2026-11-12 decision permitting final side contact and
 forbidding penetration or pushing into place. A configured positive process gap
-still applies. This layout rule does not change measurement uncertainty, motion
+still applies to the oriented footprint. Compare the expanded rectangles with
+only the 1e-9 m arithmetic epsilon so the 1 mm physical contact tolerance cannot
+shrink the requested gap. This layout rule does not change measurement uncertainty, motion
 collision margins or release height. Legacy direct solver calls retain their
 historical 0.05m fallback only for explicitly selected offline compatibility.
 The straight insertion corridor is a ranking hint; it cannot rule out curved

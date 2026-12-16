@@ -21,7 +21,8 @@ def test_six_distinct_sizes_do_not_grant_unsupported_flip_operation():
         (2., 3., 5.), (3., 2., 5.), (2., 5., 3.),
         (5., 2., 3.), (3., 5., 2.), (5., 3., 2.)}
     assert allowed_orientations(('dwh',)) == (OrientationId.DWH,)
-    for orientation in ('whd', 'hwd', 'dhw', 'hdw'):
+    assert allowed_orientations(('whd', 'hwd')) == (OrientationId.WHD, OrientationId.HWD)
+    for orientation in ('dhw', 'hdw'):
         with pytest.raises(ValueError, match='UNSUPPORTED_OPERATION_ORIENTATION'):
             allowed_orientations((orientation,))
     for invalid in ((), ('wdh', 'wdh'), ('invented',)):

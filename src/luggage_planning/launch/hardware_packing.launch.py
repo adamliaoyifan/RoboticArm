@@ -30,6 +30,8 @@ def generate_launch_description():
         DeclareLaunchArgument('operation_pipeline_mode', default_value=PROFILE_SENTINEL,
                               choices=[PROFILE_SENTINEL, 'reference', 'deduplicated', 'prefetched']),
         DeclareLaunchArgument('operation_search_mode', default_value=PROFILE_SENTINEL),
+        DeclareLaunchArgument('operation_search_allowed_orientations', default_value=PROFILE_SENTINEL,
+                              description='Comma-separated placement subset of wdh,dwh,whd,hwd.'),
         DeclareLaunchArgument('operation_settled_geometry_policy_file', default_value=PROFILE_SENTINEL),
         DeclareLaunchArgument('operation_settled_geometry_calibration_file', default_value=PROFILE_SENTINEL),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path)),launch_arguments={
@@ -42,6 +44,7 @@ def generate_launch_description():
             'operation_pipeline_mode':LaunchConfiguration('operation_pipeline_mode'),
             'operation_placement_policy':LaunchConfiguration('operation_placement_policy'),
             'operation_search_mode':LaunchConfiguration('operation_search_mode'),
+            'operation_search_allowed_orientations':LaunchConfiguration('operation_search_allowed_orientations'),
             'operation_settled_geometry_policy_file':LaunchConfiguration('operation_settled_geometry_policy_file'),
             'operation_settled_geometry_calibration_file':LaunchConfiguration('operation_settled_geometry_calibration_file'),
         }.items()),

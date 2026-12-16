@@ -154,6 +154,7 @@ def test_actual_entry_preserves_bound_geometry_and_phase_admission(offset,tilt,h
             else:
                 captured=[]
                 root=NS(released=False,last_map=old,container=I,margin=0.,vertical_margin=0.,
+                    release_gap_m=admission.release_gap_m,
                     record=lambda kind,data:captured.append(json.loads(data)))
                 accepted=OperationRuntimePorts.settled_admission(root,old.snapshot,g,target)
                 assert accepted==expected['accepted']

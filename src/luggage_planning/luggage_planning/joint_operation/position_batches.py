@@ -9,7 +9,7 @@ from .position_ranking import (
     PositionObservation, PositionRankingError, layout_order, policy_order, ranking_window,
 )
 from luggage_planning.joint_operation.search_keys import input_key
-from luggage_planning.joint_operation.orientations import horizontal_orientation
+from luggage_planning.joint_operation.orientations import placement_orientation
 
 
 @dataclass(slots=True)
@@ -51,7 +51,7 @@ def placement_position_key(pose, support_identity=()):
     physical transforms remain distinct bound alternatives and checker inputs.
     No coordinate rounding or joint-path equivalence is introduced here.
     """
-    return tuple(pose.translation), horizontal_orientation(pose).value, support_identity
+    return tuple(pose.translation), placement_orientation(pose).value, support_identity
 
 
 class PositionBatchSource:

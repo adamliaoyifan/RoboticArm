@@ -12,6 +12,7 @@ from luggage_msgs.srv import CheckGraspLocalPaths
 from moveit_msgs.msg import CollisionObject, PlanningScene
 from rclpy.serialization import deserialize_message, serialize_message
 from shape_msgs.msg import SolidPrimitive
+from scipy.spatial.transform import Rotation
 
 from luggage_perception.directed_suction_quality import DirectedSuctionContext
 from luggage_perception.directed_suction_service import DirectedSuctionService
@@ -85,7 +86,8 @@ def service_response():
 
 @pytest.mark.parametrize('yaw', [0.,math.pi/2,math.pi,-math.pi/2])
 @pytest.mark.parametrize('tilt', [0.,.02])
-def test_measured_quality_to_complete_candidate_and_endpoint_cdr(capture,yaw,tilt):
+@pytest.mark.parametrize('depth_up', [False, True])
+def test_measured_quality_to_complete_candidate_and_endpoint_cdr(capture,yaw,tilt,depth_up):
     request,_ = request_and_context()
     domain,hmap,model = context_inputs()
     if tilt:
@@ -102,7 +104,11 @@ def test_measured_quality_to_complete_candidate_and_endpoint_cdr(capture,yaw,til
     evidence = contact_evidence(response,query,domain,model)
     assert evidence.complete and len(evidence.contacts) == 1
     source = snapshot();before = source.scene_cdr
-    slot = PlacementCandidate('exact-slot',placed_pose(yaw))
+    target = placed_pose(yaw)
+    if depth_up:
+        q = Rotation.from_euler('xz', [math.pi/2, yaw]).as_quat()
+        target = Transform(target.translation, tuple(q))
+    slot = PlacementCandidate('exact-slot',target)
     limits = EnvelopeLimits(5.,(.1,.1,.1),(.01,.02),.005)
     candidate = candidate_for_contact(source,domain,evidence.contacts[0],slot,limits,
         pickup_object_id='pickup_box',observation_id='observed',rank=0)
@@ -123,7 +129,12 @@ def test_measured_quality_to_complete_candidate_and_endpoint_cdr(capture,yaw,til
     clearance = DEFAULT_PLACE_CLEARANCE_Z
     expected_entry = np.asarray(candidate.world_from_release_tool.translation)+up*clearance
     assert candidate.place_entry.translation == pytest.approx(expected_entry)
-    assert candidate.place_retreat.translation == pytest.approx(expected_entry+up*EXIT_EXTRA_LIFT_M)
+    if depth_up:
+        outward = Rotation.from_quat(expected_settled.quaternion_xyzw).apply((0.,0.,1.))
+        expected_retreat = np.asarray(candidate.world_from_release_tool.translation)+outward*clearance
+    else:
+        expected_retreat = expected_entry+up*EXIT_EXTRA_LIFT_M
+    assert candidate.place_retreat.translation == pytest.approx(expected_retreat)
     endpoint = build_local_query(candidate,service=CheckGraspLocalPaths,request_id='prepare',budget_s=1.)
     endpoint = deserialize_message(serialize_message(endpoint),CheckGraspLocalPaths.Request)
     capture('endpoint_request.cdr',serialize_message(endpoint))
