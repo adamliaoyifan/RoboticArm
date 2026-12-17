@@ -30,7 +30,7 @@ from luggage_planning.joint_operation.candidates import propose_contacts
 from luggage_planning.joint_operation.placement_batches import placement_stream, interleave_candidate_streams
 from luggage_planning.joint_operation.candidate_geometry import materialize_candidate
 from luggage_planning.joint_operation.placement_coverage import group_placements_by_region
-from luggage_planning.joint_operation.orientations import horizontal_orientation
+from luggage_planning.joint_operation.orientations import search_orientation
 from luggage_planning.joint_operation.search_schedule import pose_key, diverse_members
 from luggage_planning.joint_operation.placement_frontier import FrontierCursor, rank_placements, is_floor_placement, pair_boundary_groups
 from luggage_planning.joint_operation.contracts import DIRECTED_CONTACT_REVERSALS
@@ -120,6 +120,8 @@ class PreparationCandidateSource:
 
     def bind(self, prepared, placement):
         self.timing.unit = placement.slot_id
+        if self.inputs.manual_side_pose is not None:
+            return self.timing.call('candidate_geometry', prepared.bind, placement, depth_up=True)
         return self.timing.call('candidate_geometry',prepared.bind, placement)
 
     def nominal_prefix(self, target):
@@ -284,7 +286,7 @@ class PreparationCandidateSource:
             # The nominal prefix needs no grasp or attachment. Avoid
             # constructing a binding already proven unable to improve.
             # Unsupported orientations retain their existing rejection path.
-            if self.owner.search_policy.allows(target) and self.reject_nominal(
+            if self.frontier_ranking is not None and self.owner.search_policy.allows(target) and self.reject_nominal(
                     target, stage="pre_binding"):
                 yield None
                 continue
@@ -355,7 +357,8 @@ class PreparationCandidateSource:
                 world_from_place_box=target_box,desired_world_from_tool=hint,
                 max_center_checks=self.owner.max_center_checks,
                 max_proposals=self.owner.max_contact_proposals_per_direction,
-                search_cache=self.contact_cache,stop_requested=self.check_stop))
+                search_cache=self.contact_cache, stop_requested=self.check_stop,
+                depth_up=self.inputs.manual_side_pose is not None))
         for contact_round in range(self.owner.max_contact_proposals_per_direction):
             self.timing.unit = placement.slot_id
             if self.stopped() or self.owner.clock() >= self.planning_deadline:return
@@ -513,7 +516,8 @@ class PreparationCandidateSource:
         self.selected = candidate
         self.accounting.branch(candidate, target, status='native_candidate')
         self.owner.search_policy.native_opportunity(self.schedule, self.region(target))
-        self.schedule.candidate_groups[candidate.candidate_id] = (*self.region(target), horizontal_orientation(target.container_from_box).value)
+        orientation = search_orientation(target.container_from_box, self.inputs.manual_side_pose)
+        self.schedule.candidate_groups[candidate.candidate_id] = (*self.region(target), orientation.value)
         self.search_evidence.candidate_yielded()
         self.trace.append(('candidate_scheduled', candidate.candidate_id,
             'floor' if self.floor(target) else 'upper',

@@ -2,7 +2,7 @@
 from .frozen_scene import request_scenes
 from .frontier_inputs import request_frontier_inputs
 from .proposal_group_reuse import CompletedProposalGroups
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from .preparation_candidates import PreparationCandidateSource
 import hashlib
 import json
@@ -45,6 +45,14 @@ class PreparationInputs:
                 or any(type(slot) is not PlacementCandidate for slot in placements)):
             raise ValueError('typed pinned operation inputs required')
         object.__setattr__(self,'placements',placements)
+        if self.manual_side_pose is not None and (
+                self.placement_admission is not None or self.vertical is not None
+                or placements != (self.directed_study.target.placement(),)):
+            raise ValueError('STUDY_TARGET_MISMATCH')
+
+    @property
+    def manual_side_pose(self):
+        return self.directed_study.manual_side_pose if self.directed_study is not None else None
 
 
 class JointOperationPreparation:
@@ -144,7 +152,14 @@ class JointOperationPreparation:
 
             schedule = self.search_policy.make_schedule(began=began, planning_deadline=planning_deadline,
                 clock=self.clock, cancelled=cancelled, trace=trace)
-            placements = group_placement_positions(tuple(p for p in inputs.placements if self.search_policy.allows(p)))
+            side_pose = inputs.manual_side_pose
+
+            def allowed(placement):
+                if side_pose is not None:
+                    return placement.container_from_box == side_pose
+                return self.search_policy.allows(placement)
+
+            placements = group_placement_positions(tuple(p for p in inputs.placements if allowed(p)))
             ranking_surface = None
             priority = self.search_policy.configuration.placement_policy == 'priority'
             frontier_ranking = None
@@ -214,13 +229,14 @@ class JointOperationPreparation:
             source = self.search_policy.candidate_source(candidates.raw_candidates(),
                 position_ranker=self.position_ranker, request_id=identity.request_id,
                 observation=observe_positions, observed_domain=domain,
-                key=lambda row:placement_position_key(row[1].container_from_box, support_context_key),
+                key=lambda row:placement_position_key(row[1].container_from_box, support_context_key,
+                                                      manual_side_pose=side_pose),
                 score=lambda row:candidates.solution_score(row[0], stage='proposal') if frontier_ranking is not None else (),
                 optimistic_score=(lambda row:frontier_ranking.priority_prefix(candidates.scored_placement(row[0])))
                     if priority and frontier_ranking is not None else None,
                 screen=candidates.screen_position, materialize=candidates.materialize_position, clock=self.clock,
                 deadline=planning_deadline, cancelled=cancelled, trace=trace, schedule=schedule,
-                allowed=lambda row:self.search_policy.allows(row[1]),
+                allowed=lambda row:allowed(row[1]),
                 layer=lambda row:"floor" if candidates.floor(row[1]) else "upper",
                 adjacent_regions=frontier_ranking is not None and not priority,
                 area_tolerance_cells=frontier_ranking.layout_area_tolerance_cells if frontier_ranking is not None else 0)
@@ -229,10 +245,15 @@ class JointOperationPreparation:
             if demand_groups is not None: producer_state['demand_groups'] = demand_groups.entries
             if quality_port is not self.contacts: producer_state['quality'] = quality_port.entries
             if producer_state: source.producer_state = producer_state
+            planner_inputs = self.search_policy.planner_inputs(
+                identity, snapshot, tuple(float(v) for v in request.start_joints), deadline)
+            if side_pose is not None and 'search_context' in planner_inputs:
+                planner_inputs['search_context'] = replace(planner_inputs['search_context'],
+                                                           manual_side_pose=side_pose)
             result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),source,
                 budget_s=max(1e-9,deadline-self.clock()),absolute_deadline=deadline,cancelled=cancelled,
                 candidate_deadline=lambda candidate:self.search_policy.candidate_deadline(schedule, planning_deadline),
-                **self.search_policy.planner_inputs(identity, snapshot, tuple(float(v) for v in request.start_joints), deadline),
+                **planner_inputs,
                 **self.search_policy.schedule_inputs(schedule, frontier_ranking),
                 **(dict(solution_score=candidates.solution_score, adjacent_depth_regions=not priority,
                         layout_area_tolerance_cells=frontier_ranking.layout_area_tolerance_cells)

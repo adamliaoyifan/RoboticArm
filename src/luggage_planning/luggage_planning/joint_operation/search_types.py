@@ -47,6 +47,7 @@ class SearchContext:
     allowed_orientation_ids: tuple
     policy_identity: str
     deadline: float
+    manual_side_pose: Transform | None = None
 
     def __post_init__(self):
         if type(self.identity) is not OperationIdentity or type(self.snapshot) is not Snapshot:

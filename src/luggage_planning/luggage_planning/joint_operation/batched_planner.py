@@ -16,7 +16,7 @@ from luggage_planning.joint_operation.batch_schedule import BatchSearchSchedule
 from luggage_planning.joint_operation.joint_candidate_work import CandidateCursor, CandidateWorkflow
 from luggage_planning.joint_operation.joint_planner import kind_for, request_atlas
 from luggage_planning.joint_operation.native_work import NativeWork, SearchPause
-from luggage_planning.joint_operation.orientations import horizontal_orientation
+from luggage_planning.joint_operation.orientations import horizontal_orientation, search_orientation
 from luggage_planning.joint_operation.planner import PreparationResult
 from luggage_planning.joint_operation.position_batches import PositionBatchSource, placement_position_key
 from luggage_planning.joint_operation.preparation_profile import StageTimings
@@ -159,7 +159,7 @@ class BatchedSearchPlanner(SharedOperationPlanner):
             candidate=timing.call('candidate_intern',intern_candidate,session,candidate)
             pose=context.snapshot.world_from_container.inverse().compose(candidate.world_from_settled_box)
             proposal=session.register_proposal(PlacementProposal(candidate.candidate_id,pose,
-                horizontal_orientation(pose),input_key('support-inputs',context.snapshot.identity,pose),
+                search_orientation(pose, context.manual_side_pose),input_key('support-inputs',context.snapshot.identity,pose),
                 {candidate.candidate_id}))
             group=tuple(schedule.candidate_groups.get(candidate.candidate_id,
                 (False,0.,0,proposal.orientation_id.value)))

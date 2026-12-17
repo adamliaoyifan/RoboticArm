@@ -18,7 +18,7 @@ from luggage_planning.deploy.study_evidence import ObservedBox, Recapture, freez
 from luggage_planning.pick.pickup_collision import pickup_collision_aabb
 from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M
 from luggage_planning.placement_prior.contracts import Transform
-from luggage_planning.placement_prior.plane_study import Selection, study_plane
+from luggage_planning.placement_prior.plane_study import Selection, append_depth_up, study_plane
 from luggage_planning.placement_prior.requests import _placement_surface
 from luggage_planning.placement_prior.snapshot import proposal_scene_hash
 from .actual_contact import RetainedContactObservation
@@ -29,7 +29,7 @@ from .preparation import PreparationInputs
 from .prepare_node import PlanningInputsNode
 from .study_catalog import corners, freeze_catalog, identity, publish_catalog
 from .study_scene import StudySceneProvider
-from .study_search import DirectedStudy, compare
+from .study_search import DirectedStudy, compare, manual_failure
 from .study_target import lookup, open_request, resolve_target
 from .study_validation import project_path, recheck
 
@@ -129,11 +129,16 @@ class StudyNode(PlanningInputsNode):
                     self.connection_sessions.finish()
             except Exception as error:
                 (folder/'refusal.log').write_text(traceback.format_exc())
-                reason = 'SEARCH_INCOMPLETE' if monotonic() >= deadline else str(error)
+                finished = report.get('search_finished_ns', monotonic_ns())
+                reason = 'SEARCH_INCOMPLETE' if finished >= deadline*1e9 else str(error)
                 result = StudyResult(diagnostic=reason or type(error).__name__)
-            report.update(diagnostic=result.diagnostic, elapsed_ns=monotonic_ns()-started)
+            report.update(diagnostic=result.diagnostic,
+                          solver_ns=report.pop('search_finished_ns', monotonic_ns()) - started)
             if not manual and 'catalog_id' in report:
+                publishing = monotonic_ns()
                 publish_catalog(folder, report)
+                report['catalog_ns'] += monotonic_ns() - publishing
+            report['elapsed_ns'] = monotonic_ns() - started
             pending = folder/'summary.tmp'
             dump(pending, report)
             pending.replace(folder/'summary.json')
@@ -169,8 +174,10 @@ class StudyNode(PlanningInputsNode):
             expected_epoch=e.restored_epoch, expected_revision=e.restored_revision,
             deadline=deadline, require_latest=False)
         selection = bind_map(wire, current, self.container)
-        provider = StudySceneProvider(current, owner_id=e.restored_owner, envelope_height_m=domain.box_wdh[2],
-                                      owned_pickup_id=self.pickup_id)
+        depth_up = row is not None and row['depth_up']
+        provider = StudySceneProvider(current, owner_id=e.restored_owner,
+            envelope_height_m=domain.box_wdh[1 if depth_up else 2],
+            owned_pickup_id=self.pickup_id, depth_up=depth_up)
         report.update(scenes=provider.events, dimensions=domain.box_wdh,
                       source=asdict(current.source), observation=observation.binding.digest())
 
@@ -193,14 +200,9 @@ class StudyNode(PlanningInputsNode):
             return True
 
         enumeration_started = monotonic_ns()
-        study = study_plane(current, selection, domain.box_wdh, padding_m=self.limits.planar_padding_m)
-        if row is None:
-            report['catalog_id'] = freeze_catalog(folder, identity(wire), study, self.container)
-            report['catalog_ns'] = monotonic_ns()-enumeration_started
-        else:
-            dump(folder/'target.json', row)
-            target = resolve_target(row, study)
-            report['production_reason'] = target.proposal.production_reason
+        study = study_plane(current, selection, domain.box_wdh, padding_m=self.limits.planar_padding_m,
+                            include_depth_up=depth_up)
+        enumeration_ns = monotonic_ns() - enumeration_started
         dump(folder/'shortlist.json', [asdict(p) for p in study.shortlist])
         body = BoundPlacementAdmission(current.surface, current.volume, self.container,
             release_gap_m=PLACE_RELEASE_GAP_M, obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))
@@ -216,8 +218,10 @@ class StudyNode(PlanningInputsNode):
             self.preparation.prepare(request, response, inputs, deadline=deadline, revalidate=refresh)
             trace = json.loads(response.trace_json)
             reason = response.reason
-            if reason == 'SEARCH_INCOMPLETE':
-                reason = next((row[2] for row in trace if row[1] in (
+            if reason == 'SEARCH_INCOMPLETE' and row is not None:
+                reason = manual_failure(trace)
+            elif reason == 'SEARCH_INCOMPLETE':
+                reason = next((event[2] for event in trace if event[1] in (
                     'LOCAL_EVIDENCE_REFUSED', 'WHOLE_CHAIN_CERTIFICATION_REFUSED')), reason)
             with (folder/'attempts.jsonl').open('a') as stream:
                 print(json.dumps(dict(target=asdict(target), reason=reason, elapsed_s=response.elapsed_s,
@@ -226,45 +230,66 @@ class StudyNode(PlanningInputsNode):
                 raise ValueError(response.reason)
             return directed.result, reason
 
-        if row is None:
+        def verified_result(target, plan, candidate):
+            proof = {}
+            try:
+                recheck(self, provider, current, baseline, snapshot, target, plan, candidate, deadline, folder, proof)
+                refresh(None, deadline)
+            finally:
+                dump(folder/'validation.json', proof)
+            if monotonic() >= deadline:
+                return StudyResult(diagnostic='SEARCH_INCOMPLETE')
+            offset = plan.world_from_pick_box.inverse().compose(plan.world_from_pick_tool)
+            p = target.proposal
+            report.update(window_key=p.window.key, pose_id=p.window.pose_id, heading=target.heading,
+                plan_digest=plan.plan_digest, attachment_sha256=plan.predicted_attachment.digest(),
+                candidate_id=candidate.candidate_id, coverage=p.coverage, margin_m=p.margin_m,
+                contact_margin_m=p.contact_margin_m, production_reason=p.production_reason,
+                settled=p.window.center, release=self.container.inverse().compose(plan.world_from_place_box).translation,
+                offset=offset.translation, validation=proof)
+            if row is not None:
+                # Revalidate the immutable choice and expiry after long native work.
+                if lookup(folder.parent.parent, wire) != row:
+                    raise ValueError('STUDY_CANDIDATE_STALE')
+                path = project_path(plan, self.model)
+                if monotonic() >= deadline:
+                    return StudyResult(diagnostic='SEARCH_INCOMPLETE')
+                dump(folder/'path.json', path)
+                settled = plan.world_from_settled_box
+                report.update(path=path, display=dict(center=settled.translation,
+                    corners=corners(settled, study.dimensions), coverage=p.coverage,
+                    release=plan.world_from_place_box.translation))
+                return StudyResult(diagnostic='STUDY_CANDIDATE_VERIFIED')
+            return StudyResult(diagnostic='STUDY_VERIFIED', segments=[
+                StudySegment(stage=leg.name, diagnostic='NATIVE_RECHECK_VERIFIED', waypoint_count=len(leg.knots),
+                             duration_s=leg.knots[-1].time_from_start_ns/1e9) for leg in plan.legs])
+
+        if row is not None:
+            dump(folder/'target.json', row)
+            target = resolve_target(row, study)
+            report.update(production_reason=target.proposal.production_reason,
+                          pose_id=target.proposal.window.pose_id, heading=target.heading)
+            result, reason = attempt(target)
+            if not result:
+                return StudyResult(diagnostic=reason or 'SEARCH_INCOMPLETE')
+            return verified_result(target, *result)
+
+        try:
             chosen = compare(study, attempt, report,
                              lambda: monotonic()+self.preparation.planner.reserve_s >= deadline)
             if not chosen:
                 return StudyResult(diagnostic='SEARCH_INCOMPLETE' if study.ranked else 'NO_GEOMETRIC_WINDOW')
-            target, plan, candidate = chosen
-        else:
-            result, reason = attempt(target)
-            if not result:
-                return StudyResult(diagnostic=reason or 'SEARCH_INCOMPLETE')
-            plan, candidate = result
-        proof = {}
-        try:
-            recheck(self, provider, current, baseline, snapshot, target, plan, candidate, deadline, folder, proof)
-            refresh(None, deadline)
+            return verified_result(*chosen)
         finally:
-            dump(folder/'validation.json', proof)
-        if monotonic() >= deadline:
-            return StudyResult(diagnostic='SEARCH_INCOMPLETE')
-        offset = plan.world_from_pick_box.inverse().compose(plan.world_from_pick_tool)
-        p = target.proposal
-        report.update(window_key=p.window.key, heading=target.heading, plan_digest=plan.plan_digest,
-            candidate_id=candidate.candidate_id, coverage=p.coverage, margin_m=p.margin_m,
-            contact_margin_m=p.contact_margin_m, production_reason=p.production_reason,
-            settled=p.window.center, release=self.container.inverse().compose(plan.world_from_place_box).translation,
-            offset=offset.translation, validation=proof)
-        if row is not None:
-            path = project_path(plan, self.model)
-            if monotonic() >= deadline:
-                return StudyResult(diagnostic='SEARCH_INCOMPLETE')
-            dump(folder/'path.json', path)
-            settled = plan.world_from_settled_box
-            report.update(path=path, display=dict(center=settled.translation,
-                corners=corners(settled, study.dimensions), coverage=p.coverage,
-                release=plan.world_from_place_box.translation))
-            return StudyResult(diagnostic='STUDY_CANDIDATE_VERIFIED')
-        return StudyResult(diagnostic='STUDY_VERIFIED', segments=[
-            StudySegment(stage=leg.name, diagnostic='NATIVE_RECHECK_VERIFIED', waypoint_count=len(leg.knots),
-                         duration_s=leg.knots[-1].time_from_start_ns/1e9) for leg in plan.legs])
+            # The manual catalog uses the same pinned map and immutable upright
+            # proposals. Never spend or extend the solver deadline to enumerate it.
+            manual_started = monotonic_ns()
+            report['search_finished_ns'] = manual_started
+            catalog = append_depth_up(current, study)
+            report['catalog_id'] = freeze_catalog(folder, identity(wire), catalog, self.container,
+                                                  capture=asdict(observation.binding))
+            report['manual_catalog_ns'] = monotonic_ns() - manual_started
+            report['catalog_ns'] = enumeration_ns + report['manual_catalog_ns']
 
 
 def main():

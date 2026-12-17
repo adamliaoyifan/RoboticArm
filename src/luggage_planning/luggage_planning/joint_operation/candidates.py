@@ -63,7 +63,7 @@ def propose_contact(domain, model, *, query_id, world_from_place_box,
 
 def propose_contacts(domain, model, *, query_id, world_from_place_box,
                      desired_world_from_tool, max_center_checks, max_proposals, search_cache=None,
-                     stop_requested=None):
+                     stop_requested=None, depth_up=False):
     """Lazily try distinct observed contacts under one geometric work budget.
 
     The primary retains the target hint. Alternatives maximize separation from
@@ -84,7 +84,7 @@ def propose_contacts(domain, model, *, query_id, world_from_place_box,
         proposals = _scan_contact(domain,model,query_id=query_id+':'+str(index),
             world_from_place_box=world_from_place_box,desired_world_from_tool=desired_world_from_tool,
             max_center_checks=remaining,previous_centres=previous,search_cache=search_cache,
-            stop_requested=stop_requested)
+            stop_requested=stop_requested, depth_up=depth_up)
         for proposal in proposals:
             checked += proposal.checked_centres
             yield proposal
@@ -118,7 +118,7 @@ def _propose_contact(domain, model, *, query_id, world_from_place_box,
 
 def _scan_contact(domain, model, *, query_id, world_from_place_box,
                   desired_world_from_tool, max_center_checks, previous_centres=(), search_cache=None,
-                  stop_requested=None):
+                  stop_requested=None, depth_up=False):
     """Back-project a target-side tool hint into an actual observed pick face.
 
     max_center_checks bounds geometric work, not permitted missing depth.
@@ -135,6 +135,10 @@ def _scan_contact(domain, model, *, query_id, world_from_place_box,
     basis = np.asarray((domain.u_axis_world,domain.v_axis_world))
     desired_uv = basis @ predicted_pick_tool.translation
     direction = basis @ np.asarray(_rotation_x(predicted_pick_tool))
+    if depth_up and np.linalg.norm(direction) <= 1e-12:
+        # X can map onto the pick normal. Recover its tangent from Y = -normal cross X.
+        tangent_y = rotate_vector(predicted_pick_tool.quaternion_xyzw, (0., 1., 0.))
+        direction = basis @ np.cross(domain.normal_world, tangent_y)
     if np.linalg.norm(direction) <= 1e-12:
         yield ContactProposal(query_id,(),0.,0,'TOOL_HINT_DIRECTION_DEGENERATE')
         return
@@ -313,14 +317,14 @@ class _ContactBinding:
     contact: object
     prepared: object
 
-    def bind(self, placement, *, corridor_surface_max=None, vertical=None,
+    def bind(self, placement, *, corridor_surface_max=None, vertical=None, depth_up=False,
              pick_entry_seeds=(), place_entry_seeds=()):
         if type(placement) is not PlacementCandidate:
             raise ValueError('exact admitted placement required')
         return _bind_contact_geometry(self.owner.snapshot, self.owner.domain,
             self.contact, placement, self.prepared, pickup_object_id=self.owner.pickup_object_id, vertical=vertical,
             corridor_surface_max=corridor_surface_max, pick_entry_seeds=pick_entry_seeds,
-            place_entry_seeds=place_entry_seeds)
+            place_entry_seeds=place_entry_seeds, depth_up=depth_up)
 
     def duplicate_key(self, placement):
         if type(placement) is not PlacementCandidate:
@@ -340,13 +344,14 @@ def _bind_associated_geometry(snapshot, domain, contact, placement, limits, *,
         pick_entry_seeds=pick_entry_seeds, place_entry_seeds=place_entry_seeds)
 
 
-def _bind_contact_geometry(snapshot, domain, contact, placement, prepared, *, vertical=None,
+def _bind_contact_geometry(snapshot, domain, contact, placement, prepared, *, vertical=None, depth_up=False,
         pickup_object_id, corridor_surface_max, pick_entry_seeds, place_entry_seeds):
     grasp, geometry, pick_box = prepared.grasp, prepared.geometry, prepared.pick_box
     from luggage_planning.joint_operation.place_targets import placement_waypoints
     settled,released,release_tool,entry,retreat = placement_waypoints(
         snapshot.world_from_container,placement.container_from_box,grasp.box_from_tcp,
-        measured_height=domain.box_wdh[2],corridor_surface_max=corridor_surface_max,vertical=vertical)
+        measured_height=domain.box_wdh[1 if depth_up else 2], depth_up=depth_up,
+        corridor_surface_max=corridor_surface_max, vertical=vertical)
     material = (snapshot.identity,placement,contact.quality.evidence_sha256,prepared.geometry_digest,
                 grasp.pick_references,entry,retreat,pickup_object_id)
     if vertical is not None:

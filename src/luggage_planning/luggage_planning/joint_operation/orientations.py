@@ -54,3 +54,15 @@ def horizontal_orientation(pose):
         raise ValueError('UNSUPPORTED_OPERATION_ORIENTATION:non-horizontal')
     axis = rotate_vector(pose.quaternion_xyzw, (1., 0., 0.))
     return OrientationId.WDH if abs(axis[0]) >= abs(axis[1]) else OrientationId.DWH
+
+
+def search_orientation(pose, manual_side_pose=None):
+    """Only a directed read-only study may pin one exact depth-up transform."""
+    if manual_side_pose is None:
+        return horizontal_orientation(pose)
+    from luggage_description.placement_rotation import placement_rotation
+    from .contracts import _same_pose
+    rotation = placement_rotation(pose.quaternion_xyzw)
+    if not rotation.depth_up or not _same_pose(manual_side_pose, pose):
+        raise ValueError('STUDY_TARGET_MISMATCH')
+    return OrientationId.HWD if rotation.swapped else OrientationId.WHD

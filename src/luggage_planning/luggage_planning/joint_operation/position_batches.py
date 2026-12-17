@@ -9,7 +9,7 @@ from .position_ranking import (
     PositionObservation, PositionRankingError, layout_order, policy_order, ranking_window,
 )
 from luggage_planning.joint_operation.search_keys import input_key
-from luggage_planning.joint_operation.orientations import horizontal_orientation
+from luggage_planning.joint_operation.orientations import search_orientation
 
 
 @dataclass(slots=True)
@@ -44,14 +44,14 @@ class PositionOptions(TrackedRecord):
         self.restarted_indices = frozenset(self.restarted_indices) | {order}
 
 
-def placement_position_key(pose, support_identity=()):
+def placement_position_key(pose, support_identity=(), *, manual_side_pose=None):
     """Exact settled centre and stable cuboid orientation, not grasp heading.
 
     Opposite horizontal headings can realize the same cuboid position. Their
     physical transforms remain distinct bound alternatives and checker inputs.
     No coordinate rounding or joint-path equivalence is introduced here.
     """
-    return tuple(pose.translation), horizontal_orientation(pose).value, support_identity
+    return tuple(pose.translation), search_orientation(pose, manual_side_pose).value, support_identity
 
 
 class PositionBatchSource:

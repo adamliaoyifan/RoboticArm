@@ -1,11 +1,13 @@
 """Resolve a server-issued placement in a newly measured study of the same face."""
+from dataclasses import asdict
 from hashlib import sha256
 import json
 from time import monotonic_ns
 
+from luggage_description.placement_rotation import placement_rotation
 from luggage_planning.placement_prior.contracts import Transform
 from .contracts import _same_pose
-from .study_catalog import identity, read_catalog
+from .study_catalog import identity, read_catalog, selection_digest
 from .study_search import Target
 
 
@@ -25,17 +27,31 @@ def open_request(session, request_id):
     return folder
 
 
+def check_catalog(catalog, binding, now_ns):
+    if not 0 <= now_ns - catalog['created_ns'] < 300 * 10**9:
+        raise ValueError('STUDY_CATALOG_EXPIRED')
+    if catalog['binding'] != binding:
+        raise ValueError('STUDY_CANDIDATE_STALE')
+
+
 def lookup(session, wire):
     report = json.loads((session/'summary.json').read_bytes())
     if report.get('catalog_id') != wire.catalog_id:
         raise ValueError('STUDY_CATALOG_EXPIRED')
     catalog = read_catalog(session, wire.catalog_id)
-    if not 0 <= monotonic_ns() - catalog['created_ns'] < 300 * 10**9:
-        raise ValueError('STUDY_CATALOG_EXPIRED')
-    if catalog['binding'] != identity(wire):
-        raise ValueError('STUDY_CANDIDATE_STALE')
+    check_catalog(catalog, identity(wire), monotonic_ns())
     if sha256((session/'catalog.json').read_bytes()).hexdigest() != report['catalog_sha256']:
         raise ValueError('STUDY_CATALOG_CORRUPT')
+    capture = catalog['capture']
+    if capture:
+        # Each acquisition must be new, with the same box and grasp policy.
+        current = wire.suction
+        if (any(getattr(current, name) != capture[name] for name in (
+                'box_id', 'generation', 'contact_model_hash', 'quality_policy_sha256'))
+                or current.observation_id == capture['observation_id']
+                or current.domain_sha256 == capture['domain_sha256']
+                or wire.confirmed_stamp_ns <= capture['stamp_ns']):
+            raise ValueError('STUDY_CANDIDATE_STALE')
     for row in catalog['rows']:
         if row['display']['id'] == wire.placement_id:
             return dict(row, dimensions=catalog['dimensions'])
@@ -44,16 +60,22 @@ def lookup(session, wire):
 
 def _bottom(pose, dimensions):
     x, y, z = pose.translation
-    return Transform((x, y, z - dimensions[2]/2), pose.quaternion_xyzw)
+    height = placement_rotation(pose.quaternion_xyzw).base_size(dimensions)[2]
+    return Transform((x, y, z - height/2), pose.quaternion_xyzw)
 
 
 def resolve_target(row, study):
+    selection = asdict(study.selection) if hasattr(study, 'selection') else None
+    if (selection_digest(selection) != row['selection_sha256'] or
+            row['padding_m'] != getattr(study, 'padding_m', None)):
+        raise ValueError('STUDY_CANDIDATE_STALE')
     heading = row['display']['heading']
     for rank, proposal in enumerate(study.ranked):
         window = proposal.window
         if window.key != row['key']:
             continue
-        if (heading not in proposal.headings_deg or
+        if (window.depth_up != row['depth_up'] or window.pose_id != row['display']['pose_id'] or
+                heading not in proposal.headings_deg or
                 (window.width, window.depth) != (row['width'], row['depth']) or
                 any(abs(a-b) >= .010 for a,b in zip(study.dimensions, row['dimensions'], strict=True))):
             break

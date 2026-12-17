@@ -5,6 +5,7 @@ import json
 import math
 from time import monotonic_ns
 
+from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.placement_prior.snapshot import build_private_snapshot
 from .contracts import OPERATION_JOINTS, _same_pose, admit_operation_plan, seal_operation_plan
 from .planner import certificate_matches
@@ -59,6 +60,18 @@ def validate_binding(plan, candidate, target, snapshot, model):
     if candidate.world_from_pick_tool != plan.world_from_pick_tool:
         raise ValueError('STUDY_TOOL_OFFSET')
     admit_operation_plan(plan, plan.identity, plan.plan_digest)
+    if target.proposal.window.depth_up:
+        from .place_targets import placement_waypoints
+        attachment = plan.predicted_attachment
+        tool_from_box = Transform(attachment.t_tool_box_translation,
+                                  attachment.t_tool_box_quaternion_xyzw)
+        _, release, tool, entry, retreat = placement_waypoints(
+            snapshot.world_from_container, target.placement().container_from_box,
+            tool_from_box.inverse(), measured_height=attachment.measured_dimensions_wdh[1], depth_up=True)
+        if not (_same_pose(release, plan.world_from_place_box) and _same_pose(tool, plan.world_from_place_tool)):
+            raise ValueError('STUDY_RELEASE_POSE')
+        if not _same_pose(entry, candidate.place_entry) or not _same_pose(retreat, candidate.place_retreat):
+            raise ValueError('STUDY_APPROACH_RETREAT')
 
 
 def recheck(node, provider, current, baseline, snapshot, target, plan, candidate, deadline, folder, report):
