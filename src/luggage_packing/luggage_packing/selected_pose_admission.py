@@ -11,13 +11,17 @@ from luggage_packing.placement_solver import (
     placement_constraint_verdict,
 )
 from luggage_description.container_geometry import normalize_descriptor
+from luggage_description.placement_rotation import (
+    PlacementRotation, UnsupportedPlacementFace, placement_rotation,
+)
 from luggage_packing.horizontal_contact_support import HorizontalContactSupport
 
 
 class SelectedPoseAdmission:
     def __init__(self, surface, box_size, *, volume_verifier, params=None, placed_aabbs=(),
                  geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.),
-                 support_model=None):
+                 support_model=None, allow_depth_up=False):
+        self.allow_depth_up = allow_depth_up
         self.surface, self.size = surface, tuple(map(float, box_size))
         if len(self.size) != 3 or min(self.size) <= 0 or not all(map(math.isfinite, self.size)):
             raise ValueError('positive finite box dimensions required')
@@ -46,16 +50,21 @@ class SelectedPoseAdmission:
         if geometry is not None and geometry.measured_dimensions_wdh != self.size:
             raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
 
-    def candidate(self, center, yaw):
+    def candidate(self, center, yaw, *, depth_up=False):
+        if depth_up and not self.allow_depth_up:
+            raise UnsupportedPlacementFace('depth-up placement requires a manual study')
         center = tuple(map(float, center))
         yaw = float(yaw)
         if (len(center) != 3 or not all(map(math.isfinite, (*center, yaw)))
                 or abs(math.remainder(yaw, math.pi/2)) > 1e-6):
             raise ValueError('finite center and directed quarter turn required')
-        rotated = round(yaw/(math.pi/2)) % 2
-        footprint = self.size[:2][::-1] if rotated else self.size[:2]
-        return dict(center_container=center, size=self.size, footprint=footprint,
-                    heading_theta=yaw, box_yaw=yaw, detail={})
+        rotation = PlacementRotation(yaw, depth_up)
+        candidate = dict(center_container=center, size=rotation.base_size(self.size),
+                         footprint=rotation.extents(self.size)[:2], heading_theta=yaw,
+                         box_yaw=yaw, detail={})
+        if depth_up:
+            candidate.update(depth_up=True, quaternion_xyzw=rotation.quaternion())
+        return candidate
 
     def pose_verdict(self, center, quaternion_xyzw, *, diagnostics=True):
         """Decode a container pose, then run the shared predicate.
@@ -66,15 +75,14 @@ class SelectedPoseAdmission:
         Keep quaternion tilt tolerance separate from candidate's yaw tolerance.
         """
         try:
-            x, y, z, w = map(float, quaternion_xyzw)
-            if not all(map(math.isfinite, (x, y, z, w))):
-                raise ValueError('finite quaternion required')
-            if abs(x*x + y*y + z*z + w*w - 1.0) > 1e-6:
-                raise ValueError('unit quaternion required')
-            if abs(x) > 1e-8 or abs(y) > 1e-8:
-                return dict(schema='selected_pose_admission_v2', accepted=False,
-                            reason='nonhorizontal_placement_target')
-            candidate = self.candidate(center, 2*math.atan2(z, w))
+            quaternion = tuple(map(float, quaternion_xyzw))
+            rotation = placement_rotation(quaternion, allow_depth_up=self.allow_depth_up)
+            candidate = self.candidate(center, rotation.yaw, depth_up=rotation.depth_up)
+            if rotation.depth_up:
+                candidate['quaternion_xyzw'] = quaternion
+        except UnsupportedPlacementFace:
+            return dict(schema='selected_pose_admission_v2', accepted=False,
+                        reason='nonhorizontal_placement_target')
         except (ValueError, TypeError) as error:
             return dict(schema='selected_pose_admission_v2', accepted=False,
                         reason='invalid_placement_target', error_type=type(error).__name__)
@@ -94,7 +102,7 @@ class SelectedPoseAdmission:
         """
         detail = dict(schema='selected_pose_admission_v2',
             center_container=list(candidate['center_container']),
-            nominal_dimensions_wdh=list(candidate['size']),
+            nominal_dimensions_wdh=list(self.size),
             heading_container_rad=candidate['heading_theta'],
             resolution_m=float(self.surface['resolution']),
             grid_origin_xy_container=list(self.origin_xy_container),
@@ -105,6 +113,8 @@ class SelectedPoseAdmission:
         return detail
 
     def _check(self, candidate, detail=None):
+        if candidate.get('depth_up') and not self.allow_depth_up:
+            return 'nonhorizontal_placement_target'
         cfg = self.cfg
         center = candidate['center_container']
         footprint, height = candidate['footprint'], candidate['size'][2]
@@ -124,10 +134,12 @@ class SelectedPoseAdmission:
 
     def check_supported_body(self, candidate, detail):
         """Continue after the hull, clearance and support gates with this pose."""
+        if candidate.get('depth_up') and not self.allow_depth_up:
+            return 'nonhorizontal_placement_target'
         center, surface, cfg = candidate['center_container'], self.surface, self.cfg
         reason, _ = placement_constraint_verdict(candidate, surface['inner_size'][2],
             placed_aabbs=self.placed, inner_size=surface['inner_size'],
-            smallest_size=self.size, hull=self.hull, floor_z=self.hull.floor_z,
+            smallest_size=candidate['size'], hull=self.hull, floor_z=self.hull.floor_z,
             same_layer_clearance_m=cfg.get('same_layer_clearance_m') or 0.,
             support_tol=cfg['support_tol'], corridor_as_ranking=True)
         if reason: return reason
@@ -138,9 +150,11 @@ class SelectedPoseAdmission:
         if reason or self.geometry is None:return reason
         from luggage_packing.placement_geometry import box_corners
         from luggage_description.container_geometry import contains_point
-        yaw = candidate['heading_theta']
-        center, axes = self.geometry.at_release(center,
-            (0.,0.,math.sin(yaw/2),math.cos(yaw/2)),self.release_gap_m)
+        if candidate.get('depth_up'):
+            quaternion = candidate['quaternion_xyzw']
+        else:
+            quaternion = PlacementRotation(candidate['heading_theta']).quaternion()
+        center, axes = self.geometry.at_release(center, quaternion, self.release_gap_m)
         if detail is not None:
             detail.update(geometry_digest=self.geometry.geometry_digest,
                 release_conservative_center_container=center.tolist(),

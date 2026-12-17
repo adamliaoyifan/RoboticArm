@@ -50,6 +50,20 @@ def _placement_surface(confirmed):
     return surface, descriptor
 
 
+def _placement_admission(confirmed, box_wdh, volume, *, allow_depth_up=False, geometry=None,
+                         release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.)):
+    """Bind one snapshot once per search. Depth-up is exclusive to manual studies."""
+    from luggage_packing.selected_pose_admission import SelectedPoseAdmission
+    from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
+    surface, _ = _placement_surface(confirmed)
+    from luggage_packing.attachment_geometry_adapter import placement_geometry
+    return SelectedPoseAdmission(surface, box_wdh,
+        volume_verifier=KnownFreeVolume(evidence_from_volume(volume)),
+        geometry=placement_geometry(geometry) if geometry is not None else None,
+        release_gap_m=release_gap_m, obstacle_margin_xyz=obstacle_margin_xyz,
+        allow_depth_up=allow_depth_up)
+
+
 def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=None,
                             geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.)):
     """Admit actual poses; optionally emit the same predicate's bounded verdict.
@@ -57,14 +71,8 @@ def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=N
     ``on_verdict`` is synchronous evidence capture, never another permission.
     Capture failures propagate. The existing bool tuple remains the authority.
     """
-    from luggage_packing.selected_pose_admission import SelectedPoseAdmission
-    from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
-    surface, _ = _placement_surface(confirmed)
-    from luggage_packing.attachment_geometry_adapter import placement_geometry
-    admission = SelectedPoseAdmission(surface, box_wdh,
-        volume_verifier=KnownFreeVolume(evidence_from_volume(volume)),
-        geometry=placement_geometry(geometry) if geometry is not None else None,
-        release_gap_m=release_gap_m,obstacle_margin_xyz=obstacle_margin_xyz)
+    admission = _placement_admission(confirmed, box_wdh, volume, geometry=geometry,
+        release_gap_m=release_gap_m, obstacle_margin_xyz=obstacle_margin_xyz)
     accepted = []
     for index, target in enumerate(targets):
         detail = dict(schema='selected_pose_admission_v2', target_index=index,
