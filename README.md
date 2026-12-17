@@ -1,5 +1,23 @@
 # Elfin S20 luggage loading cell
 
+## G7 测试分支
+
+本分支整理自 `g7-preflight` 的 `6eb1597d`。测试入口使用 G10 只读选面流程。R1948 回灌可独立运行，生成 P3 对照图和逐窗结果。两条路径均不签发运动计划。
+
+[构建和回灌指南](scripts/g10_planes/README.md) · [现场只读复核](scripts/g10_planes/f06g/README.md) · [Web Lite 操作](deployment_ws/scripts/orin_web_lite/README.md)
+
+在已构建且有原始归档的 Orin 上，从仓库根目录运行以下命令。其他机器先按指南取得离线数据包。
+
+```bash
+./scripts/g10_planes/replay_r1948.sh
+```
+
+打开输出目录里的 `p3.html` 查看候选，用 `candidate/comparison.csv` 核对计数。原图 P3 的 A、B 箱分别有 6、42 个几何候选，均未通过生产准入。
+
+![G7 离线回灌与现场只读复核架构](docs/diagrams/g7-r1948.svg)
+
+## Workspace
+
 ROS 2 Humble workspace for measured luggage perception, ULD occupancy,
 placement planning and certified pick/carry/place execution.
 The default joint-operation profile feeds occupancy from LiDAR. RGB-D remains

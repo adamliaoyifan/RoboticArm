@@ -13,6 +13,7 @@ historical regressions need their archived inputs. See
 
 | Directory | Purpose |
 |---|---|
+| [g10_planes](g10_planes/README.md) | G7 offline R1948 replay, portable input bundle, scoring and P3 report |
 | [production](production/README.md) | Current build/run/install check, preparation and connection replay, diagnostics; resolves `build/`, `install/`, `log/` through `workspace_layout.py` |
 | [dependencies](dependencies/README.md) | Frozen Python dependency deployment into `third_party/python/pydeps-frozen` |
 | setup | `install_dependencies.sh`: ROS apt layer, rosdep keys, pip-only libraries and offline checkpoints for a fresh host; `env.sh`: shell entry that puts ROS's own `/usr/bin/python3` first and sources ROS plus the overlay |

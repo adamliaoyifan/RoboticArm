@@ -1,0 +1,71 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 584" width="1160" height="584" role="img" aria-labelledby="title desc">
+  <title id="title">G7 离线回灌与现场只读复核</title>
+  <desc id="desc">上方从 R1948 归档恢复地图，隔离计算候选，独立评分并输出报告。下方使用现场预扫描和实时同箱重采，经过人工选面与六段复验后只显示结果。两路都不下发动作。</desc>
+  <defs>
+    <style>
+      text {font-family:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif;fill:#162e43;font-size:18px}
+      .title {font-size:27px;font-weight:700}
+      .heading {font-size:21px;font-weight:700}
+      .detail {fill:#425e73;font-size:17px}
+      .file {font:16px "DejaVu Sans Mono",monospace;fill:#135d59}
+      .flow {stroke:#47687b;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0 0L6 3L0 6Z" fill="#47687b"/>
+    </marker>
+    <rect id="card" width="244" height="122" rx="10" fill="white" stroke="#bed0d9"/>
+  </defs>
+  <rect width="1160" height="584" rx="16" fill="#f6f9fb"/>
+  <text x="32" y="48" class="title">G7　从箱体观测到放置复核</text>
+  <text x="1126" y="45" text-anchor="end" class="detail">两条路径均不签发计划或下发动作</text>
+  <rect x="20" y="72" width="1120" height="270" rx="14" fill="#dff3ef"/>
+  <text x="40" y="109" class="heading">01　离线回灌</text>
+  <text x="1116" y="109" text-anchor="end" class="file">scripts/g10_planes/replay_r1948.sh</text>
+  <g transform="translate(40 130)">
+    <use xlink:href="#card"/>
+    <text x="18" y="34" class="heading">R1948 计算输入</text>
+    <text x="18" y="68" class="detail">预扫描地图与 A、B 检测帧</text>
+    <text x="18" y="97" class="detail">列测量、几何与工具参数</text>
+    <path class="flow" d="M248 61H275"/>
+    <use xlink:href="#card" x="278"/>
+    <text x="296" y="34" class="heading">隔离进程</text>
+    <text x="296" y="68" class="detail">恢复体素，枚举箱底窗口</text>
+    <text x="296" y="97" class="detail">在内存中比较两种修订</text>
+    <path class="flow" d="M526 61H553"/>
+    <use xlink:href="#card" x="556"/>
+    <text x="574" y="34" class="heading">独立评分</text>
+    <text x="574" y="68" class="detail">复算覆盖、净空、排名</text>
+    <text x="574" y="97" class="file">f06a/score.py</text>
+    <path class="flow" d="M804 61H831"/>
+    <use xlink:href="#card" x="834"/>
+    <text x="852" y="34" class="heading">几何对照报告</text>
+    <text x="852" y="68" class="file">comparison.csv</text>
+    <text x="852" y="97" class="file">p3.html</text>
+    <path class="flow" d="M678 152V125"/>
+    <text x="678" y="182" text-anchor="middle" class="detail">评分专用参考　历史掩码、场景与 P3 窗口</text>
+  </g>
+  <rect x="20" y="358" width="1120" height="206" rx="14" fill="#e5edf9"/>
+  <text x="40" y="396" class="heading">02　现场只读复核</text>
+  <text x="1116" y="396" text-anchor="end" class="detail">需现场授权与当前观测</text>
+  <g transform="translate(40 420)">
+    <use xlink:href="#card"/>
+    <text x="18" y="34" class="heading">当前场景</text>
+    <text x="18" y="68" class="detail">核准的原生预扫描</text>
+    <text x="18" y="97" class="detail">实时箱体与关节反馈</text>
+    <path class="flow" d="M248 61H275"/>
+    <use xlink:href="#card" x="278"/>
+    <text x="296" y="34" class="heading">Web Lite 选面</text>
+    <text x="296" y="68" class="detail">人工确认实测面</text>
+    <text x="296" y="97" class="detail">重采并核对同一箱</text>
+    <path class="flow" d="M526 61H553"/>
+    <use xlink:href="#card" x="556"/>
+    <text x="574" y="34" class="heading">联合规划</text>
+    <text x="574" y="68" class="detail">选择位置和朝向</text>
+    <text x="574" y="97" class="detail">核对吸取并复验六段轨迹</text>
+    <path class="flow" d="M804 61H831"/>
+    <use xlink:href="#card" x="834"/>
+    <text x="852" y="34" class="heading">S20 与 ULD 视图</text>
+    <text x="852" y="68" class="detail">展示复验轨迹或拒绝原因</text>
+    <text x="852" y="97" class="detail">独立显示生产准入结论</text>
+  </g>
+</svg>

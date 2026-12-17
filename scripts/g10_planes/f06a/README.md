@@ -1,5 +1,7 @@
 # G10 F06A selected-plane study
 
+For the G7 test branch, use the [standalone R1948 replay](../README.md). The steps below target the original F06A development commit.
+
 Run this offline on the Orin with a clean Humble Release install of the candidate and
 a separate G6 installation at b37fff01153fa7999a36f2cd0f5119a102d174c2.
 Use the build block in the G6 v3 verification plan for each worktree. The archive

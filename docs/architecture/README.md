@@ -46,6 +46,7 @@ and are not a current contract. Historical dual-machine hardware notes live in
 - [Placement](placement.md): live candidate generation, stacking on known
   support, flatten-first scoring, occupancy-aware place motion, and how
   the solver reads `surface_2d`.
+- [G7 replay and read-only review](../diagrams/g7-r1948.svg) shows the offline scoring boundary and the separate first-box study. See the [replay guide](../../scripts/g10_planes/README.md).
 - [Placement prior](placement_prior.md): read-only snapshot ownership, grasp
   binding, native rigid-tool screening and adoption boundaries.
 - [Planning route ownership](../../src/luggage_planning/README.md): whole-operation,
