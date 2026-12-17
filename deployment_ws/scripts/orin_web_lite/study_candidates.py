@@ -5,7 +5,7 @@ from aiohttp import web
 
 REFERENCE = dict(session_id=str, version=int, catalog_id=str)
 SCHEMA = {
-    'catalog': dict(REFERENCE, offset=int),
+    'catalog': dict(REFERENCE, offset=int, pose_id=str),
     'choose': dict(REFERENCE, placement_id=str, request_id=str),
     'progress': dict(REFERENCE, request_id=str),
 }

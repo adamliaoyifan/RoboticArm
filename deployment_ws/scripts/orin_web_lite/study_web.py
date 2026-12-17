@@ -45,6 +45,7 @@ def snapshot(view, data):
         faces.append(dict(face_id=name, mask_sha256=face.mask_sha256,
                           measured=b64encode(mask).decode(),
                           inferred=encode(data['inferred'].get(name, empty)),
+                          inferred_z=data.get('inferred_z', {}).get(name),
                           conflict=encode(data['conflict'].get(name, empty))))
     if grid.resolution != .01:
         raise ValueError('SNAPSHOT_RESOLUTION')
@@ -154,6 +155,8 @@ class StudyPage:
             body = await request.json()
         except ValueError:
             raise web.HTTPBadRequest(text='INVALID_JSON')
+        if op == 'catalog' and type(body) is dict:
+            body.setdefault('pose_id', 'ALL')
         schema = SCHEMA[op]
         if (type(body) is not dict or body.keys() != schema.keys()
                 or any(type(body[k]) is not t for k, t in schema.items())):

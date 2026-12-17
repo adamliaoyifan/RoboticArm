@@ -35,6 +35,14 @@ def bind_graph(node, client, service='/g10/study/prepare'):
             raise ValueError('INCOMPATIBLE_QOS ' + topic)
 
 
+def summary_timeout(prepare_budget_s, request):
+    # Only the initial study builds a manual catalog. Both RPCs reserve 3 s
+    # for publishing the evidence summary and returning it to the caller.
+    from luggage_msgs.srv import PrepareStudy
+    catalog_s = 10. if isinstance(request, PrepareStudy.Request) else 0.
+    return prepare_budget_s + catalog_s + 3.
+
+
 def wait_summary(future, timeout):
     ready = Event()
     future.add_done_callback(lambda _:ready.set())
@@ -77,7 +85,8 @@ def solver(args, record):
             if request.evidence.source_sha256 != record['checkpoint'] or request.evidence.box_sequence != 1:
                 raise ValueError('UNEXPECTED_STUDY_SOURCE')
             future = target.call_async(request)
-            return lambda: wait_summary(future, args.prepare_budget_s+3.)
+            timeout = summary_timeout(args.prepare_budget_s, request)
+            return lambda: wait_summary(future, timeout)
 
         yield submit
     finally:

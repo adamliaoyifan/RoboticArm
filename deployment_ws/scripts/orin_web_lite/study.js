@@ -76,7 +76,7 @@ export async function start(){
       if (reply.session_id!==identity.session_id || reply.version!==identity.version)
         throw Error('已切换复核会话');
       return reply;
-    });
+    }, {...grid,face_id:view.face_id,mask_sha256:view.mask_sha256});
   }
   window.bindPlacement=controller=>{placement=controller;showCandidates()};
   function problem(error){
@@ -91,10 +91,13 @@ export async function start(){
   $('in').onclick=()=>resize(zoom*1.25);
   $('out').onclick=()=>resize(zoom/1.25);
   $('fit').onclick=()=>resize(1);
+  // Confirmation includes 20 s recapture and a 43 s study response. Allow the
+  // existing 65 s local bridge timeout plus the ordinary HTTP request window.
+  const httpMs=5000, confirmMs=65000+httpMs;
   async function request(op,body={}){
     const res=await fetch('/study/'+op,{method:'POST',headers:{
       'Content-Type':'application/json','X-Study-Key':key},body:JSON.stringify(body),
-      signal:AbortSignal.timeout(op==='confirm'?45000:5000)});
+      signal:AbortSignal.timeout(op==='confirm'?confirmMs:httpMs)});
     if(!res.ok){
       if(res.status===403)key='revoked';
       throw Error(await res.text());

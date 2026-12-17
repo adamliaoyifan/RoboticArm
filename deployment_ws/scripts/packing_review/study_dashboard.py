@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 from luggage_mapping.plane_hypothesis import estimate_plane
 from luggage_msgs.srv import SelectStudyFace
+from .study_catalog_page import catalog_page, index_catalog
 
 
 def detection(frame):
@@ -29,7 +30,7 @@ def projection(surface, volume):
     inactive = ~np.asarray(volume.active, dtype=bool).reshape(nz, ny, nx).any(axis=0)
     heights = np.where(surface.state == 'unknown', np.nan, surface.surface_z_container)
     heights[surface.state == 'free'] = surface.floor_z_container_m
-    layers = dict(heights=heights, inactive=inactive, measured={}, inferred={}, conflict={})
+    layers = dict(heights=heights, inactive=inactive, measured={}, inferred={}, inferred_z={}, conflict={})
     for p in surface.planes:
         key = str(p.plane_id)
         layers['measured'][key] = p.mask.tobytes()
@@ -39,6 +40,7 @@ def projection(surface, volume):
             # Measured surfaces remain visible even when the model rejects a fit.
             continue
         layers['inferred'][key] = estimate.mask4
+        layers['inferred_z'][key] = estimate.z_container_m[estimate.mask4].tolist()
         layers['conflict'][key] = estimate.conflict | (
             (surface.state == 'occupied') & (heights > estimate.reference_z_m + .010 + 1e-12))
     return layers
@@ -141,15 +143,8 @@ class Dashboard:
             raise ValueError('STALE_CATALOG')
         session = self.capture.session
         data = dict(session_id=session_id, version=version, catalog_id=catalog['catalog_id'])
-        if op == 'catalog' and args.keys() == {'offset'}:
-            offset = args['offset']
-            if type(offset) is not int or offset < 0:
-                raise ValueError('INVALID_OFFSET')
-            recommended = catalog['recommended_id']
-            return dict(data, offset=offset, total=len(catalog['items']),
-                        items=catalog['items'][offset:offset+25], recommended_id=recommended,
-                        recommended=catalog['index'].get(recommended), status=catalog['status'],
-                        historical=session.historical(view))
+        if op == 'catalog' and args.keys() in ({'offset'}, {'offset', 'pose_id'}):
+            return catalog_page(catalog, historical=session.historical(view), **args)
         if op == 'choose' and args.keys() == {'placement_id', 'request_id'}:
             if args['placement_id'] not in catalog['index']:
                 raise ValueError('UNKNOWN_PLACEMENT')
@@ -162,9 +157,14 @@ class Dashboard:
                     sequence=choice.sequence, state=choice.state, path=[], diagnostic='')
         if choice.result:
             diagnostic = choice.result.diagnostic
-            data['diagnostic'] = diagnostic if re.fullmatch('[A-Za-z0-9_]+', diagnostic) else 'STUDY_FAILED'
+            # Keep stage-qualified planner codes without forwarding arbitrary exception text.
+            data['diagnostic'] = diagnostic if re.fullmatch(
+                r'[A-Za-z0-9_]{1,96}(?::[A-Za-z0-9_]{1,96}){0,3}', diagnostic) else 'STUDY_FAILED'
         if choice.state == 'VERIFIED':
             try:
+                item = catalog['index'][choice.placement_id]
+                if not catalog['legacy']:
+                    data.update(pose_id=item['pose_id'], heading=item['heading'])
                 data.update(load_path(self.root, data, choice.result))
             except (KeyError, OSError, TypeError, ValueError):
                 data.update(state='FAILED', diagnostic='INVALID_CANDIDATE_SUMMARY')
@@ -195,13 +195,7 @@ def load_catalog(root, view, result):
                     recommended_id=report['recommended_id'], status=result.diagnostic)
     if any(catalog.get(k) != v for k, v in expected.items()):
         raise ValueError('STALE_CATALOG')
-    fields = ('id', 'rank', 'heading', 'center', 'corners', 'coverage', 'margin_m', 'production_reason')
-    items = [{k: row[k] for k in fields} for row in catalog['items']]
-    index = {row['id']: row for row in items}
-    if (len(index) != len(items) or
-            catalog['recommended_id'] is not None and catalog['recommended_id'] not in index):
-        raise ValueError('INVALID_CATALOG')
-    return dict(expected, items=items, index=index)
+    return index_catalog(catalog)
 
 
 STAGES = ('align', 'pick_contact', 'pick_lift', 'carry', 'place_release', 'place_retreat')
@@ -215,6 +209,8 @@ def load_path(root, data, result):
     report = json.loads(path.read_bytes())
     if any(report[k] != data[k] for k in ('session_id', 'version', 'catalog_id',
                                           'placement_id', 'request_id', 'diagnostic')):
+        raise ValueError('STALE_CANDIDATE')
+    if 'pose_id' in data and any(report.get(k) != data[k] for k in ('pose_id', 'heading')):
         raise ValueError('STALE_CANDIDATE')
     if tuple(row['name'] for row in report['path']) != STAGES:
         raise ValueError('INCOMPLETE_PATH')

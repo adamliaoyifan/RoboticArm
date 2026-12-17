@@ -21,6 +21,8 @@ function renderer(canvas,meta,raw,homeZoom=217){
     const [r,g,b]=heat[j].map((v,k)=>Math.round(v*(1-t)+heat[j+1][k]*t));
     return (255<<24)|(b<<16)|(g<<8)|r;
   });
+  // Preserve the height hue while keeping the selected support visually distinct.
+  const backdrop=colors.map(rgb=>0xff000000|((rgb&0xfefefe)>>>1));
   let yaw=.68,pitch=.39,zoom=homeZoom,center=[-.8,.2,1.12],pan=[0,0];
   const study=meta.study;
   function resetStudy(top){
@@ -166,6 +168,16 @@ function renderer(canvas,meta,raw,homeZoom=217){
         if(state.selected?.[j])highlighted.push([...xy('container_link',[x,y,z]),z]);
         dot(x,y,z,radius,color,0,state.holes?.[j]);
       }
+    }else if(canvas.studySurface && $('height').checked && $('mode').value==='prescan'){
+      const {width:nx,resolution:step,origin,heights,measured,holes,conflict}=canvas.studySurface;
+      const r=Math.max(1,Math.ceil(zoom*step*.55));
+      for(let j=0;j<heights.length;j++){
+        const z=heights[j];
+        if(!Number.isFinite(z))continue;
+        const level=Math.max(0,Math.min(255,Math.round(255*(z-origin[2])/meta.height)));
+        const color=measured[j]?0xff94f769:conflict[j]?0xff4363ff:holes[j]?0xff58d5ff:backdrop[level];
+        dot(origin[0]+(j%nx+.5)*step,origin[1]+(Math.floor(j/nx)+.5)*step,z,r,color,0,holes[j]);
+      }
     }else if(grid && $('height').checked){
       const nx=meta.shape[1], step=meta.resolution, r=Math.ceil(zoom*($('mode').value==='scan' ? .025 : step*.55));
       for(let j=0;j<grid.length;j++){
@@ -180,7 +192,7 @@ function renderer(canvas,meta,raw,homeZoom=217){
     }
     layer.putImageData(frame,0,0);ctx.drawImage(layer.canvas,0,0);
     if(study)return {matrix:Array.from(p),centers:highlighted};
-    for(const [v,label,color] of [[[.34,0,0],'X','#ff9380'],[[0,.34,0],'Y','#76df9a'],[[0,0,.34],'Z','#79bfff']]){
+    if(project.elfin_base_link)for(const [v,label,color] of [[[.34,0,0],'X','#ff9380'],[[0,.34,0],'Y','#76df9a'],[[0,0,.34],'Z','#79bfff']]){
       line('elfin_base_link',[0,0,0],v,color,3);
       ctx.fillStyle=color;ctx.font='bold 16px monospace';ctx.fillText(label,...xy('elfin_base_link',v));
     }
@@ -209,9 +221,13 @@ function renderer(canvas,meta,raw,homeZoom=217){
   }
   canvas.ondblclick=$('home').onclick=()=>{yaw=.68;pitch=.39;zoom=homeZoom;center=[-.8,.2,1.12];pan=[0,0];redraw()};
   $('top').onclick=()=>{yaw=0;pitch=Math.PI/2;zoom=235;center=[-.8,0,1];pan=[0,0];redraw()};
-  $('focus').onclick=()=>{
+  function focusContainer(){
     const m=meta.reference.matrices.container_link;
-    center=[m[3],m[7],m[11]+meta.origin[2]+meta.height/2];yaw=.6;pitch=.55;zoom=236;pan=[0,0];redraw();
-  };
+    center=[m[3],m[7],m[11]+meta.origin[2]+meta.height/2];yaw=.6;pitch=.55;zoom=canvas.studySurface?248:236;pan=[0,0];
+  }
+  $('focus').onclick=()=>{focusContainer();redraw()};
+  // The model and authenticated snapshot may arrive in either order.
+  canvas.focusSupport=focusContainer;
+  if(canvas.studySurface)focusContainer();
   return draw;
 }
