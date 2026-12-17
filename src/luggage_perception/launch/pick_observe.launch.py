@@ -1,6 +1,7 @@
 """Shared camera pickup observation chain; drivers are owned by the caller."""
 import os
 from ament_index_python.packages import get_package_share_directory
+from luggage_description.pickup_profile import launch_pickup, pickup_parameters
 from launch import LaunchDescription
 from launch.conditions import IfCondition
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
@@ -15,6 +16,10 @@ def _value(name, kind):
 
 def _nodes(context, base_pp, semantic):
     sim_time = _value("use_sim_time", bool)
+    sim = IfCondition(LaunchConfiguration("use_sim_time")).evaluate(context)
+    profile = launch_pickup(context.launch_configurations, environment="sim" if sim else "hardware", camera=True)
+    if profile.scene in ("g4", "g10") and LaunchConfiguration("top_surface_mode").perform(context) != "dynamic":
+        raise ValueError("PREVIEW_REQUIRES_DYNAMIC_TOP")
     mode = LaunchConfiguration("pickup_mode")
     local = IfCondition(LaunchConfiguration("pickup_in_process")).evaluate(context)
     evidence = LaunchConfiguration("pickup_evidence_dir").perform(context)
@@ -32,9 +37,16 @@ def _nodes(context, base_pp, semantic):
         "publish_overlay": _value("publish_overlay", bool),
         "max_rate_hz": _value("max_rate_hz", float),
     }
+    region = LaunchConfiguration("pickup_region_file", default="").perform(context)
+    if region:
+        segmentation["pickup_region_file"] = ParameterValue(region, value_type=str)
     detection = {
+        **pickup_parameters(profile),
         "scene_tf_config": LaunchConfiguration("scene_tf_config"),
         "use_semantic": True, "pickup_mode": mode, "use_sim_time": sim_time,
+        "publish_box_top": _value("publish_box_top", bool),
+        "async_suction": _value("async_suction", bool),
+        "publish_plane_trace": _value("publish_plane_trace", bool),
         "publish_suction_top_domain": _value("publish_suction_top_domain", bool),
         "pickup_evidence_dir": ParameterValue(evidence, value_type=str),
         "depth_topic": "/luggage/preprocessed/camera/depth/image",
@@ -44,6 +56,14 @@ def _nodes(context, base_pp, semantic):
         "support_mode": "auto", "platform_z": "", "suitcase_update_timeout_sec": 0.0,
         "crop_to_workspace": False, "top_surface_mode": _value("top_surface_mode", str),
     }
+    for name in ("preview_profile_file", "preview_profile_sha256"):
+        value = LaunchConfiguration(name, default="").perform(context)
+        if value:
+            detection[name] = ParameterValue(value, value_type=str)
+    if "preview_profile_file" in detection:
+        from luggage_description.scene_tf_config_utils import container_outer_dimensions, load_scene_tf_config
+        scene = load_scene_tf_config(LaunchConfiguration("scene_tf_config").perform(context))
+        detection["preview_uld_size_xy"] = list(container_outer_dimensions(scene)[:2])
     if local:
         args = []
         if IfCondition(LaunchConfiguration("pickup_compatibility_outputs")).evaluate(context):
@@ -81,11 +101,19 @@ def generate_launch_description():
     base_pp = os.path.join(perc_share, 'config', 'sensor_preprocessor.yaml')
     semantic = os.path.join(perc_share, 'config', 'semantic_segmenter.yaml')
     return LaunchDescription([
+        DeclareLaunchArgument('pickup_policy', default_value='dynamic'),
+        DeclareLaunchArgument('suction_contact_model_config', default_value=''),
+        DeclareLaunchArgument('preview_suction_file', default_value=''),
+        DeclareLaunchArgument('pickup_peak', default_value=''),
+        DeclareLaunchArgument('pickup_contact_hash', default_value=''),
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         DeclareLaunchArgument('scene_tf_config', default_value=os.path.join(desc_share, 'config', 'scene_tf_deploy_update.yaml')),
         DeclareLaunchArgument('preprocessor_config', default_value=os.path.join(perc_share, 'config', 'preprocessor_d555_orin.yaml')),
         DeclareLaunchArgument('semantic_device', default_value='cuda'),
         DeclareLaunchArgument('pickup_in_process', default_value='false'),
+        DeclareLaunchArgument('publish_box_top', default_value='false'),
+        DeclareLaunchArgument('async_suction', default_value='false'),
+        DeclareLaunchArgument('publish_plane_trace', default_value='false'),
         DeclareLaunchArgument('publish_suction_top_domain', default_value='false'),
         DeclareLaunchArgument('pickup_compatibility_outputs', default_value='false'),
         DeclareLaunchArgument('pickup_evidence_dir', default_value=''),

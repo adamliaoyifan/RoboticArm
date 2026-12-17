@@ -13,8 +13,6 @@ cargo_map_query_mode = in_process (DEFAULT, unchanged) | isolated.
   the physical fact is already committed and never rolls back.
 """
 
-import os
-
 
 class QueryMode:
     IN_PROCESS = 'in_process'

@@ -61,3 +61,49 @@ def test_fine_owner_volume_above_legacy_million_cell_limit_is_admitted():
         states=bytes([1])*(nx*ny*nz),active=[True]*(nx*ny*nz),
         resolution_m=.01,origin_container=[0.,0.,0.])
     assert blocked_volume_runs(volume,surface)==()
+
+
+def grid(nx, ny, nz, states, active=None, resolution=.01, roof=None):
+    surface, volume = fixture()
+    record = surface.record()
+    record.update(frame_id='container_link', state=[['unknown']*ny for _ in range(nx)],
+                  surface_z_container=[[None]*ny for _ in range(nx)],
+                  resolution_m=resolution, ceiling_z_container=roof or resolution*nz)
+    volume.dimensions_xyz = (nx, ny, nz)
+    volume.resolution_m = resolution
+    volume.states = states
+    volume.active = active if active is not None else [True]*len(states)
+    return ConfirmedSurface(json.dumps(record).encode(), b'cdr', surface.confirmation_json), volume
+
+
+@pytest.mark.parametrize('height', [True, -1, 0, float('nan'), float('inf')])
+def test_bad_height(height):
+    surface, volume = fixture()
+    with pytest.raises(ValueError):
+        blocked_volume_runs(volume, surface, envelope_height_m=height)
+
+
+def test_overhang_closes_lower_free_gap_and_keeps_upper_interval():
+    surface, volume = grid(1, 1, 12, [1]*5+[2]+[1]*6)
+    boxes = blocked_volume_runs(volume, surface, envelope_height_m=.05)
+    assert len(boxes) == 1 and boxes[0][1] == pytest.approx((.01, .01, .06))
+    volume.map_revision += 1
+    with pytest.raises(ValueError, match='identity'):
+        blocked_volume_runs(volume, surface, envelope_height_m=.05)
+
+
+def test_slit_closes_before_selecting_free_interval():
+    surface, volume = grid(1, 1, 6, [0]+[1]*4+[0])
+    boxes = blocked_volume_runs(volume, surface, envelope_height_m=.02)
+    assert len(boxes) == 1 and boxes[0][1][2] == pytest.approx(.06)
+
+
+def test_budget_is_inclusive_without_truncation():
+    # Every active checkerboard cell is isolated in XY.
+    active = [(x+y) % 2 == 0 for y in range(201) for x in range(200)]
+    active[40000:] = [False]*200
+    surface, volume = grid(200, 201, 1, [0]*40200, active)
+    assert len(blocked_volume_runs(volume, surface, envelope_height_m=.01)) == 20000
+    active[40000] = True
+    with pytest.raises(ValueError, match='private obstacle budget exceeded'):
+        blocked_volume_runs(volume, surface, envelope_height_m=.01)

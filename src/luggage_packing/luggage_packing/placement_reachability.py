@@ -56,21 +56,6 @@ def atlas_query_yaw(candidate):
     return float(candidate.get("box_yaw", 0.0)) % math.pi
 
 
-def atlas_query_yaws(atlas, candidate):
-    """Query yaws for one candidate grasp under the artifact's semantics.
-
-    v2 directed artifact: the DIRECTED box yaw (no fold) and its pi twin,
-    both snapped per ``atlas_runtime``. v1 artifact (or a bare test stub):
-    the legacy folded yaw alone.
-    """
-    box_yaw = float(candidate.get("box_yaw", 0.0))
-    try:
-        from luggage_planning.atlas.runtime import directed_yaw_candidates
-    except ImportError:  # pragma: no cover - planning package missing
-        return [box_yaw % math.pi]
-    return directed_yaw_candidates(atlas, box_yaw)
-
-
 def payload_atlas_path(atlas_dir, basename, box_size):
     """Path of the payload-matched atlas for ``box_size`` (may not exist)."""
     suffix = "_payload_%.2fx%.2fx%.2f" % tuple(float(v) for v in box_size)

@@ -41,27 +41,6 @@ def _quat_conjugate(q):
     return [-q[0], -q[1], -q[2], q[3]]
 
 
-def pose_to_lists(position, orientation):
-    return (
-        [position.x, position.y, position.z],
-        [orientation.x, orientation.y, orientation.z, orientation.w],
-    )
-
-
-def lists_to_pose(translation, quaternion):
-    from geometry_msgs.msg import Pose, Point, Quaternion
-
-    pose = Pose()
-    pose.position = Point(x=translation[0], y=translation[1], z=translation[2])
-    pose.orientation = Quaternion(
-        x=quaternion[0],
-        y=quaternion[1],
-        z=quaternion[2],
-        w=quaternion[3],
-    )
-    return pose
-
-
 def compose_transform(parent_t, parent_q, child_t, child_q):
     """Return world pose of child given parent pose and child pose in parent frame."""
     rotated = _quat_rotate(parent_q, child_t)

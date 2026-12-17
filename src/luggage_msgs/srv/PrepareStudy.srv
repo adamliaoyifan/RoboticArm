@@ -1,0 +1,15 @@
+# Internal /g10/study/prepare only. Resolve the selected face against a
+# server-owned snapshot. No explicit placement target or execution options.
+string request_id
+string session_id
+uint64 version
+luggage_msgs/StudyEvidence evidence
+luggage_msgs/StudyFace selected
+int64 confirmed_stamp_ns
+luggage_msgs/DetectedLuggage detection
+luggage_msgs/SuctionTopDomainV2 domain
+luggage_msgs/FrozenSuctionObservationV2 suction
+int64 robot_state_stamp_ns
+float64[6] robot_joints
+---
+luggage_msgs/StudyResult result

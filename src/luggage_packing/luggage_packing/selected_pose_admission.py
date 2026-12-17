@@ -105,7 +105,7 @@ class SelectedPoseAdmission:
         return detail
 
     def _check(self, candidate, detail=None):
-        cfg, surface = self.cfg, self.surface
+        cfg = self.cfg
         center = candidate['center_container']
         footprint, height = candidate['footprint'], candidate['size'][2]
         bottom = center[2] - height/2 - self.hull.floor_z
@@ -120,6 +120,11 @@ class SelectedPoseAdmission:
             detail.update({key: value for key, value in support.items() if key != 'reason'})
         if support['reason']:
             return support['reason']
+        return self.check_supported_body(candidate, detail)
+
+    def check_supported_body(self, candidate, detail):
+        """Continue after the hull, clearance and support gates with this pose."""
+        center, surface, cfg = candidate['center_container'], self.surface, self.cfg
         reason, _ = placement_constraint_verdict(candidate, surface['inner_size'][2],
             placed_aabbs=self.placed, inner_size=surface['inner_size'],
             smallest_size=self.size, hull=self.hull, floor_z=self.hull.floor_z,

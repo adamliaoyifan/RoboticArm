@@ -19,7 +19,6 @@ All math is plain numpy so the module is unit-testable without roscore.
 
 from __future__ import division
 
-import math
 
 import numpy as np
 

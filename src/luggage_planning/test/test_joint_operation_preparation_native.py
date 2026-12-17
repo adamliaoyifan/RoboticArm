@@ -55,31 +55,42 @@ def prepare_stack(native_stack,request):
 
     stack = native_stack
     backend = getattr(request,'param','grid_g')
+    detector = None
+    dense_grid = backend == 'pickup_detector_dense'
+    plus = backend == 'pickup_detector_observer'
+    if dense_grid or plus or backend == 'pickup_detector':
+        detector = request.getfixturevalue('pickup_detector')
+        backend = 'observer' if plus else 'grid_g'
     observer = request.getfixturevalue('observer_owner') if backend == 'observer' else None
     directory = stack.directory/'preparation'
     directory.mkdir()
-    fields = make_model(.06).as_dict();fields.pop('identity_hash')
-    contact_file = directory/'contact.yaml';contact_file.write_text(yaml.safe_dump(fields))
-    model = load_suction_contact_model(contact_file)
     q = (0.,-1.,2.,0.,-1.,math.pi)
     tcp = stack.model.urdf.tcp(list(q),stack.model.path)
     x,y,z = (float(v) for v in tcp[:3,3])
-    shape = (40,30);origin=(x-.1,y-.075)
-    domain = ObservedSuctionDomain('box','instance',3,12_000_000_000,'world',1,
-        model.identity_hash,(x,y,z-.05),(0.,0.,0.,1.),(.2,.15,.1),
-        (1.,0.,0.),(0.,1.,0.),(0.,0.,1.),-z,origin,.005,shape,bytes([1])*1200)
-    hmap = HeightMap(.005,*origin,*shape,np.ones(shape,np.int32),np.zeros(shape),np.zeros(shape),
-        np.ones(shape,np.uint8),np.ones(shape,bool),
-        np.broadcast_to([0.,0.,1.],shape+(3,)).copy(),np.array([1.,0.,0.]),np.array([0.,1.,0.]),
-        np.array([0.,0.,1.]),-z,np.array([],int),np.array([0],int),np.array([],int),
-        np.array([],float),np.empty((0,2)))
-    quality_context = DirectedSuctionContext(domain,hmap,model)
-    quality = DirectedSuctionService();quality.replace_context(quality_context)
-    np.savez_compressed(directory/'quality_samples.npz',support=domain.cells(),**{
-        f.name:getattr(hmap,f.name) for f in dataclasses.fields(hmap)
-        if isinstance(getattr(hmap,f.name),np.ndarray)})
-    metadata=dataclasses.asdict(domain);metadata.pop('support')
-    (directory/'quality_acquisition.json').write_text(json.dumps(metadata,indent=2))
+    # Only one owner may publish the observed domain and answer quality RPCs.
+    if detector:
+        contact_file = detector.contact_file
+        quality = quality_context = frozen = None
+    else:
+        fields = make_model(.06).as_dict();fields.pop('identity_hash')
+        contact_file = directory/'contact.yaml';contact_file.write_text(yaml.safe_dump(fields))
+        model = load_suction_contact_model(contact_file)
+        shape = (40,30);origin=(x-.1,y-.075)
+        domain = ObservedSuctionDomain('box','instance',3,12_000_000_000,'world',1,
+            model.identity_hash,(x,y,z-.05),(0.,0.,0.,1.),(.2,.15,.1),
+            (1.,0.,0.),(0.,1.,0.),(0.,0.,1.),-z,origin,.005,shape,bytes([1])*1200)
+        hmap = HeightMap(.005,*origin,*shape,np.ones(shape,np.int32),np.zeros(shape),np.zeros(shape),
+            np.ones(shape,np.uint8),np.ones(shape,bool),
+            np.broadcast_to([0.,0.,1.],shape+(3,)).copy(),np.array([1.,0.,0.]),np.array([0.,1.,0.]),
+            np.array([0.,0.,1.]),-z,np.array([],int),np.array([0],int),np.array([],int),
+            np.array([],float),np.empty((0,2)))
+        quality_context = DirectedSuctionContext(domain,hmap,model)
+        quality = DirectedSuctionService();quality.replace_context(quality_context)
+        np.savez_compressed(directory/'quality_samples.npz',support=domain.cells(),**{
+            f.name:getattr(hmap,f.name) for f in dataclasses.fields(hmap)
+            if isinstance(getattr(hmap,f.name),np.ndarray)})
+        metadata=dataclasses.asdict(domain);metadata.pop('support')
+        (directory/'quality_acquisition.json').write_text(json.dumps(metadata,indent=2))
     descriptor = cuboid_from_inner_size((1.6,1.6,1.),floor_z=.6).descriptor()
     record = dict(contract_version=2,kind='surface',frame_id='container_link',length_unit='m',
         stamp_ns=12_000_000_000,time_basis='scene',scene_revision='scene',request_id='map',
@@ -96,27 +107,28 @@ def prepare_stack(native_stack,request):
         occupancy_confirmed=True,resolution_m=.1,origin_container=[-.8,-.8,.6],dimensions_xyz=[16,16,10],
         states=[1]*2560,active=[True]*2560)
     confirmed = ConfirmedSurface(json.dumps(record).encode(),b'fixture',json.dumps(confirmation).encode())
-    pool = enumerate_placements(confirmed,domain.box_wdh,2048,volume=volume,margin=.05)
-    slot = min(pool,key=lambda p:sum((a-b)**2 for a,b in zip(p.container_from_box.translation,(.55,0.,.65))))
     scene = PlanningScene();scene.robot_model_name='endpoint_fixture'
     scene.robot_state.joint_state.name=list(OPERATION_JOINTS)
     scene.robot_state.joint_state.position=list(q)
     owner = stack.node
-    frozen = register_frozen_suction_services(owner,context_provider=quality.context_snapshot,
-        context_lookup=quality.context_snapshot,
-        model_provider=lambda:quality_context._model)
     state = SimpleNamespace(scene=scene,volume=volume,scene_calls=0,on_scene=None)
     def serve_scene(request,response):
         state.scene_calls += 1
         if state.on_scene: state.on_scene(state.scene_calls)
         response.scene=copy.deepcopy(state.scene)
         return response
-    services = [owner.create_service(GetPlanningScene,'/get_planning_scene',serve_scene),
-        owner.create_service(EvaluateDirectedSuctionV2,'/luggage/evaluate_directed_suction_v2',quality.handle)]
+    services = [owner.create_service(GetPlanningScene,'/get_planning_scene',serve_scene)]
+    if detector is None:
+        frozen = register_frozen_suction_services(owner,context_provider=quality.context_snapshot,
+            context_lookup=quality.context_snapshot,
+            model_provider=lambda:quality_context._model)
+        services.append(owner.create_service(
+            EvaluateDirectedSuctionV2,'/luggage/evaluate_directed_suction_v2',quality.handle))
     g_map=None
     if backend == 'grid_g':
         from native_grid_g_map_fixture import NativeGridGMapFixture
-        g_map=NativeGridGMapFixture(directory/'grid_g',node=owner,record=stack.record)
+        g_map=NativeGridGMapFixture(directory/'grid_g',node=owner,record=stack.record,
+            pitch=.025 if dense_grid else .04)
     xml,srdf=stack.robot_description,stack.robot_description_semantic
     from test_joint_operation_scene_admission import fixture_scene_file
     fixture_scene,fixture_mesh,fixture_object=fixture_scene_file(directory)
@@ -124,11 +136,14 @@ def prepare_stack(native_stack,request):
     params=dict(use_sim_time=True,frame_scene_revision='scene',robot_description=xml,robot_description_semantic=srdf,
         scene_tf_config=str(fixture_scene),container_collision_mesh=str(fixture_mesh),
         container_translation=[0.,0.,0.],container_quaternion_xyzw=[0.,0.,0.,1.],
-        suction_contact_model_config=str(contact_file),attachment_geometry_config=str(
+        pickup_policy='strict',suction_contact_model_config=str(contact_file),attachment_geometry_config=str(
             Path('src/luggage_planning/config/attachment_geometry.yaml').resolve()),
         geometric_slot_limit=2048,evidence_dir=str(directory/'boundaries'))
     if observer is None:params.update(map_backend='grid_g',cargo_map_resolution_m='0.05')
     else:params.update(observer_geometry_file=str(observer.geometry),observer_config_file=str(observer.config))
+    if detector:
+        params.update(pickup_policy='dynamic')
+    if plus:params.update(successful_path_cache_directory='')
     root=JointOperationPrepareNode(context=owner.context,
         parameter_overrides=[Parameter(k,value=v) for k,v in params.items()])
     # Synthetic acquisitions/joints in this native-only fixture are at12s.
@@ -140,15 +155,12 @@ def prepare_stack(native_stack,request):
     executor=MultiThreadedExecutor(context=owner.context,num_threads=4);executor.add_node(root)
     worker=threading.Thread(target=executor.spin,daemon=True);worker.start()
     client=owner.create_client(PrepareJointOperationV2,'/joint_operation/prepare')
-    from rclpy.qos import QoSProfile,DurabilityPolicy,ReliabilityPolicy
-    qos=QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL,reliability=ReliabilityPolicy.RELIABLE)
     publishers=[None,None,
-        owner.create_publisher(SuctionTopDomainV2,'/luggage/suction_top_domain_v2',10),
+        None if detector else owner.create_publisher(SuctionTopDomainV2,'/luggage/suction_top_domain_v2',10),
         owner.create_publisher(JointState,'/joint_states',10)]
     surface=surface_to_message(record,BoundaryContext('TEST','owner','joint_operation','map','scene',
         'container_link','','scene',record['geometry_hash'],7))
     joints=JointState();joints.header.stamp.sec=12;joints.name=list(OPERATION_JOINTS);joints.position=list(q)
-    messages=[surface,String(data=json.dumps(confirmation)),domain_to_message(domain),joints]
     request=PrepareJointOperationV2.Request(request_id='native-root',observation_id='observed',generation=3,
         geometry_hash=record['geometry_hash'],expected_map_revision=7,expected_model_sha256=stack.model.model_sha256,
         robot_state_stamp_valid=True,robot_state_stamp_ns=12_000_000_000,start_joints=list(q),candidate_limit=8,budget_s=10.)
@@ -158,21 +170,10 @@ def prepare_stack(native_stack,request):
     if observer is not None:
         request.expected_map_revision=observer.lease.identity.map_revision
         request.expected_map_epoch=str(observer.lease.identity.epoch)
-    box=request.detection;box.id=domain.box_id;box.header.frame_id='world';box.header.stamp.sec=12
-    box.pose.position.x,box.pose.position.y,box.pose.position.z=domain.box_xyz_world;box.pose.orientation.w=1.
-    box.width,box.depth,box.height=domain.box_wdh;box.top_surface_valid=box.height_valid=True
-    box.height_source=box.HEIGHT_SOURCE_MEASURED_SUPPORT
-    request.slots=[pose_message(dict(contract_version=2,kind='pose',frame_id='container_link',length_unit='m',
-        stamp_ns=0,time_basis='scene',scene_revision='scene',request_id=request.request_id,reference='box_center',
-        orientation_semantics='box_axis_pi',position=slot.container_from_box.translation,
-        quaternion_xyzw=slot.container_from_box.quaternion_xyzw))]
-    for name,message in zip(('surface','confirmation','top_domain','joints'),messages):
-        (directory/('original_'+name+'.cdr')).write_bytes(serialize_message(message))
-    (directory/'original_detection.cdr').write_bytes(serialize_message(request.detection))
     if g_map is not None:g_map.snapshot_receipt()
     (directory/'original_scene.cdr').write_bytes(serialize_message(scene))
     def call(current):
-        future=client.call_async(current);limit=time.monotonic()+15.
+        future=client.call_async(current);limit=time.monotonic()+max(15.,current.budget_s+5.)
         while not future.done() and time.monotonic()<limit: time.sleep(.01)
         assert future.done(),'prepare callback did not return within bounded gate'
         return future.result()
@@ -186,6 +187,26 @@ def prepare_stack(native_stack,request):
             assert client_.wait_for_service(timeout_sec=5.)
         for client_ in (root.observed_contacts.retain_client,root.preparation.contacts.frozen_client):
             assert client_.wait_for_service(timeout_sec=5.)
+        if detector:
+            frame, domain = detector.observe((x,y,z),joints.header.stamp)
+            request.detection = frame.box
+            request.generation = frame.generation
+        else:
+            box=request.detection;box.id=domain.box_id;box.header.frame_id='world';box.header.stamp.sec=12
+            box.pose.position.x,box.pose.position.y,box.pose.position.z=domain.box_xyz_world;box.pose.orientation.w=1.
+            box.width,box.depth,box.height=domain.box_wdh;box.top_surface_valid=box.height_valid=True
+            box.height_source=box.HEIGHT_SOURCE_MEASURED_SUPPORT
+        messages=[surface,String(data=json.dumps(confirmation)),domain_to_message(domain),joints]
+        if not plus:
+            pool = enumerate_placements(confirmed,domain.box_wdh,2048,volume=volume,margin=.05)
+            slot = min(pool,key=lambda p:sum((a-b)**2 for a,b in zip(p.container_from_box.translation,(.55,0.,.65))))
+            request.slots=[pose_message(dict(contract_version=2,kind='pose',frame_id='container_link',length_unit='m',
+                stamp_ns=0,time_basis='scene',scene_revision='scene',request_id=request.request_id,reference='box_center',
+                orientation_semantics='box_axis_pi',position=slot.container_from_box.translation,
+                quaternion_xyzw=slot.container_from_box.quaternion_xyzw))]
+        for name,message in zip(('surface','confirmation','top_domain','joints'),messages):
+            (directory/('original_'+name+'.cdr')).write_bytes(serialize_message(message))
+        (directory/'original_detection.cdr').write_bytes(serialize_message(request.detection))
         limit=time.monotonic()+5.
         while time.monotonic()<limit:
             for index,(pub,msg) in enumerate(zip(publishers,messages)):
@@ -193,10 +214,10 @@ def prepare_stack(native_stack,request):
             if root.domain is not None and root.joints is not None:break
             time.sleep(.05)
         assert root.domain and root.joints
-        yield SimpleNamespace(request=request,call=call,root=root,state=state,domain=domain,
+        yield SimpleNamespace(params=params,request=request,call=call,root=root,state=state,domain=domain,
             publishers=publishers,messages=messages,directory=directory,quality=quality,
             quality_context=quality_context,owner=owner,frozen=frozen,observer=observer,g_map=g_map,
-            confirmed_fixture=confirmed)
+            confirmed_fixture=confirmed, pickup_tcp=(x,y,z))
     finally:
         root.map_port._await_releases(time.monotonic()+3.)
         resources=g_map.snapshot_receipt()['resources'] if g_map is not None else {}
@@ -207,7 +228,8 @@ def prepare_stack(native_stack,request):
         root.destroy_node()
         owner.destroy_client(client)
         query_services=g_map.services._services if g_map is not None else ()
-        for service in (*services,*frozen.services,*query_services):owner.destroy_service(service)
+        frozen_services = frozen.services if frozen else ()
+        for service in (*services,*frozen_services,*query_services):owner.destroy_service(service)
         for pub in publishers:
             if pub is not None:owner.destroy_publisher(pub)
 

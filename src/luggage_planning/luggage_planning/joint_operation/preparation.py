@@ -35,6 +35,7 @@ class PreparationInputs:
     placement_admission: object = None
     boundary_voxels: object = None
     vertical: object = None
+    directed_study: object = None
 
     def __post_init__(self):
         placements = tuple(self.placements)
@@ -113,7 +114,7 @@ class JointOperationPreparation:
             if binding is not None:
                 trace.append(('contact_binding_cache', binding.contact_cache_stats()))
             trace.append(('candidate_accounting', accounting.record(
-                adopted=response.plan.candidate_id if response.success else None)))
+                adopted=final_plan.candidate_id if response.success else None)))
             if schedule is not None:
                 trace.append(('search_completion', schedule.record()))
             response.trace_json = json.dumps(trace,separators=(',',':'),allow_nan=False)
@@ -267,6 +268,10 @@ class JointOperationPreparation:
             elif not timing.call('snapshot_revalidation',revalidate,inputs,deadline):
                 return finish('PREPARATION_SNAPSHOT_CHANGED')
             if stopped(): return finish('CANCELLED_OR_DEADLINE')
+            if inputs.directed_study is not None:
+                inputs.directed_study.retain(final_plan, selected)
+                response.success = True
+                return finish('STUDY_CANDIDATE')
             output_identity = final_plan.identity if finalize is not None else identity
             message = operation_plan_to_message(final_plan,output_identity,final_plan.plan_digest)
             if stopped(): return finish('CANCELLED_OR_DEADLINE')

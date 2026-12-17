@@ -49,6 +49,11 @@ int main() {
     core::Binding shifted{placement(.05284760404868515),contact,core::Pose::Identity(),core::Pose::Identity(),.05};
     require(core::release_boundary_cells(scene,fragile)==1,"fragile release shares the boundary cell");
     require(core::release_boundary_cells(scene,shifted)==0,"cell-boundary shift clears every cargo cell");
+    const auto shifts=core::release_clearing_shifts(scene,fragile);
+    require(shifts[0].size()==2 && std::abs(shifts[0].front()-.01)<1e-9,
+            "first X shift reaches the next free raster cell");
+    const auto clear=core::release_clearing_shifts(scene,shifted);
+    require(clear[0].empty() && clear[1].empty(),"clear release proposes no shifts");
     core::Binding raised{fragile.placement,contact,core::Pose::Identity(),core::Pose::Identity(),.3};
     require(core::release_boundary_cells(scene,raised)==0,"z-disjoint release shares no cell");
     auto no_pitch=scene;no_pitch.surface_pitch_m=0.;

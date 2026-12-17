@@ -44,8 +44,7 @@ ROS-free. ``clock_ns`` is injected by the store.
 
 import json
 import time
-from dataclasses import dataclass, field
-from typing import Callable, Optional, Tuple
+from dataclasses import dataclass
 
 #: Wire state words (identical to uld_occ_observer's ValidityBoard).
 STATE_INVALID = "INVALID"

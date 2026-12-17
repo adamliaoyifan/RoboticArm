@@ -17,7 +17,6 @@ Coordinates are floor-relative (X/Y in [-inner/2, +inner/2], Z in [0, inner_h]).
 
 from __future__ import division
 
-import math
 
 from luggage_description.container_geometry import (
     clip_y_interval_to_hull,
@@ -25,12 +24,6 @@ from luggage_description.container_geometry import (
     volume as hull_volume,
     y_bounds_for_z_interval,
 )
-
-
-def _aabb_overlap(a, b):
-    return (a[0] < b[3] and a[3] > b[0] and
-            a[1] < b[4] and a[4] > b[1] and
-            a[2] < b[5] and a[5] > b[2])
 
 
 def _resolve_hull(inner_size, hull=None):

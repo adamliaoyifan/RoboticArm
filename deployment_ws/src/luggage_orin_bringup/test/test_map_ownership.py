@@ -65,6 +65,8 @@ def test_installed_hardware_packing_owner_and_reader(tmp_path, monkeypatch, loca
     reader = params['joint_operation_prepare']
     owner = params['uld_occ_observer']
     frontend = params['observer_self_mask']
+    if location == 'external':
+        assert owner['ingress_queue_capacity'] == owner['worker_queue_capacity'] == 1
     assert owner['cloud_topic'] == ''
     assert owner['lidar_cloud_topic'] == '/luggage/observation/lidar_points'
     assert frontend['lidar_input_topic'] == '/livox/lidar'

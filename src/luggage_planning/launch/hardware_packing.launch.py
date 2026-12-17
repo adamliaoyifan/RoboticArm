@@ -16,6 +16,12 @@ from luggage_description.runtime_profile import PROFILE_SENTINEL
 def generate_launch_description():
     path = Path(get_package_share_directory('luggage_planning'))/'launch/hardware_pick.launch.py'
     return LaunchDescription([
+        DeclareLaunchArgument('pickup_policy', default_value=PROFILE_SENTINEL),
+        DeclareLaunchArgument('suction_contact_model_config', default_value=PROFILE_SENTINEL),
+        DeclareLaunchArgument('preview_suction_file', default_value=PROFILE_SENTINEL),
+        DeclareLaunchArgument('pickup_peak', default_value=PROFILE_SENTINEL),
+        DeclareLaunchArgument('pickup_contact_hash', default_value=PROFILE_SENTINEL),
+        DeclareLaunchArgument('preview_profile_sha256', default_value=''),
         DeclareLaunchArgument('operation_run_dir',description='Fresh absolute evidence directory; no startup motion'),
         DeclareLaunchArgument('plan_only', default_value=PROFILE_SENTINEL,
                               description='Disable CPS and MoveIt execution and use stub vacuum. Inherit the hardware profile when omitted.'),

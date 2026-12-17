@@ -62,6 +62,7 @@ from luggage_gazebo.platform_model import platform_sdf
 from luggage_gazebo.simulation_pickup_workspace import segmenter_parameters, simulation_segmenter_node
 from luggage_description.xacro_robot_with_scene_base import expand_and_patch
 
+from luggage_description.pickup_profile import launch_pickup, pickup_parameters
 from luggage_description.cargo_grid_parameters import resolve_resolution
 
 WORLD_NAME = "airport_loading"
@@ -140,6 +141,11 @@ def _default_launch_values():
         "use_rviz": "true",
         "use_perception": "true",
         "top_surface_mode": "legacy",
+        "pickup_policy": "dynamic",
+        "suction_contact_model_config": "",
+        "preview_suction_file": "",
+        "pickup_peak": "",
+        "pickup_contact_hash": "",
         "hull_margin": "0.0",
         "structural_search": "false",
         "structural_budget_s": "20.0",
@@ -227,7 +233,11 @@ def _resolved_launch_config(context):
     overrides.update(ranker_overrides(overrides['operation_position_ranker'],
                                       overrides['operation_policy_weights']))
     resolved = resolve_profile(defaults, load_profile(profile_path), overrides)
-    return {name: launch_text(value) for name, value in resolved.items()}
+    cfg = {name: launch_text(value) for name, value in resolved.items()}
+    if any(context.launch_configurations.get(key) for key in ("preview_profile_file", "preview_profile_sha256")):
+        raise ValueError("Simulation cannot use hardware camera calibration")
+    cfg.update(pickup_parameters(launch_pickup(cfg, environment="sim")))
+    return cfg
 
 
 def _as_bool(value):
@@ -1051,6 +1061,7 @@ def _launch_setup(context):
         # emits the spawner's declared size; off on the online path.
         "eval_declared_size": _as_bool(cfg["eval_declared_size"]),
         **operation_perception_parameters(cfg),
+        **pickup_parameters(launch_pickup(cfg, environment="sim")),
         "use_sim_time": True,
         "depth_topic": "/luggage/preprocessed/camera/depth/image",
         # The semantic chain (preprocessor 4-6 Hz + YOLO + point filter)
@@ -1423,6 +1434,11 @@ def generate_launch_description():
                 "use_moveit",
                 "Start move_group after the arm controller (needed for IK / pose targets).",
             ),
+            profile_arg("pickup_policy", "dynamic, strict or explicit g10/g4. No hardware calibration."),
+            profile_arg("suction_contact_model_config", "Contact device YAML. Defaults to installed model."),
+            profile_arg("preview_suction_file", "Required only for explicit g10/g4 pickup."),
+            profile_arg("pickup_peak", "G10/G4 override with unit, e.g. 6mm or record."),
+            profile_arg("pickup_contact_hash", "Optional expected effective pickup SHA-256."),
             profile_arg("top_surface_mode", "Detector top surface mode: legacy or dynamic measured suction candidates."),
             profile_arg("diagnostic_capture", "Opt-in diagnostic action/service boundary routing; requires capture node."),
             profile_arg("joint_capture_mode", "Joint-command boundary capture: off | armed | window (requires instrumented gz_ros2_control overlay)."),

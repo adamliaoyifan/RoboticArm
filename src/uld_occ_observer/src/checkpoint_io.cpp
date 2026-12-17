@@ -2,6 +2,7 @@
 #include "uld_occ_observer/verified_empty_io.hpp"
 #include <yaml-cpp/yaml.h>
 #include <fstream>
+#include <sstream>
 #include <filesystem>
 #include <unistd.h>
 
@@ -46,8 +47,15 @@ void write_checkpoint(const Checkpoint& c, const std::string& path) {
   std::filesystem::rename(temporary, path);
 }
 Checkpoint read_checkpoint(const std::string& path) {
+  std::ifstream input(path, std::ios::binary);
+  std::ostringstream bytes;
+  bytes << input.rdbuf();
+  return parse_checkpoint(bytes.str());
+}
+
+Checkpoint parse_checkpoint(const std::string& bytes) {
   try {
-    const auto envelope = YAML::LoadFile(path);
+    const auto envelope = YAML::Load(bytes);
     const auto payload_bytes = envelope["payload"].as<std::string>();
     if (sha256(payload_bytes) != envelope["sha256"].as<std::string>())
       throw Error("CHECKPOINT_CHECKSUM_MISMATCH");

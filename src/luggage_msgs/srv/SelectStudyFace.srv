@@ -1,0 +1,8 @@
+string session_id
+uint64 version
+int32 x
+int32 y
+---
+string diagnostic
+luggage_msgs/StudyView view
+string confirmation_id

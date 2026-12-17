@@ -36,7 +36,7 @@ import numpy as np
 import rclpy
 from luggage_perception.local_pickup import pickup_inputs, pickup_outputs
 from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
-from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
+from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import CameraInfo, Image, PointCloud2
@@ -374,6 +374,9 @@ class SemanticPointFilterNode(Node):
             self._store(
                 self._instances, _stamp_key(msg), msg,
                 "instance_buffer_evicted")
+            joined = self._take_newest_join()
+        if joined is not None:
+            self._process_joined(*joined)
 
     def _clear_joins(self):
         self._depths.clear()
@@ -849,22 +852,21 @@ class SemanticPointFilterNode(Node):
 
 
 def main(argv=None):
-    rclpy.init(args=argv)
-    node = SemanticPointFilterNode()
-    # Two exclusive groups (sensors + current_box) plus spare; do not default
-    # to cpu_count, which previously exploded the join callback pileup.
-    executor = MultiThreadedExecutor(num_threads=4)
-    executor.add_node(node)
-    node._trim_stop = _start_malloc_trim_timer()
-    try:
-        executor.spin()
-    except (KeyboardInterrupt, ExternalShutdownException):
-        pass
-    finally:
-        executor.remove_node(node)
-        node.destroy_node()
-        node.shutdown_tf()
-        rclpy.shutdown()
+    from luggage_perception.standalone_runtime import perception_runtime
+
+    with perception_runtime(argv) as spin:
+        node = SemanticPointFilterNode()
+        # Two exclusive groups (sensors + current_box) plus spare; do not default
+        # to cpu_count, which previously exploded the join callback pileup.
+        executor = MultiThreadedExecutor(num_threads=4)
+        node._trim_stop = _start_malloc_trim_timer()
+        try:
+            spin(node, executor)
+        finally:
+            if node._trim_stop is not None:
+                node._trim_stop.set()
+            node.shutdown_tf()
+            node.destroy_node()
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Orin Humble perception graph. Planning stays on the ThinkPad.
+# Orin Humble perception graph. Planning runs separately.
 # Frozen flow: docs/hardware/2026-09-22_orin_deploy_baseline.md
 # Later perception edits must keep this entry point and the ThinkPad
 # commands below. Do not fold CPS, MoveIt, or a second camera into it.
@@ -129,7 +129,7 @@ if [[ -d "$DDS_LIB" ]]; then
 fi
 
 echo "ROS_DOMAIN_ID=${ROS_DOMAIN_ID} ROBOTICARM_ROOT=${ROBOTICARM_ROOT}"
-echo "Orin perception launch. ThinkPad owns planning/CPS/scene TF."
+echo "Orin perception launch. The planning launch owns CPS and scene TF."
 
 if [[ "$WITH_MAP" == true ]]; then
   exec ros2 launch luggage_orin_bringup orin_mapping.launch.py "$@"

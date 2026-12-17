@@ -15,6 +15,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 from scipy.spatial.transform import Rotation
 import yaml
 
+from luggage_description.pickup_profile import launch_pickup, pickup_parameters
 from luggage_description.runtime_identity import scene_revision_from_path
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from luggage_description.container_geometry import descriptor_from_scene_config
@@ -152,6 +153,7 @@ def operation_composition(config, robot_xml, semantic_xml):
     from luggage_planning.joint_operation.spatial_error_policy import phase_geometry_parameters
     # Fail closed on the policy before the evidence directory or any node exists.
     check_operation_atlas(config)
+    pickup = launch_pickup(config, environment="sim")
     vertical_policy = operation_vertical_policy(config)
     policy_file = str(config.get('operation_vertical_policy_file') or '').strip()
     from luggage_planning.joint_operation.vertical_policy import policy_path
@@ -247,7 +249,7 @@ def operation_composition(config, robot_xml, semantic_xml):
                           output='screen', parameters=[common,kinematics,search_parameters]))
     nodes.append(Node(package='luggage_planning', executable='joint_operation_prepare_node.py',
         name='joint_operation_prepare', output='screen', parameters=[common,dict(
-            evidence_dir=str(folder/'prepare'),
+            **pickup_parameters(pickup), evidence_dir=str(folder/'prepare'),
             simulation_cpp_decision=str(config.get('operation_cpp_decision','false')).lower()=='true',
             trajectory_postprocess_backend=str(config.get('trajectory_postprocess_backend','off')),
             **operation_search_parameters(config),
@@ -275,6 +277,7 @@ def operation_composition(config, robot_xml, semantic_xml):
     if binding:
         manifest['position_ranking'] = binding
     manifest['operation_atlas'] = dict(atlas_preflight,parameters=atlas_parameters)
+    manifest['pickup_profile'] = pickup.as_dict()
     manifest['perception_policy'] = operation_perception_parameters(config)
     manifest['issued_plan_lifetime_s'] = operation_evidence_lifetime_s(config)
     manifest['observer_self_mask'] = dict(geometry='actual_urdf_collision_shapes',

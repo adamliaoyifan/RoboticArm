@@ -16,6 +16,7 @@ import uuid
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from luggage_description.suction_contact_model import contact_policy_hash
 from luggage_perception.directed_suction_quality import (
     DirectedSuctionContext, QUALITY_METRICS, _digest,
 )
@@ -222,7 +223,7 @@ class FrozenSuctionObservations:
         context = self.lookup(binding)
         if context is None:
             raise ValueError('FROZEN_OBSERVATION_NOT_CURRENT')
-        if (_digest(current_model.as_dict()) != binding.quality_policy_sha256
+        if (contact_policy_hash(current_model) != binding.quality_policy_sha256
                 or current_model.identity_hash != binding.contact_model_hash):
             raise ValueError('FROZEN_CONTACT_MODEL_OR_POLICY_CHANGED')
         dimensions = tuple(float(v) for v in measured_box_wdh)

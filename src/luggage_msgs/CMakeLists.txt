@@ -11,6 +11,16 @@ find_package(trajectory_msgs REQUIRED)
 find_package(moveit_msgs REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
+  "msg/StudyEvidence.msg"
+  "msg/StudyFace.msg"
+  "msg/StudyView.msg"
+  "msg/StudySegment.msg"
+  "msg/StudyResult.msg"
+  "srv/ReadStudyView.srv"
+  "srv/SelectStudyFace.srv"
+  "srv/ConfirmStudyFace.srv"
+  "srv/PrepareStudy.srv"
+  "srv/PrepareStudyCandidate.srv"
   "srv/SetObserverPayloadMask.srv"
   "msg/CargoObservationPartitionV2.msg"
   "srv/GetCargoObservationV2.srv"
@@ -107,6 +117,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/YoloBox.msg"
   "msg/YoloDetections.msg"
   "msg/DetectionFrame.msg"
+  "msg/BoxTopEstimate.msg"
   "msg/SlotSpec.msg"
   "msg/MotionSegment.msg"
   "msg/ContainerOpeningEstimate.msg"

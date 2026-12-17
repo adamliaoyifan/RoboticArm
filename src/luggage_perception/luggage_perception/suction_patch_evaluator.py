@@ -36,12 +36,12 @@ from __future__ import division
 import copy
 import math
 import time
-from dataclasses import dataclass, field
-from typing import Optional
+from dataclasses import dataclass
 
 import numpy as np
 
 from luggage_perception.suction_height_map import build_height_map
+from luggage_perception.measured_foam import measured_steps, measured_top, supported_centers
 from luggage_perception.suction_top_domain import TopDomain, build_top_domain
 
 SUCTION_PATCH_NO_TOP = "SUCTION_PATCH_NO_TOP"
@@ -122,8 +122,7 @@ class SuctionPatchEvaluation:
     model_version: int = 0
     model_hash: str = ""
     timing_ms: float = 0.0
-    # Optional strict observed-support export. It does not change acceptance or
-    # infer support from the fitted rectangle/legacy majority coverage.
+    # Mandatory for full-face preview. Legacy search can run without export.
     observed_top_domain: TopDomain | None = None
 
 
@@ -284,7 +283,7 @@ def _bimodal_splits(sorted_heights, counts, min_fraction):
     r = np.arange(len(rows))[:, None]
     hi_idx = np.clip(k_min[:, None] + t[None, :], 0, hs.shape[1] - 1)
     lo_idx = np.clip(k_min[:, None] - 1 + t[None, :], 0, hs.shape[1] - 1)
-    gaps = np.where(ok, hs[r, hi_idx] - hs[r, lo_idx], 0.0)
+    gaps = np.subtract(hs[r, hi_idx], hs[r, lo_idx], where=ok, out=np.zeros(ok.shape))
     out[rows] = gaps.max(axis=1)
     return out
 
@@ -373,8 +372,13 @@ def _quaternion_aligning_z_to(normal):
 class SuctionPatchEvaluator(object):
     """Stateful per-acquisition evaluator (update / copy_output)."""
 
-    def __init__(self, contact_model):
+    def __init__(self, contact_model, *, diagnostic_limit=None):
         self._model = contact_model
+        # Offline reports can retain more rejections without changing the policy.
+        self._diagnostic_limit = (contact_model.max_rejected_diagnostics if diagnostic_limit is None
+                                  else diagnostic_limit)
+        if type(self._diagnostic_limit) is not int or self._diagnostic_limit < 1:
+            raise ValueError("positive diagnostic limit required")
         self._directed_acquisition = None
 
     @property
@@ -405,28 +409,29 @@ class SuctionPatchEvaluator(object):
                 model_version=int(self._model.model_version),
                 model_hash=str(self._model.identity_hash))
             return
+        if self._model.measured_foam and instance_region is not None:
+            top = measured_top(top, depth_mm, instance_region, intrinsics,
+                               optical_to_world, self._model)
         height_map = build_height_map(
             depth_mm, intrinsics, optical_to_world, top,
             instance_region=instance_region,
             cell_size_m=float(self._model.cell_size_m))
         timing["suction_height_map_ms"] = (
             time.monotonic() - t0) * 1000.0
-        accepted, rejected = self._evaluate_candidates(
-            height_map, top, stamp, frame_id, instance_id, generation,
-            timing, instance_region=instance_region,
-            intrinsics=intrinsics, optical_to_world=optical_to_world)
         domain = None
-        if capture_observed_domain:
+        if capture_observed_domain or self._model.measured_foam:
             domain_started = time.monotonic()
             try:
                 domain = build_top_domain(height_map, top, depth_mm, instance_region,
                     intrinsics, optical_to_world, stamp=stamp, frame_id=frame_id)
             except ValueError:
-                # Export cannot invent an all-valid grid on a provenance miss.
-                # Existing quality output stays separate; joint consumers need
-                # a valid observed domain and will reject its absence.
+                # A missing observed domain blocks full-face preview and joint consumers.
                 timing['suction_observed_domain_invalid'] = True
             timing['suction_observed_domain_ms'] = (time.monotonic()-domain_started)*1000.
+        accepted, rejected = self._evaluate_candidates(
+            height_map, top, stamp, frame_id, instance_id, generation,
+            timing, instance_region=instance_region,
+            intrinsics=intrinsics, optical_to_world=optical_to_world, domain=domain)
         self._output = SuctionPatchEvaluation(
             ok=True, reason="ok", accepted=accepted, rejected=rejected,
             stamp=float(stamp), frame=str(frame_id),
@@ -477,7 +482,7 @@ class SuctionPatchEvaluator(object):
     def _evaluate_candidates(self, hmap, top, stamp, frame_id,
                              instance_id, generation, timing,
                              instance_region=None, intrinsics=None,
-                             optical_to_world=None):
+                             optical_to_world=None, domain=None):
         model = self._model
         if hmap.nu == 0 or hmap.nv == 0:
             return (), ()
@@ -491,7 +496,8 @@ class SuctionPatchEvaluator(object):
 
         # Grid of candidate centres (10 mm; include the geometric centre
         # of the labelled extent as one unprivileged sample).
-        step = max(1, int(round(model.candidate_grid_m / cell)))
+        # A valid strip can be one cell wide. Do not skip it by grid parity.
+        step = 1 if model.measured_foam else max(1, int(round(model.candidate_grid_m / cell)))
         centers_i = np.arange(int(math.floor(hf_u)),
                               max(int(math.floor(hf_u)) + 1,
                                   int(math.ceil(nu - hf_u))),
@@ -548,6 +554,12 @@ class SuctionPatchEvaluator(object):
         outside = self._margin_outside_region(
             hmap, grid_i[frac_ok], grid_j[frac_ok], instance_region,
             intrinsics, optical_to_world)
+        if model.measured_foam:
+            if domain is None:
+                return (), (("domain", "SUCTION_OBSERVED_DOMAIN_REQUIRED", {}),)
+            supported = supported_centers(domain, model, grid_i[frac_ok], grid_j[frac_ok])
+            outside |= ~supported
+            timing["suction_supported_centers"] = int(supported.sum())
         survivors = frac_ok[~outside]
         timing["suction_candidates_total"] = int(len(grid_i))
         timing["suction_candidates_stage1"] = int(len(survivors))
@@ -566,7 +578,7 @@ class SuctionPatchEvaluator(object):
             return (), tuple(
                 ("C%03d_%03d" % (i, j), reason, metrics)
                 for _, i, j, reason, metrics
-                in diag[:int(model.max_rejected_diagnostics)])
+                in diag[:self._diagnostic_limit])
 
         # Vectorized boundary clearance + distance-to-centre for every
         # survivor, then a cheap deterministic order. The expensive gates
@@ -593,8 +605,10 @@ class SuctionPatchEvaluator(object):
         center_u = hmap.origin_u + (surv_i + 0.5) * cell
         center_v = hmap.origin_v + (surv_j + 0.5) * cell
         dist_center = np.hypot(center_u - box_u, center_v - box_v)
-        order = np.lexsort((surv_j, surv_i, dist_center, -clearances,
-                            -surv_vf))
+        if model.measured_foam:
+            order = np.lexsort((surv_j, surv_i, dist_center))
+        else:
+            order = np.lexsort((surv_j, surv_i, dist_center, -clearances, -surv_vf))
 
         survivors_step = order[step_counts[order] == 0]
         timing["suction_candidates_stage1p5"] = int(len(survivors_step))
@@ -609,7 +623,7 @@ class SuctionPatchEvaluator(object):
         accepted = []
         stage2_rejected = []
         n_stage2 = 0
-        chunk_size = 64
+        chunk_size = 16 if model.measured_foam else 64
         target = int(model.max_candidates) + 8
         for start in range(0, len(scanned), chunk_size):
             chunk = scanned[start:start + chunk_size]
@@ -625,15 +639,31 @@ class SuctionPatchEvaluator(object):
         timing["suction_candidates_evaluated"] = int(
             len(accepted) + len(stage2_rejected))
 
+        if model.max_peak_to_valley_m is None:
+            # Compute before the rejection budget and candidate separation.
+            spans = [r.peak_to_valley for r in accepted]
+            spans.extend(row[4]["peak_to_valley"] for row in stage2_rejected
+                         if "peak_to_valley" in row[4])
+            timing["peak_to_valley_count"] = len(spans)
+            if spans:
+                timing["peak_to_valley_min_mm"] = min(spans) * 1000
+                timing["peak_to_valley_median_mm"] = float(np.median(spans)) * 1000
+                timing["peak_to_valley_max_mm"] = max(spans) * 1000
+
         # Deterministic ranking tuple (plan section B).
-        accepted.sort(key=lambda rec: (
-            rec.discontinuity_count,
-            -rec.valid_coverage,
-            rec.p95_residual,
-            -rec.boundary_clearance,
-            math.hypot(rec.center_uv[0] - box_u,
-                       rec.center_uv[1] - box_v),
-            rec.center_uv[0], rec.center_uv[1]))
+        if model.measured_foam:
+            # Rank complete contacts by proximity to the measured load centre.
+            accepted.sort(key=lambda rec: (math.dist(rec.center_uv, (box_u, box_v)),
+                                            rec.p95_residual, rec.center_uv))
+        else:
+            accepted.sort(key=lambda rec: (
+                rec.discontinuity_count,
+                -rec.valid_coverage,
+                rec.p95_residual,
+                -rec.boundary_clearance,
+                math.hypot(rec.center_uv[0] - box_u,
+                           rec.center_uv[1] - box_v),
+                rec.center_uv[0], rec.center_uv[1]))
 
         kept = self._separate(accepted, model)
         # Bounded diagnostics: most informative first. Every rejection
@@ -660,7 +690,7 @@ class SuctionPatchEvaluator(object):
         rejected = tuple(
             ("C%03d_%03d" % (i, j), reason, metrics)
             for _, i, j, reason, metrics
-            in diag[:int(model.max_rejected_diagnostics)])
+            in diag[:self._diagnostic_limit])
         return tuple(kept), rejected
 
     @staticmethod
@@ -781,7 +811,8 @@ class SuctionPatchEvaluator(object):
 
     def _evaluate_batch(self, hmap, ci_arr, cj_arr, clearances,
                         stamp, frame_id, instance_id, generation, *,
-                        window_half_shape=None, footprint_mask=None, centers_uv=None):
+                        window_half_shape=None, footprint_mask=None, centers_uv=None,
+                        diagnostics=None):
         """Stage-2 gates for one vectorized chunk of candidates.
 
         Semantics equal per-candidate evaluation, through a single
@@ -834,11 +865,10 @@ class SuctionPatchEvaluator(object):
 
         # Gates run on the robust (smoothed) surface; a valid cell needs
         # both depth presence and a smoothable neighbourhood.
-        valid = (windows(hmap.valid_count) > 0) \
-            & np.isfinite(windows(hmap.smooth_h))
+        win_smooth = windows(hmap.smooth_h)
+        valid = (windows(hmap.valid_count) > 0) & np.isfinite(win_smooth)
         if footprint_mask is not None:
             valid &= footprint_mask
-        win_smooth = windows(hmap.smooth_h)
         flat_valid = valid.reshape(n, -1)
         n_cells = flat_valid.shape[1]
         n_valid = flat_valid.sum(axis=1).astype(np.int64)
@@ -850,11 +880,13 @@ class SuctionPatchEvaluator(object):
         # break to the smallest label (argmax over ascending counts).
         labels = windows(hmap.plane_label).reshape(n, -1)
         n_labels = int(hmap.plane_label.max()) + 1
-        onehot = labels[:, :, None] == np.arange(n_labels)[None, None, :]
-        counts = (onehot & flat_valid[:, :, None]).sum(axis=1)
-        label_frac = np.where(n_valid > 0,
-                              counts.max(axis=1)
-                              / np.maximum(1, n_valid), 0.0)
+        if n_labels <= 2:
+            high = np.count_nonzero(flat_valid & (labels == 1), axis=1)
+            majority = np.maximum(n_valid-high, high)
+        else:
+            onehot = labels[:, :, None] == np.arange(n_labels)[None, None, :]
+            majority = (onehot & flat_valid[:, :, None]).sum(axis=1).max(axis=1)
+        label_frac = majority / np.maximum(1, n_valid)
 
         # Total-least-squares plane fit from window-local moment sums
         # (translation-invariant: same normal the per-candidate SVD
@@ -914,59 +946,88 @@ class SuctionPatchEvaluator(object):
                + n_z[:, None, None] * win_smooth
                + d_fit[:, None, None])
         res = np.where(valid, res, np.inf)
-        res_sorted = np.sort(res.reshape(n, -1), axis=1)
-        res2 = np.where(valid, res * res, 0.0).reshape(n, -1).sum(axis=1)
-        rms = np.sqrt(res2 * inv_n)
-        abs_sorted = np.sort(np.where(valid, np.abs(res), np.inf).reshape(
-            n, -1), axis=1)
-        p95 = _sorted_pct(abs_sorted, n_valid, 0.95)
-        pv = _sorted_pct(res_sorted, n_valid, 0.99) \
-            - _sorted_pct(res_sorted, n_valid, 0.01)
-
-        # Local-normal agreement with the fitted plane normal.
-        n_view = np.lib.stride_tricks.sliding_window_view(
-            hmap.local_normal, (wi, wj, 3))[ci_arr - hf_u, cj_arr - hf_v, 0]
-        norm_ok = valid & np.isfinite(n_view).all(axis=-1)
-        n_norm = norm_ok.reshape(n, -1).sum(axis=1).astype(np.int64)
-        normal_world = (n_u[:, None] * hmap.u_axis
-                        + n_v[:, None] * hmap.v_axis
-                        + n_z[:, None] * hmap.normal)
-        dots = np.einsum("nijc,nc->nij",
-                         np.where(norm_ok[:, :, :, None], n_view, 0.0),
-                         normal_world)
-        dev_flat = np.where(
-            norm_ok,
-            np.degrees(np.arccos(np.clip(dots, -1.0, 1.0))),
-            -np.inf).reshape(n, -1)
-        dev_sorted = np.sort(dev_flat, axis=1)
-        dev_p95 = _sorted_pct(dev_sorted, n_norm, 0.95,
-                              offsets=n_cells - n_norm)
-
-        # Sustained-discontinuity and bimodal gates.
-        step, step_count = self._max_adjacent_step(
-            win_smooth, valid, cell,
-            float(model.adjacent_step_distance_m),
-            float(model.max_adjacent_step_m))
-        hs = np.sort(np.where(valid, win_smooth, np.inf).reshape(
-            n, -1), axis=1)
-        bimodal = _bimodal_splits(hs, n_valid,
-                                  float(model.bimodal_min_fraction))
-
-        # Gate priority identical to the historical single-candidate
-        # order: the first failing condition names the rejection.
+        rms = np.sqrt(np.where(valid, res * res, 0.0).sum(axis=(1, 2)) * inv_n)
         conds = [
             label_frac < float(model.min_connected_plane_fraction),
             n_valid < 3,
             ~fit_ok,
             tilt_deg > float(model.max_normal_tilt_deg),
             rms > float(model.max_rms_residual_m),
-            p95 > float(model.max_p95_residual_m),
-            pv > float(model.max_peak_to_valley_m),
+        ]
+        live = np.ones(n, dtype=bool) if diagnostics is not None else ~np.logical_or.reduce(conds)
+        residuals = res.reshape(n, -1)
+        p95 = np.full(n, np.nan)
+        if live.any():
+            absolute = np.abs(residuals[live])
+            absolute.sort(axis=1)
+            p95[live] = _sorted_pct(absolute, n_valid[live], 0.95)
+        conds.append(p95 > float(model.max_p95_residual_m))
+
+        # Record-only profiles expose peak-to-valley even on earlier rejections.
+        limit = model.max_peak_to_valley_m
+        required = (np.ones(n, dtype=bool) if limit is None or diagnostics is not None
+                    else live & ~conds[-1])
+        pv = np.full(n, np.nan)
+        if required.any():
+            ranked = residuals[required]
+            ranked.sort(axis=1)
+            counts_required = n_valid[required]
+            pv[required] = (_sorted_pct(ranked, counts_required, 0.99)
+                            - _sorted_pct(ranked, counts_required, 0.01))
+        conds.append(~np.isfinite(pv) if limit is None else pv > float(limit))
+        # Earlier failures only report their first failed metric. Gather
+        # expensive normal and discontinuity windows for survivors only.
+        rows = (np.flatnonzero(~np.logical_or.reduce(conds)) if diagnostics is None
+                else np.arange(n))
+        n_norm = np.zeros(n, dtype=np.int64)
+        dev_p95 = np.zeros(n)
+        step = np.zeros(n)
+        step_count = np.zeros(n, dtype=np.int64)
+        bimodal = np.zeros(n)
+        normal_world = (n_u[:, None] * hmap.u_axis
+                        + n_v[:, None] * hmap.v_axis
+                        + n_z[:, None] * hmap.normal)
+        if rows.size:
+            selected = slice(None) if rows.size == n else rows
+            cells = valid[selected]
+            heights = win_smooth[selected]
+            n_view = np.lib.stride_tricks.sliding_window_view(
+                hmap.local_normal, (wi, wj, 3))[
+                    ci_arr[selected] - hf_u, cj_arr[selected] - hf_v, 0]
+            norm_ok = cells & np.isfinite(n_view).all(axis=-1)
+            samples = norm_ok.sum(axis=(1, 2))
+            n_norm[selected] = samples
+            dots = np.einsum("nijc,nc->nij",
+                             np.where(norm_ok[..., None], n_view, 0.0),
+                             normal_world[selected])
+            dev_flat = np.where(
+                norm_ok,
+                np.degrees(np.arccos(np.clip(dots, -1.0, 1.0))),
+                -np.inf).reshape(rows.size, -1)
+            dev_p95[selected] = _sorted_pct(
+                np.sort(dev_flat, axis=1), samples, 0.95,
+                offsets=n_cells - samples)
+            if model.measured_foam:
+                step_heights = windows(hmap.median_h)[selected]
+                step_fn = measured_steps
+            else:
+                step_heights = heights
+                step_fn = self._max_adjacent_step
+            step[selected], step_count[selected] = step_fn(
+                step_heights, cells, cell,
+                float(model.adjacent_step_distance_m),
+                float(model.max_adjacent_step_m))
+            hs = np.sort(np.where(cells, heights, np.inf).reshape(
+                rows.size, -1), axis=1)
+            bimodal[selected] = _bimodal_splits(
+                hs, n_valid[selected], float(model.bimodal_min_fraction))
+
+        conds.extend([
             n_norm < 3,
             dev_p95 > float(model.max_normal_deviation_p95_deg),
             step_count > 0,
             bimodal >= float(model.bimodal_min_separation_m),
-        ]
+        ])
         reason_codes = [
             SUCTION_REJECT_PLANE_COVERAGE,
             SUCTION_REJECT_VALID_CELLS,
@@ -985,6 +1046,13 @@ class SuctionPatchEvaluator(object):
                      mask_coverage < float(model.min_mask_coverage)] + conds
             reason_codes = [SUCTION_REJECT_VALID_CELLS, SUCTION_REJECT_MASK_COVERAGE] + reason_codes
         reasons = np.select(conds, reason_codes, default="")
+        if diagnostics is not None:
+            diagnostics.update(
+                i=ci_arr, j=cj_arr, support=n_valid, plane_fraction=label_frac, tilt_deg=tilt_deg,
+                normal=normal_world, normal_samples=n_norm, deviation_p95_deg=dev_p95,
+                rms=rms, p95=p95, peak_to_valley=pv, adjacent_step=step,
+                step_count=step_count, bimodal=bimodal, first=reasons,
+                **dict(zip(reason_codes, conds)))
 
         rejects = []
         for r in np.nonzero(reasons != "")[0]:
@@ -1013,6 +1081,8 @@ class SuctionPatchEvaluator(object):
                            else {"rms": float(rms[r])})
             else:
                 metrics = {}
+            if model.max_peak_to_valley_m is None and np.isfinite(pv[r]):
+                metrics["peak_to_valley"] = float(pv[r])
             rejects.append((int(ci_arr[r]), int(cj_arr[r]), reason,
                             float(vfrac[r]), metrics))
 

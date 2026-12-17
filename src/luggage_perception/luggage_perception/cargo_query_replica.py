@@ -29,14 +29,13 @@ import time
 _LAYOUT_CACHE = {}
 
 from luggage_perception.cargo_query_snapshot_wire import (
-    decode_array_object, decode_json_object, rebuild_snapshot)
+    decode_array_object, rebuild_snapshot)
 from luggage_perception.cargo_map_query import (
     CELL_DTYPE, GridInfo, QueryIdentity, QuerySnapshotData, VoxelBlock)
 from luggage_perception.cargo_distance_query import (
     DistanceLeafLayout, freeze_distance_members)
 from luggage_perception.cargo_query_wire import (
-    WireError, decode_array_object as wire_decode_array,
-    decode_json_object as wire_decode_json, sha256_hex, validate_manifest)
+    WireError, decode_json_object as wire_decode_json, sha256_hex, validate_manifest)
 from types import MappingProxyType
 
 import numpy as np
@@ -238,32 +237,6 @@ class QueryReplica:
         self._poll_thread = None
         self._poll_owner = None
         return stopped
-
-        # recorder is the diagnostic whose cost the gate measures;
-        # production keeps the default (always on).
-        self._record_events = bool(record_events)
-        self._resync_requester = resync_requester
-        self._resync_attempts = 0
-        self._resync_deadline_ns = None
-        self.last_error = ''
-        # C2 receive-side: decoded-object cache keyed by content address
-        # (bounded by the two-generation lifecycle: entries for objects
-        # not referenced by the current or previous manifest are dropped
-        # at apply time). Unchanged blocks reuse decoded objects instead
-        # of re-decoding -- DELTA generations never call the full
-        # rebuild_snapshot.
-        self._object_cache = {}
-        self.cache_hits = 0
-        self.cache_misses = 0
-        self.control_age_s = None
-        self.control_healthy = False
-        # G4-A gen3 (plan d87c5731 section 6.1): bounded receive-side
-        # event history -- received / validated / ready / resync /
-        # unavailable with the target's FULL identity, so measurement
-        # can prove commit-to-READY delivery instead of guessing it
-        # from the latest observed state.
-        import collections as _collections
-        self.event_log = _collections.deque(maxlen=8192)
 
     def _record(self, event, **fields):
         if not self._record_events:

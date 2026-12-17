@@ -17,7 +17,6 @@ the map and never quantizes heights; layer labels live in consumers.
 
 import hashlib
 import json
-import math
 
 from luggage_packing.placement_solver import (
     _footprint_cells,
@@ -90,15 +89,6 @@ class SupportIndex:
         cells_x, cells_y = self.window_cells(cls)
         return range(0, self.nx - cells_x + 1), range(0, self.ny - cells_y + 1)
 
-    def window_center(self, cls, ix0, iy0):
-        cells_x, cells_y = self.window_cells(cls)
-        half_l = 0.5 * self.inner_size[0]
-        half_w = 0.5 * self.inner_size[1]
-        return (
-            -half_l + (ix0 + cells_x * 0.5) * self.resolution,
-            -half_w + (iy0 + cells_y * 0.5) * self.resolution,
-        )
-
     # -- statistics ----------------------------------------------------
 
     def window_peak_prefilter(self, cls):
@@ -135,11 +125,6 @@ class SupportIndex:
 
     def stats_memo_size(self):
         return len(self._stats_memo)
-
-
-def build_support_index(surface_map, box_size, allowed_yaws, gate_policy):
-    """``SupportIndex.build`` entry from plan §7."""
-    return SupportIndex(surface_map, box_size, allowed_yaws, gate_policy)
 
 
 def plateau_components(surface_map, support_tol=0.05, min_cells=4):

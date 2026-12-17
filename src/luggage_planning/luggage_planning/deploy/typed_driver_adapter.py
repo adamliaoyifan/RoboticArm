@@ -145,27 +145,6 @@ def pose_segment_message(name, target_position, target_quaternion,
         cartesian_fraction=cartesian_fraction)
 
 
-def slot_spec_from_record(record, scene_config, box_wdh):
-    """v1 SlotSpec view of a slot record (container -> base_link, shared
-    scene helpers only). For legacy bookkeeping; the wire stays typed."""
-    from luggage_msgs.msg import SlotSpec
-    from luggage_description.scene_tf_config_utils import _local_point_to_base_link
-    base_xyz = _local_point_to_base_link(list(record["position"]),
-                                         scene_config)
-    yaw = 2.0 * math.atan2(record["quaternion_xyzw"][2],
-                           record["quaternion_xyzw"][3])
-    slot = SlotSpec()
-    slot.place_pose.position.x = float(base_xyz[0])
-    slot.place_pose.position.y = float(base_xyz[1])
-    slot.place_pose.position.z = float(base_xyz[2])
-    slot.place_pose.orientation.z = math.sin(0.5 * yaw)
-    slot.place_pose.orientation.w = math.cos(0.5 * yaw)
-    slot.width = float(box_wdh[0])
-    slot.height = float(box_wdh[2])
-    slot.depth = float(box_wdh[1])
-    return slot
-
-
 def segment_message_to_v2(message, request_id, scene_revision):
     """Wrap one v1 MotionSegment message as MotionSegmentV2, verbatim.
 
@@ -210,32 +189,6 @@ def container_transform_fields(scene_config):
     )
     return ("container_link", "world",
             [float(v) for v in origin], [float(v) for v in quaternion])
-
-
-def world_xyz_to_container(scene_config, xyz):
-    """World-frame point to container_link (inverse of the published TF).
-
-    Uses the same single scene-config transform as
-    ``container_transform_fields`` — drivers never hand-roll the inverse.
-    """
-    _source, _target, translation, quaternion = container_transform_fields(
-        scene_config)
-    qx, qy, qz, qw = (float(v) for v in quaternion)
-    dx = float(xyz[0]) - float(translation[0])
-    dy = float(xyz[1]) - float(translation[1])
-    dz = float(xyz[2]) - float(translation[2])
-    # p_container = R(q)^T * (p_world - t); rows below are R's columns.
-    return [
-        (1.0 - 2.0 * (qy * qy + qz * qz)) * dx
-        + 2.0 * (qx * qy + qw * qz) * dy
-        + 2.0 * (qx * qz - qw * qy) * dz,
-        2.0 * (qx * qy - qw * qz) * dx
-        + (1.0 - 2.0 * (qx * qx + qz * qz)) * dy
-        + 2.0 * (qy * qz + qw * qx) * dz,
-        2.0 * (qx * qz + qw * qy) * dx
-        + 2.0 * (qy * qz - qw * qx) * dy
-        + (1.0 - 2.0 * (qx * qx + qy * qy)) * dz,
-    ]
 
 
 def probe_segment_message(record, request_id, scene_revision, *,
@@ -284,68 +237,6 @@ def probe_segment_message(record, request_id, scene_revision, *,
     return message_from_admitted(segment, context)
 
 
-def apply_selected_path_to_v2(message, waypoints, frame_convert=None):
-    """Rewrite a built MotionSegmentV2 carry leg onto selected TCP points.
-
-    Identity, stamp, and orientation stay on ``message``. Positions become
-    the selected path. ``frame_convert`` is identity when the points are
-    already world (SelectPlacePathV2 ``waypoint_poses``).
-    """
-    from copy import deepcopy
-
-    points = [list(xyz) for xyz in (waypoints or [])]
-    if not points:
-        return message
-    convert = frame_convert or (lambda xyz: xyz)
-    world = [list(convert(xyz)) for xyz in points]
-    message.segment_type = "cartesian"
-    message.allow_ompl_fallback = True
-    dest = world[-1]
-    message.target_pose.pose.position.x = float(dest[0])
-    message.target_pose.pose.position.y = float(dest[1])
-    message.target_pose.pose.position.z = float(dest[2])
-    intermediates = []
-    for xyz in world[:-1]:
-        waypoint = deepcopy(message.target_pose)
-        waypoint.pose.position.x = float(xyz[0])
-        waypoint.pose.position.y = float(xyz[1])
-        waypoint.pose.position.z = float(xyz[2])
-        intermediates.append(waypoint)
-    message.waypoints = intermediates
-    return message
-
-
-def adopt_v2_identity(dst, src):
-    """Copy request/scene/stamp identity from a built leg onto a selected path.
-
-    SelectPlacePathV2 cartesian legs are executable, but PlanMotionV2
-    admits against the BuildMotionSequenceV2 request identity.
-    """
-    dst.request_id = src.request_id
-    dst.scene_revision = src.scene_revision
-    dst.stamp_valid = src.stamp_valid
-    dst.stamp_ns = src.stamp_ns
-    dst.time_basis = src.time_basis
-
-    def _copy_identity(left, right):
-        left.contract_version = right.contract_version
-        left.frame_id = right.frame_id
-        left.length_unit = right.length_unit
-        left.stamp_valid = right.stamp_valid
-        left.stamp_ns = right.stamp_ns
-        left.time_basis = right.time_basis
-        left.scene_revision = right.scene_revision
-        left.request_id = right.request_id
-
-    _copy_identity(dst.target_pose.identity, src.target_pose.identity)
-    template = src.target_pose.identity
-    if src.waypoints:
-        template = src.waypoints[0].identity
-    for waypoint in dst.waypoints:
-        _copy_identity(waypoint.identity, template)
-    return dst
-
-
 # --------------------------------------------------------------------------
 # Identity adoption from the live graph
 
@@ -359,7 +250,7 @@ def adopt_runtime_identity(node, *, peer, timeout_sec=10.0):
     """
     from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy
     from luggage_description.ros_frame_bindings.runtime import (
-        RuntimeIdentityV2, TOPIC, NodeRuntime, report_from_message)
+        RuntimeIdentityV2, TOPIC, NodeRuntime)
     from luggage_description.runtime_graph import RUNTIME_IDENTITY_TOPIC
     import time as _time
 

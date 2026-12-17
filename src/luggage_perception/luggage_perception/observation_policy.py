@@ -17,8 +17,8 @@ integrator (``cargo_view_integration.integrate_view_with_report``).
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
-from typing import Optional, Sequence, Tuple
+from dataclasses import dataclass
+from typing import Tuple
 
 from luggage_perception.cargo_view_integration import (
     SNAPSHOT_JOIN_WINDOW_SEC,
@@ -154,7 +154,6 @@ def plan_views(requirement, snapshot, candidates,
                if snapshot.state_at(cell[0], cell[1]).value == "unknown"]
     if not targets:
         targets = sorted(set(requirement.missing_cells))
-    ranked = []
     rejected = []
     by_kind = {kind: [] for kind in VIEW_ORDER}
     for candidate in candidates:

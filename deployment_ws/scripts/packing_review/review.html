@@ -1,0 +1,49 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>G10 · 装箱复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091421;color:#deebfa;font:15px system-ui,sans-serif}
+header,footer,nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 2vw;background:#132638}
+b{color:#73e9ca}small{color:#ffca84}button{background:#213950;color:white;padding:7px 14px;border:1px solid #3b576f;border-radius:6px;cursor:pointer}
+input{accent-color:#73e9ca}canvas{display:block;width:100%;height:62vh;object-fit:contain;touch-action:none}
+#step{width:min(62vw,800px)}#info{padding:12px 2vw;overflow-wrap:anywhere}#review{color:#ffd695}nav{background:#102232}
+</style>
+<header><b>G10　/　装箱复核</b><strong id="source"></strong><small>离线只读 · 不连接控制器 · 不代表执行许可</small></header>
+<nav><button id="home">全景</button><button id="top">俯视</button><button id="focus">聚焦货舱</button>
+<label><input id="shell" type="checkbox" checked>ULD</label>
+<label><input id="height" type="checkbox" checked>OCC 高程</label>
+<label><input id="arm" type="checkbox">机械臂</label>
+<label id="trail"><input id="points" type="checkbox" checked>吸盘轨迹</label><input id="mode" type="hidden" value="occ"></nav>
+<canvas id="world" width="1200" height="700"></canvas>
+<footer id="controls"><input type="range" id="step" min="0" value="0"><span id="leg"></span></footer>
+<nav id="poses"></nav><div id="info"></div><footer>拖动旋转 · 滚轮缩放 · 未绘制区域不能推定为空闲 <b id="review"></b></footer>
+<script>
+'use strict';
+/*RENDERER*/
+const data=/*PAYLOAD*/;
+const $=id=>document.getElementById(id);
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+const grid=new Uint16Array(bytes(data.grid)), frames=data.frames;
+const path=frames.length?new Float32Array(frames.flatMap(f=>f.pose.tcp)):null;
+const draw=renderer($('world'),data.meta,new Float32Array(bytes(data.mesh)));
+$('source').textContent=(data.index?'第 '+data.index+' 箱 · ':'')+(data.staticStudy?'静态预扫描推演 · 未核验现场更新':path?'规划快照':'历史对照')+' · E'+data.epoch+' / R'+data.revision;
+if(data.profile)$('source').textContent+=' · 粗标候选（未签发，仅限只读） '+data.profile.slice(0,12)+' · 到箱 '+data.instance;
+$('controls').hidden=$('trail').hidden=!path;
+if(!path){$('controls').style.display='none';$('info').textContent='仅用于对照，机械臂为静态参考姿态。'}
+$('arm').checked=!!path;
+if(path){
+ const mm=v=>v.map(x=>(1000*x).toFixed(1)).join(' / ');
+ $('poses').textContent='XYZ (mm)　箱体系吸盘偏移 '+mm(data.poses.offset)+'　世界系释放点 '+mm(data.poses.release)+'　预计落稳箱心 '+mm(data.poses.settled);
+}else $('poses').style.display='none';
+$('step').max=Math.max(0,frames.length-1);
+function redraw(){
+ const i=Number($('step').value), frame=frames[i];
+ draw(frame?frame.pose:data.meta.reference,grid,path);
+ if(!frame)return;
+ $('leg').textContent=(i+1)+' / '+frames.length+'　'+frame.phase+' · '+frame.leg+'　段内 '+frame.seconds.toFixed(2)+' s';
+ $('info').textContent='关节角 (°)　'+frame.pose.angles.map(a=>a.toFixed(2)).join(' / ')+'　请求 '+data.request+'　计划 '+data.digest;
+ $('review').textContent=data.index&&i===frames.length-1?'只读复核码 REVIEW-'+data.index+'-'+data.digest.slice(0,12):'';
+}
+document.querySelectorAll('input').forEach(input=>input.oninput=redraw);
+redraw();
+</script></html>

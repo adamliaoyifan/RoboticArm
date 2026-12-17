@@ -69,10 +69,7 @@ from luggage_perception.cargo_view_integration import (
 from luggage_perception.cargo_volume_mapper import verify_anchor_delta_m
 from luggage_perception.cargo_empty_initialization import EmptyDeclaration, EmptyInitialization
 from luggage_perception.occupancy_confirmation import PendingConfirmation
-from luggage_perception.occupancy_content_digest import (
-    content_digest as _content_digest,
-    norm_height as _norm_height,
-)
+from luggage_perception.occupancy_content_digest import content_digest as _content_digest
 from luggage_perception.occupancy_map_lifecycle import (
     VALIDITY_MAX_AGE_NS,
     MapValidityLedger,
@@ -1303,7 +1300,7 @@ def _freeze_norm(rows):
     quantizing floor+0.0 to fewer digits once moved a boundary cell
     1e-16 BELOW the floor and the v2 publication self-rejected
     (SURFACE_HEIGHT_OUT_OF_RANGE). Digest quantization is independent
-    (_content_digest applies _norm_height itself)."""
+    (_content_digest applies norm_height itself)."""
     if rows is None:
         return ()
     return tuple(tuple(v for v in row) for row in rows)

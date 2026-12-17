@@ -693,6 +693,13 @@ v1 validation still requires and checks its original graph files. The checked-in
 manifest migration retains original hashes and explicitly records that it is not
 a new physical-asset measurement. Missing old deploy assets remain a rejection.
 
+The retired graph's `FrozenSceneComposer` and per-edge validity adapters
+were removed. `motion/moveit_state_validity.py` supplies controller samples
+and scene constants. Whole-operation certification and execution rechecks
+call `ValidateRouteV2` through `joint_operation/certification.py` and
+`joint_operation/revalidation.py`. Standalone selection still decodes the
+container transform through `place/place_tcp.py`.
+
 Shared TimedTrajectory serialization is in `adapters/trajectory_records.py`,
 collision diagnostics in `motion/collision_diagnostics.py`, and offline FK used
 by collision visualization in `motion/fk_samples.py`. Atlas hints, aperture

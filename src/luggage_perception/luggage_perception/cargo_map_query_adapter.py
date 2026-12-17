@@ -15,14 +15,6 @@ from luggage_perception.cargo_dense_projection import DenseProjectionCache
 from luggage_perception.cargo_query_retention import retained_generations, retained_query_bytes
 
 
-class _NullCtx:
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        return False
-
-
 MAX_RETAINED_BYTES = 512*1024*1024
 TOKEN_LIFETIME_NS = 5_000_000_000
 MAX_SESSIONS = 128

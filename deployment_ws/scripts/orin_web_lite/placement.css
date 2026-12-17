@@ -1,0 +1,25 @@
+#workbench{display:flex;flex:1;min-height:0}
+#placements{display:flex;flex-direction:column;flex:0 0 326px;min-height:0;border-left:1px solid #284159;background:#0e1e2f;color:#c9dced;font-size:13px}
+#placements[hidden]{display:none}
+#placements h2{font-size:16px;margin:0;color:#f1f7ff}
+#placements .intro,#placements .paging{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:6px}
+#placements .intro small{color:#82dfc8}
+#placements button{font-size:13px;padding:5px 8px}
+#placements button:disabled{cursor:default;opacity:.55}
+#choices{overflow:auto;min-height:76px;flex:1;padding:0 10px;scrollbar-width:thin}
+#placements .choice{display:block;text-align:left;width:100%;margin:4px 0 6px;padding:9px 11px;background:#142b40;border-color:#29435e;border-left:3px solid #689fd0;font-variant-numeric:tabular-nums}
+#placements .choice[data-best]{border-left-color:#ffd165}
+#placements .choice[data-best] strong{color:#ffd165}
+#placements .choice:hover,#placements .choice:focus-visible{background:#213c59;outline:1px solid #8dccff}
+#placements .choice[aria-pressed=true]{border:1px solid #8ce5d3;border-left:3px solid #8ce5d3;background:#15363e}
+#placements .choice span{float:right;font-size:12px;color:#98b8d2}
+#placements .choice em{font-size:12px;color:#a7c3da;display:block;margin-top:5px;font-style:normal}
+#placements .choice[data-state=VERIFIED] span{color:#72e7bb}
+#placements .choice[data-state=FAILED] span{color:#ff9786}
+#selection{padding:10px 14px;border-top:1px solid #29425c;line-height:1.65;overflow-wrap:anywhere;max-height:34%;overflow:auto}
+#selection strong{display:block;color:#99ecd9}
+#selection small{display:block}
+#selection[data-state=FAILED] strong{color:#ffad9f}
+#placements .paging{padding:6px 12px;font-size:12px;color:#a4c0d7}
+#choices .group{position:sticky;top:0;padding:6px 0;background:#0e1e2f;color:#f5cc79}
+@media(max-width:850px){#workbench{flex-direction:column;min-height:630px}#placements{flex:0 0 300px;border-top:1px solid #284159}#choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(242px,1fr));gap:5px}#choices .group{grid-column:1/-1}body:has(#placements) main{height:auto;min-height:100dvh}}

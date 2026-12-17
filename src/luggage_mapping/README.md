@@ -62,3 +62,34 @@ standalone YAML scalar line before hashing, preserving the legacy byte identity;
 an enabled lower value remains bound by the digest. Native and Python loaders
 are cross-checked by the hysteresis configuration tests. Occupancy state in a
 snapshot is authoritative; a consumer must not infer it again from log odds.
+
+## Read-only placement planes
+
+Build `luggage_surface_geometry` and `luggage_mapping` together. The observer
+reader keeps the existing `capture()` API. To request labels, use
+
+```python
+snapshot, layer = port.capture_placement_surface(
+    scene_revision=scene, request_id=request, expected_epoch=epoch,
+    expected_revision=revision, deadline=deadline)
+```
+
+The new path reuses the exact record assembled and checked against native
+volume pages before serialization. The lease is released in the existing
+reader. A bad page fails the whole capture. For an existing admitted capture
+use `luggage_mapping.placement_surface.derive_placement_surface(snapshot,
+expected_source=pinned_source)`. That path also decodes the saved confirmation.
+Neither API renews the evidence. Always check lifecycle with the owner before
+reusing results. No derived data is written to the map or published by default.
+
+Layer fields follow [y,x], with XY cell corners at `origin_xy_m` and absolute
+container Z in metres. Free columns retain floor Z, unknown columns have NaN.
+Confidence retains the native sensor, initial or geometry evidence. Only
+measured occupied tops can carry plane labels. An incomplete ceiling bin
+retains its measured top but stays unlabeled. Contours contain [x,y] cell
+centres. Use the mask to preserve holes. Plane equations are n·p + d = 0
+in container_link. Residuals are observed minus fitted vertical height in mm.
+
+Inspect height_counts_m, residual_p95_mm and peak_to_valley_mm for uneven
+surfaces. Counts describe the patch, not a candidate footprint. A tilted or
+rough plane does not add contact at a lower height or clear unknown volume.

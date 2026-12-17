@@ -20,6 +20,8 @@ import math
 
 import yaml
 
+from .runtime_profile import StrictLoader as _StrictLoader, canonical_hash
+
 CONTACT_MODEL_MISSING_KEY = "CONTACT_MODEL_MISSING_KEY"
 CONTACT_MODEL_DUPLICATE_KEY = "CONTACT_MODEL_DUPLICATE_KEY"
 CONTACT_MODEL_NAN = "CONTACT_MODEL_NAN"
@@ -70,43 +72,18 @@ class SuctionContactModelError(ValueError):
         self.detail = str(detail)
 
 
-class _StrictLoader(yaml.SafeLoader):
-    """SafeLoader that rejects duplicate mapping keys."""
-
-
-def _no_duplicate_keys(loader, node, deep=False):
-    mapping = {}
-    for key_node, value_node in node.value:
-        key = loader.construct_object(key_node, deep=deep)
-        try:
-            duplicate = key in mapping
-        except TypeError:
-            raise yaml.constructor.ConstructorError(
-                None, None, "unhashable key %r" % (key,), key_node.start_mark)
-        if duplicate:
-            raise yaml.constructor.ConstructorError(
-                None, None, "duplicate key %r" % (key,), key_node.start_mark)
-        mapping[key] = loader.construct_object(value_node, deep=deep)
-    return mapping
-
-
-_StrictLoader.add_constructor(
-    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _no_duplicate_keys)
-
-
 def _finite(value):
     try:
-        return math.isfinite(float(value))
-    except (TypeError, ValueError):
+        return type(value) in (float, int) and math.isfinite(float(value))
+    except (TypeError, ValueError, OverflowError):
         return False
 
 
 class ContactModel(object):
     """Plain, immutable-ish contact geometry + thresholds (no I/O).
 
-    ``identity_hash`` is the SHA-256 of the exact file bytes the model was
-    loaded from; candidate records must carry the same model version and
-    hash (B0).
+    ``identity_hash`` binds the effective typed model across process boundaries.
+    Synthetic fixtures can still construct a mutable ContactModel directly.
     """
 
     __slots__ = (
@@ -121,11 +98,13 @@ class ContactModel(object):
         "bimodal_min_fraction", "max_normal_tilt_deg",
         "max_candidates", "min_candidate_separation_m",
         "max_candidate_iou", "max_rejected_diagnostics",
-        "identity_hash",
+        "identity_hash", "measured_foam",
     )
 
     def __init__(self, **fields):
-        for key in self.__slots__:
+        # Older capture records omit this optional field.
+        fields.setdefault("measured_foam", False)
+        for key in ContactModel.__slots__:
             setattr(self, key, fields[key])
 
     # Convenience halves (footprint is axis-aligned in the top-plane
@@ -136,7 +115,8 @@ class ContactModel(object):
                 self.footprint_size_xy_m[1] / 2.0)
 
     def as_dict(self):
-        return {key: getattr(self, key) for key in self.__slots__}
+        return {key: getattr(self, key) for key in ContactModel.__slots__
+                if key != "measured_foam" or self.measured_foam}
 
 
 def validate_contact_model_fields(data, source="config"):
@@ -154,6 +134,9 @@ def validate_contact_model_fields(data, source="config"):
         raise SuctionContactModelError(
             CONTACT_MODEL_MISSING_KEY, "missing %s" % ",".join(missing))
 
+    unknown = set(data) - set(REQUIRED_KEYS)
+    if unknown:
+        raise SuctionContactModelError(CONTACT_MODEL_BAD_TYPE, f"unknown keys {unknown}")
     version = data["model_version"]
     if isinstance(version, bool) or not isinstance(version, int) \
             or version < 1:
@@ -198,6 +181,8 @@ def validate_contact_model_fields(data, source="config"):
             raise SuctionContactModelError(CONTACT_MODEL_NAN, key)
         if float(value) <= 0.0:
             raise SuctionContactModelError(CONTACT_MODEL_NON_POSITIVE, key)
+        if float(value) > MAX_FOOTPRINT_DIMENSION_M:
+            raise SuctionContactModelError(CONTACT_MODEL_OVERSIZED, f"{key} expected metres")
         fields[key] = float(value)
     for key in UNIT_FRACTION_KEYS:
         value = data[key]
@@ -227,13 +212,37 @@ def validate_contact_model_fields(data, source="config"):
     return fields
 
 
-def load_suction_contact_model(path):
-    """Read + validate a contact model file -> :class:`ContactModel`.
+class EffectiveContactModel(ContactModel):
+    """Resolved values cannot drift away from the digest after admission."""
 
-    Duplicate YAML keys are rejected by the strict loader. The returned
-    object carries ``identity_hash`` = SHA-256 of the file bytes (B0: the
-    hardware launch logs path + this hash; candidate records repeat it).
-    """
+    __slots__ = ()
+
+    def __setattr__(self, name, value):
+        if hasattr(self, name):
+            raise AttributeError("read-only contact model")
+        super().__setattr__(name, value)
+
+    def __delattr__(self, name):
+        raise AttributeError("read-only contact model")
+
+
+def _policy_hash(values):
+    return canonical_hash({"schema": "pickup.contact/2", "values": values})
+
+
+def contact_policy_hash(model):
+    """Recompute for retained acquisitions as well as freshly resolved values."""
+    return _policy_hash({key: getattr(model, key) for key in (*REQUIRED_KEYS, "measured_foam")})
+
+
+def effective_model(fields):
+    values = {key: fields[key] for key in REQUIRED_KEYS}
+    values["measured_foam"] = fields.get("measured_foam", False)
+    return EffectiveContactModel(**values, identity_hash=_policy_hash(values))
+
+
+def read_device(path):
+    """Validate exact bytes once and keep their SHA-256 for provenance."""
     with open(path, "rb") as handle:
         raw = handle.read()
     try:
@@ -245,5 +254,10 @@ def load_suction_contact_model(path):
         raise SuctionContactModelError(
             CONTACT_MODEL_BAD_TYPE, "unparseable YAML: %s" % exc)
     fields = validate_contact_model_fields(data, source=str(path))
-    fields["identity_hash"] = hashlib.sha256(raw).hexdigest()
-    return ContactModel(**fields)
+    return fields, hashlib.sha256(raw).hexdigest()
+
+
+def load_suction_contact_model(path):
+    """Strict device policy without dynamic or preview overrides."""
+    fields, _ = read_device(path)
+    return effective_model(fields)

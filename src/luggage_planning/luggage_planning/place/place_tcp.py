@@ -1,42 +1,10 @@
-"""Container-slot and grasp transforms for the v2 place chain.
-
-[ST09-I] the legacy selection/leg builders were deleted with the
-geometric bypass: certified route legs come from ``route_producer``;
-these pure transforms stay (grasp admission, world composition,
-release-gap lift).
-"""
-
-from __future__ import division
-
-import math
+"""Validate the container-to-world transform for standalone placement."""
 
 from luggage_description.frame_contracts import (
     ContractError,
     finite_number,
     require_horizontal,
 )
-from luggage_description.frame_transforms import (
-    box_to_tool_target,
-    rotate_vector,
-    transform_pose,
-)
-
-
-FIXTURE_SELECTOR = {
-    "inflate_m": 0.0,
-    "arm_radius_m": 0.0,
-    "mode": "unified",
-    "max_candidates_per_slot": 5,
-    "probe_budget": 0,
-    "w_arm": 0.0,
-}
-
-
-def _pose_dict(position, quaternion):
-    return {
-        "position": [float(v) for v in position],
-        "quaternion_xyzw": [float(v) for v in quaternion],
-    }
 
 
 def container_transform_dict(source_frame, target_frame, translation,
@@ -77,48 +45,3 @@ def container_transform_dict(source_frame, target_frame, translation,
         "stamp_ns": stamp_ns,
         "scene_revision": scene_revision,
     }
-
-
-def grasp_dict_from_contract(grasp, scene_revision):
-    """PoseContract-shaped grasp: reference is the source frame, semantics the target."""
-    if not isinstance(grasp, dict):
-        raise ContractError("MISSING_IDENTITY", "grasp", "object", None)
-    source = grasp.get("reference")
-    target = grasp.get("orientation_semantics")
-    if not isinstance(source, str) or not source.strip() or not isinstance(target, str) or not target.strip():
-        raise ContractError("MISSING_IDENTITY", "grasp", "source and target frames", grasp)
-    pose = grasp.get("position"), grasp.get("quaternion_xyzw")
-    return {
-        "source_frame": source,
-        "target_frame": target,
-        "translation": pose[0],
-        "quaternion_xyzw": pose[1],
-        "scene_revision": grasp.get("scene_revision", scene_revision),
-    }
-
-
-def rotated_grasp_offset(slot, grasp):
-    return rotate_vector(slot["quaternion_xyzw"], grasp["translation"])
-
-
-def world_slot_record(slot, transform):
-    return transform_pose(slot, transform)
-
-
-def world_tcp_record(slot, grasp, transform):
-    tcp = box_to_tool_target(slot, grasp)
-    return transform_pose(tcp, transform)
-
-
-def lift_world_point(position, container_quaternion, lift):
-    delta = rotate_vector(container_quaternion, (0.0, 0.0, float(lift)))
-    return [position[i] + delta[i] for i in range(3)]
-
-
-def _planning_pose(position, quaternion):
-    return Pose(
-        position=Point(x=position[0], y=position[1], z=position[2]),
-        orientation=Quaternion(
-            x=quaternion[0], y=quaternion[1], z=quaternion[2], w=quaternion[3]),
-    )
-

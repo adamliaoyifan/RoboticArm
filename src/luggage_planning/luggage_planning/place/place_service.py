@@ -1,18 +1,6 @@
-"""ROS adapters for SelectPlacePathV2 and BuildMotionSequenceV2.
+"""Decode standalone placement requests and encode typed poses."""
 
-Numeric conversion lives in ``place_tcp``. This module decodes generated
-messages through the v2 bindings before that helper runs. Producer map
-identity stays on the surface; the request hash and revision are only the
-consumer expectation.
-"""
-
-from __future__ import division
-
-import json
-
-from geometry_msgs.msg import Pose
-from luggage_msgs.msg import MotionSegment, PoseContractV2
-from luggage_msgs.srv import BuildMotionSequenceV2, SelectPlacePathV2
+from luggage_msgs.msg import PoseContractV2
 
 from luggage_description.frame_contracts import (
     ContractError,
@@ -25,10 +13,8 @@ from luggage_description.frame_diagnostics import BoundaryContext
 from luggage_description.ros_frame_bindings.identity import identity_from_message
 from luggage_description.ros_frame_bindings.poses import pose_from_message
 from luggage_description.ros_frame_bindings.surfaces import surface_from_message
-from luggage_planning.place.place_tcp import (
-    container_transform_dict,
-    grasp_dict_from_contract,
-)
+from luggage_planning.adapters.trajectory_records import _route_carry_segments
+from luggage_planning.place.place_tcp import container_transform_dict
 
 
 def boundary_context(request_id, scene_revision, frame_id, reference,
@@ -50,24 +36,6 @@ def boundary_context(request_id, scene_revision, frame_id, reference,
 
 def _xyz(values):
     return [float(values[0]), float(values[1]), float(values[2])]
-
-
-def _require_box_wdh(values):
-    """Three finite, positive payload dimensions. NaN must not build legs."""
-    numbers = list(values)
-    if len(numbers) != 3:
-        raise ContractError(
-            "INVALID_NUMERIC_PAYLOAD", "box_wdh", "3 positive finite numbers",
-            numbers)
-    admitted = []
-    for index, value in enumerate(numbers):
-        number = finite_number(float(value), "box_wdh[%d]" % index)
-        if number <= 0.0:
-            raise ContractError(
-                "INVALID_NUMERIC_PAYLOAD", "box_wdh[%d]" % index,
-                "positive", number)
-        admitted.append(number)
-    return admitted
 
 
 def _fill_identity(identity, record):
@@ -95,19 +63,6 @@ def pose_message(record):
     message.pose.orientation.z = float(quat[2])
     message.pose.orientation.w = float(quat[3])
     return message
-
-
-def _pose_msg(record):
-    pose = Pose()
-    pose.position.x = float(record["position"][0])
-    pose.position.y = float(record["position"][1])
-    pose.position.z = float(record["position"][2])
-    quat = record["quaternion_xyzw"]
-    pose.orientation.x = float(quat[0])
-    pose.orientation.y = float(quat[1])
-    pose.orientation.z = float(quat[2])
-    pose.orientation.w = float(quat[3])
-    return pose
 
 
 def _require_request_id(request_id):
@@ -208,38 +163,3 @@ def request_dict(message):
         "box_id": str(getattr(message, "box_id", "") or ""),
         "generation": int(getattr(message, "generation", 0) or 0),
     }
-
-
-
-
-
-
-
-
-def _reject(response, error):
-    """Named refusal for the select surface — never an exception out of
-    the service callback ([ST09-I] reason-loss fix: a bad request must
-    surface its own code, not kill the node as a 150 s client timeout).
-    """
-    response.success = False
-    response.reason_code = str(getattr(error, "code", None)
-                               or "SELECT_REFUSED")
-    response.slot_index = -1
-    response.rows_json = json.dumps(
-        {"error": str(getattr(error, "code", None) or "SELECT_REFUSED"),
-         "detail": str(error)[:300]})
-    return response
-
-
-
-
-
-
-def empty_select_response():
-    return SelectPlacePathV2.Response()
-
-
-def empty_build_response():
-    return BuildMotionSequenceV2.Response()
-
-from luggage_planning.adapters.trajectory_records import _route_boundary, _route_motion_messages, _route_carry_segments

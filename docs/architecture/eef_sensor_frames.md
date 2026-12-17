@@ -164,3 +164,34 @@ Calib dump with this tree applied (not in git):
   datasheet dimensions, or visual/collision placement.
 - Draw or collide a D435 90 × 25 × 25 mm housing for the wrist camera.
 - Play calib bags onto `ROS_DOMAIN_ID=7`.
+
+## Offline measurement profiles
+
+Use [sensor_extrinsics.py](../../src/luggage_description/luggage_description/sensor_extrinsics.py)
+only for offline measurements. Without an explicit file, call
+`recorded_profile(xml, camera_link_from_optical, bag_sha256, intrinsics)`
+with the expanded recorded model, the recorded static 4×4 transform, the
+MCAP digest and the aligned depth camera matrix K. It checks every joint
+from the flange to each mount is fixed before composing their origins.
+The optical suffix comes from recorded TF in both paths. Agreement with
+the full static chain checks composition only. Physical accuracy remains
+unmeasured.
+
+Use `save_profile(profile, path)` to export JSON-form YAML. To select a
+file, call `load_profile(path, source_sha256=recorded.source_sha256)`
+and propagate any error. The source digest binds the bag, model, recorded
+mounts, K and validity limits. Sensor identity is local to that bag and
+frame. The profile digest covers sorted, compact JSON excluding only
+`profile_sha256`. Retain both digests with the measurement.
+
+Pass valid raw points in metres and their original frame ID to
+`profile.project(sensor, points_m, base_from_eof, frame_id=...)`.
+Back-project nonzero aligned D555 millimetres with K before calling it.
+Only camera points receive the depth gain. The method then applies the
+full sensor pose followed by flange FK. Never compose a second TF or
+scale the mounting translation.
+
+`coarse_preview(recorded, R, t, gain, frozen_dofs, report_sha256)` right
+multiplies one camera-local rigid correction and keeps LiDAR fixed. Its
+output requires separate offline evaluation and operator review. Neither
+scope changes TF, tool geometry, deployment defaults or execution rights.

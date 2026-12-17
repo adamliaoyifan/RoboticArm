@@ -309,8 +309,9 @@ class PreparationCandidateSource:
                         candidate.candidate_id, stage='pre_admission')):
                 yield None
                 continue
-            if self.inputs.placement_admission is not None:
-                verdict = self.timing.call('bound_placement_admission',self.inputs.placement_admission,candidate)
+            admission = self.inputs.directed_study or self.inputs.placement_admission
+            if admission is not None:
+                verdict = self.timing.call('bound_placement_admission',admission,candidate)
                 self.trace.append(('bound_placement_admission',candidate.candidate_id,verdict))
                 self.accounting.branch(candidate,target,status=('admitted_not_materialized'
                     if verdict['accepted'] else 'admission_refused'),reason=verdict['reason'])
@@ -467,7 +468,9 @@ class PreparationCandidateSource:
     def materialize_position(self, row):
         bound, target = row
         self.timing.unit = target.slot_id
-        candidate = self.timing.call('candidate_scenes', materialize_candidate,
+        materialize = (self.inputs.directed_study.materialize if self.inputs.directed_study
+                       else materialize_candidate)
+        candidate = self.timing.call('candidate_scenes', materialize,
             self.snapshot, bound, pickup_object_id=self.inputs.pickup_object_id)
         prefilter = getattr(getattr(self.owner.planner, 'endpoints', None), 'prefilter', None)
         if prefilter is not None and self.bound_prefilter is None:

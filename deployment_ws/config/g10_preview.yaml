@@ -1,0 +1,14 @@
+# Orin G10 静态推演，每次启动重新读取。只读测试参考值，不用于实机执行。
+operator_id: "1"                 # 复核记录中的操作员代号
+# R1948 实测覆盖检查区，顺序 x0 y0 z0 x1 y1 z1。每格 10 mm，上界不含。
+# 仅检查此区域的观测覆盖。联合规划自行选择 stack 落点。
+target: [28, 67, 75, 48, 87, 86]
+stationary_window_ms: 500        # 静止采样窗口
+stationary_tolerance_rad: 0.001  # 每轴允许的角度变化
+max_age_ms: 10000                # 观测与反馈年龄上限，包含快照读取耗时
+prepare_budget_s: 30             # 联合规划预算
+candidate_limit: 8               # 候选数上限，1 至 32
+service_timeout_s: 20            # 服务等待时间
+
+# --plane-study 仅开放首箱，同一份配置由 packing.sh 在启动时读取。
+# 此模式固定上述时间、静止和候选限制。target 只检查覆盖，不指定落位。

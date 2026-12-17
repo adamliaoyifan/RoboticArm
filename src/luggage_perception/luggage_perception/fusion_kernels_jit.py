@@ -10,7 +10,6 @@ Quality contract: these produce IDENTICAL results to the numpy path
 (oracle-tested). The only difference is execution speed.
 """
 
-import math
 
 import numpy as np
 

@@ -76,6 +76,9 @@ def _d555_nodes(context, *args, **kwargs):
         raise RuntimeError("D555 yaml not found: %s" % cfg)
     with open(cfg, "r", encoding="utf-8") as handle:
         params = yaml.safe_load(handle) or {}
+    # Humble image_transport reads <camera>.<base topic>.enable_pub_plugins
+    # before image_hw remaps. A full bag subscribes to every advertised codec.
+    depth_plugins = ["image_transport/raw", "image_transport/compressedDepth"]
     params.update({
         "camera_name": camera_name,
         "serial_no": serial,
@@ -94,7 +97,10 @@ def _d555_nodes(context, *args, **kwargs):
         # before the wrapper opens 640x360 so open-streams is not rejected
         # with "Sensor is streaming".
         "initial_reset": True,
-        "image_transport.publisher.enable_pub_plugins": ["image_transport/raw"],
+        f"{camera_name}.color.image_raw.enable_pub_plugins": [
+            "image_transport/raw", "image_transport/compressed", "image_transport/theora"],
+        f"{camera_name}.depth.image_rect_raw.enable_pub_plugins": depth_plugins.copy(),
+        f"{camera_name}.aligned_depth_to_color.image_raw.enable_pub_plugins": depth_plugins.copy(),
     })
     remaps = _prefixed_remaps(camera_name, [
         ("color/image_raw", "color/image_hw"),
@@ -161,6 +167,9 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("pickup_in_process", default_value="false"),
+            DeclareLaunchArgument("publish_box_top", default_value="false"),
+            DeclareLaunchArgument("async_suction", default_value="false"),
+            DeclareLaunchArgument("publish_plane_trace", default_value="false"),
             DeclareLaunchArgument("publish_suction_top_domain", default_value="false"),
             DeclareLaunchArgument("pickup_compatibility_outputs", default_value="false"),
             DeclareLaunchArgument("pickup_evidence_dir", default_value="auto",
@@ -183,7 +192,7 @@ def generate_launch_description():
             DeclareLaunchArgument(
                 "user_config_path",
                 default_value=mid360_json,
-                description="Site Mid-360 JSON (host 192.168.1.5).",
+                description="Site Mid-360 JSON (host 192.168.1.89).",
             ),
             DeclareLaunchArgument("camera_namespace", default_value="camera"),
             DeclareLaunchArgument("camera_name", default_value="d555"),
@@ -231,7 +240,8 @@ def generate_launch_description():
                     **{name: LaunchConfiguration(name) for name in (
                         "scene_tf_config", "preprocessor_config", "pickup_mode",
                         "pickup_in_process", "pickup_compatibility_outputs", "pickup_evidence_dir", "semantic_device",
-                        "publish_overlay", "publish_suction_top_domain")},
+                        "publish_overlay", "publish_suction_top_domain",
+                        "publish_box_top", "async_suction", "publish_plane_trace")},
                 }.items(),
                 condition=start_perception,
             ),

@@ -29,13 +29,10 @@ from __future__ import division
 import math
 
 from luggage_description.scene_tf_config_utils import (
-    container_in_base_link,
-    container_usable_center_in_base_link,
     container_usable_dimensions,
     container_opening_dimensions,
     container_opening_aperture_lateral_offsets,
     container_opening_axes_in_base_link,
-    container_opening_in_container,
     container_opening_normal_in_base_link,
     container_opening_side,
     container_opening_target_point,
@@ -91,12 +88,6 @@ def _build_view(name, stage, camera_xyz, look_at, max_tilt_deg):
         "tilt_deg": round(tilt_deg, 3),
         "valid_tilt": bool(is_valid),
     }
-
-
-def _opening_local_offset(config):
-    """Return the opening center offset in container_link as [x, y, z]."""
-    open_xyz, _ = container_opening_in_container(config)
-    return [float(v) for v in open_xyz]
 
 
 def generate_opening_views(config, num_views=5, arc_radius=0.30,
@@ -173,7 +164,6 @@ def generate_interior_views(config, num_lateral=3, num_height=3,
     open_w, open_h = container_opening_dimensions(config)
     normal = container_opening_normal_in_base_link(config)
     _inner_l, inner_w, _inner_h = container_usable_dimensions(config)
-    interior_center = container_usable_center_in_base_link(config)
 
     up = [0.0, 0.0, 1.0]
     lateral = _normalize(_cross(up, normal))
@@ -227,15 +217,6 @@ def generate_interior_views(config, num_lateral=3, num_height=3,
                 views.append(view)
                 idx += 1
     return views
-
-
-def _linspace_centered(span, count):
-    if count <= 1:
-        return [0.0]
-    return [
-        -span * 0.5 + span * float(i) / float(count - 1)
-        for i in range(count)
-    ]
 
 
 def generate_interior_downward_views(

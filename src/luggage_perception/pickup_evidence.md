@@ -80,3 +80,21 @@ The optional observation ID must match. The reader verifies each CDR digest
 and returns its directory and replay metadata. `revoke(root, request_id)`
 prevents later lookup. An optional `expires_at_ns` metadata field takes Unix
 nanoseconds. Unavailable, expired and revoked IDs never select another case.
+
+## G10 整面海绵预览
+
+显式选择 `pickup_policy:=g10` 和 `preview_suction_file:=$PWD/deployment_ws/config/g10_suction.yaml` 时，
+`measured_foam: true` 启用实测整面检查。设为 `false` 或省略此项恢复原算法。
+相机候选和抓取区域均不选择吸取规则。峰谷差是否只记录由 `max_peak_to_valley_mm` 独立决定。
+文件哈希只标识来源。候选、吸取域、定向复核和 Prepare 使用同一生效接触摘要。
+
+按相机光轴筛出的深度分量只负责初始拟合。实测模式会在原实例内检查被截去的
+像素，要求它们有原始深度、属于获胜连通区且没有其他平面标签。候选搜索与
+定向查询共享恢复后的支持域、原始高度和质量函数。5 mm 栅格逐格搜索，先检查
+整个 180 mm 方形和四边各 15 mm 余量，再按距离箱体中心由近至远检查质量。
+4 mm 台阶上限用于 5 和 10 mm 间距的原始高度差。沿边缘跟踪连续同向跳变，
+原始格要求 8 个连续样本，2 × 2 实测邻域要求 6 个。短小缺陷仍需现场验证。
+
+查看 `suction_supported_centers`、`suction_candidates_evaluated` 与
+`suction_scan_capped` 可区分缺少完整支撑、质量拒绝与搜索预算用尽。
+预览结果不签发执行许可。缺失同戳身份、地面或地图时应继续保留各阶段拒因。

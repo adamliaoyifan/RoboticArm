@@ -129,13 +129,14 @@ def test_detector_rgb_callback_retains_actual_source_and_eight_entry_bound():
     path = Path(__file__).parents[1]/'scripts/luggage_detector_node.py'
     spec = importlib.util.spec_from_file_location('association_detector_boundary',path)
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    fake = SimpleNamespace(_view_lock=threading.RLock())
+    from detector_fixture import detector_stub
+    fake = detector_stub(module.LuggageDetector)
     for sec in range(10):
         message = Image(height=2,width=3,encoding='bgr8',step=9,data=bytes(range(18)))
         message.header.frame_id='actual-optical';message.header.stamp.sec=sec
         module.LuggageDetector._rgb_cb(fake,message)
-    assert len(fake._rgb_by_stamp) == 8 and (1,0) not in fake._rgb_by_stamp
-    retained = fake._rgb_by_stamp[(9,0)]
+    assert len(fake._inputs._rgb) == 8 and (1,0) not in fake._inputs._rgb
+    retained = fake._inputs._rgb[(9,0)]
     assert retained.stamp_ns == 9*10**9 and retained.optical_frame_id == 'actual-optical'
     assert np.array_equal(retained.array()[0,0], [2,1,0])
 
@@ -189,15 +190,18 @@ def test_detector_hands_exact_optional_inputs_to_evaluator_without_changing_outp
     calls=[];output=object()
     evaluator=SimpleNamespace(update=lambda *a,**kw:calls.append(kw),copy_output=lambda:output)
     header=message.header
-    fake=SimpleNamespace(_pop_raw_depth=lambda key:((depth,SimpleNamespace(header=header)),object()),
-        _peek_instance_mask=lambda key:mask,_select_instance_bbox=lambda m:(1,1,9,7),
+    from detector_fixture import detector_stub, inject_images
+    from luggage_perception import ros_detector_measurement as measurement
+    fake=detector_stub(module.LuggageDetector,_select_instance_bbox=lambda m:(1,1,9,7),
         _component_config=None,_dynamic_config=None,_tf_buffer=None,_world_frame='world',
         _timing={},_suction_evaluator=evaluator,_view_lock=threading.RLock(),
-        _publish_observed_suction_domain=True,
-        _rgb_by_stamp={(header.stamp.sec,header.stamp.nanosec):rgb} if rgb_available else {})
-    monkeypatch.setattr(module,'isolate_depth_component',lambda *a,**kw:SimpleNamespace(ok=True,mask=mask))
-    monkeypatch.setattr(module,'_lookup_transform_matrix',lambda *a:(np.eye(4),None))
-    monkeypatch.setattr(module,'estimate_dynamic_top_surface',lambda *a,**kw:top)
+        _publish_observed_suction_domain=True)
+    from builtin_interfaces.msg import Time
+    header.stamp=Time(sec=header.stamp.sec,nanosec=header.stamp.nanosec)
+    inject_images(monkeypatch,measurement,fake,depth,mask,header,object(),rgb if rgb_available else None)
+    monkeypatch.setattr(measurement,'isolate_depth_component',lambda *a,**kw:SimpleNamespace(ok=True,mask=mask))
+    monkeypatch.setattr(measurement,'_lookup_transform_matrix',lambda *a:(np.eye(4),None))
+    monkeypatch.setattr(measurement,'estimate_dynamic_top_surface',lambda *a,**kw:top)
     found,quality=module.LuggageDetector._estimate_dynamic_top(fake,SimpleNamespace(header=header),message,object(),12.)
     assert found is top and quality is output and len(calls)==1
     assert (calls[0]['association_inputs'] is not None) == rgb_available

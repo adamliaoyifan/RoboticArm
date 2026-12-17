@@ -16,16 +16,19 @@ def test_detector_keeps_empty_evaluation_instead_of_minting_center(monkeypatch):
     output=SimpleNamespace(ok=True,accepted=(),rejected=('measured_patch_rejected',))
     calls=[]
     evaluator=SimpleNamespace(update=lambda *args,**kw:calls.append((args,kw)),copy_output=lambda:output)
-    fake=SimpleNamespace(_pop_raw_depth=lambda key:((depth,SimpleNamespace(header=SimpleNamespace(
-        frame_id='camera',stamp=SimpleNamespace(sec=1,nanosec=2)))),(1,1,1,1)),
-        _peek_instance_mask=lambda key:mask,_select_instance_bbox=lambda msg:(0,0,4,4),
+    from detector_fixture import detector_stub, inject_images
+    from luggage_perception import ros_detector_measurement as measurement
+    fake=detector_stub(module.LuggageDetector, _select_instance_bbox=lambda msg:(0,0,4,4),
         _component_config=None,_dynamic_config=None,_tf_buffer=None,_world_frame='world',
         _timing={},_suction_evaluator=evaluator)
-    monkeypatch.setattr(module,'isolate_depth_component',lambda *args,**kw:SimpleNamespace(ok=True,mask=mask))
-    monkeypatch.setattr(module,'_lookup_transform_matrix',lambda *args:(transform,None))
-    monkeypatch.setattr(module,'estimate_dynamic_top_surface',lambda *args,**kw:top)
-    cloud=SimpleNamespace(header=SimpleNamespace(stamp=SimpleNamespace(sec=1,nanosec=2)))
+    monkeypatch.setattr(measurement,'isolate_depth_component',lambda *args,**kw:SimpleNamespace(ok=True,mask=mask))
+    monkeypatch.setattr(measurement,'_lookup_transform_matrix',lambda *args:(transform,None))
+    monkeypatch.setattr(measurement,'estimate_dynamic_top_surface',lambda *args,**kw:top)
+    from builtin_interfaces.msg import Time
+    cloud=SimpleNamespace(header=SimpleNamespace(stamp=Time(sec=1,nanosec=2)))
     yolo=SimpleNamespace(detections=[object()],instance_id='measured-box',generation=3)
+    inject_images(monkeypatch,measurement,fake,depth,mask,SimpleNamespace(
+        frame_id='camera',stamp=cloud.header.stamp),(1,1,1,1))
     result,evaluation=module.LuggageDetector._estimate_dynamic_top(fake,cloud,yolo,object(),1.000000002)
     assert result is top and evaluation is output and not evaluation.accepted
     assert len(calls)==1

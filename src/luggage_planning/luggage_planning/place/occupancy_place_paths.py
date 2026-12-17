@@ -13,7 +13,6 @@ import os
 from dataclasses import dataclass, field
 
 from luggage_description.container_geometry import (
-    contains_oriented_box,
     contains_oriented_box_through_aperture,
     contains_point,
     contains_point_through_aperture,
@@ -85,25 +84,6 @@ class OccupancyMismatch(ValueError):
     """geometry_hash / map_revision pin failed. Always fail closed."""
 
     reason = PLACE_PATH_INFEASIBLE
-
-
-def stamp_geometry_descriptor(surface, hull=None):
-    """Copy ``surface`` and fill ``geometry_descriptor`` when a hull is known.
-
-    Online ``from_surface_2d`` still fails closed if the descriptor is
-    missing. Replay tools must join a dump with the current scene_tf hull;
-    this helper never invents a cuboid from ``inner_size``.
-    """
-    out = dict(surface or {})
-    if isinstance(out.get("geometry_descriptor"), dict) and out["geometry_descriptor"]:
-        return out
-    if hull is None:
-        return out
-    desc = hull.descriptor()
-    out["geometry_descriptor"] = desc
-    if not out.get("geometry_hash"):
-        out["geometry_hash"] = desc["geometry_hash"]
-    return out
 
 
 def _legacy_view_of_surface_contract(record, inner_size,
@@ -875,27 +855,6 @@ def _line_cells(snapshot, a, b):
                 seen.add(key)
                 cells.append(key)
     return cells
-
-
-def box_center_polyline(tcp_points, offset):
-    """TCP samples minus the grasp offset already expressed in this frame."""
-    if offset is None:
-        return [tuple(float(v) for v in point) for point in tcp_points]
-    ox, oy, oz = (float(v) for v in offset)
-    return [(point[0] - ox, point[1] - oy, point[2] - oz) for point in tcp_points]
-
-
-def occupancy_polyline(tcp_points, offset, payload_height):
-    """Box-top samples centered on the box, not on an off-center TCP.
-
-    The sweep hangs the payload in ``[z - height, z]``. ``z`` is the box top,
-    so a lateral grasp offset does not move the footprint.
-    """
-    if offset is None:
-        return [tuple(float(v) for v in point) for point in tcp_points]
-    centers = box_center_polyline(tcp_points, offset)
-    lift = 0.5 * float(payload_height)
-    return [(point[0], point[1], point[2] + lift) for point in centers]
 
 
 def _cross_extent(width, depth, yaw, along, pad):

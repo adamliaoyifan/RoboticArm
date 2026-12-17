@@ -1,0 +1,105 @@
+{
+  "camera": {
+    "frame_id": "d555_color_optical_frame",
+    "frozen_dofs": [
+      "normal_translation"
+    ],
+    "quaternion_xyzw": [
+      0.10794294954746372,
+      -0.007055886628881758,
+      -0.005750410492433325,
+      0.9941154192980022
+    ],
+    "sensor_id": "276f4d2fd2e0f17143fe8870b21201c1a18cea790fda16033974dcec17af756c/d555_color_optical_frame",
+    "source": "relative_fit",
+    "xyz_m": [
+      0.016091645063552196,
+      -0.17534786201603958,
+      0.09260484998796839
+    ]
+  },
+  "depth_model": {
+    "gain": 0.9827811552984886,
+    "intrinsics_sha256": "f85d7ae8148cb4928b378a96f719011bcb16dc4227014618592ff3f53bfcf349",
+    "projection": "aligned_pinhole",
+    "unit": "mm"
+  },
+  "direction": "parent_from_sensor",
+  "lidar": {
+    "frame_id": "livox_frame",
+    "frozen_dofs": [
+      "x",
+      "y",
+      "z",
+      "rx",
+      "ry",
+      "rz"
+    ],
+    "quaternion_xyzw": [
+      -0.49626426266088797,
+      0.5073231807752594,
+      -0.4945973453037172,
+      -0.5017154949493136
+    ],
+    "sensor_id": "276f4d2fd2e0f17143fe8870b21201c1a18cea790fda16033974dcec17af756c/livox_frame",
+    "source": "fixed_chain",
+    "xyz_m": [
+      -0.0016165551817795992,
+      -0.2349276000271634,
+      0.0028112312948583283
+    ]
+  },
+  "parent_frame": "elfin_end_link",
+  "profile_id": "coarse_preview/a7ec82cb8ca36bd2f53fb4b03d6e903cc7abdca7396f577351a234d6835a6283",
+  "profile_sha256": "8cd23a93f416e705995c7433c2ead31668497593ea09f4afb64de3d60b584ada",
+  "report_sha256": "67c641e080c871e7ca3aa929369359c7f59af9360f55e475778893a75dcf3fcf",
+  "schema": "luggage.eof/1",
+  "scope": "coarse_preview",
+  "source_sha256": "103780d0c25b793f6bb550b2cd4287325892fb863fc281d95bc30855db8f2ac1",
+  "validity": {
+    "K": [
+      323.1775207519531,
+      0.0,
+      317.7525939941406,
+      0.0,
+      322.8994140625,
+      178.02940368652344,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "attitude": "recorded_only",
+    "bag_sha256": "276f4d2fd2e0f17143fe8870b21201c1a18cea790fda16033974dcec17af756c",
+    "distance": "recorded_only",
+    "model_sha256": "8265f036e8734969051e7afda34e9b8206c76fd50c252a696ee661045374c6ef",
+    "recorded": {
+      "camera": {
+        "quaternion_xyzw": [
+          0.08979763087806468,
+          -0.004893181135357985,
+          -0.00782777250675905,
+          0.9959172496973059
+        ],
+        "xyz_m": [
+          0.01325718819681071,
+          -0.17877207940413511,
+          0.092677062747213
+        ]
+      },
+      "lidar": {
+        "quaternion_xyzw": [
+          -0.49626426266088797,
+          0.5073231807752594,
+          -0.4945973453037172,
+          -0.5017154949493136
+        ],
+        "xyz_m": [
+          -0.0016165551817795992,
+          -0.2349276000271634,
+          0.0028112312948583283
+        ]
+      }
+    },
+    "uncertainty": "unmeasured"
+  }
+}

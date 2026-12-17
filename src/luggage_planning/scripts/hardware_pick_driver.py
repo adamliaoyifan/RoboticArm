@@ -667,18 +667,10 @@ class HardwarePickDriver(Node):
     # candidate pick flow
 
     def _load_contact_model(self):
-        from luggage_description._share import description_config_path
-        from luggage_description.suction_contact_model import (
-            load_suction_contact_model,
-        )
-        path = self._args.contact_model or description_config_path(
-            "suction_contact_model.yaml")
-        model = load_suction_contact_model(path)
-        self.get_logger().info(
-            "suction contact model %s sha256=%s version=%s footprint=%.3fx%.3f"
-            % (path, model.identity_hash, model.model_version,
-               model.footprint_size_xy_m[0], model.footprint_size_xy_m[1]))
-        return model
+        from luggage_description.pickup_profile import resolve_pickup_profile
+        profile = resolve_pickup_profile(self._args.contact_model, scene=self._args.pickup_policy)
+        self.get_logger().info("pickup_profile " + json.dumps(profile.as_dict(), sort_keys=True))
+        return profile.model
 
     def _detection_view(self, box):
         import math
@@ -950,6 +942,7 @@ def main(argv=None):
     parser.add_argument("--required-cartesian-fraction", type=float,
                         default=1.0)
     parser.add_argument("--request-deadline-sec", type=float, default=180.0)
+    parser.add_argument("--pickup-policy", choices=("dynamic", "strict"), default="dynamic")
     parser.add_argument(
         "--contact-model", default="",
         help="Suction contact model YAML (default: luggage_description "

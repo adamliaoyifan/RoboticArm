@@ -168,15 +168,15 @@ def test_detector_substitutes_only_with_the_fixture_and_a_current_ground_truth()
 
 def test_detector_rebinds_the_ground_truth_when_the_spawner_announces_another_box():
     import threading
-    announce = detector_module().LuggageDetector._on_current_box
+    from detector_fixture import detector_stub
+    cls = detector_module().LuggageDetector
+    announce = cls._on_current_box
     clock = _Clock()
     truth = DeclaredSizeGroundTruth(clock=clock)
-    fake = SimpleNamespace(_declared_size=truth, _directed_suction_service=None,
+    fake = detector_stub(cls, _declared_size=truth, _directed_suction_service=None,
         _frozen_suction_service=None, _box_generation=3, _box_id='',
         _gc_on_epoch=lambda: None, _auth_reads=[], _last_selected_stamp=None,
-        _join=SimpleNamespace(clear=lambda: None),
-        _frame_window=SimpleNamespace(clear=lambda: None),
-        _raw_lock=threading.Lock(), _raw_buffer=[], _instance_mask_buffer=[],
+        _frame_window=[],
         _pipeline=SimpleNamespace(epoch_carry=lambda: None), _view_lock=threading.Lock(),
         _latest_rgb=None, _view_wait=SimpleNamespace(note_box_id=lambda box_id, rgb: False),
         get_logger=lambda: SimpleNamespace(info=lambda message: None))

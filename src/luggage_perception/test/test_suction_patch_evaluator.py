@@ -177,6 +177,35 @@ class TestPlanarSurfaces(unittest.TestCase):
     def setUp(self):
         self.renderer = NadirRenderer()
 
+    def test_mixed_batch_preserves_individual_gate_results(self):
+        ev = SuctionPatchEvaluator(make_model())
+        shape = (75, 25)
+        normals = np.zeros(shape + (3,))
+        normals[..., 2] = 1
+        normals[:50] = np.nan
+        labels = np.ones(shape, dtype=int)
+        labels[:12] = 0  # First window fails coverage before normal checks.
+        grid = SimpleNamespace(
+            cell_size_m=0.005, smooth_h=np.zeros(shape),
+            valid_count=np.ones(shape, dtype=int), plane_label=labels,
+            mask_member=np.ones(shape, dtype=bool), local_normal=normals,
+            u_axis=np.eye(3)[0], v_axis=np.eye(3)[1], normal=np.eye(3)[2],
+            origin_u=0., origin_v=0., plane_d=0.)
+
+        def evaluate(rows):
+            return ev._evaluate_batch(
+                grid, np.array(rows), np.full(len(rows), 12),
+                np.full(len(rows), 0.05), 1., "world", "box", 1)
+
+        rows = [12, 62, 37]
+        records, rejects = evaluate(rows)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(len(rejects), 2)
+        self.assertEqual(rejects[0][2], SUCTION_REJECT_PLANE_COVERAGE)
+        singles = [evaluate([row]) for row in rows]
+        self.assertEqual(records, [r for a, _ in singles for r in a])
+        self.assertEqual(rejects, [r for _, b in singles for r in b])
+
     def test_flat_top_yields_candidates(self):
         case, normal = make_b1_case(self.renderer, 0.0, 30.0, 1.0, 11, 1.0)
         comp, top, out = run_evaluator(case, make_model(0.12))

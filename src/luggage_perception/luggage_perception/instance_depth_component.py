@@ -433,8 +433,17 @@ def label_components_8(mask):
     arr = np.asarray(mask, dtype=bool)
     if arr.size == 0:
         return np.zeros(arr.shape, dtype=np.int32), 0
-    h, w = arr.shape
-    parent = [0]  # index 0 unused; find() with path compression
+    labels = np.zeros(arr.shape, dtype=np.int32)
+    rows = np.flatnonzero(arr.any(axis=1))
+    if not rows.size:
+        return labels, 0
+    cols = np.flatnonzero(arr.any(axis=0))
+    roi = np.s_[rows[0]:rows[-1]+1, cols[0]:cols[-1]+1]
+    # Pair horizontal changes in scan order. Padding closes every run,
+    # including runs that touch either side of the bounding box.
+    padded = np.pad(arr[roi], ((0, 0), (1, 1)))
+    rr, edges = np.nonzero(padded[:, 1:] != padded[:, :-1])
+    parent = list(range(len(edges) // 2 + 1))
 
     def find(a):
         root = a
@@ -452,49 +461,41 @@ def label_components_8(mask):
             else:
                 parent[ra] = rb
 
-    labels = np.zeros(arr.shape, dtype=np.int32)
-    prev_runs = []  # (start_col, end_col, label)
-    next_label = 1
-    for r in range(h):
-        row = arr[r]
-        if not row.any():
-            prev_runs = []
-            continue
-        padded = np.concatenate(([False], row, [False]))
-        edges = np.flatnonzero(padded[1:] != padded[:-1])
-        runs = list(zip(edges[0::2], edges[1::2]))  # end-exclusive
-        cur_runs = []
-        for start, end in runs:
-            label = next_label
-            next_label += 1
-            parent.append(label)
-            # Union with previous-row runs overlapping [start-1, end+1).
-            for ps, pe, plabel in prev_runs:
-                if ps <= end and pe >= start:
-                    union(label, plabel)
-            cur_runs.append((start, end, label))
-            labels[r, start:end] = label
-        prev_runs = cur_runs
+    local = labels[roi]
+    previous = []
+    current = []
+    last_row = -1
+    for label, (r, start, end) in enumerate(zip(
+            rr[::2].tolist(), edges[::2].tolist(), edges[1::2].tolist()), 1):
+        if r != last_row:
+            previous = current if r == last_row + 1 else []
+            current = []
+            last_row = r
+            first = 0
+        # Runs in both rows are ordered. Equality at an exclusive end
+        # means diagonal contact, so skip only strictly separated runs.
+        while first < len(previous) and previous[first][1] < start:
+            first += 1
+        for i in range(first, len(previous)):
+            ps, _, plabel = previous[i]
+            if ps > end:
+                break
+            union(label, plabel)
+        current.append((start, end, label))
+        local[r, start:end] = label
 
-    if next_label == 1:
-        return labels, 0
-    # Compact root labels in first-encountered order.
-    flat = labels.ravel()
-    roots = np.empty(next_label, dtype=np.int32)
-    for lbl in range(1, next_label):
-        roots[lbl] = find(lbl)
-    root_map = {}
-    flat_out = np.zeros_like(flat)
+    # Runs are numbered in encounter order. Relabel the image in one pass.
+    compact = np.zeros(len(parent), dtype=np.int32)
     count = 0
-    for value in np.unique(flat):
-        if value == 0:
-            continue
-        root = int(roots[value])
-        if root not in root_map:
+    for label in range(1, len(parent)):
+        root = find(label)
+        if root == label:
             count += 1
-            root_map[root] = count
-        flat_out[flat == value] = root_map[root]
-    return flat_out.reshape(arr.shape), count
+            compact[label] = count
+        else:
+            compact[label] = compact[root]
+    local[:] = compact[local]
+    return labels, count
 
 
 def largest_component_mask(mask):

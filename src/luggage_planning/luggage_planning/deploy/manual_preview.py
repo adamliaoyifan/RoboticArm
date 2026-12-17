@@ -190,14 +190,23 @@ class PreviewPorts:
             raise ValueError('FULL_EMPTY_TOOL_SCENE_REQUIRED')
         return scene
 
-    def measured_box(self, scan, deadline):
+    def measured_box(self, scan, deadline, files):
         result = self.rpc('/luggage_detector/detect_luggage', DetectLuggage, DetectLuggage.Request(), deadline)
-        if not result.success or len(result.luggage) != 1:
-            raise ValueError('UNAMBIGUOUS_PICKUP_REQUIRED')
+        files['detection.cdr'] = serialize_message(result)
+        files['detection.json'] = encode(dict(success=result.success, message=result.message,
+            count=len(result.luggage), boxes=[dict(id=b.id, stamp_ns=timestamp(b),
+            height_valid=b.height_valid, top_surface_valid=b.top_surface_valid,
+            height_source=b.height_source) for b in result.luggage]))
+        if not result.success:
+            raise ValueError(f'PICKUP_DETECTION_FAILED: {result.message or "NO_REASON"}')
+        if len(result.luggage) != 1:
+            raise ValueError(f'UNAMBIGUOUS_PICKUP_REQUIRED: count={len(result.luggage)}')
         [box] = result.luggage
         if (not box.height_valid or not box.top_surface_valid or box.height_source != box.HEIGHT_SOURCE_MEASURED_SUPPORT
                 or not box.id or timestamp(box) <= scan.opened_ns):
-            raise ValueError('MEASURED_PICKUP_REQUIRED')
+            raise ValueError(f'MEASURED_PICKUP_REQUIRED: height_valid={box.height_valid} '
+                             f'top_valid={box.top_surface_valid} height_source={box.height_source} '
+                             f'fresh={timestamp(box) > scan.opened_ns} {result.message}')
         while monotonic() < deadline:
             for domain in reversed(self.domains):
                 if domain.box_id == box.id and domain.header == box.header and domain.valid:
@@ -212,7 +221,7 @@ class PreviewPorts:
     def preview(self, scan, captured, request_id, files, deadline):
         args = self.args
         files['scene.cdr'] = serialize_message(self.scene(deadline))
-        box, domain = self.measured_box(scan, deadline)
+        box, domain = self.measured_box(scan, deadline, files)
         files['domain.cdr'] = serialize_message(domain)
         (stamp, joints), window = self.measured_joints()
         files['stationary.json'] = encode(window)

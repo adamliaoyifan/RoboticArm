@@ -24,6 +24,34 @@ intermediate masks, overlays, semantic clouds and the local record on the
 perception host. A debug reader can cause DDS to send these payloads across
 hosts. Verify the live graph and link traffic before claiming a bandwidth saving.
 
+## Effective contact identity
+
+`luggage_description.pickup_profile` reads the device YAML and resolves the
+scene before any candidate is issued. The original dynamic gates are 20°
+tilt, 15° deviation and 0.70 connected fraction. `pickup_policy:=strict`
+uses the device values (8°, 5°, 0.90 on the shipped device). A region only
+selects a box. Both `g4` and `g10` require `preview_suction_file`. G4 reads
+the peak limit alone. G10 also applies the measured foam switch. The hardware
+preview requires plan-only launch. Simulation keeps simulated sensor frames.
+
+Pass the following launch settings to `sim_world` with the joint operation
+profile, `hardware_pick` with `plan_only:=true`, `orin_mapping` or
+`pick_observe`. With neither argument the dynamic detector uses 6 mm.
+A standalone Prepare takes the same ROS parameters.
+
+```bash
+pickup_policy:=g10 preview_suction_file:="$PWD/deployment_ws/config/g10_suction.yaml"
+```
+
+The startup `pickup_profile` JSON and packing launch receipt separate raw
+`source_sha256` and `suction_sha256` from `contact_model_hash`. The versioned
+effective digest covers typed values, including the null peak limit and foam
+switch. Candidates, support domains, directed quality and Prepare compare this
+digest. File copies with the same values remain compatible. The measurement
+digest additionally binds the camera profile. Livox retains its independent
+map dependencies. Restart detection and planning together after changing
+policy or restoring a matching installation. Discard old acquisition caches.
+
 ## Request and acquisition identity
 
 | `pickup_mode` | Inference | Detector behavior |

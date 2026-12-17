@@ -35,7 +35,7 @@ import numpy as np
 import rclpy
 from luggage_perception.local_pickup import pickup_inputs, pickup_outputs
 from rcl_interfaces.msg import SetParametersResult
-from rclpy.executors import ExternalShutdownException
+from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import (
     DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy,
@@ -92,6 +92,7 @@ class SemanticSegmenterNode(Node):
             # Non-empty and not a prefix of stats["backend"] -> RuntimeError
             # at startup, so an eval never silently runs the stub fallback.
             "require_backend": "",
+            "pickup_region_file": "",
             # 0 = unlimited. YOLO on CPU is slower than the 4-6 Hz input;
             # unlimited processing would pile callbacks up.
             "max_rate_hz": 0.0,
@@ -182,6 +183,13 @@ class SemanticSegmenterNode(Node):
                 self.get_parameter("require_backend").value),
         }
         self._segmenter = build_segmenter(config)
+        self._pickup_region = None
+        region_file = self.get_parameter("pickup_region_file").value
+        if region_file:
+            from luggage_perception.pickup_region import PickupRegion
+            self._pickup_region = PickupRegion.load(region_file)
+            self._segmenter.temporal_gate = None
+            self.get_logger().info(f"Measured pickup only: {self._pickup_region}")
         self.add_on_set_parameters_callback(self._on_set_parameters)
         self._workspace_accept = bool(
             self.get_parameter("workspace_accept_enabled").value)
@@ -552,6 +560,8 @@ class SemanticSegmenterNode(Node):
             stamp_key=obs.stamp_key)
         t_upd = time.perf_counter()
         out = self._segmenter.copy_output()
+        if self._pickup_region is not None:
+            out = self._pickup_region.apply(out)
         t_copy = time.perf_counter()
         stamp = adapters.acquisition_stamp(out.stamp_key, out.stamp)
         pub_ms = (t_copy - t0) * 1000.0
@@ -665,7 +675,7 @@ class SemanticSegmenterNode(Node):
         overlay.encoding = "bgr8"
         overlay.is_bigendian = 0
         overlay.step = overlay.width * 3
-        overlay.data = bgr.tobytes()
+        overlay.data.frombytes(bgr.tobytes())
         self._overlay_pub.publish(overlay)
 
     def _stats_record(self, out, recv_wall=None):
@@ -720,15 +730,15 @@ class SemanticSegmenterNode(Node):
 
 
 def main(argv=None):
-    rclpy.init(args=argv)
-    node = SemanticSegmenterNode()
-    try:
-        rclpy.spin(node)
-    except (KeyboardInterrupt, ExternalShutdownException):
-        pass
-    finally:
-        node.destroy_node()
-        rclpy.shutdown()
+    from luggage_perception.standalone_runtime import perception_runtime
+
+    with perception_runtime(argv) as spin:
+        node = SemanticSegmenterNode()
+        executor = SingleThreadedExecutor()
+        try:
+            spin(node, executor)
+        finally:
+            node.destroy_node()
 
 
 if __name__ == "__main__":

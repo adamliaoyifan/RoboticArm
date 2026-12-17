@@ -23,9 +23,15 @@ target_include_directories(lidar_frontend PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src
 ament_target_dependencies(lidar_frontend moveit_core)
 target_link_libraries(lidar_frontend yaml-cpp)
 add_executable(observer_self_mask_node src/observer_self_mask_node.cpp)
+# Link ShapeMask only. The package export also pulls moveit_semantic_world,
+# whose interface lists OpenCV contrib modules this Jetson's OpenCV 4.8
+# dev package does not ship. The node includes shape_mask.h and nothing else
+# from moveit_ros_perception.
 ament_target_dependencies(observer_self_mask_node rclcpp moveit_core
-  moveit_ros_perception sensor_msgs std_msgs tf2_ros urdf srdfdom luggage_msgs)
-target_link_libraries(observer_self_mask_node OpenSSL::Crypto lidar_frontend)
+  sensor_msgs std_msgs tf2_ros urdf srdfdom luggage_msgs)
+target_link_libraries(observer_self_mask_node
+  moveit_ros_perception::moveit_point_containment_filter
+  OpenSSL::Crypto lidar_frontend)
 target_compile_options(observer_self_mask_node PRIVATE -Wall -Wextra)
 install(TARGETS observer_self_mask_node DESTINATION lib/${PROJECT_NAME})
 

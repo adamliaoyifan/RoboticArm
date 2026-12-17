@@ -3,10 +3,8 @@
 
 from __future__ import annotations
 
-import collections
 import importlib.util
 import os
-import threading
 import unittest
 
 import numpy as np
@@ -113,15 +111,13 @@ class TestDsim3FaultMatrix(unittest.TestCase):
         mod = _load_script(
             "src/luggage_perception/scripts/luggage_detector_node.py",
             "luggage_detector_node")
-        node = object.__new__(mod.LuggageDetector)
-        node._raw_lock = threading.Lock()
-        node._raw_buffer = collections.OrderedDict()
-        node._raw_counts = collections.Counter()
-        node._raw_buffer_maxlen = 15
-        node._last_raw_lookup = {}
-        out = node._pop_raw_world_with_retry((1, 0), attempts=1)
+        from detector_fixture import detector_stub
+        from types import SimpleNamespace
+        node = detector_stub(mod.LuggageDetector)
+        inputs = SimpleNamespace(key=(1,0), depth=None, intrinsics=None)
+        out = node._support_points(inputs)
         self.assertIsNone(out)
-        self.assertEqual(node._raw_counts["raw_lookup_miss"], 1)
+        self.assertEqual(node._inputs.counts["raw_lookup_miss"], 1)
 
     def test_stamp_mismatch_no_pair(self):
         pre = SensorPreprocessor(camera_maxlen=15, camera_horizon_sec=1.0)

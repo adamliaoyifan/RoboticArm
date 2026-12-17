@@ -123,3 +123,41 @@ def test_ordering_context_invalidates_every_non_joint_sample_change(field):
     elif field=='joint_frame':scene.robot_state.joint_state.header.frame_id='different_frame'
     after=snapshot(scene)
     assert before.proposal_identity!=after.proposal_identity
+
+
+def test_height_envelope_merges_equal_columns_clips_roof_and_inflates_once():
+    from test_placement_prior_volume import grid
+    surface, volume = grid(2, 1, 3, [1]*6, [True]*2+[False]*2+[True]*2, roof=.027)
+    scene = PlanningScene()
+    world = Transform((1, 2, 0), (0, 0, math.sqrt(.5), math.sqrt(.5)))
+    report = {}
+    result = build_private_snapshot(surface, scene, 'model', world, volume=volume,
+                                    collision_margin_m=.002, vertical_collision_margin_m=.001,
+                                    envelope_height_m=.02, scene_report=report)
+    boxes = deserialize_message(result.scene_cdr, PlanningScene).world.collision_objects
+    assert report['added_cells'] == 4 and report['boxes'] == len(boxes) == 2
+    for box, z, depth in zip(boxes, [.005, .0235], [.012, .009]):
+        p = box.primitive_poses[0].position
+        assert (p.x, p.y, p.z) == pytest.approx((.995, 2.01, z))
+        assert box.primitives[0].dimensions == pytest.approx((.024, .014, depth))
+    assert scene.world.collision_objects == []
+
+
+def test_exact_cargo_keeps_original_representation():
+    from test_canonical_cargo_geometry import authority, evidence
+    from test_placement_prior_volume import grid
+    from luggage_planning.placement_prior.cargo_scene import collision_object
+    item = authority()
+    data = evidence(item)
+    surface, volume = grid(10, 10, 10, data['states'], resolution=.1)
+    volume.cargo_geometry_json = data['cargo_geometry_json']
+    volume.evidence_sources = data['evidence_sources']
+    scene = PlanningScene()
+    world = Transform((0., 0., 0.), (0., 0., 0., 1.))
+    scene.world.collision_objects = [collision_object(item.transformed(
+        'world', world.translation, world.quaternion_xyzw))]
+    report = {}
+    result = build_private_snapshot(surface, scene, 'model', world, volume=volume,
+                                    collision_margin_m=.01, envelope_height_m=2., scene_report=report)
+    assert report['path'] == 'exact_cargo' and report['added_cells'] == 0
+    assert deserialize_message(result.scene_cdr, PlanningScene) == scene

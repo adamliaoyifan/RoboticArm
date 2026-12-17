@@ -11,7 +11,6 @@ share one definition (docs/plans/corridor_constraints.md layer 2).
 
 from __future__ import division
 
-import math
 
 # E1 verdicts for the swept-corridor occupancy query.
 CORRIDOR_FREE = "free"

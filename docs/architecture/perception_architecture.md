@@ -256,8 +256,8 @@ and refusal reason on `/luggage/observation/self_mask_status`. Unmasked topics
 remain available for bounded failure evidence. The adapter never edits existing
 O voxels and never masks cargo or static ULD geometry.
 
-The unbuilt ROS 1 `urdf_robot_self_mask` files and hand-configured
-`RobotSelfPointFilter` are reference implementations, not this route's filter.
+The ROS 2 adapter uses MoveIt `ShapeMask`. The hand-configured Python
+`RobotSelfPointFilter` remains available for separate point filtering.
 This integration is qualified by native behavioral tests (nonzero collision
 origin, external point retention, missing-one-body-TF refusal), saved full-model
 cloud replay, and separate full-model end-to-end evidence. Passing the adapter
@@ -284,6 +284,37 @@ body history never fills support cells or updates acquisition time. Whole-operat
 preparation freezes one matching detection/domain and its attachment. New sensor
 frames do not overwrite that operation. Selected placement is admitted at its
 actual pose; changed collision geometry requires native trajectory recertification.
+
+## Detector acquisition and lifetime
+
+The detector serializes input admission, session changes and publication.
+`AcquisitionBuffer` parks an exact YOLO/cloud join while waiting for its
+aligned depth, configured instance mask and (for station preview) labels.
+The existing support timeout also bounds this wait. Each queue item freezes
+the camera epoch, session, box ID and generation, integer nanosecond key,
+contact/camera digest, intrinsics, status gate and available sensor payloads.
+Local and DDS messages are borrowed read-only. A missing configured instance
+mask rejects dynamic estimation. The explicit `use_instance_mask:=false`
+profile retains the bbox path. A late neighboring sample cannot repair a job.
+
+`DetectorWorkers` gives the evaluator one owner in all three pickup modes.
+With `async_suction:=true`, a geometry worker publishes the preliminary
+BoxTopEstimate and submits the same acquisition to SuctionWorker. An early top
+is not a measured floor or an accepted pickup. The final consumer rechecks
+identity, expiration and request eligibility before changing platform history
+or publishing. Diagnostics format observations without selecting or recording
+a service read.
+
+Changing boxes revokes queued work, frame history, receipts and suction
+contexts. A valid station floor can survive that transition. A clock rollback
+or changed calibration also clears the floor and support history. Conflicting
+floor evidence revokes the active observation and requires a detector restart.
+The optional RGB change gate waits for the next completed detection in the
+frame window before the service selects a frame, bounded by 0.5 seconds.
+Completed request IDs bind to this session as well as box and camera epochs.
+After revocation, a duplicate receives EXPIRED with no prior luggage.
+Only node destruction closes workers and completes outstanding observations
+with SHUTDOWN. The two workers share a two-second join deadline.
 
 ## Optional event-driven pickup
 

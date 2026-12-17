@@ -1,24 +1,8 @@
 #!/usr/bin/env python3
-"""MoveIt 2 client wrapper for one motion segment at a time.
+"""Execute admitted joint paths and named joint goals with MoveIt 2.
 
-Node-layer code (per docs/architecture/perception_architecture.md): it
-imports moveit_msgs at the top level by design; algorithm modules must not
-import it. Not a Node subclass - construct with an already-initialized node
-(so the caller owns executors/callback groups) and call ``execute_segment``.
-
-Segment routing (docs/plans/closed_loop_pick_retreat_nodes.md):
-
-    pose_target  -> MoveGroup plan_only, then rest-to-rest ExecuteTrajectory
-                    (MoveIt TOTG execute stays off; Huayan CollisionStop)
-    cartesian    -> GetCartesianPath geometry, wrist/excursion gates,
-                    occupancy sweep, then rest-to-rest ExecuteTrajectory
-    joint_path   -> dense the selector's joint knots, FK-sweep occupancy,
-                    then rest-to-rest ExecuteTrajectory. No RRTConnect.
-    named pose   -> handled by the node via plain FJT (see motion_planner_node)
-
-``keep_tool_down`` adds an orientation constraint (tool Z down).
-``keep_camera_down`` / ``lock_wrist`` are NOT implemented on purpose; the
-result message says so instead of silently ignoring the flags.
+The calling node owns the executor and callback groups. Segment requests
+for pose or Cartesian generation return SEGMENT_GENERATION_REMOVED.
 """
 
 from __future__ import division
@@ -26,7 +10,6 @@ from __future__ import division
 import contextvars
 import math
 import threading
-import time
 from dataclasses import dataclass
 
 _V2_ADMITTED = contextvars.ContextVar("motion_v2_admitted", default=None)
@@ -41,21 +24,15 @@ from luggage_planning.motion.ros_clock_wait import wait_event
 from luggage_planning.motion.trajectory_timing import time_parameterize_cartesian
 
 from builtin_interfaces.msg import Duration as DurationMsg
-from geometry_msgs.msg import Pose as PoseMsg, PoseStamped
+from geometry_msgs.msg import Pose as PoseMsg
 from moveit_msgs.action import ExecuteTrajectory, MoveGroup
 from moveit_msgs.msg import (
-    BoundingVolume,
     Constraints,
     JointConstraint,
-    MotionPlanRequest,
     MoveItErrorCodes,
-    OrientationConstraint,
-    PositionConstraint,
-    PositionIKRequest,
     RobotTrajectory,
 )
-from moveit_msgs.srv import GetCartesianPath, GetPositionFK, GetPositionIK
-from shape_msgs.msg import SolidPrimitive
+from moveit_msgs.srv import GetPositionFK
 from trajectory_msgs.msg import JointTrajectoryPoint
 
 # Tool-Z (suction normal) pointing at world -Z: quaternion (x=1, w=0).
@@ -111,42 +88,6 @@ class SegmentExecResult:
     occupancy_object_count: int = 0
     trajectory: object = None
     start_joints: object = None
-
-
-class _OccupancyBlockedPlan(object):
-    occupancy_blocked = True
-    solution = None
-
-
-class _ExcursionRejectedPlan(object):
-    """A cartesian solution whose joint excursion is implausible.
-
-    Carries the measurement so the caller reports why the path was refused
-    instead of reporting it as a low fraction.
-    """
-
-    excursion_rejected = True
-    singularity_rejected = False
-    solution = None
-
-    def __init__(self, reason, measurement):
-        self.reason = str(reason)
-        self.measurement = dict(measurement)
-
-
-class _SingularityRejectedPlan(object):
-    """A cartesian solution whose wrist track crosses or nears a singularity.
-
-    The executor replans from the live joints instead of executing the track.
-    """
-
-    excursion_rejected = False
-    singularity_rejected = True
-    solution = None
-
-    def __init__(self, reason, measurement):
-        self.reason = str(reason)
-        self.measurement = dict(measurement)
 
 
 def cartesian_excursion(joint_names, points, path_len_m,
@@ -614,18 +555,6 @@ class MotionExecutor:
                 for box in boxes]
         return result
 
-    def _admitted_position_swap(self, xyz):
-        """Point the v2 FK gate at an intermediate hop. Restore with the return."""
-        admitted = _V2_ADMITTED.get()
-        pose = None if admitted is None else getattr(admitted, "target_pose", None)
-        if not isinstance(pose, dict):
-            return None
-        saved = list(pose.get("position") or [])
-        if len(saved) != 3:
-            return None
-        pose["position"] = [float(xyz[0]), float(xyz[1]), float(xyz[2])]
-        return saved
-
     def _v2_fk_gate(self, joints):
         """Reject a v2 Cartesian-derived joint goal before any controller call."""
         admitted = _V2_ADMITTED.get()
@@ -907,20 +836,9 @@ class MotionExecutor:
         self._planned_traj = trajectory
         return self._execute_robot_trajectory(
             trajectory, name, 1.0, feedback_cb, execute_timeout)
-    # [ST09-I] _cartesian_refine_fallback removed with the generation bypasses.
-    # [ST09-I] _align_then_retry removed with the generation bypasses.
 
     def _execute_segment_inner(self, segment_msg, feedback_cb,
                                execute_timeout, current_joints):
-        """Pure execution (ST09-I): joint paths only, no generation.
-
-        Production motion comes from the certified route legs
-        (``route_producer`` -> ``SelectPlacePathV2`` -> typed joint_path
-        ``MotionSegmentV2``); Cartesian/OMPL generation lives inside the
-        route's MoveIt edge builder. A pose/cartesian segment spec here
-        is a legacy bypass attempt and is refused with a named code and
-        zero execution side effects.
-        """
         seg_type = str(segment_msg.type)
         if seg_type == "joint_path":
             return self._run_joint_path(
@@ -973,11 +891,6 @@ class MotionExecutor:
         return record
 
     # ------------------------------------------------------------------
-    # pose_target
-    # [ST09-I] _build_goal_constraints removed with the generation bypasses.
-    # [ST09-I] _tool_down_constraint removed with the generation bypasses.
-    # [ST09-I] _run_pose_target removed with the generation bypasses.
-
     def _finish_move_group(self, result, note, segment_msg, feedback_cb,
                            execute_timeout, unimplemented):
         """Close out a MoveGroup result (kept for the preserved
@@ -1064,10 +977,6 @@ class MotionExecutor:
         result = getattr(wrapped, "result", wrapped)
         return self._finish_move_group(
             result, note, segment_msg, feedback_cb, execute_timeout, "")
-    # [ST09-I] _ik_joints removed with the generation bypasses.
-    # [ST09-I] _query_ik removed with the generation bypasses.
-    # [ST09-I] _log_ik_call removed with the generation bypasses.
-    # [ST09-I] _query_ik_inner removed with the generation bypasses.
 
     def _joint_constraints(positions):
         constraints = Constraints()
@@ -1080,21 +989,6 @@ class MotionExecutor:
             joint.weight = 1.0
             constraints.joint_constraints.append(joint)
         return constraints
-    # [ST09-I] _finish_move_group removed with the generation bypasses.
-    # [ST09-I] _cartesian_after_occupancy removed with the generation bypasses.
-
-    def _traj_end_joints(self, robot_traj):
-        joint_traj = getattr(robot_traj, "joint_trajectory", robot_traj)
-        points = list(getattr(joint_traj, "points", None) or [])
-        if not points:
-            return None
-        names = list(getattr(joint_traj, "joint_names", None) or JOINTS)
-        by_name = dict(zip(names, points[-1].positions))
-        if not all(name in by_name for name in JOINTS):
-            return None
-        return [float(by_name[name]) for name in JOINTS]
-    # [ST09-I] _execute_seeded_hop removed with the generation bypasses.
-    # [ST09-I] _piecewise_cartesian removed with the generation bypasses.
 
     def _occupancy_ok_points(self, points):
         if self._occupancy is None:
@@ -1116,7 +1010,6 @@ class MotionExecutor:
         if sweep.collides:
             return False, sweep.reason or "occupancy_collision"
         return True, ""
-    # [ST09-I] _occupancy_ok_plan removed with the generation bypasses.
 
     def _occupancy_ok_robot_traj(self, robot_traj):
         if robot_traj is None:
@@ -1176,7 +1069,6 @@ class MotionExecutor:
             return None
         pos = response.pose_stamped[0].pose.position
         return (pos.x, pos.y, pos.z)
-    # [ST09-I] _requested_cartesian_length removed with the generation bypasses.
 
     def _hold_pick_joint6(self, robot_traj, segment_msg):
         """Keep the suction-cup roll at the segment-start J6 during pick.
@@ -1246,46 +1138,6 @@ class MotionExecutor:
     # ------------------------------------------------------------------
     # cartesian
 
-    @staticmethod
-    def _as_moveit_pose(pose):
-        """GetCartesianPath requires geometry_msgs/Pose, not a pose namespace."""
-        if isinstance(pose, PoseMsg):
-            return pose
-        out = PoseMsg()
-        out.position.x = float(pose.position.x)
-        out.position.y = float(pose.position.y)
-        out.position.z = float(pose.position.z)
-        out.orientation.x = float(pose.orientation.x)
-        out.orientation.y = float(pose.orientation.y)
-        out.orientation.z = float(pose.orientation.z)
-        out.orientation.w = float(pose.orientation.w)
-        return out
-    # [ST09-I] _plan_cartesian removed with the generation bypasses.
-    # [ST09-I] _judge_cartesian_response removed with the generation bypasses.
-    # [ST09-I] _reject_for_excursion removed with the generation bypasses.
-
-    def _record_wrist(self, response):
-        """j5 measurement. The caller refuses a track that is not ok."""
-        self._wrist_measurement = None
-        solution = getattr(response, "solution", None)
-        if solution is None:
-            return None
-        joint_traj = getattr(solution, "joint_trajectory", solution)
-        return self._wrist_check(
-            list(getattr(joint_traj, "points", None) or []),
-            getattr(joint_traj, "joint_names", None))
-
-    def _record_j6(self, response):
-        """Dump-only j6 travel. Never refuses."""
-        self._j6_measurement = None
-        solution = getattr(response, "solution", None)
-        if solution is None:
-            return None
-        joint_traj = getattr(solution, "joint_trajectory", solution)
-        return self._j6_check(
-            list(getattr(joint_traj, "points", None) or []),
-            getattr(joint_traj, "joint_names", None))
-
     def _wrist_check(self, points, joint_names=None):
         """``wrist_margin`` over ``points``, resolving the joint index.
 
@@ -1318,64 +1170,6 @@ class MotionExecutor:
         if measurement is not None:
             self._j6_measurement = measurement
         return measurement
-
-    def _retime_cartesian_solution(self, plan_response):
-        """Time a GetCartesianPath solution with the site rest-to-rest cap.
-
-        GetCartesianPath returns geometry without a Huayan-safe time law.
-        MoveIt TOTG (joint_limits 3.14 rad/s^2 scaled) trips CollisionStop.
-        """
-        self._retime_robot_trajectory(plan_response.solution)
-        return plan_response
-
-    def _execute_trajectory(self, plan_response, segment_msg, fraction,
-                            feedback_cb, execute_timeout):
-        self._notify(feedback_cb, "executing", segment_msg.name, fraction)
-        self._hold_pick_joint6(
-            getattr(plan_response, "solution", None), segment_msg)
-        goal = ExecuteTrajectory.Goal()
-        goal.trajectory = self._retime_cartesian_solution(
-            plan_response).solution
-        self._planned_traj = goal.trajectory
-        if not self._execute.wait_for_server(timeout_sec=5.0):
-            return SegmentExecResult(
-                False, "execute_trajectory server unavailable", fraction)
-        future = self._execute.send_goal_async(goal)
-        handle = self._wait_future(future, 10.0)
-        if handle is None or not handle.accepted:
-            return SegmentExecResult(
-                False, "ExecuteTrajectory goal rejected", fraction)
-        wrapped = self._wait_goal(handle, execute_timeout)
-        if wrapped is None:
-            handle.cancel_goal()
-            return SegmentExecResult(
-                False, "ExecuteTrajectory timeout", fraction)
-        result = getattr(wrapped, "result", wrapped)
-        code = int(result.error_code.val)
-        if code != MoveItErrorCodes.SUCCESS:
-            return SegmentExecResult(
-                False, "ExecuteTrajectory error_code=%s" % code,
-                fraction, moveit_error_code=code)
-        message = "cartesian ok (fraction %.3f)" % fraction
-        unimplemented = self._unimplemented_flags_note(segment_msg)
-        if unimplemented:
-            message += "; " + unimplemented
-        return SegmentExecResult(
-            True, message, fraction, moveit_error_code=code)
-
-    # ------------------------------------------------------------------
-    # helpers
-
-    @staticmethod
-    def _unimplemented_flags_note(segment_msg):
-        missing = []
-        if segment_msg.keep_camera_down:
-            missing.append("keep_camera_down")
-        if segment_msg.lock_wrist:
-            missing.append("lock_wrist")
-        if not missing:
-            return ""
-        return "NOT_IMPLEMENTED: %s" % ", ".join(missing)
 
     def _notify(self, feedback_cb, stage, segment_name, fraction, note=""):
         if feedback_cb is None:

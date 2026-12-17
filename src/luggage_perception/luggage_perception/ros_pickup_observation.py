@@ -92,6 +92,12 @@ class PickupObservationServer:
         response.luggage = result.luggage
         return response
 
+    def invalidate(self, reason):
+        """A revoked camera or floor reference cannot finish an admitted request."""
+        with self.lock:
+            if self.windows.active:
+                self._finish(ObservePickup.Result(reason=reason))
+
     def expire(self):
         with self.lock:
             if self.windows.active is None:
