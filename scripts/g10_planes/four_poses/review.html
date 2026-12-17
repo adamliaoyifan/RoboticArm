@@ -1,0 +1,30 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>R1948 · 四姿态复核</title>
+<style>
+body{margin:0;background:#091421;color:#d6e7f5;font:14px system-ui,sans-serif}
+header{display:flex;align-items:center;gap:18px;padding:0 2vw;height:48px}
+strong{color:#75e6cd}select{color:inherit;background:#162c40;border:1px solid #42637a;border-radius:6px;padding:4px 12px}
+iframe{display:block;width:100%;height:calc(100dvh - 48px);border:0}
+</style>
+<header><strong>R1948　现场预扫描</strong>
+<label>平面与样本　<select id="case">
+<option>P3-A</option><option>P3-B</option><option>P1-A</option><option>P1-B</option>
+</select></label><span>离线只读　·　目标箱与实测箱分开显示　·　数量含正反方向</span></header>
+<script>
+const picker=document.getElementById('case');
+let controller,version=0;
+async function show(){
+  const token=++version, name=picker.value;
+  controller.reset();
+  const panel=await (await fetch('/panel?case='+name)).json();
+  if(token!==version)return;
+  controller.open(async(op,fields)=>{
+    if(op!=='catalog')throw Error('离线复核不支持规划');
+    const response=await fetch('/catalog?'+new URLSearchParams({case:name,...fields}));
+    if(!response.ok||token!==version)throw Error('目录已失效');
+    return response.json();
+  },panel);
+}
+window.bindPlacement=view=>{controller=view;picker.onchange=show;show()};
+</script>
+<iframe title="S20 / ULD 三维视图" src="/world"></iframe></html>
