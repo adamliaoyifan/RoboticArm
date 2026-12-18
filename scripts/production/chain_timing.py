@@ -1,0 +1,185 @@
+"""Report installed simulation timings from a sealed resource_probe run."""
+import argparse
+import json
+from hashlib import sha256
+from pathlib import Path
+
+from resource_probe import replay, stream
+from simulation_receipt import valid_receipt, verify_seal
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def only(rows, label):
+    values = list(rows)
+    if len(values) != 1:
+        raise ValueError(f'{label} expected one record, got {len(values)}')
+    return values[0]
+
+
+def measure(cycle, frame, events, stages):
+    identity = cycle['pickup_identity']
+    arrival = dict(model_name=identity['model_name'], generation=identity['expected_generation'])
+    matched = [e for e in events if e['switch']['arrival'] == arrival]
+    if (frame['arrival'] != arrival or cycle['status'] != 'complete' or not cycle['placed']
+            or [(e['before_mask'], e['switch']['operation'], e['mask']) for e in matched]
+            != [('empty', 'attach', 'held'), ('held', 'release', 'empty')]):
+        raise ValueError('incomplete or mismatched cycle')
+    attach, release = matched
+    if (attach['gate'] != 'ok' or not frame['seq'] < attach['seq'] < release['seq']
+            or any(e['switch']['epoch'] != frame['epoch'] or e['switch']['seq'] != e['seq']
+                   for e in matched)):
+        raise ValueError('vacuum sequence')
+    published = frame['published_ns'] / 1e9
+    released = release['end_ns'] / 1e9
+    prepared = only((s for s in stages if s['stage'] == cycle['prefix'] + 'prepare'
+                     and s['outcome'] == 'pass'), 'prepare')
+    if not (cycle['begin'] <= prepared['begin'] <= prepared['begin'] + prepared['elapsed_s']
+            <= attach['start_ns'] / 1e9 and cycle['begin'] <= published <= attach['start_ns'] / 1e9
+            <= attach['end_ns'] / 1e9 <= release['start_ns'] / 1e9 <= released <= cycle['end']
+            and frame['exposure_ns'] < attach['switch']['sim_ns'] < release['switch']['sim_ns']):
+        raise ValueError('cycle clock order')
+    result = dict(index=cycle['index'], arrival=arrival, exposure_ns=frame['exposure_ns'],
+                release_seq=release['seq'], prepare_wall_s=prepared['elapsed_s'],
+                rgbd_publish_to_release_wall_s=released - published,
+                exposure_to_release_sim_s=(release['switch']['sim_ns']-frame['exposure_ns']) / 1e9,
+                cycle_wall_s=cycle['end'] - cycle['begin'])
+    if 'domain' in frame:
+        result['truth_state_to_release_wall_s'] = result.pop('rgbd_publish_to_release_wall_s')
+        result['truth_state_to_release_sim_s'] = result.pop('exposure_to_release_sim_s')
+        result['truth_stamp_ns'] = result.pop('exposure_ns')
+        result['truth_state_to_cycle_end_wall_s'] = cycle['end'] - published
+        result['size_wdh_m'] = frame['size']
+    return result
+
+
+def decision(world, cycle, frame, audit):
+    """Trace the timestamp to the certified plan, retaining its container-frame target."""
+    request = cycle['request_id']
+    folder = world / 'operation/prepare/cpp' / sha256(request.encode()).hexdigest()
+    operation = read(folder / 'identity.json')['operation']
+    search = read(folder / 'result.json')
+    selected = search['selected']
+    placement = selected['placement']
+    if (not search['complete'] or request != audit['request'] or request != operation['request_id']
+            or operation['observation_stamp_ns'] != frame['exposure_ns']
+            or operation['generation'] != frame['arrival']['generation']
+            or placement['box_id'] != frame['arrival']['model_name']
+            or operation['map_revision'] != audit['revision']
+            or cycle['plan_digest'] != audit['plan'] or not audit['certificate']
+            or len(audit['legs']) != 6 or audit['certified_samples'] <= 0):
+        raise ValueError('decision or certification mismatch')
+    from chain_planes import snapshot, support
+    source = read(folder/'identity.json')['source']
+    geometry = read(folder/'input.json')['geometry']
+    if ('domain' in frame and frame['domain'] != operation['observation_id']
+            or source['map_revision'] != operation['map_revision']):
+        raise ValueError('map or truth binding')
+    return dict(occ=snapshot(world, source, geometry), planes=support(geometry, placement, source['content_sha256']),
+                request=request, map_revision=operation['map_revision'],
+                attempts=len(search['attempts']), support_ratio=placement['support_ratio'],
+                target_container_m=placement['container_from_box']['translation'],
+                yaw_deg=placement['directed_yaw_deg'],
+                release_gap_m=selected['chosen_vertical']['release_gap_m'],
+                plan=audit['plan'], certificate=audit['certificate'], legs=audit['legs'],
+                certified_samples=audit['certified_samples'], post_place_top_ratio=audit['top_ratio'])
+
+
+def report(folder, *, recheck=False):
+    world = folder / 'world'
+    manifest = read(world / 'manifest.json')
+    acceptance = read(world / 'acceptance.json')
+    pin = verify_seal(world, manifest, acceptance['seal_sha256'])
+    probe = replay(folder)
+    process = probe['process']
+    if (not pin or acceptance['revision'] != manifest['revision']
+            or not valid_receipt(acceptance, manifest, pin, process['exit'])
+            or acceptance['engine'] != manifest['engine']
+            or not process['start'] <= manifest['launch_monotonic_s']
+            <= manifest['finished_monotonic_s'] <= process['end']):
+        raise ValueError('run identity or clock mismatch')
+    result = dict(engine=manifest['engine'], revision=manifest['revision'],
+                  seal_sha256=pin, run_id=manifest['run_id'], dt_ms=manifest['dt_ms'],
+                  mode=acceptance['mode'], verdict=acceptance['verdict'],
+                  first_failure=acceptance['first_failure'], process_wall_s=process['seconds'],
+                  capture_ok=probe['capture_ok'], resources=probe['totals'],
+                  sensors=probe['world']['sensors'], boxes=[])
+    if recheck:
+        # Keep the original exit, verdict and failure even when the current
+        # independent judge can recover complete measurements.
+        from accept_simulation import evaluate
+        acceptance = evaluate(world, manifest, expected=pin)
+        result['recheck'] = dict(verdict=acceptance['verdict'], first_failure=acceptance['first_failure'])
+        if acceptance['exit_code']:
+            return result
+    elif process['exit']:
+        return result
+    truth = acceptance['mode'] in ('newton_pickup_truth', 'environment_pickup_truth')
+    if not truth and acceptance['mode'] not in ('production', 'environment_execution'):
+        raise ValueError('requires a measured stepped execution')
+    audit = acceptance['checks']['decision']
+    boxes = audit.get('boxes', [dict(audit, index=1)])
+    driver = world / 'operation/driver'
+    log = read(driver / 'manifest.json')
+    if (not manifest['box_count'] or len(boxes) != manifest['box_count']
+            or len(log['cycles']) != manifest['box_count']
+            or len(log['completed_boxes']) != manifest['box_count']):
+        raise ValueError('incomplete driver')
+    pickups = [read(p) for p in (world / 'pickup').glob('*/manifest.json')]
+    receipts = [read(p) for p in driver.glob('*_pickup_acquisition_receipt.cdr')]
+    if truth:
+        frames = list(stream(world/'truth_pickup.jsonl'))
+        samples = {f['seq']:f for f in frames}
+        final = None
+        for step in stream(world/'steps.jsonl'):
+            final = step
+            if step['seq'] in samples:
+                f = samples[step['seq']]
+                if any(step[k] != f[k] for k in ('arrival','pose','sim_ns','epoch')):
+                    raise ValueError('truth sample mismatch')
+                f.update(exposure_ns=f['sim_ns'], published_ns=step['received_ns'])
+        if final is None or final['seq'] != manifest['steps']:
+            raise ValueError('missing final state')
+        states = final['bodies'] if len(boxes) > 1 else [final['pose']]
+        if len(states) != len(boxes):
+            raise ValueError('missing final cargo pose')
+    else:
+        frames = list(stream(world / 'camera.jsonl'))
+    result['lidar_profiles'] = sorted({r.get('ray_timing','midpoint')+'/'+r.get('geometry_precision','default')
+        for r in stream(world/'lidar_frames.jsonl') if r['kind']=='frame'})
+    events = list(stream(world / 'vacuum.jsonl'))
+    for i, cycle in enumerate(log['cycles'], 1):
+        identity = cycle['pickup_identity']
+        if truth:
+            request = cycle['request_id']
+            meta = read(world/'operation/prepare/cpp'/sha256(request.encode()).hexdigest()/'identity.json')
+            frame = only((f for f in frames if f['domain']==meta['operation']['observation_id']), 'truth')
+        else:
+            pickup = only((p for p in pickups if p['success'] and p['instance_id'] == identity['model_name']
+                           and p['generation'] == identity['expected_generation']), 'pickup')
+            stamp = pickup['rgb_stamp_ns']
+            receipt = only((r for r in receipts if r['acquisition_stamp_ns'] == stamp), 'acquisition')
+            if (cycle['index'] != i or not receipt['selected_acquisition_complete']
+                    or stamp != pickup['depth_stamp_ns'] or not pickup['source_lower_bound_ns'] < stamp):
+                raise ValueError('unbound acquisition')
+            frame = only((f for f in frames if f['exposure_ns'] == stamp), 'camera')
+        box = only((b for b in boxes if b['index'] == i), 'decision')
+        timing = measure(cycle, frame, events, log['stages'])
+        if truth:
+            if cycle['index'] != i or frame['arrival']['generation'] != 2*i-1:
+                raise ValueError('arrival order mismatch')
+            timing['final_pose_container_xyz_xyzw'] = states[i-1][:7]
+        result['boxes'].append(dict(timing, decision=decision(world, cycle, frame, box)))
+    return result
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('folder', type=Path, help='resource_probe directory containing world/')
+    parser.add_argument('--recheck', action='store_true', help='Repeat the judge without changing archived results')
+    args = parser.parse_args()
+    output = report(args.folder, recheck=args.recheck)
+    print(json.dumps(output, indent=2, allow_nan=False))
+    raise SystemExit(int(output['verdict'] != 'PASS' or not output['capture_ok']))

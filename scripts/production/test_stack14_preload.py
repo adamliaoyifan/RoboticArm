@@ -247,7 +247,7 @@ def test_stack14_refuses_depth_in_occupancy(tmp_path, monkeypatch, source, via_p
 
 
 def test_g_entry_survey_only_preflight_freezes_two_view_lidar_policy(tmp_path, monkeypatch):
-    from luggage_gazebo.entry_survey import EntrySurveySettings
+    from luggage_sim_runtime.entry_survey import EntrySurveySettings
     source = CONFIG / 'entry_survey_two_views.json'
     settings = EntrySurveySettings.from_record(json.loads(source.read_bytes()))
     assert settings.schema == 'uld_entry_survey_v2' and settings.max_views == 2

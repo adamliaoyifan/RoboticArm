@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-from luggage_gazebo.acquisition_capture import (
+from luggage_sim_runtime.acquisition_capture import (
     RGB_TOPIC, RGB_ASSOCIATION_POLICY, SELECTED_INPUT_TOPICS,
     select_rgb_record, rgb_association)
 

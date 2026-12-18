@@ -53,7 +53,7 @@ def build_fixture(folder, report, case_index, *, cargo_inputs=None):
 def parameters(folder, report, fixture, evidence, configuration, *, repair):
     from scipy.spatial.transform import Rotation
     from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
-    from luggage_gazebo.operation_launch import operation_search_parameters
+    from luggage_sim_runtime.operation_launch import operation_search_parameters
 
     launch = fixture['launch']; resolved = launch['resolved']
     scene = resolved['scene_tf_config']

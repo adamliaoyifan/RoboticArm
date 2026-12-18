@@ -13,8 +13,8 @@ from module_layout import prune_relocated_modules
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = ('luggage_decision_core', 'luggage_planning', 'luggage_packing', 'luggage_perception',
-           'uld_occ_observer', 'luggage_gazebo', 'elfin_trajectory_executor',
-           'luggage_orin_bringup', 'gz_ros2_control')
+           'uld_occ_observer', 'luggage_sim_runtime', 'luggage_gazebo', 'elfin_trajectory_executor',
+           'luggage_orin_bringup', 'gz_ros2_control', 'luggage_newton')
 
 
 def source_hashes(package_paths):
@@ -33,7 +33,18 @@ def main():
         'docs/status/evidence/moveit_atlas_joint_plan/g1/ST-4-PRODUCTION-P0/run_01'))
     parser.add_argument('--semantic-assets-source', type=Path,
                         help='Explicit source luggage_perception package for inventoried read-only asset links')
+    parser.add_argument('--newton-python', type=Path, help='Pin the isolated Kamino runtime for simulation')
+    parser.add_argument('--newton-assets', type=Path, help='Verified Newton runtime package')
     args = parser.parse_args()
+    if bool(args.newton_assets) != bool(args.newton_python):
+        parser.error('--newton-assets and --newton-python must be provided together')
+    if args.newton_python:
+        import sys
+        sys.path.insert(0, str(ROOT / 'src/luggage_newton'))
+        from luggage_newton.assets import require_release
+        from luggage_newton.inputs import runtime, check_kernel, runner_hashes
+        assets_sha = require_release(args.newton_assets)
+        binding = runtime(ROOT, args.newton_python.absolute())
     evidence = args.evidence.resolve()
     evidence.mkdir(parents=True, exist_ok=False)
     # These packages sit behind intentional recursive-discovery
@@ -68,6 +79,9 @@ def main():
         'capture_complete': False, 'replay_possible': False,
         'nodes_started': 0, 'teardown': 'not_needed',
     }
+    if args.newton_python:
+        manifest.update(newton=binding, newton_assets_sha256=assets_sha,
+                        newton_runner=runner_hashes(ROOT))
     receipt = evidence / 'manifest.json'
     receipt.write_text(json.dumps(manifest, indent=2) + '\n')
     started = time.monotonic()
@@ -78,6 +92,9 @@ def main():
         result = completed.returncode
     except subprocess.TimeoutExpired:
         result = 124
+    if args.newton_python and binding != runtime(ROOT, args.newton_python.absolute()):
+        manifest['newton_changed'] = True
+        result = 1
     after = source_hashes(packages)
     changes = sorted(key for key in before.keys() | after.keys() if before.get(key) != after.get(key))
     if result == 0 and not changes:
@@ -102,6 +119,21 @@ def main():
             if not assets['passed']: result = 1
         except (OSError, ValueError) as error:
             manifest['semantic_assets_error'] = str(error)
+            result = 1
+    if args.newton_python and result == 0:
+        from luggage_newton.inputs import installed_control, verify_contact_config
+        try:
+            prefix = production_path(ROOT, 'install')/'luggage_newton'
+            bundle, = prefix.glob('local/lib/python*/dist-packages/luggage_newton/_bundle')
+            if runtime(ROOT, args.newton_python.absolute(), bundle=bundle) != binding:
+                raise ValueError('NEWTON_BUNDLE_MISMATCH')
+            require_release(args.newton_assets, assets_sha)
+            manifest['newton_kernels'] = check_kernel(bundle, args.newton_python.absolute(), args.newton_assets)
+            verify_contact_config(ROOT, binding)
+            manifest['newton_control'] = installed_control(ROOT)
+            (prefix/'share/luggage_newton/revision').write_text(manifest['revision'])
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            manifest['newton_error'] = str(error)
             result = 1
     manifest.update(exit_code=result, elapsed_s=time.monotonic()-started,
                     source_after=after, concurrent_changes=changes,

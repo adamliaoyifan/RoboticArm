@@ -162,8 +162,8 @@ def test_entry_survey_success_applicability_through_official_cli(tmp_path, damag
 
 def test_semantic_action_refusal_reaches_actual_window_cli(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from luggage_gazebo.operation_cycle import execute_result_failure
-    driver_path = Path(__file__).resolve().parents[2] / 'src/luggage_gazebo/scripts/joint_operation_sim_driver.py'
+    from luggage_sim_runtime.operation_cycle import execute_result_failure
+    driver_path = Path(__file__).resolve().parents[2] / 'src/luggage_sim_runtime/scripts/joint_operation_sim_driver.py'
     spec = importlib.util.spec_from_file_location('semantic_driver', driver_path)
     driver = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(driver)

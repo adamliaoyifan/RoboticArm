@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Own one exclusive observed-operation Gazebo rehearsal/cycle and its capture.
+"""Own one exclusive simulation rehearsal/cycle and its capture.
 
 Run through production/run.sh. --start explicitly authorizes one simulated
 operation; otherwise only startup readiness is checked. Never stops foreign sims.
@@ -10,14 +10,19 @@ from datetime import datetime
 import json
 import math
 import os
+from luggage_sim_runtime.driver_command import client_command
+from luggage_sim_runtime.supervision import SessionBudget, client_timeout_s, run_driver, wait_owned_client
 from pathlib import Path
 from workspace_layout import production_path
+from simulation_verdict import CARGO_ENGINES, STEP_ENGINES
+from simulation_receipt import adjudicate, begin_run
 import signal
 import subprocess
 import tarfile
 import time
 
 from ament_index_python.packages import get_package_share_directory
+from luggage_description.operation_ratios import ratio_overrides, ratio_receipt
 from suction_input_evidence import configure_capture, configure_capture_limits, audit_selected_inputs
 from depth_dropout_diagnostic import (configure_fixture, validate_fixture_options,
     validate_fixture_binding, record_fixture_audit)
@@ -70,46 +75,6 @@ def stop(process,timeout=15.,*,signal_group=True):
             process.wait(timeout=5.)
 
 
-def client_command(run_dir, evidence, *, start=False, three_box=False,
-                   failure_hold_s=25., prepick_replans=0, view_poses=None, pickup_recovery_config=None,
-                   box_count=1, map_initialization='declared-empty', verified_empty_record=None,
-                   entry_survey_config=None, entry_survey_only=False, safe_skip=False, safe_skip_control=None,
-                   eval_declared_size=False, first_placement_task=None):
-    """One actual installed driver, with motion authorized only by start."""
-    command=['ros2','run','luggage_gazebo','joint_operation_sim_driver.py',
-             '--run-dir',str(run_dir),'--evidence',str(evidence)]
-    if map_initialization not in ('declared-empty', 'observed-only', 'verified-empty'):
-        raise ValueError('UNSUPPORTED_MAP_INITIALIZATION')
-    if (map_initialization == 'verified-empty') != bool(verified_empty_record):
-        raise ValueError('VERIFIED_EMPTY_MODE_AND_RECORD_REQUIRED_TOGETHER')
-    command.extend(['--map-initialization', map_initialization])
-    if verified_empty_record:
-        command.extend(['--verified-empty-record', str(verified_empty_record)])
-    if entry_survey_config:
-        if map_initialization not in ('observed-only', 'verified-empty'):
-            raise ValueError('ENTRY_SURVEY_REQUIRES_OBSERVED_OR_VERIFIED_MAP')
-        command.extend(['--entry-survey-config', str(entry_survey_config)])
-    if entry_survey_only:
-        if not entry_survey_config or not start or three_box or box_count != 1:
-            raise ValueError('ENTRY_SURVEY_ONLY_OPTIONS_INVALID')
-        command.append('--entry-survey-only')
-    if start:
-        command.append('--start')
-        if safe_skip:command.append('--safe-skip')
-        if safe_skip_control:command.extend(['--safe-skip-control',safe_skip_control])
-        if three_box:command.append('--three-box')
-        elif box_count != 1:command.extend(['--box-count',str(box_count)])
-        if first_placement_task and not entry_survey_only:
-            command.extend(['--first-placement-task', first_placement_task])
-        if eval_declared_size:command.append('--eval-declared-size')
-        if pickup_recovery_config:
-            command.extend(['--pickup-recovery-config',str(pickup_recovery_config)])
-        command.extend(['--failure-hold-s',str(failure_hold_s),
-                        '--prepick-replans',str(prepick_replans)])
-    if view_poses:command.extend(['--view-poses',str(view_poses)])
-    return command
-
-
 def freeze_pickup_recovery_config(source, folder):
     """Validate explicit policy once; driver consumes the exact archived bytes."""
     from luggage_planning.joint_operation.pickup_recovery import PickupRecoverySettings
@@ -122,25 +87,14 @@ def freeze_pickup_recovery_config(source, folder):
         total_recovery_budget_s=settings.total_recovery_budget_s)
 
 
-def client_timeout_s(*, start=False, three_box=False, prepick_replans=0, recovery_receipt=None,
-                     box_count=1, driver_timeout_s=None, entry_survey_receipt=None,
-                     preparation_budget_s=300., execution_budget_s=600.):
-    # Diagnostic action budgets, not a production latency requirement.
-    if driver_timeout_s is not None:
-        if not math.isfinite(driver_timeout_s) or driver_timeout_s <= 0:
-            raise ValueError("FINITE_POSITIVE_DRIVER_TIMEOUT_REQUIRED")
-        if start:return driver_timeout_s
-    if any(not math.isfinite(value) or value <= 0 for value in
-           (preparation_budget_s, execution_budget_s)):
-        raise ValueError('FINITE_POSITIVE_OPERATION_BUDGETS_REQUIRED')
-    recovery = (recovery_receipt['total_recovery_budget_s'] if recovery_receipt and
-                recovery_receipt['max_extra_view_motions'] > 0 else 0.)
-    survey = entry_survey_receipt['total_budget_s'] if entry_survey_receipt else 0.
-    return survey+(3 if three_box else box_count)*(preparation_budget_s+execution_budget_s+(preparation_budget_s+350.)*prepick_replans+recovery) if start else 180.
+def newton_entry_survey_allowed(source):
+    presets = ('entry_survey_v2.json', 'entry_survey_single_sweep.json', 'entry_survey_surface.json')
+    config = ROOT / 'scripts/production/config'
+    return source.resolve() in {(config / name).resolve() for name in presets}
 
 
 def freeze_entry_survey_config(source, folder):
-    from luggage_gazebo.entry_survey import EntrySurveySettings
+    from luggage_sim_runtime.entry_survey import EntrySurveySettings
     raw = Path(source).read_bytes()
     settings = EntrySurveySettings.from_record(json.loads(raw))
     frozen = Path(folder)/'input_entry_survey.json'
@@ -153,7 +107,9 @@ def final_result(manifest, client_result, *, start, three_box, box_count=1, entr
                  declared_size=False):
     """Execution, evidence capture and teardown have independent failure facts."""
     result=client_result or int(bool(manifest.get('exception') or not manifest['capture_complete']))
-    if manifest['residuals_after']:return 'TEARDOWN_INCOMPLETE',result or 1
+    if manifest.get('first_failure', {}).get('code') == 'CANCELLED':
+        return 'CANCELLED', 130
+    if manifest.get('teardown_exit_code') or manifest['residuals_after']:return 'TEARDOWN_INCOMPLETE',result or 1
     success=('THREE_BOX_PASS' if three_box else 'FULL_CYCLE_PASS') if start else 'STARTUP_READY'
     if start and not three_box and box_count > 1:
         success='TWO_BOX_PASS' if box_count==2 else 'BOX_LIMIT_REACHED'
@@ -181,18 +137,6 @@ def final_result(manifest, client_result, *, start, three_box, box_count=1, entr
         success+='_DECLARED_SIZE'
     return (success if result==0 else 'INCOMPLETE'),result
 
-
-
-def wait_owned_client(client, launch, metrics, physics, deadline, *, on_poll=None):
-    """Observe owned process boundaries under the unchanged driver deadline."""
-    while True:
-        if on_poll is not None:on_poll()
-        if client.poll() is not None:return 'client_exit'
-        if launch.poll() is not None:return 'launch_exit'
-        if time.monotonic()>=deadline:return 'client_deadline'
-        if metrics.poll() is not None:return 'runtime_metrics_exit'
-        if physics is not None and physics.poll() is not None:return 'reference_exit'
-        time.sleep(.2)
 
 
 def finish_failure_window(folder, manifest):
@@ -308,8 +252,11 @@ def finish_owned_launch(launch, pidfile, folder, manifest):
                 '--pidfile',str(pidfile)],capture_output=True,text=True,timeout=45.)
             (folder/'teardown.log').write_text(teardown.stdout+teardown.stderr)
             manifest['teardown_exit_code']=teardown.returncode
-            try:launch.wait(timeout=5.)
+            try:manifest['backend_exit_code'] = launch.wait(timeout=5.)
             except subprocess.TimeoutExpired:manifest['missing'].append('launch terminal result')
+    except (OSError, subprocess.SubprocessError) as error:
+        manifest.update(teardown_exit_code=1, teardown_error=str(error))
+        manifest['missing'].append('owned group teardown')
     finally:
         record_fixture_audit(manifest, folder)
 
@@ -337,24 +284,37 @@ def flush_sensor_snapshot(node, *, timeout_s=15.):
         node.destroy_client(client)
 
 
-def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend,
+def simulation_overrides(run_dir, semantic_deps, occupancy_backend,
                               observation_sources=None, eval_declared_size=False, *,
-                              position_ranker=None, policy_weights=None, preload_world=None):
+                              position_ranker=None, policy_weights=None,
+                              min_support_ratio=None, post_place_min_coverage_ratio=None):
     if occupancy_backend not in ('observer', 'grid_g'):
         raise ValueError('occupancy_backend must be observer or grid_g')
     if observation_sources is not None and observation_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('observation_sources must be rgbd, lidar or rgbd_lidar')
-    command = ['ros2','launch','luggage_gazebo','sim_world.launch.py',
-        'profile_config:='+str(profile),'operation_run_dir:='+str(run_dir),
-        'semantic_pydeps_dir:='+str(semantic_deps),'occupancy_backend:='+occupancy_backend]
+    from luggage_planning.deploy.ranker_launch import ranker_overrides
+    settings = dict(operation_run_dir=str(run_dir), semantic_pydeps_dir=str(semantic_deps),
+                    occupancy_backend=occupancy_backend)
     if observation_sources is not None:
-        command.append('operation_o_sources:='+observation_sources)
+        settings['operation_o_sources'] = observation_sources
     if eval_declared_size:
-        command.append('eval_declared_size:=true')
-    if position_ranker is not None:
-        command.append('operation_position_ranker:=' + position_ranker)
-    if policy_weights:
-        command.append('operation_policy_weights:=' + policy_weights)
+        settings['eval_declared_size'] = 'true'
+    settings.update(ratio_overrides(min_support_ratio, post_place_min_coverage_ratio))
+    settings.update(ranker_overrides(position_ranker, policy_weights))
+    return settings
+
+
+def simulation_launch_command(profile, run_dir, semantic_deps, occupancy_backend,
+                              observation_sources=None, eval_declared_size=False, *,
+                              position_ranker=None, policy_weights=None, preload_world=None,
+                              min_support_ratio=None, post_place_min_coverage_ratio=None):
+    overrides = simulation_overrides(run_dir, semantic_deps, occupancy_backend,
+        observation_sources, eval_declared_size, position_ranker=position_ranker,
+        policy_weights=policy_weights, min_support_ratio=min_support_ratio,
+        post_place_min_coverage_ratio=post_place_min_coverage_ratio)
+    command = ['ros2', 'launch', 'luggage_gazebo', 'sim_world.launch.py',
+               'profile_config:=' + str(profile)]
+    command.extend(f'{key}:={value}' for key, value in overrides.items() if value != '')
     if preload_world:
         command.append('preload_world:=' + str(preload_world))
     return command
@@ -378,7 +338,11 @@ def decision_destination(run, configured, campaign, enabled):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--evidence',required=True,type=Path)
-    parser.add_argument('--semantic-deps',required=True,type=Path)
+    parser.add_argument('--semantic-deps',type=Path)
+    parser.add_argument('--sim-engine', choices=('gazebo', *STEP_ENGINES), default='gazebo')
+    parser.add_argument('--newton-assets', type=Path, help='Verified Newton asset package directory')
+    parser.add_argument('--newton-dt-ms', type=int, choices=(5, 10))
+    parser.add_argument('--newton-clock-steps', type=int, help='Maximum number of physics steps')
     parser.add_argument('--build-receipt',required=True,type=Path)
     parser.add_argument('--start',action='store_true')
     parser.add_argument('--map-initialization', choices=('declared-empty', 'observed-only', 'verified-empty'),
@@ -399,6 +363,12 @@ def main():
     parser.add_argument('--case-disk-limit-gib',type=int,choices=range(1,129))
     parser.add_argument('--campaign-disk-limit-gib',type=int,default=128,choices=range(1,385))
     parser.add_argument('--boundary-resource-stop',action='store_true')
+    parser.add_argument('--min-support-ratio', type=float,
+                        help='Minimum supported footprint [0.60, 1.00]. Omit to inherit the profile.')
+    parser.add_argument('--post-place-min-coverage-ratio', type=float,
+                        help='Minimum fresh top coverage [0.60, 1.00]. Omit to inherit the profile.')
+    parser.add_argument('--newton-attachment-config', type=Path,
+                        help='Freeze a measured box-axis collision policy for this Newton cycle.')
     parser.add_argument('--profile-config',type=Path,help='Explicit frozen launch profile (e.g. mixed capacity workload)')
     parser.add_argument('--record-position-decisions', action='store_true',
                         help='Keep a bounded decision journal inside this simulation run')
@@ -424,12 +394,90 @@ def main():
     parser.add_argument('--occupancy-backend',default='observer',choices=('observer','grid_g'))
     parser.add_argument('--observation-sources',choices=('rgbd','lidar','rgbd_lidar'),
         help='Override existing map input selection; omitted uses the installed profile')
+    parser.add_argument('--sim-pickup-truth', action='store_true',
+        help='Research only. Use the active simulated mesh for pickup and LiDAR for ULD mapping.')
     parser.add_argument('--eval-declared-size',action='store_true',
         help='Evaluation fixture: perception emits the spawner\'s declared size instead of the measured '
              'one (launch argument eval_declared_size); requires --start and the outcome is suffixed '
              '_DECLARED_SIZE')
+    parser.add_argument('--eval-placement-inset-m',type=float,default=0.,
+        help='Evaluation-only extra horizontal placement wall setback in metres (launch argument '
+             'eval_placement_inset_m); requires Newton --start --newton-sensors both --eval-declared-size')
+    parser.add_argument('--newton-reference', action='store_true',
+                        help='Record raw Newton A fixture contacts outside ROS for offline audit')
+    parser.add_argument('--newton-entities', action='store_true',
+                        help='PR09a disjoint pickup fixture, requires --newton-reference without arm')
+    parser.add_argument('--newton-cycle', action='store_true',
+                        help='Controlled carryon with arm. Newton also requires --newton-reference')
+    parser.add_argument('--newton-sensors', choices=('camera', 'lidar', 'both'),
+                        help='PR10 camera, PR11 lidar or PR12 measured operation')
+    parser.add_argument('--newton-arm', action='store_true', help='Expose simulated S20 ros2_control interfaces')
     args = parser.parse_args()
-    from luggage_gazebo.skip_diagnostic import require_control_options
+    if args.sim_pickup_truth and (args.sim_engine not in STEP_ENGINES or not args.start
+            or args.newton_sensors != 'both' or args.eval_declared_size):
+        parser.error('--sim-pickup-truth requires a started stepped cycle without declared-size evaluation')
+    try:
+        ratios = ratio_overrides(args.min_support_ratio, args.post_place_min_coverage_ratio)
+    except ValueError as error:
+        parser.error(str(error))
+    if args.newton_attachment_config and not (args.sim_engine in STEP_ENGINES and args.start
+            and args.newton_sensors == 'both' and not args.eval_declared_size):
+        parser.error('--newton-attachment-config requires a measured dual-sensor cycle on a step-driven engine')
+    if not math.isfinite(args.eval_placement_inset_m) or args.eval_placement_inset_m < 0.:
+        parser.error('--eval-placement-inset-m must be finite and nonnegative')
+    if args.eval_placement_inset_m and not (args.sim_engine == 'newton' and args.newton_sensors == 'both'
+            and args.start and args.eval_declared_size):
+        parser.error('--eval-placement-inset-m requires Newton --start --newton-sensors both --eval-declared-size')
+    if args.driver_timeout_s is not None:
+        if not args.start:parser.error('--driver-timeout-s requires --start')
+        try:client_timeout_s(start=True,driver_timeout_s=args.driver_timeout_s)
+        except ValueError as error:parser.error(str(error))
+    if args.sim_engine in STEP_ENGINES:
+        if args.sim_engine in CARGO_ENGINES and (args.newton_reference or args.newton_entities
+                or args.eval_declared_size):
+            parser.error(f'{args.sim_engine} requires measured boxes without Kamino reference or entity checks')
+        allowed = {'evidence', 'domain', 'profile_config', 'build_receipt', 'sim_engine',
+                   'newton_sensors', 'newton_assets', 'newton_clock_steps', 'newton_dt_ms', 'newton_cycle', 'newton_arm', 'newton_reference', 'newton_entities'}
+        if args.newton_sensors:
+            allowed.update(ratios)
+            if not args.newton_cycle or args.newton_entities:
+                parser.error('Simulated sensors require the controlled cargo cycle')
+            profile = ROOT / 'scripts/production/config/observed_cpp_vertical.yaml'
+            if args.profile_config and args.profile_config.resolve() != profile.resolve():
+                parser.error('Simulated sensors require observed_cpp_vertical.yaml')
+            if args.newton_sensors == 'both':
+                allowed.update(('start', 'driver_timeout_s'))
+                if args.start:
+                    allowed.update(('eval_declared_size', 'sim_pickup_truth'))
+                    allowed.add('eval_placement_inset_m')
+                    allowed.add('newton_attachment_config')
+                    if args.eval_declared_size and args.box_count != 1:
+                        parser.error('Newton declared-size evaluation is single-box only')
+                    if args.box_count != 1:
+                        if not 2 <= args.box_count <= 6:
+                            parser.error('The staged world supports 1 to 6 registered bodies')
+                        allowed.add('box_count')
+                if args.start and args.entry_survey_config:
+                    if not newton_entry_survey_allowed(args.entry_survey_config):
+                        parser.error('Newton entry survey requires a production V2, single-sweep or surface config')
+                    allowed.add('entry_survey_config')
+        step_limit = 40000 if args.newton_cycle else 10000
+        if args.newton_sensors == 'both' and args.start and args.newton_dt_ms:
+            # Allow a full measured cycle including post-release exploration.
+            step_limit = (600_000 // args.newton_dt_ms) * args.box_count
+        if (any(v != parser.get_default(k) for k, v in vars(args).items() if k not in allowed)
+                or (args.newton_cycle and (not args.newton_arm or (args.sim_engine == "newton" and not args.newton_reference)))
+                or (args.newton_entities and (args.newton_arm or not args.newton_reference))
+                or args.domain != 88 or not args.newton_assets or not args.newton_dt_ms
+                or not 1 <= (args.newton_clock_steps or 0) <= step_limit):
+            parser.error(f'{args.sim_engine} supports bounded clock, arm or pickup checks only. Use --domain 88, '
+                         f'--newton-assets, --newton-dt-ms and --newton-clock-steps 1..{step_limit}')
+        from newton_clock import run
+        return run(ROOT, args, residuals, finish_owned_launch)
+    if args.newton_sensors or args.newton_cycle or args.newton_entities or args.newton_reference or args.newton_arm or args.semantic_deps is None or any(value is not None for value in (
+            args.newton_assets, args.newton_dt_ms, args.newton_clock_steps)):
+        parser.error('Gazebo requires --semantic-deps and rejects Newton clock options')
+    from luggage_sim_runtime.skip_diagnostic import require_control_options
     from luggage_planning.joint_operation.collection_diagnostics import diagnostic_roots
     try:
         campaign, configured = diagnostic_roots()
@@ -457,10 +505,6 @@ def main():
     if not 1 <= args.box_count <= 64:parser.error('--box-count must be 1..64')
     if args.three_box and args.box_count!=1:parser.error('--three-box sets its own count')
     if args.box_count>1 and not args.start:parser.error('--box-count requires --start')
-    if args.driver_timeout_s is not None:
-        if not args.start:parser.error('--driver-timeout-s requires --start')
-        try:client_timeout_s(start=True,driver_timeout_s=args.driver_timeout_s)
-        except ValueError as error:parser.error(str(error))
     try:
         validate_fixture_options(enabled=args.depth_dropout_fixture is not None,
             start=args.start, capture_suction_inputs=args.capture_suction_inputs)
@@ -476,7 +520,7 @@ def main():
         env['ELFIN_POSITION_DECISIONS'] = str(decisions)
     if args.capture_physics:env['ELFIN_BOX_CONTACT_TOPIC']='/loading/eval_contacts'
     suction_capture = configure_capture(env, folder, enabled=args.capture_suction_inputs)
-    manifest = dict(started_at=datetime.now().astimezone().isoformat(),start_authorized=args.start,
+    manifest = dict(engine='gazebo', run_id=begin_run(), started_at=datetime.now().astimezone().isoformat(),start_authorized=args.start,
         started_monotonic_ns=time.monotonic_ns(),
         revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         dirty=subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).splitlines(),
@@ -490,11 +534,16 @@ def main():
     def write():
         (folder/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     write()
+    def reject_preflight(code):
+        manifest.update(preflight_exit_code=code, first_failure=dict(
+            stage='infrastructure', code=manifest.get('outcome', 'PREFLIGHT_REJECTED')))
+        write()
+        return adjudicate(folder, manifest)
+
     # Freeze and check the effective consumer before dependencies, discovery or
     # Gazebo. A declared-empty map cannot pass the selected measured-LiDAR judge.
     # Preserve that refusal instead of completing a physical cycle first.
     from capture_contract import evaluate as evaluate_capture_contract
-    import yaml
     try:
         source_profile = (args.profile_config.resolve() if args.profile_config else
             Path(get_package_share_directory('luggage_gazebo'))/'config/joint_operation.profile.yaml')
@@ -502,6 +551,17 @@ def main():
         profile.write_bytes(source_profile.read_bytes())
         manifest['profile_source'] = str(source_profile)
         manifest['profile_sha256'] = hashlib.sha256(profile.read_bytes()).hexdigest()
+        from luggage_description.operation_defaults import resolve_operation
+        from luggage_description.runtime_profile import load_profile
+        launch_options = dict(run_dir=folder/'runtime', semantic_deps=args.semantic_deps,
+            occupancy_backend=args.occupancy_backend, observation_sources=args.observation_sources,
+            eval_declared_size=args.eval_declared_size, position_ranker=args.position_ranker,
+            policy_weights=args.policy_weights, **ratios)
+        overrides = simulation_overrides(**launch_options)
+        profile_runtime = resolve_operation(get_package_share_directory('luggage_description'),
+                                            load_profile(profile), overrides)
+        manifest['operation_config_sha256'] = profile_runtime.digest
+        manifest.update(ratio_receipt(profile_runtime))
         admission = evaluate_capture_contract(profile, observation_sources=args.observation_sources,
             map_initialization=args.map_initialization, start=args.start)
         manifest['capture_contract'] = admission
@@ -509,16 +569,15 @@ def main():
             raise ValueError(admission['reasons'][0])
         if args.stack14_case and admission['selected_sources'] != 'lidar':
             raise ValueError('STACK14_REQUIRES_LIDAR_ONLY_OCC')
-        profile_runtime = yaml.safe_load(profile.read_text()).get('runtime',{})
         from luggage_planning.joint_operation.vertical_policy import resolve_runtime_policy
         policy = resolve_runtime_policy(profile_runtime)
         if policy is not None:
             manifest['vertical_policy'] = dict(
                 source=str(profile_runtime.get('operation_vertical_policy_file') or '').strip() or 'builtin_adaptive',
                 digest=policy.digest, **policy.as_dict())
-        composed = str(profile_runtime.get('pickup_in_process', False)).lower() == 'true'
+        composed = profile_runtime['pickup_in_process'] == 'true'
         manifest['pickup'] = {
-            'mode': profile_runtime.get('pickup_mode', 'continuous'),
+            'mode': profile_runtime['pickup_mode'],
             'executables': (['pickup_pipeline_node.py'] if composed else [
                 'sensor_preprocessor_node.py', 'semantic_segmenter_node.py',
                 'semantic_point_filter_node.py', 'luggage_detector_node.py']),
@@ -527,10 +586,13 @@ def main():
     except (OSError,ValueError,TypeError) as error:
         manifest.update(outcome='CAPTURE_CONTRACT_REFUSED',nodes_started=0,
             exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
-        write();return 2
-    from luggage_planning.deploy.ranker_launch import ranker_binding, simulation_ranker
+        write();return reject_preflight(2)
+    from luggage_planning.deploy.ranker_launch import ranker_binding, launch_ranker
     try:
-        selection = simulation_ranker(profile, args.position_ranker, args.policy_weights)
+        from luggage_description.runtime_profile import PROFILE_SENTINEL
+        if args.policy_weights == PROFILE_SENTINEL:
+            raise ValueError('ABSOLUTE_MODEL_SAFETENSORS_REQUIRED')
+        selection = launch_ranker(profile_runtime)
         binding = ranker_binding(selection)
         if binding:
             manifest['position_ranking'] = binding
@@ -539,14 +601,14 @@ def main():
             exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
         write()
         print(manifest['exception'])
-        return 2
+        return reject_preflight(2)
     write()
     try:
         manifest['depth_dropout_fixture'] = configure_fixture(env, folder, args.depth_dropout_fixture)
     except (OSError, ValueError, TypeError, KeyError) as error:
         manifest.update(outcome='INVALID_DEPTH_DROPOUT_CONFIG',nodes_started=0,
             exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
-        write();return 2
+        write();return reject_preflight(2)
     verified_input = None
     if args.verified_empty_record:
         from luggage_mapping.verified_empty import VerifiedEmptyRegion
@@ -560,7 +622,7 @@ def main():
         except (OSError, ValueError, TypeError, KeyError) as error:
             manifest.update(outcome='INVALID_VERIFIED_EMPTY_RECORD', nodes_started=0,
                 exception=type(error).__name__+':'+str(error), capture_complete=True, replay_possible=True)
-            write();return 2
+            write();return reject_preflight(2)
     recovery_input=None
     if args.pickup_recovery_config:
         try:
@@ -569,7 +631,7 @@ def main():
         except (OSError,ValueError,TypeError,KeyError) as error:
             manifest.update(outcome='INVALID_PICKUP_RECOVERY_CONFIG',nodes_started=0,
                 exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
-            write();return 2
+            write();return reject_preflight(2)
         write()
     if args.capture_suction_inputs:
         try:
@@ -581,7 +643,7 @@ def main():
         except (OSError,ValueError,TypeError,KeyError) as error:
             manifest.update(outcome='INVALID_SUCTION_CAPTURE_CONFIG',nodes_started=0,
                 exception=type(error).__name__+':'+str(error),capture_complete=True,replay_possible=True)
-            write();return 2
+            write();return reject_preflight(2)
         write()
     survey_input = None
     if args.entry_survey_config:
@@ -595,7 +657,7 @@ def main():
         except (OSError, ValueError, TypeError, KeyError) as error:
             manifest.update(outcome='INVALID_ENTRY_SURVEY_CONFIG', nodes_started=0,
                 exception=type(error).__name__+':'+str(error), capture_complete=True, replay_possible=True)
-            write();return 2
+            write();return reject_preflight(2)
         write()
     preload = {}
     if args.preload_case or args.stack14_case:
@@ -621,7 +683,7 @@ def main():
                             exception=type(error).__name__+':'+str(error), capture_complete=True, replay_possible=True)
             write()
             print(manifest['exception'])
-            return 2
+            return reject_preflight(2)
         manifest['stack14_case' if args.stack14_case else 'preload_case'] = preload
         write()
     view_input=None
@@ -634,11 +696,11 @@ def main():
     if occupied:
         manifest.update(outcome='QUEUED_FOREIGN_SIM',foreign_processes=occupied,capture_complete=True,
                         replay_possible=True,nodes_started=0)
-        write();print('Simulation slot occupied; no stack started. '+str(folder));return 75
+        write();print('Simulation slot occupied; no stack started. '+str(folder));return reject_preflight(75)
     if not (args.semantic_deps/'DEPLOYED.json').is_file():
         manifest.update(outcome='DEPENDENCY_PREFIX_MISSING',nodes_started=0,capture_complete=True,
                         replay_possible=True)
-        write();return 2
+        write();return reject_preflight(2)
     # Preserve source bytes, including pre-existing shared untracked runtime
     # modules. A dirty hash alone is not a replay artifact.
     suffixes={'.py','.cpp','.h','.hpp','.yaml','.yml','.json','.xml','.msg','.srv',
@@ -649,7 +711,7 @@ def main():
     changed=[name for name,digest in receipt['source_after'].items()
         if not (ROOT/name).is_file() or hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=digest]
     if changed:
-        manifest.update(outcome='SOURCE_CHANGED_SINCE_BUILD',changed=changed);write();return 2
+        manifest.update(outcome='SOURCE_CHANGED_SINCE_BUILD',changed=changed);write();return reject_preflight(2)
     manifest['build_receipt']=str(args.build_receipt.resolve())
     (folder/'build_receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
     with tarfile.open(folder/'runtime_sources.tar.gz','w:gz') as archive:
@@ -664,7 +726,7 @@ def main():
     pidfile = Path('/tmp/elfin_humble_sim.pid')
     if pidfile.exists():
         manifest.update(outcome='PIDFILE_REQUIRES_OWNER_REVIEW',pidfile=pidfile.read_text())
-        write();return 75
+        write();return reject_preflight(75)
     # One persistent discovery probe, no repeated ros2 CLI graph polling.
     import rclpy
     os.environ.update(ROS_DOMAIN_ID=str(args.domain),ROS_LOCALHOST_ONLY='1')
@@ -675,27 +737,28 @@ def main():
     prior_clock=probe.count_publishers('/clock')
     if prior_clock:
         manifest.update(outcome='PRIOR_CLOCK_PUBLISHER',prior_clock_publishers=prior_clock)
-        write();probe.destroy_node();rclpy.shutdown();return 75
+        write();probe.destroy_node();rclpy.shutdown();return reject_preflight(75)
     operation_budgets=dict(
-        preparation_budget_s=float(profile_runtime.get('operation_prepare_budget_s',300.)),
-        execution_budget_s=float(profile_runtime.get('operation_execution_budget_s',600.)))
+        preparation_budget_s=float(profile_runtime['operation_prepare_budget_s']),
+        execution_budget_s=float(profile_runtime['operation_execution_budget_s']))
     manifest['operation_budgets']=operation_budgets
-    command=simulation_launch_command(profile,folder/'runtime',args.semantic_deps,
-                                     args.occupancy_backend,args.observation_sources,
-                                     eval_declared_size=args.eval_declared_size,
-                                     position_ranker=args.position_ranker, policy_weights=args.policy_weights,
-                                     preload_world=preload.get('world'))
+    budget = SessionBudget.resolve(start=args.start, three_box=args.three_box, box_count=args.box_count,
+        prepick_replans=args.prepick_replans, recovery_receipt=manifest.get('pickup_recovery_config'),
+        driver_timeout_s=args.driver_timeout_s, entry_survey_receipt=manifest.get('entry_survey_config'),
+        **operation_budgets)
+    manifest['session_budget'] = budget.receipt()
+    command = simulation_launch_command(profile, **launch_options, preload_world=preload.get('world'))
     manifest['launch_command']=command
     write()
     manifest.update(ign_partition=env['IGN_PARTITION'],three_box=args.three_box,
                     box_count=3 if args.three_box else args.box_count,
                     eval_contact_topic=env.get('ELFIN_BOX_CONTACT_TOPIC',''))
-    launch=bag=client=physics=metrics=None
+    launch=bag=physics=metrics=None
     metrics_log=None
     result=1
     try:
         with (folder/'launch.log').open('w') as log:
-            startup_deadline=time.monotonic()+180.
+            startup_deadline=time.monotonic()+budget.startup_s
             launch=subprocess.Popen(command,env=env,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
             pidfile.write_text(str(launch.pid)+'\n')
             manifest['launch_pid']=launch.pid
@@ -766,64 +829,63 @@ def main():
             with (folder/'bag.log').open('w') as baglog:
                 bag=subprocess.Popen(bag_command,env=env,stdout=baglog,stderr=subprocess.STDOUT,start_new_session=True)
                 def run_client(name,start=False):
-                    nonlocal client
                     command=client_command(folder/'runtime',folder/name,start=start,
                         three_box=args.three_box,failure_hold_s=args.failure_hold_s,
                         prepick_replans=args.prepick_replans,view_poses=view_input,pickup_recovery_config=recovery_input,
                         box_count=args.box_count,map_initialization=args.map_initialization,verified_empty_record=verified_input,
                         entry_survey_config=survey_input,entry_survey_only=args.entry_survey_only and start,safe_skip=args.safe_skip,safe_skip_control=args.safe_skip_control,
                         eval_declared_size=args.eval_declared_size, first_placement_task=preload.get('first_task'))
-                    row=dict(stage=name,command=command,begin=time.monotonic())
+                    row = dict(stage=name)
                     manifest['stages'].append(row)
+                    from failure_window import FailureSnapshots
+                    event_snapshots=[0]
+                    def event_flush():
+                        if collection_enabled and event_snapshots[0]>=5:
+                            return dict(success=False,reason='COLLECTION_EVENT_SNAPSHOT_CAP')
+                        event_snapshots[0]+=1
+                        return flush_sensor_snapshot(probe)
+                    failure_snapshots=FailureSnapshots(folder,event_flush) if start else None
+                    from collection_capture import ReleaseSnapshots
+                    release_snapshots=ReleaseSnapshots(folder,event_flush) if start and collection_enabled else None
+                    last_release_poll=[0.]
+                    from observation_snapshots import ObservationSnapshots
+                    observation_snapshots=(ObservationSnapshots(folder,lambda:flush_sensor_snapshot(probe),
+                        max_snapshots=initial_snapshots)
+                        if start and (survey_input or actual_sources in ('lidar','rgbd_lidar')) else None)
+                    def poll_capture():
+                        if failure_snapshots is not None:failure_snapshots.poll()
+                        if observation_snapshots is not None:observation_snapshots.poll()
+                        if release_snapshots is not None and time.monotonic()-last_release_poll[0]>=1.:
+                            last_release_poll[0]=time.monotonic();release_snapshots.poll()
+                    code = run_driver(command, folder/(name+'.log'), launch, row,
+                        budget.driver_s if start else budget.startup_s,
+                        env=env, metrics=metrics, physics=physics, record=write,
+                        deadline=None if start else startup_deadline, on_poll=poll_capture if start else None)
+                    if row['wait_stop_reason'] != 'client_exit' or code:
+                        manifest.setdefault('first_failure', dict(stage=name, code=row['wait_stop_reason'],
+                            exit_code=row['exit_code']))
+                    if release_snapshots is not None:
+                        manifest['release_snapshots']=release_snapshots.finish()
+                        manifest['collection_event_snapshot_calls']=event_snapshots[0]
+                        if not manifest['release_snapshots']['complete']:
+                            manifest['missing'].append('release sensor windows')
+                    if observation_snapshots is not None:
+                        manifest['observation_snapshots']=observation_snapshots.finish()
+                        if not manifest['observation_snapshots']['complete']:
+                            manifest['missing'].append('initial observation snapshots')
+                    if row['wait_stop_reason']=='runtime_metrics_exit':
+                        manifest['missing'].append('passive runtime metrics stopped before client')
+                    elif row['wait_stop_reason']=='reference_exit':
+                        manifest['missing'].append('physical reference stopped before client')
                     write()
-                    with (folder/(name+'.log')).open('w') as output:
-                        client=subprocess.Popen(command,env=env,stdout=output,stderr=subprocess.STDOUT,start_new_session=True)
-                        row['wall_budget_s']=client_timeout_s(start=start,
-                            three_box=args.three_box,prepick_replans=args.prepick_replans,
-                            recovery_receipt=manifest.get('pickup_recovery_config'),box_count=args.box_count,
-                            driver_timeout_s=args.driver_timeout_s,entry_survey_receipt=manifest.get('entry_survey_config'),**operation_budgets)
-                        write()
-                        deadline=time.monotonic()+row['wall_budget_s']
-                        if not start:deadline=min(deadline,startup_deadline)
-                        from failure_window import FailureSnapshots
-                        event_snapshots=[0]
-                        def event_flush():
-                            if collection_enabled and event_snapshots[0]>=5:
-                                return dict(success=False,reason='COLLECTION_EVENT_SNAPSHOT_CAP')
-                            event_snapshots[0]+=1
-                            return flush_sensor_snapshot(probe)
-                        failure_snapshots=FailureSnapshots(folder,event_flush) if start else None
-                        from collection_capture import ReleaseSnapshots
-                        release_snapshots=ReleaseSnapshots(folder,event_flush) if start and collection_enabled else None
-                        last_release_poll=[0.]
-                        from observation_snapshots import ObservationSnapshots
-                        observation_snapshots=(ObservationSnapshots(folder,lambda:flush_sensor_snapshot(probe),
-                            max_snapshots=initial_snapshots)
-                            if start and (survey_input or actual_sources in ('lidar','rgbd_lidar')) else None)
-                        def poll_capture():
-                            if failure_snapshots is not None:failure_snapshots.poll()
-                            if observation_snapshots is not None:observation_snapshots.poll()
-                            if release_snapshots is not None and time.monotonic()-last_release_poll[0]>=1.:
-                                last_release_poll[0]=time.monotonic();release_snapshots.poll()
-                        row['wait_stop_reason']=wait_owned_client(client,launch,metrics,physics,deadline,
-                            on_poll=poll_capture if start else None)
-                        if release_snapshots is not None:
-                            manifest['release_snapshots']=release_snapshots.finish()
-                            manifest['collection_event_snapshot_calls']=event_snapshots[0]
-                            if not manifest['release_snapshots']['complete']:
-                                manifest['missing'].append('release sensor windows')
-                        if observation_snapshots is not None:
-                            manifest['observation_snapshots']=observation_snapshots.finish()
-                            if not manifest['observation_snapshots']['complete']:
-                                manifest['missing'].append('initial observation snapshots')
-                        if row['wait_stop_reason']=='runtime_metrics_exit':
-                            manifest['missing'].append('passive runtime metrics stopped before client')
-                        elif row['wait_stop_reason']=='reference_exit':
-                            manifest['missing'].append('physical reference stopped before client')
-                        if client.poll() is None:stop(client)
-                    row.update(exit_code=client.returncode,elapsed_s=time.monotonic()-row['begin'])
-                    write();return client.returncode
-                result=run_client('readiness')
+                    return code
+                def record_startup_admission(admission):
+                    (folder/'startup_admission.json').write_text(json.dumps(admission,indent=2)+'\n')
+                    manifest['startup_admission']=admission;write()
+                from luggage_sim_runtime.startup_admission import run_after_controller_probe
+                result, _ = run_after_controller_probe(folder/'startup/controller_manager', launch,
+                    deadline=startup_deadline, on_ready=lambda: run_client('readiness'),
+                    on_admission=record_startup_admission)
                 if result == 0 and collection_enabled:
                     from collection_capture import capture_graph_contract
                     manifest['collection_graph_contract']=capture_graph_contract(
@@ -873,10 +935,7 @@ def main():
                         physics_command=['/usr/bin/python3',str(ROOT/'scripts/production/physics_reference.py'),
                             '--run-dir',str(folder/'runtime'),'--output',str(folder/'reference'),
                             '--contact-topic',env['ELFIN_BOX_CONTACT_TOPIC'],
-                            '--duration-s',str(client_timeout_s(start=args.start,three_box=args.three_box,
-                                prepick_replans=args.prepick_replans,recovery_receipt=manifest.get('pickup_recovery_config'),
-                                box_count=args.box_count,driver_timeout_s=args.driver_timeout_s,
-                                entry_survey_receipt=manifest.get('entry_survey_config'),**operation_budgets)+60.)]
+                            '--duration-s',str(budget.driver_s+60.)]
                         manifest['physics_command']=physics_command
                         write()
                         with (folder/'physics.log').open('w') as physics_log:
@@ -897,14 +956,8 @@ def main():
                             raise RuntimeError('REFERENCE_CAPTURE_HEALTH_REFUSED')
                         manifest['reference_capture_health']=reference_health;write()
                     return run_client('driver',True) if args.start else 0
-                def record_startup_admission(admission):
-                    (folder/'startup_admission.json').write_text(json.dumps(admission,indent=2)+'\n')
-                    manifest['startup_admission']=admission;write()
-                if result==0:
-                    from luggage_gazebo.startup_admission import run_after_controller_probe
-                    result,_=run_after_controller_probe(folder/'startup/controller_manager',launch,
-                        deadline=startup_deadline,on_ready=run_ready_work,
-                        on_admission=record_startup_admission)
+                if result == 0:
+                    result = run_ready_work()
                 manifest['launch_exit_code']=launch.poll()
                 # Flush the bounded pre-trigger cache before stopping sensors.
                 snapshot=flush_sensor_snapshot(probe)
@@ -927,6 +980,10 @@ def main():
                         manifest['capture_complete']=False
                 if not manifest['capture_complete']:manifest['missing'].append('nonempty bounded sensor bag')
                 write()
+    except KeyboardInterrupt:
+        result = 130
+        manifest.setdefault('first_failure', dict(stage='session', code='CANCELLED'))
+        write()
     except Exception as error:
         result=1
         manifest['exception']=type(error).__name__+':'+str(error)
@@ -938,7 +995,6 @@ def main():
                 manifest['exception_snapshot']=dict(success=False,reason=str(capture_error))
             write()
     finally:
-        stop(client)
         stop(bag)
         # Recorder owns its native queries: finish a current<=3s read before
         # terminating its stream. Group SIGINT could corrupt that final read.
@@ -980,13 +1036,22 @@ def main():
         manifest['outcome'],result=final_result(manifest,result,start=args.start,three_box=args.three_box,
             box_count=args.box_count,entry_survey_only=args.entry_survey_only,declared_size=args.eval_declared_size,
             driver=json.loads((folder/'driver/manifest.json').read_text()) if (folder/'driver/manifest.json').is_file() else None)
+        manifest['runner_exit_code'] = result
+        if manifest['outcome'] in ('FULL_CYCLE_PASS', 'TWO_BOX_PASS', 'THREE_BOX_PASS',
+                                    'FULL_CYCLE_PASS_DECLARED_SIZE'):
+            manifest['outcome'] = 'DRIVER_COMPLETED'
         manifest['finished_at']=datetime.now().astimezone().isoformat()
         manifest['finished_monotonic_ns']=time.monotonic_ns()
         write()
         probe.destroy_node();rclpy.shutdown()
-    print(json.dumps({key:manifest[key] for key in ('outcome','capture_complete','residuals_after')}))
-    return result or (1 if manifest['residuals_after'] else 0)
+    return adjudicate(folder, manifest)
 
 
 if __name__=='__main__':
+    def request_cancel(signum, frame):
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, request_cancel)
+    signal.signal(signal.SIGINT, request_cancel)
     raise SystemExit(main())

@@ -19,6 +19,16 @@ def load_layout(root):
                 or not re.fullmatch(r'luggage_planning\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*', new)):
             raise ValueError('invalid relocated module name')
     # Multiple retired re-exports may share the same surviving implementation.
+    if (Path(root)/'src/luggage_sim_runtime').is_dir():
+        moved = """acquisition_capture depth_image_adapter entry_survey entry_view_intent
+        lidar_sight mid360_scan_pattern newton_operation_launch observer_failure_capture
+        operation_connection_launch operation_container_observation operation_cycle operation_driver_map
+        operation_entry_survey operation_initialization operation_launch operation_map_launch
+        operation_motion operation_pickup operation_readiness operation_skip
+        operation_workload pickup_protocol selected_suction_capture sensor_window_progress
+        simulation_pickup_workspace skip_diagnostic startup_probe startup_admission startup_joint_target startup_observation
+        startup_view_inputs startup_view_intent""".split()
+        modules.update({f'luggage_gazebo.{name}': f'luggage_sim_runtime.{name}' for name in moved})
     return modules
 
 
@@ -64,6 +74,15 @@ def prune_relocated_modules(root, prefix):
         if not target.resolve().is_relative_to(installed.resolve()):
             raise ValueError('retired module escapes installed package')
         obsolete.append(target)
+    if 'luggage_gazebo.operation_cycle' in modules:
+        driver = 'joint_operation_sim_driver.py'
+        current = Path(prefix)/'luggage_sim_runtime/lib/luggage_sim_runtime'/driver
+        old = Path(prefix)/'luggage_gazebo/lib/luggage_gazebo'/driver
+        if not current.is_file() or not old.parent.resolve().is_relative_to(Path(prefix).resolve()):
+            raise ValueError('invalid simulation driver migration')
+        obsolete.append(old)
+        if (current.parent/"controller_manager_probe.py").is_file():
+            obsolete.append(old.parent/"wait_controller_manager.py")
     removed = []
     for path in obsolete:
         if path.is_file() or path.is_symlink():

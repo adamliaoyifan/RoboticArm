@@ -1,0 +1,13 @@
+{
+  "12/ae672ae5cc3bfed8d0785bb0378f6b22bcf38937/dual15": ["FAIL", "NEWTON_ACQUISITION"],
+  "12/f48d1753e5c66ab7da43aa7ae2efe0b0ce512981/dual17": ["REFUSED", "NATIVE_REFUSAL"],
+  "12/dd17f2eceddd3fa432a350ec0ca97e20bfeb7e51/dual24": ["FAIL", "DETECTION_TIMEOUT"],
+  "12/dd17f2eceddd3fa432a350ec0ca97e20bfeb7e51/dual25": ["FAIL", "HELD_PAYLOAD_COLLISION"],
+  "12/cf3cc1231af16f95a414792f2dd41e326a96675e/dual26": ["FAIL", "POST_PLACE_COVERAGE_FAILED", 258],
+  "12/cf3cc1231af16f95a414792f2dd41e326a96675e/dual27": ["FAIL", "POST_PLACE_COVERAGE_FAILED", 259],
+  "18-floor/31786d76/dual28": ["PASS", null, 454],
+  "19-architecture/000b9e57/C1": ["FAIL", "HELD_PAYLOAD_COLLISION"],
+  "19-architecture/000b9e57/C2": ["PASS", null, 426],
+  "19-architecture/eb438740/C3": ["PASS", null, 440],
+  "19-architecture/eb438740/cancel-held": ["CANCELLED", "CANCELLED"]
+}

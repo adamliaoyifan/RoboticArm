@@ -7,11 +7,11 @@ import pytest
 import yaml
 from collections import Counter
 
-from luggage_gazebo.operation_workload import failure_classification
+from luggage_sim_runtime.operation_workload import failure_classification
 
 
 def test_capacity_resource_stop_is_preserved_and_never_called_a_full_bin(tmp_path):
-    from luggage_gazebo.operation_workload import require_capacity_resource_headroom
+    from luggage_sim_runtime.operation_workload import require_capacity_resource_headroom
     records=[]
     record=lambda *args:records.append(args)
     require_capacity_resource_headroom(tmp_path/'runtime',record)

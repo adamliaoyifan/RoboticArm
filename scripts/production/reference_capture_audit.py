@@ -204,8 +204,21 @@ def main():
     parser.add_argument('--run',type=Path,required=True,help='Run directory or its manifest.json')
     parser.add_argument('--process-exit-code',type=int,required=True)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument("--newton-assets", type=Path, help="Verify Newton A and PR09a pickup fixture evidence")
     args=parser.parse_args()
-    result=audit_reference(args.run,args.process_exit_code)
+    if args.newton_assets:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        from luggage_newton.reference import audit
+        try:
+            if args.process_exit_code != 0:
+                raise ValueError("unsuccessful Newton process")
+            run = args.run.parent if args.run.name == "manifest.json" else args.run
+            result = dict(audit(run, args.newton_assets), complete=True, verdict="FIXTURE_CAPTURED")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            result = dict(complete=False, verdict="INCOMPLETE", reasons=[str(exc)])
+    else:
+        result=audit_reference(args.run,args.process_exit_code)
     with args.output.open('x') as stream:stream.write(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result))
     return 0 if result['complete'] else 1

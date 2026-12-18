@@ -1,3 +1,7 @@
+placement:
+  min_support_ratio: 0.60
+observation:
+  post_place_min_coverage_ratio: 0.60
 runtime:
   planning_pipeline: joint_operation
   occupancy_backend: observer

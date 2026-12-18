@@ -34,11 +34,32 @@ def test_recorder_main_distinguishes_requested_stop_from_lost_stream(case_archiv
     def read(*args):
         reads[0]+=1;events.append('contact_data' if reads[0]==1 else 'contact_eof')
         return raw if reads[0]==1 else b''
-    def pose(*args,**kwargs):
-        events.append('pose_read');return SimpleNamespace(returncode=0,stdout=b'controlled_pose_payload' if pose_present else b'')
+    class PoseStream:
+        MESSAGE_LIMIT = module.ReferencePoseStream.MESSAGE_LIMIT
+        STDERR_LIMIT = module.ReferencePoseStream.STDERR_LIMIT
+        error = ""
+        buffer = stderr = b""
+        latest = None
+
+        def __init__(self, command):
+            assert command[-1] == "/world/airport_loading/pose/info"
+            self.process = SimpleNamespace(pid=123)
+
+        def sample(self, timeout_s):
+            events.append("pose_read")
+            payload = (b'header { stamp { sec: 7 } }\n'
+                       b'pose { name: "fixture" id: 1 position { z: 1 } orientation { w: 1 } }\n\n')
+            self.latest = (1, payload if pose_present else b"", int(clock[0]*1e9))
+            return self.latest
+
+        def stop(self):
+            events.append("pose_stop")
+            return {}
+
+    monkeypatch.setattr(module, "ReferencePoseStream", PoseStream)
     monkeypatch.setattr(module,'signal',SimpleNamespace(SIGINT=signal.SIGINT,SIGTERM=signal.SIGTERM,
         signal=lambda number,callback:handlers.__setitem__(number,callback)))
-    monkeypatch.setattr(module,'subprocess',SimpleNamespace(Popen=lambda *a,**k:process,run=pose,TimeoutExpired=subprocess.TimeoutExpired,PIPE=subprocess.PIPE))
+    monkeypatch.setattr(module,'subprocess',SimpleNamespace(Popen=lambda *a,**k:process,TimeoutExpired=subprocess.TimeoutExpired,PIPE=subprocess.PIPE))
     monkeypatch.setattr(module,'select',SimpleNamespace(select=select))
     monkeypatch.setattr(module,'os',SimpleNamespace(set_blocking=lambda *a:None,read=read,environ={}))
     monkeypatch.setattr(module,'time',SimpleNamespace(monotonic=monotonic,time=lambda:clock[0]))
@@ -53,8 +74,9 @@ def test_recorder_main_distinguishes_requested_stop_from_lost_stream(case_archiv
         case_archive.save('reference_terminal_summary',summary)
         assert code==(0 if stop_kind=='requested' and pose_present else 1)
         assert summary['capture_complete']==(stop_kind=='requested' and pose_present)
+        assert events.count('pose_stop') == events.count('pose_read') == 1
         assert summary['messages']==(1 if pose_present else 0)
-        if not pose_present:assert summary['error']=='RuntimeError:REFERENCE_POSE_READ_FAILED'
+        if not pose_present:assert summary['error']=='RuntimeError:REFERENCE_POSE_FRAME_INVALID'
         elif stop_kind=='unexpected':assert summary['error']=='RuntimeError:CONTACT_STREAM_EXIT'
     finally:
         fake_stdout.close();case_archive.save('reference_boundary_events',dict(events=events,clock=clock[0],reads=reads[0]))

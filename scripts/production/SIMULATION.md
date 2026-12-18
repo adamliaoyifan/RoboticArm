@@ -1,5 +1,189 @@
 # Complete-operation simulation entry
 
+## Check a completed simulation
+
+After teardown, `simulation.py` closes `manifest.json` and indexes the files in
+`evidence.json`. A separate process checks the sealed files and publishes
+`acceptance.json` atomically. Use the command exit code and the receipt's
+`mode` and `verdict` together. The driver outcome describes the task only.
+
+To repeat the check, set `WORLD` to the directory containing `manifest.json`.
+Keep the optional output path outside that directory.
+
+```bash
+source scripts/setup/env.sh
+P=scripts/production
+"$P/run.sh" /usr/bin/python3 "$P/accept_simulation.py" "$WORLD" --output "$WORLD/../recheck.json"
+cmp "$WORLD/acceptance.json" "$WORLD/../recheck.json"
+```
+
+For historical recordings that predate the seal, omit `cmp`. The checker
+uses the available evidence and derives a legacy run ID from the manifest
+digest. A missing seal on a new run fails verification. For a Newton
+declared-size evaluation, add `--newton-eval-assets "$ASSETS"`.
+
+| Exit | Meaning |
+|---|---|
+| 0 | All checks required by the reported mode passed |
+| 1 | Failure, native refusal, incomplete evidence or an unavailable judge |
+| 2 | Invalid command or rejected configuration |
+| 75 | Startup resource conflict |
+| 130 | Cancelled |
+
+Only `engine=newton`, `mode=production` and `verdict=PASS` together establish a
+measured Newton cycle. `ready` covers startup without dispatch. `camera` and
+`lidar` cover the recorded streams. `declared_size` uses evaluation dimensions.
+Gazebo without a physical recording reports `gazebo_execution` for a measured
+operation. A `REFUSED` result requires the native Prepare response and evidence
+of zero Execute goals and vacuum requests. Inspect `first_failure` before
+`secondary_failures`. All evidence paths are relative to the run directory.
+The seal detects changes against the index supplied by the runner. Keep the
+original receipt and seal digest when archiving a run.
+
+## Development time allowance
+
+For a started Newton, MuJoCo or Isaac Lab cycle the outer driver now allows
+twice the sum of the entry survey and all per-box budgets. Use
+`--driver-timeout-s 3600` to set an explicit total wall allowance in seconds.
+Read `session_budget.driver_s` in the manifest. Readiness, stalled clock,
+overall action budgets, trajectory certification and physics step limits keep
+their existing deadlines. Gazebo keeps its existing defaults.
+The stepped simulation motion node allows 120 seconds of wall time to
+confirm a 0.5 second stable joint interval on the simulation clock. The
+velocity tolerance and enclosing action deadline still apply.
+
+A simulation may take longer than its simulated duration. Track elapsed time,
+real-time factor and resource usage as diagnostics during development.
+Do not use the historical performance comparison to block chain tests.
+Keep recorded failures, including missing evidence and physical violations.
+
+## Run a LiDAR cycle with simulated pickup truth
+
+Use the [development runbook](../../docs/runbooks/sim-chain-development.md)
+for a build, launch and independent review. Add `--sim-pickup-truth` to a
+started Newton, MuJoCo or Isaac Lab cycle with `--newton-sensors both`.
+This option excludes `--eval-declared-size`. Set `ELFIN_LIDAR_RAY_TIMING=per_ray`
+and `ELFIN_LIDAR_GEOMETRY=double` for the tested scan profile.
+
+This mode obtains pickup size, position, orientation and the suction surface
+from the active simulated mesh and pose. It keeps RGB-D publication and
+calibration, bypasses YOLO, and still uses LiDAR OCC for placement.
+Read `size_source=simulation_truth` and the acceptance mode
+(`newton_pickup_truth` or `environment_pickup_truth`) before interpreting a
+pass. These runs establish simulated operation with privileged pickup input.
+A pass gives no evidence of camera detection quality or real LiDAR fidelity.
+
+## Run measured boxes with MuJoCo or Isaac Lab
+
+Build the [Newton release](#build-and-select-a-newton-release) first.
+The two engines reuse its verified scene, S20 servo and kinematics, suction
+checks, ROS clock, RGB-D and LiDAR interfaces. The selected engine simulates
+free cargo and reports contacts. While held, cargo follows the same rigid
+tool offset as in Newton. Release transfers the measured pose and twist.
+
+For MuJoCo, install the Python bindings for `/usr/bin/python3` (tested with
+3.12.0). For Isaac Lab, set `ISAACLAB_PATH` to the checkout containing
+`source/isaaclab` and `_isaac_sim/python.sh` (default `$HOME/IsaacLab`,
+tested with Isaac Lab 2.3 and Isaac Sim 5.1). Each engine runs headless in
+its own process. Missing dependencies stop startup.
+
+For RGB-D, export `LUGGAGE_SEMANTIC_PYDEPS` with the absolute path to the
+frozen semantic dependencies containing `DEPLOYED.json`.
+Set `ENGINE=mujoco` or `ENGINE=isaaclab`. Use the same `ASSETS` and `OUT`
+as the build. Give each run a fresh evidence directory.
+
+```bash
+P=scripts/production
+"$P/run.sh" /usr/bin/python3 "$P/simulation.py" --sim-engine "$ENGINE" \
+  --build-receipt "$OUT/build/manifest.json" --evidence "$OUT/$ENGINE-ready" \
+  --domain 88 --newton-assets "$ASSETS" --newton-dt-ms 10 --newton-clock-steps 40000 \
+  --newton-arm --newton-cycle --newton-sensors both
+```
+
+This checks readiness. Add `--start` to run the measured algorithm.
+For a clock and drop check alone, omit the last line and set
+`--newton-clock-steps 100`. Both 5 and 10 ms steps are supported.
+
+Check the solver and version in `hello.json`. The `environment_execution`
+verdict covers perception, planning and execution. It excludes Kamino's
+contact and impulse audit. Both engines use a convex cargo hull. MuJoCo
+uses a convex hull per static mesh and Isaac Lab uses static triangles.
+Contact results can differ. Declared dimensions, `--newton-reference`
+and `--newton-entities` require Newton.
+
+For a two-box development run append `--start --box-count 2` to the
+readiness command. Use a fresh evidence directory. Allocate up to
+`--newton-clock-steps 120000` at 10 ms or 240000 at 5 ms. The run stops
+when the driver finishes. The registered scene supports one to six identical
+carryons. Each step records the current pose and twist plus a 13-number row
+per registered body for multi-box runs. Placed bodies continue to move while
+the tool holds the next box. Future rows stay parked outside the sensor view.
+
+The native environment adapters use the installed solvers. The experimental
+contact algorithms on `feat/contact-capacity` remain isolated. A completed
+operation does not establish contact accuracy or maximum capacity.
+
+## Newton subsystem checks
+
+Gazebo remains the default. The Newton path requires a matching build receipt,
+the local approved asset directory and the isolated Newton interpreter.
+It accepts bounded clock or unloaded arm checks on localhost domain 88.
+The controlled single-box path requires `--newton-cycle --newton-arm
+--newton-reference`. With `--newton-sensors both` it checks readiness by
+default. Only `--start` authorizes the production cycle. The camera and lidar
+subsets cannot start an operation. Newton accepts only the approved
+`observed_cpp_vertical.yaml` sensor profile.
+
+The simulation backends accept independent `--min-support-ratio` and
+`--post-place-min-coverage-ratio` overrides. For 80% placement support with
+60% post-release coverage, append `--min-support-ratio 0.80
+--post-place-min-coverage-ratio 0.60` to the simulation command. Each value
+must be finite and within [0.60, 1.00]. Omitted values inherit the profile,
+then default to 0.60. Restart the session to apply changes. Check
+`resolved`, `setting_sources` and `operation_ratios_sha256` in the launch
+receipt. Coverage controls the fraction of qualified columns. The view
+count remains under `operation_post_place_views`.
+
+### Build and select a Newton release
+
+Set `HISTORY` to the original `docs/status/evidence/newton-migration` directory.
+Use a fresh absolute path for `ASSETS`. Set `NEWTON_PY` to the pinned physics
+interpreter. Set `OUT` to a fresh evidence directory. On the export host, run
+
+```bash
+source scripts/setup/env.sh
+P=scripts/production
+PYTHONPATH="$PWD/src/luggage_newton:$PYTHONPATH" /usr/bin/python3 "$P/newton_assets.py" export --source "$HISTORY" --out "$ASSETS"
+PYTHONPATH="$PWD/src/luggage_newton:$PYTHONPATH" /usr/bin/python3 "$P/newton_assets.py" verify "$ASSETS"
+"$P/build.sh" --newton-python "$NEWTON_PY" --newton-assets "$ASSETS" --evidence "$OUT/build"
+```
+
+On a fresh machine, supply the semantic weights with
+`--semantic-assets-source "$SEMANTIC_ASSETS"` during the build.
+Keep the interpreter at its recorded path. Copy `install/`, `scripts/production/`,
+`scripts/stop_sim.sh` and the package to the runtime host. Keep the build
+receipt with that installation. Use the [phase A commands](../../plans/2026-12-16-newton-phase-a.md#可复现命令)
+for readiness, a measured cycle and the independent audit.
+
+The package uses `luggage.newton.assets/1`. Its manifest lists paths relative to
+the package, byte counts, SHA256 hashes, source records, roles, calibration,
+frames, units, solver and supported steps. Only the exporter reads the original
+evidence. The runtime checks the approved digest, build receipt and installed
+files before starting the bridge. The isolated physics worker reports its own
+manifest digest in `hello.json`. Supply the waypoint file separately with
+`newton_map_probe.py --route` for a diagnostic motion test.
+
+To restore a prior release, select its installation and runner, then pass
+`--newton-assets "$PRIOR_ASSETS" --build-receipt "$PRIOR_BUILD/manifest.json"`
+to that runner. Keep the matching interpreter. Use the original auditor for
+pre-package archives that record absolute mesh paths.
+
+The controlled cycle records single-box contacts to disk.
+See [control](../../research/newton_scene/CONTROL.md),
+[clearance](../../research/newton_scene/MOTION.md) and
+[contact evidence](../../research/newton_scene/PICKUP.md) for replay commands
+and qualification limits.
+
 ## Stack14 private preload cases
 
 `--stack14-case A|B|C|D|E|F|G` selects a private preloaded SDF before the
@@ -203,14 +387,14 @@ qualification is a separate run and must not be inferred from component tests.
 Launch performs no authorized cycle. Readiness-only client:
 
 ```bash
-scripts/production/run.sh ros2 run luggage_gazebo joint_operation_sim_driver.py \
+scripts/production/run.sh ros2 run luggage_sim_runtime joint_operation_sim_driver.py \
   --run-dir /absolute/fresh/run --evidence /absolute/fresh/run/readiness
 ```
 
 Explicit simulation operator start:
 
 ```bash
-scripts/production/run.sh ros2 run luggage_gazebo joint_operation_sim_driver.py \
+scripts/production/run.sh ros2 run luggage_sim_runtime joint_operation_sim_driver.py \
   --start --run-dir /absolute/fresh/run --evidence /absolute/fresh/run/driver
 ```
 
@@ -767,3 +951,52 @@ Read the original audit as a two-view check. Expect
 the fresh arrival receipt, matched TF, integration during motion, return
 snapshot, known volume and available supports separately. A completed sweep
 confers no planning permission. The trial does not change production defaults.
+
+### Newton collision-mesh size evaluation
+
+Append `--eval-declared-size` to a started Newton single-box command with
+`--newton-sensors both`. Default runs remain measured. The evaluation uses
+the pinned collision STL extents in the carryon's local axes, before the
+normal collision margin. At spawn the simulation publishes these dimensions
+on the existing evaluation topic. The declared collision box keeps the
+measured bottom at the pickup support, even when the mesh extends above
+the local suction patch. The detector keeps the observed suction plane,
+XY, yaw and exposure. The driver checks the resulting dimensions. No pose
+or occupied cells are copied from the simulator. Detection, suction selection,
+planning, certification, execution and post-release observation can still fail.
+
+Check `size_source=eval_perfect_geometry` even on failed runs. A successful
+evaluation reports `mode=declared_size` and `verdict=PASS`. The measured production
+audit rejects this fixture. Compare the driver's declared-size receipt with
+`operation/prepare/cpp/*/input.json` to verify the downstream input.
+
+### Newton 单箱地板评测
+
+在双路 Newton 运行中使用 `--start --newton-sensors both --eval-declared-size`，
+可追加 `--eval-placement-inset-m 0.05`。参数单位为米，默认 0。
+例如原边距为 20 mm 时，额外内缩 50 mm 使候选箱体四侧到名义边界至少留出
+70 mm。只改变水平候选生成和准入，保留高度、碰撞认证、支撑率及补扫判据。
+声明尺寸来自评测资产，箱体位置和吸附点仍取自感知。
+
+对运行目录和本次运行使用的 Newton 资产根目录执行独立验收。
+
+```bash
+scripts/production/run.sh /usr/bin/python3 scripts/production/accept_simulation.py "$WORLD" --newton-eval-assets "$ASSETS"
+```
+
+V1 要求完成地板放置和回程，持箱间隙为正。释放 5 秒后至记录末尾，横滚和
+俯仰绝对值均不超过 1°、水平漂移不超过 25 mm、箱心高度在 0.63–0.70 m 内。
+释放 8 秒后至记录末尾，地板平均载荷为 78.4 ± 1 N。该检查仅覆盖本次记录时长。
+省略 `--newton-eval-assets` 时，生产审计仍拒绝声明尺寸运行。
+
+### 资源回放
+
+在已加载工作区环境的根目录运行。以下两条命令从组件试验的原始文件重算 28 个图像与雷达窗口和 19 个物理窗口。使用与采集时一致的资产包。组件数据使用初测进程格式，无法恢复未记录的进程出生时间或订阅端延迟。
+
+```bash
+/usr/bin/python3 scripts/production/resource_probe.py --case assets --assets "$A" "$COMPONENTS"
+/usr/bin/python3 scripts/production/resource_probe.py --case engines --assets "$A" "$COMPONENTS"
+/usr/bin/python3 scripts/production/resource_probe.py --case cycle --replay "$CASE_DIR"
+```
+
+完整生产命令放在新目录参数后，见 [完整链路验证](CHAIN_REGRESSION.md)。CPU 100% 表示一个逻辑核。GPU 利用率按整卡计，显存按采样到的进程树去重。单资产独立取景的数值包括渲染器开销，不能相加估算全场景。组件回放不启动仿真，不代替闭环独立审计。

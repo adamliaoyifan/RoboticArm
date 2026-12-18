@@ -18,7 +18,7 @@ from sensor_msgs.msg import Image, CameraInfo, PointCloud2
 from luggage_perception.suction_input_capture import SuctionInputCapture
 from test_suction_patch_evaluator import INTR, NadirRenderer, make_b1_case, make_model, run_evaluator
 from suction_input_evidence import configure_capture, audit_selected_inputs
-from luggage_gazebo.acquisition_capture import RGB_TOPIC, RGB_ASSOCIATION_POLICY
+from luggage_sim_runtime.acquisition_capture import RGB_TOPIC, RGB_ASSOCIATION_POLICY
 
 
 def test_enabled_capture_reaches_actual_child_without_changing_other_environment(tmp_path):

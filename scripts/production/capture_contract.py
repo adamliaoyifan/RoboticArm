@@ -13,7 +13,7 @@ import yaml
 
 
 def evaluate(profile, *, observation_sources=None, map_initialization, start):
-    from luggage_gazebo.operation_launch import operation_o_sources
+    from luggage_sim_runtime.operation_launch import operation_o_sources
     if type(start) is not bool:
         raise ValueError('START_FLAG_MUST_BE_BOOLEAN')
     if map_initialization not in ('declared-empty', 'observed-only', 'verified-empty'):

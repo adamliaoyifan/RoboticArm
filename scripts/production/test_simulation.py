@@ -17,7 +17,7 @@ def module(name):
 def test_readiness_never_forwards_motion_or_cycle_flags():
     runner=module('simulation')
     command=runner.client_command('/run','/evidence',three_box=True,prepick_replans=2)
-    assert command[:4]==['ros2','run','luggage_gazebo','joint_operation_sim_driver.py']
+    assert command[:4]==['ros2','run','luggage_sim_runtime','joint_operation_sim_driver.py']
     assert '--start' not in command and '--three-box' not in command
     assert '--prepick-replans' not in command
     assert runner.client_timeout_s(start=False,three_box=True)==180.
@@ -57,11 +57,20 @@ def test_detector_diagnosis_topics_are_recorded_only_on_request():
     assert len(both)==len(set(both)) and set(both)==set(with_inputs)|set(diagnosed)
 
 
+def test_newton_surface_survey_requires_packaged_preset(tmp_path):
+    runner = module('simulation')
+    source = Path(__file__).with_name('config') / 'entry_survey_surface.json'
+    assert runner.newton_entry_survey_allowed(source)
+    frozen, _ = runner.freeze_entry_survey_config(source, tmp_path)
+    assert frozen.read_bytes() == source.read_bytes()
+    assert not runner.newton_entry_survey_allowed(frozen.rename(tmp_path / source.name))
+
+
 def test_entry_survey_is_frozen_forwarded_and_budgeted_once(tmp_path):
     import json
     import hashlib
     from dataclasses import asdict
-    from luggage_gazebo.entry_survey import EntrySurveySettings
+    from luggage_sim_runtime.entry_survey import EntrySurveySettings
     runner=module('simulation')
     source=tmp_path/'source.json'
     source.write_text(json.dumps(asdict(EntrySurveySettings())))
@@ -250,3 +259,229 @@ def test_physical_reference_keeps_explicit_recovery_stage(tmp_path):
     (folder/name).write_bytes(gzip.compress(json.dumps(dict(stage='RECOVERY_DISPATCH_1')).encode()))
     (folder/'manifest.json').write_text(json.dumps(dict(phase='FAULT',records=[dict(file=name)])))
     assert capture.current_phase(tmp_path)=='123_skip_abcdef:RECOVERY_DISPATCH_1:na'
+
+
+@pytest.mark.parametrize("extra", [
+    ["--sim-engine", "newton", "--start"], ["--sim-engine", "gazebo"], [],
+    ["--sim-engine", "newton", "--domain", "7"],
+    ["--sim-engine", "newton", "--three-box"],
+    ["--sim-engine", "newton", "--newton-entities"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-arm"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-reference"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-arm", "--newton-reference",
+     "--newton-clock-steps", "40001"],
+    ["--sim-engine", "newton", "--newton-entities", "--newton-arm", "--newton-reference"],
+    ["--eval-placement-inset-m", "0.05"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-arm", "--newton-reference",
+     "--newton-clock-steps", "100", "--eval-placement-inset-m", "0.05"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-arm", "--newton-reference",
+     "--newton-clock-steps", "100", "--newton-sensors", "both", "--eval-placement-inset-m", "0.05"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-arm", "--newton-reference",
+     "--newton-clock-steps", "100", "--newton-sensors", "both", "--start",
+     "--eval-declared-size", "--eval-placement-inset-m", "-0.05"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-arm", "--newton-reference",
+     "--newton-clock-steps", "100", "--newton-sensors", "both", "--start",
+     "--eval-declared-size", "--eval-placement-inset-m", "nan"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-arm", "--newton-reference",
+     "--newton-clock-steps", "100", "--newton-sensors", "both", "--box-count", "2"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-arm", "--newton-reference",
+     "--newton-clock-steps", "100", "--newton-sensors", "both", "--start",
+     "--eval-declared-size", "--box-count", "2"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-arm", "--newton-reference",
+     "--newton-clock-steps", "100", "--newton-sensors", "both", "--start",
+     "--box-count", "65"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-arm", "--newton-reference",
+     "--newton-clock-steps", "100", "--newton-sensors", "both", "--start",
+     "--box-count", "7"],
+    ["--sim-engine", "newton", "--newton-cycle", "--newton-arm", "--newton-reference",
+     "--newton-clock-steps", "100", "--newton-sensors", "both", "--start",
+     "--box-count", "0"],
+])
+def test_clock_probe_never_admits_motion_or_implicit_engine(monkeypatch, tmp_path, extra):
+    import sys
+    destination = tmp_path / "run"
+    monkeypatch.setattr(sys, "argv", ["simulation.py", "--evidence", str(destination),
+                        "--build-receipt", "receipt", "--domain", "88",
+                        "--newton-assets", "assets", "--newton-dt-ms", "10",
+                        "--newton-clock-steps", "100", *extra])
+    with pytest.raises(SystemExit) as result:
+        module("simulation").main()
+    assert result.value.code == 2
+    assert not destination.exists()
+
+
+@pytest.mark.parametrize('support', [.6, .8])
+@pytest.mark.parametrize('coverage', [.6, .8])
+def test_gazebo_and_newton_ratio_overrides_match(tmp_path, support, coverage):
+    from luggage_description.operation_defaults import resolve_operation
+    from luggage_description.operation_ratios import OperationRatios
+    from luggage_newton.operation import resolved_configuration
+    runner = module('simulation')
+    profile = runner.ROOT / 'scripts/production/config/observed_cpp_vertical.yaml'
+    options = dict(min_support_ratio=support, post_place_min_coverage_ratio=coverage)
+    command = runner.simulation_launch_command(profile, tmp_path, '/deps', 'observer', **options)
+    overrides = dict(item.split(':=', 1) for item in command if ':=' in item)
+    overrides.pop('profile_config')
+    gazebo = resolve_operation('/share', {}, overrides)
+    newton = resolved_configuration(profile, tmp_path, **options)
+    for config in (gazebo, newton):
+        assert OperationRatios.from_config(config) == OperationRatios(support, coverage)
+        assert all(config.sources[key] == 'CLI' for key in options)
+
+
+def test_gazebo_omitted_ratios_preserve_profile():
+    runner = module('simulation')
+    command = runner.simulation_launch_command('/profile', '/run', '/deps', 'observer', min_support_ratio=.8)
+    assert 'min_support_ratio:=0.8' in command
+    assert not any(item.startswith('post_place_min_coverage_ratio:=') for item in command)
+
+
+def test_newton_inset_flows_to_the_frozen_configuration(monkeypatch, tmp_path):
+    import sys
+    import types
+    seen = {}
+    fake = types.ModuleType('newton_clock')
+    def run(root, args, residuals, finish):
+        seen['inset'] = args.eval_placement_inset_m
+        seen['declared'] = args.eval_declared_size
+        return None
+    fake.run = run
+    monkeypatch.setitem(sys.modules, 'newton_clock', fake)
+    monkeypatch.setattr(sys, "argv", ["simulation.py", "--evidence", str(tmp_path / "run"),
+                        "--sim-engine", "newton",
+                        "--build-receipt", "receipt", "--domain", "88",
+                        "--newton-assets", "assets", "--newton-dt-ms", "10",
+                        "--newton-clock-steps", "100", "--newton-cycle", "--newton-arm",
+                        "--newton-reference", "--newton-sensors", "both", "--start",
+                        "--eval-declared-size", "--eval-placement-inset-m", "0.05"])
+    module("simulation").main()
+    assert seen == {'inset': .05, 'declared': True}
+    assert not (tmp_path / "run").exists()
+
+
+@pytest.mark.parametrize('sensor', ['lidar', 'camera', 'both'])
+def test_newton_cli_accepts_only_ratio_policy_overrides(tmp_path, monkeypatch, sensor):
+    import sys
+    import newton_clock
+    runner = module('simulation')
+    argv = ['simulation.py', '--evidence', str(tmp_path/'run'), '--build-receipt', 'receipt',
+            '--sim-engine', 'newton', '--domain', '88', '--newton-assets', 'assets',
+            '--newton-clock-steps', '100', '--newton-dt-ms', '10', '--newton-arm',
+            '--newton-reference', '--newton-cycle', '--newton-sensors', sensor,
+            '--min-support-ratio', '.8', '--post-place-min-coverage-ratio', '1']
+    monkeypatch.setattr(newton_clock, 'run', lambda root, args, *_: args)
+    monkeypatch.setattr(sys, 'argv', argv)
+    args = runner.main()
+    assert (args.min_support_ratio, args.post_place_min_coverage_ratio, args.start) == (.8, 1., False)
+    monkeypatch.setattr(sys, "argv", argv + ["--eval-declared-size"])
+    with pytest.raises(SystemExit):
+        runner.main()
+    monkeypatch.setattr(sys, "argv", argv + ["--start", "--eval-declared-size"])
+    if sensor == "both":
+        assert runner.main().eval_declared_size
+    else:
+        with pytest.raises(SystemExit):
+            runner.main()
+    for extra in (['--profile-config', 'other.yaml'], ['--observation-sources', 'rgbd']):
+        monkeypatch.setattr(sys, 'argv', argv + extra)
+        with pytest.raises(SystemExit) as result:
+            runner.main()
+        assert result.value.code == 2
+
+
+@pytest.mark.parametrize('flag', ['--min-support-ratio', '--post-place-min-coverage-ratio'])
+@pytest.mark.parametrize('invalid', ['.59', '1.01', 'nan', 'inf'])
+def test_invalid_ratios_rejected_before_evidence_creation(tmp_path, monkeypatch, flag, invalid):
+    import sys
+    monkeypatch.setattr(sys, 'argv', ['simulation.py', '--evidence', str(tmp_path/'run'),
+                        '--build-receipt', 'receipt', '--semantic-deps', '/deps', flag, invalid])
+    with pytest.raises(SystemExit) as result:
+        module('simulation').main()
+    assert result.value.code == 2
+    assert not (tmp_path/'run').exists()
+
+
+@pytest.mark.parametrize("engine", ["mujoco", "isaaclab"])
+def test_environment_uses_measured_cycle_without_kamino_reference(engine, monkeypatch, tmp_path):
+    import sys
+    import newton_clock
+    from simulation_verdict import mode_of, REQUIRED
+
+    runner = module("simulation")
+    monkeypatch.setattr(newton_clock, "run", lambda root, args, *rest: args)
+    argv = ["simulation.py", "--evidence", str(tmp_path / "world"), "--build-receipt", "receipt",
+            "--sim-engine", engine, "--domain", "88", "--newton-assets", "assets",
+            "--newton-dt-ms", "10", "--newton-clock-steps", "1000",
+            "--newton-cycle", "--newton-arm", "--newton-sensors", "both"]
+    for start in (False, True):
+        monkeypatch.setattr(sys, "argv", argv + (["--start"] if start else []))
+        args = runner.main()
+        assert (args.sim_engine, args.start, args.newton_reference) == (engine, start, False)
+        mode = mode_of(dict(engine=engine, sensors=args.newton_sensors, start_authorized=start))
+        assert mode == ("environment_execution" if start else "ready")
+        assert "physics" not in REQUIRED[mode]
+    for count in (2, 6):
+        monkeypatch.setattr(sys, "argv", argv + ["--start", "--box-count", str(count)])
+        assert runner.main().box_count == count
+    for option in (["--newton-reference"], ["--box-count", "7"], ["--eval-declared-size"]):
+        monkeypatch.setattr(sys, "argv", argv + ["--start", *option])
+        with pytest.raises(SystemExit) as error:
+            runner.main()
+        assert error.value.code == 2
+
+
+@pytest.mark.parametrize("engine", ["newton", "mujoco", "isaaclab"])
+def test_step_engine_wall_budget(engine, monkeypatch, tmp_path):
+    import sys
+    import newton_clock
+
+    runner = module("simulation")
+    monkeypatch.setattr(newton_clock, "run", lambda root, args, *rest: args)
+    argv = ["simulation.py", "--evidence", str(tmp_path / "world"), "--build-receipt", "receipt",
+            "--sim-engine", engine, "--domain", "88", "--newton-assets", "assets",
+            "--newton-dt-ms", "10", "--newton-clock-steps", "1000",
+            "--newton-cycle", "--newton-arm", "--newton-sensors", "both"]
+    if engine == "newton":
+        argv.append("--newton-reference")
+    config = dict(operation_prepare_budget_s=300, operation_execution_budget_s=600)
+    for options, seconds in [([], 180), (["--start"], 900), (["--start", "--sim-pickup-truth"], 1800),
+                             (["--start", "--driver-timeout-s", "2700"], 2700)]:
+        monkeypatch.setattr(sys, "argv", argv + options)
+        budget = newton_clock.operation_budget(runner.main(), None, config)
+        assert budget.driver_s == seconds
+        assert budget.startup_s == 180
+        if options:
+            assert (budget.prepare_s, budget.execute_s) == (300, 600)
+    for options in [["--driver-timeout-s", "500"], *[
+            ["--start", "--driver-timeout-s", v] for v in ("nan", "inf", "0", "-1")]]:
+        monkeypatch.setattr(sys, "argv", argv + options)
+        with pytest.raises(SystemExit):
+            runner.main()
+
+
+@pytest.mark.parametrize("engine", ["newton", "mujoco", "isaaclab", "gazebo"])
+def test_pickup_truth_only_on_explicit_started_stepped_cycles(engine, monkeypatch, tmp_path):
+    import sys
+    import newton_clock
+
+    runner = module("simulation")
+    monkeypatch.setattr(newton_clock, "run", lambda root, args, *rest: args)
+    argv = ["simulation.py", "--evidence", str(tmp_path / "world"), "--build-receipt", "receipt",
+            "--sim-engine", engine, "--domain", "88", "--newton-assets", "assets",
+            "--newton-dt-ms", "10", "--newton-clock-steps", "1000",
+            "--newton-cycle", "--newton-arm", "--sim-pickup-truth", "--newton-sensors"]
+    if engine == "newton":
+        argv.insert(1, "--newton-reference")
+    invalid = [["both"], ["camera", "--start"], ["lidar", "--start"],
+               ["both", "--start", "--eval-declared-size"]]
+    if engine == "gazebo":
+        invalid.append(["both", "--start"])
+    else:
+        monkeypatch.setattr(sys, "argv", argv + ["both", "--start"])
+        assert runner.main().sim_pickup_truth
+    for options in invalid:
+        monkeypatch.setattr(sys, "argv", argv + options)
+        with pytest.raises(SystemExit) as error:
+            runner.main()
+        assert error.value.code == 2
+    assert not (tmp_path / "world").exists()

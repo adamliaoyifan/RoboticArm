@@ -9,7 +9,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from luggage_gazebo.sensor_window_progress import (
+from luggage_sim_runtime.sensor_window_progress import (
     FAILURE_SENSOR_TOPICS, MAX_GAP_SECONDS, PRE_SECONDS, POST_SECONDS, SensorWindowProgress)
 
 # A failure is flushed after the post interval: the cache must retain both
