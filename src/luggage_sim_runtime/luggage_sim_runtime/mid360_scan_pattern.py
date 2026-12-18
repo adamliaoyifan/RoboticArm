@@ -98,3 +98,16 @@ class Mid360ScanPatternSampler:
         self._frame_index += 1
         sampled = points[idx].tobytes()
         return sampled, int(len(idx)), None
+
+
+def measured_schedule(offset_ns, directions):
+    """Keep only emission timing and unit directions. Never import recorded ranges."""
+    offsets = np.asarray(offset_ns)
+    rays = np.asarray(directions, dtype=float)
+    if (offsets.ndim != 1 or not offsets.size or offsets.dtype.kind != "i"
+            or rays.shape != (len(offsets), 3) or not np.isfinite(rays).all()
+            or not np.allclose(np.linalg.norm(rays, axis=1), 1., atol=1e-6, rtol=0)
+            or offsets.min() < 0 or offsets.max() >= 100_000_000):
+        raise ValueError("invalid MID360 schedule")
+    order = np.argsort(offsets, kind="stable")
+    return offsets[order], rays[order]

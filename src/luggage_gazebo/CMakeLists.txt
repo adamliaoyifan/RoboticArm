@@ -17,7 +17,6 @@ install(DIRECTORY launch worlds models config rviz
 )
 
 install(PROGRAMS
-  scripts/joint_operation_sim_driver.py
   scripts/pickup_box_spawner_node.py
   scripts/depth_image_republisher.py
   scripts/camera_info_alias.py
@@ -32,7 +31,6 @@ install(PROGRAMS
   scripts/cargo_map_integrate_eval_driver.py
   scripts/motion_occ_eval_driver.py
   scripts/m3_three_box_driver.py
-  scripts/wait_controller_manager.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -57,7 +55,6 @@ if(BUILD_TESTING)
   ament_add_pytest_test(depth_image_republisher_pytest test/test_depth_image_republisher.py)
   ament_add_pytest_test(dsim2_observe_geometry_pytest test/test_dsim2_observe_geometry.py)
   ament_add_pytest_test(place_only_fixture_pytest test/test_place_only_fixture.py)
-  ament_add_pytest_test(startup_probe_pytest test/test_startup_probe.py)
   ament_add_pytest_test(carry_transition_pytest test/test_carry_transition.py)
   ament_add_pytest_test(m3_place_event_order_pytest test/test_m3_place_event_order.py)
   ament_add_pytest_test(simulation_release_pytest test/test_simulation_release.py)

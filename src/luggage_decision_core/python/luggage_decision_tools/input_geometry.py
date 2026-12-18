@@ -9,6 +9,8 @@ import math
 import time
 import numpy as np
 from scipy.spatial.transform import Rotation
+from luggage_description.operation_ratios import MIN_SUPPORT_RATIO, checked_ratio, replay_ratios
+from luggage_description.payload_geometry.payload_envelope import departure_fields
 from .motion_rehearsal import pose
 from .evidence import sha256
 
@@ -30,13 +32,205 @@ def rectangles(values):
     return result
 
 
+def floor_contacts(surface, volume, hull):
+    """Clip sensor-free bottom cells to the calibrated interior floor.
+
+    Retain the original unknown surface and every blocked volume cell. These
+    partial columns cannot establish known area under an elevated placement.
+    """
+    nx, ny, _ = volume.dimensions_xyz
+    pitch = volume.resolution_m
+    ox, oy, floor = volume.origin_container
+    if (floor != hull.floor_z or floor != surface['floor_z_container']
+            or pitch != surface['resolution_m']
+            or (ox, oy) != tuple(surface['origin_xy_container'])
+            or surface['geometry_hash'] != hull.geometry_hash):
+        raise ValueError('FLOOR_SUPPORT_GRID_MISMATCH')
+
+    def bottom(data):
+        return np.frombuffer(data, dtype=np.uint8, count=nx*ny).reshape(ny, nx).T
+
+    active = np.asarray(volume.active[:nx*ny], dtype=bool).reshape(ny, nx).T
+    state = np.asarray(surface['state'])
+    # A fully observed column retains its existing clearance semantics.
+    full = (state == 'free') & (np.asarray(surface['confidence']) == 'sensor')
+    eligible = (active & (full | (state == 'unknown')) &
+                (bottom(volume.states) == 1) & (bottom(volume.evidence_sources) == 1))
+    max_y = hull.chamfer.floor_y if hull.chamfer is not None else hull.half_y
+    for x0, x1, y0, y1, complete in rectangles(np.where(eligible, full, None).tolist()):
+        lower = [max(-hull.half_x, ox+x0*pitch), max(-hull.half_y, oy+y0*pitch), floor]
+        upper = [min(hull.half_x, ox+x1*pitch), min(max_y, oy+y1*pitch), floor]
+        if lower[0] < upper[0] and lower[1] < upper[1]:
+            patch = dict(lower=lower, upper=upper, z_container=floor, observed=True,
+                         authority=volume.source.content_sha256)
+            if not complete:
+                patch['floor_only'] = True
+            yield patch
+
+
 def geometry_dto(fixture):
     from luggage_description.scene_tf_config_utils import load_scene_tf_config
     return observed_geometry(load_scene_tf_config(fixture['launch']['resolved']['scene_tf_config']),
-                             fixture['snapshot'], fixture['raw_scene'])
+                             fixture['snapshot'], fixture['raw_scene'],
+                             min_support_ratio=replay_ratios(fixture['launch']).min_support_ratio,
+                             eval_placement_inset_m=fixture['launch']['resolved'].get(
+                                 'eval_placement_inset_m', 0.))
 
 
-def observed_geometry(config, snapshot, raw_scene):
+def checked_inset(value):
+    """Finite nonnegative evaluation inset in metres; zero is the frozen behavior."""
+    value = float(value)
+    if not math.isfinite(value) or value < 0.:
+        raise ValueError('INVALID_EVAL_PLACEMENT_INSET')
+    return value
+
+
+MEASURED_DIRECTION_KINDS = ('body_slope', 'wheel_ends')
+#: Settling plus raster-quantization slack when matching a measured support
+#: rectangle to the placed box it bears (stack-margin-01 measured the nominal
+#: versus settled band at about 20 mm). Too small stamps fewer patches and
+#: fails closed downstream; misattribution is still barred by the XY rule.
+DIRECTION_ATTRIBUTION_Z_SLACK_M = 0.03
+
+
+def validated_direction(evidence):
+    """Measured signed end-direction evidence in the stack-margin P1 wire shape.
+
+    ``kind`` must name a measured evidence source; a rectangle symmetry angle
+    is never a direction. Yaw is (-pi, pi], the uncertainty is the certified
+    angular half-width below pi/2, confidence lives in [0, 1].
+    """
+    kind = evidence.get('kind')
+    if kind not in MEASURED_DIRECTION_KINDS:
+        raise ValueError('UNSUPPORTED_MEASURED_DIRECTION_KIND')
+    yaw, uncertainty, confidence = (float(evidence['yaw_rad']),
+                                    float(evidence['uncertainty_rad']),
+                                    float(evidence['confidence']))
+    if not math.isfinite(yaw) or not -math.pi < yaw <= math.pi:
+        raise ValueError('DIRECTION_YAW_OUT_OF_RANGE')
+    if not math.isfinite(uncertainty) or not 0. <= uncertainty < math.pi/2.:
+        raise ValueError('DIRECTION_UNCERTAINTY_OUT_OF_RANGE')
+    if not math.isfinite(confidence) or not 0. <= confidence <= 1.:
+        raise ValueError('DIRECTION_CONFIDENCE_OUT_OF_RANGE')
+    return dict(yaw_rad=yaw, kind=kind, uncertainty_rad=uncertainty,
+                confidence=confidence)
+
+
+def stamp_measured_directions(supports, placed, measured_directions, pitch=0.):
+    """Split merged raster strips at one uniquely identified nominal top.
+
+    A strip can cross a nominal boundary by a fraction of a cell. Its outer
+    sliver is still observed and blocks lower surfaces, but bears no load.
+    """
+    if not measured_directions:
+        return
+    evidence = {key: validated_direction(value) for key, value in measured_directions.items()}
+    edges = []
+    for patch in supports:
+        lo, hi = patch['lower'], patch['upper']
+        matches = [item for item in placed
+                   if abs(item['upper'][2] - patch['z_container']) <= DIRECTION_ATTRIBUTION_Z_SLACK_M
+                   and all(lo[k] < item['upper'][k] and hi[k] > item['lower'][k] for k in (0, 1))]
+        if len(matches) != 1 or matches[0]['id'] not in evidence:
+            continue
+        item = matches[0]
+        if any(lo[k] < item['lower'][k] - pitch or hi[k] > item['upper'][k] + pitch
+               for k in (0, 1)):
+            continue
+        lo, hi = lo.copy(), hi.copy()
+        for k in (0, 1):
+            if lo[k] < item['lower'][k]:
+                end = hi.copy()
+                end[k] = item['lower'][k]
+                edges.append(dict(patch, lower=lo.copy(), upper=end, non_bearing=True))
+                lo[k] = end[k]
+            if hi[k] > item['upper'][k]:
+                start = lo.copy()
+                start[k] = item['upper'][k]
+                edges.append(dict(patch, lower=start, upper=hi.copy(), non_bearing=True))
+                hi[k] = start[k]
+        patch.update(lower=lo, upper=hi, measured_direction=evidence[item['id']])
+    supports.extend(edges)
+
+
+def bearing_direction_body_frame(evidence_world, world_from_pick_box):
+    """World-frame pick-time evidence as a body-frame direction.
+
+    The body-frame yaw is a pose-independent property of the box, so the
+    decision can compare it against any candidate placement yaw.
+    """
+    validated = validated_direction(evidence_world)
+    rotation = world_from_pick_box[:3, :3]
+    pick_yaw = math.atan2(rotation[1, 0], rotation[0, 0])
+    body_yaw = (validated['yaw_rad'] - pick_yaw + math.pi) % (2.*math.pi) - math.pi
+    if body_yaw <= -math.pi:
+        body_yaw = math.pi
+    return dict(validated, yaw_rad=body_yaw)
+
+
+def domain_bearing_direction(normal_world, box_quaternion_xyzw, box_wdh, run_m):
+    """Measured end direction from the published top-domain fields, or None.
+
+    Uses the frozen observed-suction domain's already-fitted plane normal
+    and the box pose's long (width) axis with the shared perception
+    determinacy gates; no new fitting. The domain wire does not publish
+    the plane residual, so the uncertainty covers the end choice only
+    (residual term zero) and ``confidence`` stays 0.0 because no quality
+    metric is published. Indeterminate slope keeps stacking fail closed.
+    """
+    from luggage_perception.dynamic_top_surface import (
+        DynamicTopConfig, signed_end_direction_from_top_plane)
+    config = DynamicTopConfig()
+    width, depth = float(box_wdh[0]), float(box_wdh[1])
+    if width <= 0. or depth <= 0. or width / depth < config.aspect_yaw_threshold:
+        return None
+    rotation = Rotation.from_quat(tuple(float(q) for q in box_quaternion_xyzw)).as_matrix()
+    yaw, kind, uncertainty = signed_end_direction_from_top_plane(
+        np.asarray(normal_world, dtype=float), rotation[:, 0], run_m, 0., config)
+    if kind == 'indeterminate':
+        return None
+    pose = np.eye(4)
+    pose[:3, :3] = rotation
+    return bearing_direction_body_frame(
+        dict(yaw_rad=yaw, kind=kind, uncertainty_rad=uncertainty,
+             confidence=0.), pose)
+
+
+def placed_directions(records, surface, confirmation, min_support_ratio):
+    """Use measured endpoints from this lease. Occupied voxel edges cannot determine slope."""
+    from luggage_perception.dynamic_top_surface import DynamicTopConfig, bearing_from_top_samples
+    heights = confirmation.get('measured_top_z_container')
+    if heights is None or not records:
+        return {}
+    pitch = float(surface['resolution_m'])
+    z = np.asarray(heights, dtype=float)
+    sensor = ((np.asarray(surface['state']) == 'occupied') &
+              (np.asarray(surface['confidence']) == 'sensor'))
+    if z.shape != sensor.shape:
+        raise ValueError('BEARING_GRID_MISMATCH')
+    mask = np.isfinite(z) & sensor
+    xy = (np.argwhere(mask) + .5) * pitch + surface['origin_xy_container']
+    points = np.column_stack((xy, z[mask]))
+    result = {}
+    for record in records:
+        width, depth, height = record.geometry.nominal_dimensions_wdh
+        if width < DynamicTopConfig().aspect_yaw_threshold * depth:
+            continue
+        rotation = Rotation.from_quat(record.nominal_quaternion_xyzw).as_matrix()
+        local = (points - record.nominal_translation) @ rotation
+        inset = np.abs(rotation[:2, :2]).sum(axis=0) * pitch / 2.
+        inside = (np.abs(local[:, :2]) <= np.array([width, depth])/2. - inset).all(axis=1)
+        top = points[inside & (np.abs(local[:, 2] - height/2.) <= pitch)]
+        if len(top) * pitch**2 < min_support_ratio * width * depth:
+            continue
+        direction = bearing_from_top_samples(top, rotation[:, 0], pitch)
+        if direction is not None:
+            result[record.geometry.object_id] = direction
+    return result
+
+
+def observed_geometry(config, snapshot, raw_scene, *, min_support_ratio=MIN_SUPPORT_RATIO,
+                      eval_placement_inset_m=0.):
     from luggage_description.scene_tf_config_utils import world_transform
     from luggage_description.container_geometry import descriptor_from_scene_config,require_horizontal_rotation
     from luggage_packing.cargo_constraints import CargoConstraints
@@ -54,13 +248,18 @@ def observed_geometry(config, snapshot, raw_scene):
     if volume.source!=snapshot.source:
         raise ValueError('CARGO_SNAPSHOT_SOURCE_MISMATCH')
     surface=snapshot.surface.record();r=float(surface['resolution_m']);origin=surface['origin_xy_container']
+    calibrated = (snapshot.source.producer == 'observer' and
+                  snapshot.surface.confirmation().get('lidar_floor_range_error_m'))
+    admitted = ('occupied',) if calibrated else ('free', 'occupied')
     values=[]
     for heights,states,confidence in zip(surface['surface_z_container'],surface['state'],surface['confidence']):
-        values.append([float(h) if h is not None and math.isfinite(h) and state in ('free','occupied') and source=='sensor' else None
+        values.append([float(h) if h is not None and math.isfinite(h) and state in admitted and source=='sensor' else None
                        for h,state,source in zip(heights,states,confidence)])
     supports=[dict(lower=[origin[0]+x0*r,origin[1]+y0*r,z],upper=[origin[0]+x1*r,origin[1]+y1*r,z],
                    z_container=z,observed=True,authority=snapshot.source.content_sha256)
               for x0,x1,y0,y1,z in rectangles(values)]
+    if calibrated:
+        supports.extend(floor_contacts(surface, volume, hull))
     # Unknown/inactive cells inside the declared hull remain blockers. Run-length
     # encoding is exact and is not a geometric inference or a prior-free claim.
     nx,ny,nz=volume.dimensions_xyz;vr=volume.resolution_m;vo=np.asarray(volume.origin_container)
@@ -89,6 +288,10 @@ def observed_geometry(config, snapshot, raw_scene):
         half=np.abs(Rotation.from_quat(quat).as_matrix())@np.asarray(item.geometry.nominal_dimensions_wdh)/2.
         placed.append(dict(id=item.geometry.object_id,collision=collision,
                            lower=(np.asarray(centre)-half).tolist(),upper=(np.asarray(centre)+half).tolist()))
+    if placed:
+        directions = placed_directions(cargo.records, surface, snapshot.surface.confirmation(),
+                                       min_support_ratio)
+        stamp_measured_directions(supports, placed, directions, r)
     planes=[]
     if hull.chamfer is not None:
         c=hull.chamfer
@@ -102,8 +305,9 @@ def observed_geometry(config, snapshot, raw_scene):
         world_from_container=pose(transform),hull=dict(lower=[-hull.half_x,-hull.half_y,hull.floor_z],
         upper=[hull.half_x,hull.half_y,hull.ceiling_z]),hull_planes=planes,supports=supports,blocked=blocked,placed=placed,
         opening_center_z=float(aperture.origin[2]),surface_pitch_m=r,surface_origin_xy=list(origin),
-        min_support_ratio=safety['min_support_ratio'],
-        hull_margin_m=_resolved_hull_margin(safety,r),top_clearance_m=safety['clearance_margin'])
+        min_support_ratio=checked_ratio('min_support_ratio', min_support_ratio),
+        hull_margin_m=_resolved_hull_margin(safety,r),top_clearance_m=safety['clearance_margin'],
+        eval_placement_inset_m=checked_inset(eval_placement_inset_m))
     if placed:
         result['cargo_scene_sha256']=sha256(raw_scene)
         if 'observer_source' in evidence:
@@ -130,7 +334,7 @@ class ContactProposalTimeout(TimeoutError):
         self.request = request
 
 
-def box_dto(fixture,core,*,deadline,timings=None):
+def box_dto(fixture,core,*,deadline,timings=None,bearing_direction_world=None):
     from luggage_planning.attachment.attachment_geometry_policy import load_attachment_geometry_policy
     from luggage_description.payload_geometry.attachment_geometry import freeze_geometry
     began=time.monotonic()
@@ -168,7 +372,8 @@ def box_dto(fixture,core,*,deadline,timings=None):
         tool_box=np.eye(4);tool_box[:3,:3]=Rotation.from_quat(envelope.t_tcp_box_quaternion_xyzw).as_matrix();tool_box[:3,3]=envelope.t_tcp_box_translation
         contacts.append(dict(offset_box_m=binding[:3,3].tolist(),box_from_tool=pose(binding),
                              observation_id=quality.evidence_sha256,collision_dimensions_wdh=list(envelope.dimensions_wdh),
-                             tool_from_collision_box=pose(tool_box)))
+                             tool_from_collision_box=pose(tool_box),
+                             **departure_fields(envelope)))
         binding_s+=time.monotonic()-binding_start
     if timings is not None:
         timings.update(proposals_s=proposals_done-began,quality_s=quality_s,binding_s=binding_s,
@@ -177,5 +382,8 @@ def box_dto(fixture,core,*,deadline,timings=None):
     # The owned pickup object is identified by the archived input's association,
     # never by deleting every object with a pickup-looking prefix.
     from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID
-    return dict(id=domain.instance_id,pickup_object_id=BOX_OBJECT_ID,dimensions_wdh=list(domain.box_wdh),
-                world_from_pick_box=pose(pick),contacts=contacts),receipts
+    box=dict(id=domain.instance_id,pickup_object_id=BOX_OBJECT_ID,dimensions_wdh=list(domain.box_wdh),
+             world_from_pick_box=pose(pick),contacts=contacts)
+    if bearing_direction_world is not None:
+        box['bearing_direction']=bearing_direction_body_frame(bearing_direction_world,pick)
+    return box,receipts

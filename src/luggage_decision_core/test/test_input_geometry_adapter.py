@@ -22,6 +22,14 @@ def test_exact_raster_encoding_retains_unknown_and_separate_levels():
     assert reconstructed==source
 
 
+def test_eval_placement_inset_is_finite_nonnegative():
+    from luggage_decision_tools.input_geometry import checked_inset
+    assert checked_inset(0)==0. and checked_inset('0.05')==.05 and checked_inset(.03)==.03
+    for bad in (-.01,float('nan'),float('inf')):
+        with pytest.raises(ValueError,match='INVALID_EVAL_PLACEMENT_INSET'):
+            checked_inset(bad)
+
+
 @pytest.mark.parametrize('unit',['inputs03_seed0','A2_seed0','B2_seed0'])
 def test_frozen_arrays_to_cpp_value_input(tmp_path,unit):
     matrix=read_matrix(ROOT/'docs/plans/PLANNING_CPP_JOINT_DECISION_MVP_INPUTS_20261211.json')

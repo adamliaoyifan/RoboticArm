@@ -2,7 +2,7 @@ import gzip
 import json
 import pytest
 
-from luggage_gazebo.acquisition_capture import AcquisitionCapture, RGB_TOPIC
+from luggage_sim_runtime.acquisition_capture import AcquisitionCapture, RGB_TOPIC
 
 
 def test_selected_acquisition_keeps_original_bytes_and_history(tmp_path):

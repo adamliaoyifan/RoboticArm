@@ -10,7 +10,7 @@ from launch.conditions import IfCondition
 from launch_ros.utilities import evaluate_parameters
 from pickup_continuation_fixtures import case_archive
 
-from luggage_gazebo.simulation_pickup_workspace import (
+from luggage_sim_runtime.simulation_pickup_workspace import (
     pickup_workspace_parameters, simulation_segmenter_node,
 )
 from luggage_perception.semantic_segmenter import (
@@ -29,7 +29,7 @@ def test_current_scene_workspace(case_archive):
     case_archive.save('source_scene', scene)
     case_archive.save('resolved_workspace', result)
     assert result == dict(workspace_accept_enabled=True,
-                          workspace_center_xy=[.559, .6],
+                          workspace_center_xy=[1., 0.],
                           workspace_half_extents=[.5, .5],
                           workspace_plane_z=.86, workspace_world_frame='world')
     assert 'workspace_margin_m' not in result
@@ -77,7 +77,10 @@ def test_captured_bbox_and_optical_transform_reproduce_stale_region(case_archive
     # Simulator color/depth share the same pinhole sensor. Depth CameraInfo
     # supplies the captured pinhole values; this is not real calibration.
     intrinsics = dict(fx=323.4574352118316, fy=323.4574352118316, cx=319.5, cy=179.5)
-    parameters = pickup_workspace_parameters(deployed_scene())
+    # Run17 predates the move to the current platform centre.
+    scene = deployed_scene()
+    scene["pickup_platform"]["translation"] = [.559, .6, 0.]
+    parameters = pickup_workspace_parameters(scene)
     common = dict(**intrinsics, plane_z=parameters['workspace_plane_z'],
                   half_xy=tuple(parameters['workspace_half_extents']), margin=.15,
                   optical_to_world=optical_to_world)

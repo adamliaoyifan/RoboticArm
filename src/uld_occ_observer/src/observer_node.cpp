@@ -156,7 +156,8 @@ class ObserverNode : public rclcpp::Node {
     store_ = std::make_unique<ObservationStore>(config_.geometry,config_.resolution,
         config_.depth,config_.clock_domain,config_.digest,config_.discretize_endpoints,
         config_.structure,config_.free_ray_pullback_m,lidar_pullback_m,model_cfg,
-        config_.cargo_support_z_max_m, config_.lidar_local_surface, config_.lidar_ray_policy);
+        config_.cargo_support_z_max_m, config_.lidar_local_surface, config_.lidar_ray_policy,
+        config_.lidar_floor_range_error_m);
     verification_history_ = std::make_unique<VerificationHistoryFile>(config_.verification_history_file);
     store_->bind_verification_history(verification_history_->read(),
         [this](const auto& records) { verification_history_->write(records); });

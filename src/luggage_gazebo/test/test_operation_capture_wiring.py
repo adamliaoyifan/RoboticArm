@@ -19,7 +19,7 @@ from test_joint_operation_observer import configuration
 @pytest.mark.parametrize('authorized,three_box',[(True,False),(True,True),(False,False)])
 def test_each_authorized_mode_records_selected_inputs_and_readiness_does_not(tmp_path,monkeypatch,authorized,three_box):
     path = Path(os.environ.get('ELFIN_TEST_OPERATION_DRIVER_SCRIPT',
-        Path(__file__).parents[1]/'scripts/joint_operation_sim_driver.py'))
+        Path(__file__).parents[2]/'luggage_sim_runtime/scripts/joint_operation_sim_driver.py'))
     if os.environ.get('ELFIN_TEST_OPERATION_DRIVER_SCRIPT'):
         assert '/install-production/' in str(path.resolve())
     spec = importlib.util.spec_from_file_location('capture_driver_constructor',path)
@@ -91,7 +91,7 @@ def test_native_executor_progresses_during_busy_capture_writer(tmp_path,monkeypa
     from sensor_msgs.msg import JointState, CameraInfo
     from tf2_msgs.msg import TFMessage
     from geometry_msgs.msg import TransformStamped
-    from luggage_gazebo import observer_failure_capture as capture_module
+    from luggage_sim_runtime import observer_failure_capture as capture_module
     from test_operation_sim_driver import driver_module
     module=driver_module()
     _, geometry, config=configuration(tmp_path)

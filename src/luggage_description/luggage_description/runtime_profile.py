@@ -55,8 +55,19 @@ def load_profile(path):
     if not path:
         return {}
     import yaml
+
+    class UniqueKeys(yaml.SafeLoader):
+        def construct_mapping(self, node, deep=False):
+            seen = set()
+            for key_node, _ in node.value:
+                key = self.construct_object(key_node)
+                if not isinstance(key, str) or key in seen:
+                    reject("DUPLICATE_OR_INVALID_PROFILE_KEY", str(key), "unique string", key)
+                seen.add(key)
+            return super().construct_mapping(node, deep)
+
     with open(path, encoding="utf-8") as stream:
-        value = yaml.safe_load(stream)
+        value = yaml.load(stream, Loader=UniqueKeys)
     return flatten_profile({} if value is None else value)
 
 

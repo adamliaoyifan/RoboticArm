@@ -677,5 +677,130 @@ class TestSceneIndependenceStructure(unittest.TestCase):
         self.assertFalse(defaults.get("crop_to_workspace", False))
 
 
+def render_tilted_depth(surfaces, shape=(H, W), noise_sigma_mm=0.0, seed=0):
+    """Rasterize tilted planes into the nadir depth image (exact ray hit).
+
+    ``surfaces``: list of ``(z_ref, polygon, gx, gy)`` where the plane is
+    ``z = z_ref + gx*(x - x_ref) + gy*(y - y_ref)`` through the polygon
+    centroid at ``z_ref``; ``gx = gy = 0`` matches the horizontal renderer.
+    Depth carries the optical z of the exact camera-ray plane hit.
+    """
+    rng = np.random.default_rng(seed)
+    uu, vu = np.meshgrid(np.arange(shape[1]), np.arange(shape[0]))
+    depth = np.zeros(shape, dtype=np.float64)
+    ox = (uu - CX) / FX
+    oy = (vu - CY) / FY
+    for z_ref, poly, gx, gy in surfaces:
+        cx = float(np.mean([p[0] for p in poly]))
+        cy = float(np.mean([p[1] for p in poly]))
+        n = np.array([-gx, -gy, 1.0])
+        n /= np.linalg.norm(n)
+        p0 = np.array([cx, cy, z_ref])
+        c = float(n @ p0)
+        denom = n[0] * ox + n[1] * (-oy) - n[2]
+        num = (c - n[0] * CAM_X - n[1] * CAM_Y - n[2] * CAM_Z)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            z_opt = num / denom
+        wx = CAM_X + z_opt * ox
+        wy = CAM_Y - z_opt * oy
+        hit = np.isfinite(z_opt) & (z_opt > 0)
+        pos = np.ones(shape, dtype=bool)
+        neg = np.ones(shape, dtype=bool)
+        for i in range(len(poly)):
+            x0, y0 = poly[i]
+            x1, y1 = poly[(i + 1) % len(poly)]
+            cross = ((x1 - x0) * (wy - y0) - (y1 - y0) * (wx - x0))
+            pos &= cross >= 0.0
+            neg &= cross <= 0.0
+        hit &= pos | neg
+        depth[hit] = z_opt[hit] * 1000.0
+    if noise_sigma_mm > 0:
+        depth[depth > 0] += rng.normal(
+            0.0, noise_sigma_mm, size=shape)[depth > 0]
+    return np.clip(np.round(depth), 0, 65535).astype(np.uint16)
+
+
+class TestSignedEndDirection(unittest.TestCase):
+    """Stack-margin-01 P1.1: signed end direction retained from the
+    measured top-plane slope, indeterminate (fail closed) otherwise."""
+
+    BOX = (0.55, 0.40)
+    CENTER = (-1.0, 0.0)
+    TOP_Z = PLATFORM_Z + 0.25
+
+    @staticmethod
+    def _wrap_err(yaw, target):
+        return abs((yaw - target + math.pi) % (2 * math.pi) - math.pi)
+
+    def _run_tilted(self, gx=0.0, gy=0.0, box_wh=None, yaw_deg=0.0, seed=3):
+        box_wh = box_wh or self.BOX
+        poly = box_polygon(box_wh, self.CENTER, yaw_deg)
+        top = (self.TOP_Z, poly, gx, gy)
+        depth = render_tilted_depth(
+            [(PLATFORM_Z, PLATFORM_POLY, 0.0, 0.0), top],
+            noise_sigma_mm=2.0, seed=seed)
+        bbox = bbox_for(box_wh, self.CENTER, yaw_deg, self.TOP_Z)
+        result, _ = run_dynamic(depth, bbox)
+        return result
+
+    def test_downhill_plus_x_end_reported(self):
+        # +x end of the long axis lower: direction points toward +x.
+        result = self._run_tilted(gx=-math.tan(math.radians(2.0)))
+        self.assertEqual(result.reason, "ok")
+        self.assertEqual(result.direction_kind, "body_slope")
+        self.assertIsNotNone(result.direction_yaw_rad)
+        self.assertLess(math.degrees(
+            self._wrap_err(result.direction_yaw_rad, 0.0)), 5.0)
+        self.assertGreater(result.direction_confidence, 0.0)
+        self.assertTrue(0.0 < result.direction_uncertainty_rad < math.pi / 2)
+
+    def test_downhill_minus_x_end_flips_sign(self):
+        result = self._run_tilted(gx=math.tan(math.radians(2.0)))
+        self.assertEqual(result.reason, "ok")
+        self.assertEqual(result.direction_kind, "body_slope")
+        self.assertLess(math.degrees(
+            self._wrap_err(result.direction_yaw_rad, math.pi)), 5.0)
+
+    def test_flat_top_stays_indeterminate(self):
+        result = self._run_tilted()
+        self.assertEqual(result.reason, "ok")
+        self.assertEqual(result.direction_kind, "indeterminate")
+        self.assertIsNone(result.direction_yaw_rad)
+        self.assertIsNone(result.direction_uncertainty_rad)
+        self.assertEqual(result.direction_confidence, 0.0)
+        # The suction rectangle yaw is unchanged and still reported.
+        self.assertTrue(result.yaw_valid)
+
+    def test_sub_floor_tilt_stays_indeterminate(self):
+        result = self._run_tilted(gx=-math.tan(math.radians(0.1)))
+        self.assertEqual(result.reason, "ok")
+        self.assertEqual(result.direction_kind, "indeterminate")
+        self.assertIsNone(result.direction_yaw_rad)
+
+    def test_diagonal_tilt_stays_indeterminate(self):
+        # Downhill 45 deg off the long axis: the slope does not name an end.
+        t = math.tan(math.radians(2.0))
+        result = self._run_tilted(gx=-t, gy=-t)
+        self.assertEqual(result.reason, "ok")
+        self.assertEqual(result.direction_kind, "indeterminate")
+        self.assertIsNone(result.direction_yaw_rad)
+
+    def test_near_square_top_stays_indeterminate(self):
+        result = self._run_tilted(
+            gx=-math.tan(math.radians(2.0)), box_wh=(0.42, 0.40))
+        self.assertEqual(result.reason, "ok")
+        self.assertFalse(result.yaw_valid)
+        self.assertEqual(result.direction_kind, "indeterminate")
+        self.assertIsNone(result.direction_yaw_rad)
+
+    def test_determinism_covers_direction_fields(self):
+        r1 = self._run_tilted(gx=-math.tan(math.radians(2.0)), seed=3)
+        r2 = self._run_tilted(gx=-math.tan(math.radians(2.0)), seed=3)
+        self.assertEqual(r1.direction_kind, r2.direction_kind)
+        self.assertEqual(r1.direction_yaw_rad, r2.direction_yaw_rad)
+        self.assertEqual(r1.direction_uncertainty_rad,
+                         r2.direction_uncertainty_rad)
+
+
 if __name__ == "__main__":
     unittest.main()

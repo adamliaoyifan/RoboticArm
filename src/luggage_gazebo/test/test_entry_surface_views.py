@@ -5,9 +5,9 @@ from types import SimpleNamespace as NS
 import numpy as np
 import pytest
 
-import luggage_gazebo.entry_view_intent as selector
-import luggage_gazebo.entry_survey as survey
-from luggage_gazebo.entry_survey import EntrySurveySettings, EntryViewContext, surface_unknown_roi
+import luggage_sim_runtime.entry_view_intent as selector
+import luggage_sim_runtime.entry_survey as survey
+from luggage_sim_runtime.entry_survey import EntrySurveySettings, EntryViewContext, surface_unknown_roi
 
 
 def test_surface_roi_uses_only_active_unknown_near_sensor_occupied():

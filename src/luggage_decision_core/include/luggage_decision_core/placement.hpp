@@ -14,7 +14,7 @@ class PlacementRegions {
   PlacementBatch generate(const SceneGeometry&, const Box&, std::size_t limit,
                           const std::function<bool()>& may_continue,
                           const std::vector<double>& release_gap_candidates_m = {}) const;
-  bool admit(const SceneGeometry&, Placement&) const;
+  bool admit(const SceneGeometry&, const Box&, Placement&) const;
 };
 std::vector<Binding> bind_grasps(const SceneGeometry&, const Box&, const Placement&,
                                std::size_t contact_limit, double release_gap_m=.05);
@@ -22,7 +22,12 @@ std::vector<Binding> bind_grasps(const SceneGeometry&, const Box&, const Placeme
 // in units of one box area. A ranking proxy, never a reservation.
 double remaining_footprints(const SceneGeometry&, const Placement&, const PlacementBatch&);
 Bounds complete_top_cells(const SceneGeometry& scene, const Bounds& nominal);
-void forecast_placement(SceneGeometry& scene, const Binding& binding);
+// The carried direction stamps the hypothetical bearing surface this
+// forecast creates, so deeper lookahead layers keep enforcing measured
+// alternation. Absent evidence leaves the hypothetical surface unmeasured.
+void forecast_placement(SceneGeometry& scene, const Binding& binding,
+                        const std::optional<DirectionEvidence>& carried_direction
+                            = std::nullopt);
 struct Selection {
   Binding first;
   double predicted_volume_m3 = 0.;

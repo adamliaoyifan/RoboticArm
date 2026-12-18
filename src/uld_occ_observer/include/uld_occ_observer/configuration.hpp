@@ -22,6 +22,7 @@ struct ObserverConfiguration {
   std::optional<double> cargo_support_z_max_m;
   // Opt-in lidar-only local anti-clearing of grazing misses on supported
   // horizontal surface voxels. Default false.
+  double lidar_floor_range_error_m{0.0};
   bool lidar_local_surface{false};
   RayPolicy lidar_ray_policy{RayPolicy::Recorded};
 };

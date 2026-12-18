@@ -1,9 +1,9 @@
 import pytest
-from luggage_gazebo.operation_launch import validate_operation_selection
+from luggage_sim_runtime.operation_launch import validate_operation_selection
 
 
 def test_connection_profile_selects_one_native_and_prepare_configuration():
-    from luggage_gazebo.operation_connection_launch import connection_selection
+    from luggage_sim_runtime.operation_connection_launch import connection_selection
     selection=connection_selection(dict(operation_connection_backend='lazy_prm',
         operation_connection_interface='v3',operation_connection_random_seed='7',
         operation_connection_direct_check='false',operation_connection_reuse_graph='true',
@@ -16,14 +16,14 @@ def test_connection_profile_selects_one_native_and_prepare_configuration():
 
 @pytest.mark.parametrize('seed',[True,1.5,'1.5','-1','NaN'])
 def test_connection_seed_cannot_be_silently_truncated_or_coerced(seed):
-    from luggage_gazebo.operation_connection_launch import connection_selection
+    from luggage_sim_runtime.operation_connection_launch import connection_selection
     with pytest.raises(ValueError):
         connection_selection(dict(operation_connection_random_seed=seed))
 
 
 @pytest.mark.parametrize('preparation,execution',[(300.,600.),(100.,540.)])
 def test_frozen_observation_storage_covers_composed_action_window(preparation,execution):
-    from luggage_gazebo.operation_launch import operation_perception_parameters
+    from luggage_sim_runtime.operation_launch import operation_perception_parameters
     from luggage_planning.joint_operation.preparation_profile import execution_observation_age_limit_ns
     config=dict(planning_pipeline='joint_operation',operation_prepare_budget_s=preparation,
                 operation_execution_budget_s=execution)
@@ -36,7 +36,7 @@ def test_frozen_observation_storage_covers_composed_action_window(preparation,ex
 
 @pytest.mark.parametrize('value',['ogre','ogre2','unknown','ogre --bad',''])
 def test_server_render_engine_selection_is_explicit_and_bounded(value):
-    from luggage_gazebo.operation_launch import server_render_engine
+    from luggage_sim_runtime.operation_launch import server_render_engine
     if value in ('ogre','ogre2'):
         assert server_render_engine({'server_render_engine':value})==value
     else:
@@ -47,7 +47,7 @@ def test_server_render_engine_selection_is_explicit_and_bounded(value):
 
 @pytest.mark.parametrize('resolution,expected', [('0.01',.005),('0.002',.001)])
 def test_simulated_self_mask_uses_declared_range_quantization(resolution,expected):
-    from luggage_gazebo.operation_launch import simulated_self_mask_error_bound
+    from luggage_sim_runtime.operation_launch import simulated_self_mask_error_bound
     xml='<robot><gazebo><sensor><lidar><range><resolution>'+resolution+'</resolution></range></lidar></sensor></gazebo></robot>'
     assert simulated_self_mask_error_bound(xml)==expected
     assert simulated_self_mask_error_bound('<robot/>')==0.
@@ -55,7 +55,7 @@ def test_simulated_self_mask_uses_declared_range_quantization(resolution,expecte
 
 @pytest.mark.parametrize('resolution',['nan','inf','0','-0.1'])
 def test_invalid_simulated_range_bound_refuses(resolution):
-    from luggage_gazebo.operation_launch import simulated_self_mask_error_bound
+    from luggage_sim_runtime.operation_launch import simulated_self_mask_error_bound
     with pytest.raises(ValueError):
         simulated_self_mask_error_bound('<robot><sensor><lidar><range><resolution>'+resolution+
             '</resolution></range></lidar></sensor></robot>')
@@ -96,8 +96,8 @@ def test_every_default_can_actually_resolve_from_declared_launch_arguments(backe
     assert resolved['planning_pipeline']=='joint_operation'
     assert resolved['occupancy_backend']==(backend or 'observer')
     if backend is None:
-        from luggage_gazebo.operation_launch import operation_search_parameters
-        from luggage_gazebo.operation_connection_launch import connection_selection
+        from luggage_sim_runtime.operation_launch import operation_search_parameters
+        from luggage_sim_runtime.operation_connection_launch import connection_selection
         assert operation_search_parameters(resolved)['search_mode'] == 'canonical'
         assert resolved['operation_settled_geometry_policy_file'] == 'builtin_1cm'
         assert resolved['operation_o_sources'] == 'lidar'
@@ -208,7 +208,7 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
     from ament_index_python.packages import get_package_share_directory
     from launch import LaunchContext
     from launch_ros.utilities import evaluate_parameters, normalize_parameters
-    from luggage_gazebo import operation_launch
+    from luggage_sim_runtime import operation_launch
     monkeypatch.setattr(operation_launch,'Node',lambda **kwargs:kwargs)
     settings=config(tmp_path)
     settings.update(scene_tf_config=str(Path(get_package_share_directory('luggage_description'))/
@@ -294,7 +294,7 @@ def test_depth_rate_and_lidar_settling_switch_reach_the_adapters(tmp_path,monkey
     from launch import LaunchContext
     from launch_ros.utilities import evaluate_parameters, normalize_parameters
     from ament_index_python.packages import get_package_share_directory
-    from luggage_gazebo import operation_launch
+    from luggage_sim_runtime import operation_launch
     monkeypatch.setattr(operation_launch,'Node',lambda **kwargs:kwargs)
     settings=config(tmp_path)
     settings.update(scene_tf_config=str(Path(get_package_share_directory('luggage_description'))/
@@ -317,7 +317,7 @@ def test_depth_rate_and_lidar_settling_switch_reach_the_adapters(tmp_path,monkey
     {'operation_atlas_prefer_branch_quality': 'true'}, {'atlas_runtime_config': '/old.yaml'},
     {'atlas_enabled': True}])
 def test_retired_atlas_refuses_before_composition(tmp_path, options):
-    from luggage_gazebo.operation_launch import validate_operation_selection, operation_composition
+    from luggage_sim_runtime.operation_launch import validate_operation_selection, operation_composition
     settings = dict(config(tmp_path), **options)
     with pytest.raises(ValueError, match='OPERATION_ATLAS_RETIRED'):
         validate_operation_selection(settings)
@@ -328,7 +328,7 @@ def test_retired_atlas_refuses_before_composition(tmp_path, options):
 
 @pytest.mark.parametrize('mode', ['legacy', 'canonical'])
 def test_retired_side_gate_cannot_replace_top_fresh(mode):
-    from luggage_gazebo.operation_launch import operation_search_parameters
+    from luggage_sim_runtime.operation_launch import operation_search_parameters
     with pytest.raises(ValueError, match='POST_PLACE_TOP_FRESH_REQUIRED'):
         operation_search_parameters(dict(operation_search_mode=mode,
                                          operation_post_place_completion_policy='legacy_sides'))
@@ -361,7 +361,7 @@ def test_stale_201_gazebo_atlas_is_refused_against_2117_scene():
 
 
 def test_unknown_o_input_selection_refuses_before_launch():
-    from luggage_gazebo.operation_launch import operation_o_sources
+    from luggage_sim_runtime.operation_launch import operation_o_sources
     assert operation_o_sources({})=='rgbd_lidar'
     with pytest.raises(ValueError,match='UNSUPPORTED_OPERATION_O_SOURCES'):
         operation_o_sources({'operation_o_sources':'disabled'})
@@ -369,7 +369,7 @@ def test_unknown_o_input_selection_refuses_before_launch():
 
 @pytest.mark.parametrize('mode',['legacy','shared','joint','batched'])
 def test_search_mode_and_orientation_subset_reach_composition(mode):
-    from luggage_gazebo.operation_launch import operation_search_parameters
+    from luggage_sim_runtime.operation_launch import operation_search_parameters
     selected=operation_search_parameters(dict(operation_search_mode=mode,
         operation_search_allowed_orientations='dwh',operation_search_session_max_bytes='1048576'))
     assert selected==dict(search_mode=mode,search_allowed_orientations=['dwh'],search_session_max_bytes=1048576,
@@ -381,7 +381,7 @@ def test_search_mode_and_orientation_subset_reach_composition(mode):
 
 def test_capacity_runs_have_separate_proposal_caches_and_legacy_default(tmp_path):
     from pathlib import Path
-    from luggage_gazebo.operation_launch import operation_path_cache_directory
+    from luggage_sim_runtime.operation_launch import operation_path_cache_directory
     a=operation_path_cache_directory(dict(operation_path_cache_scope='run_local',operation_run_dir=str(tmp_path/'a')))
     c=operation_path_cache_directory(dict(operation_path_cache_scope='run_local',operation_run_dir=str(tmp_path/'c')))
     assert a!=c and Path(a).parent==tmp_path/'a' and Path(c).parent==tmp_path/'c'
@@ -454,7 +454,7 @@ def _vertical_settings(tmp_path):
 def test_default_launch_keeps_the_policy_out_of_consumers(tmp_path, monkeypatch):
     import json
     from pathlib import Path
-    from luggage_gazebo import operation_launch
+    from luggage_sim_runtime import operation_launch
     monkeypatch.setattr(operation_launch, 'Node', lambda **kwargs: kwargs)
     settings = _vertical_settings(tmp_path)
     xml, semantic = '<robot name="test"><link name="world"/></robot>', '<robot name="test"/>'
@@ -470,7 +470,7 @@ def test_default_launch_keeps_the_policy_out_of_consumers(tmp_path, monkeypatch)
 def test_adaptive_policy_reaches_runtime_and_prepare(tmp_path, monkeypatch, explicit):
     import json
     from pathlib import Path
-    from luggage_gazebo import operation_launch
+    from luggage_sim_runtime import operation_launch
     from luggage_planning.joint_operation.vertical_policy import default_policy_path, load_policy
     monkeypatch.setattr(operation_launch, 'Node', lambda **kwargs: kwargs)
     settings = _vertical_settings(tmp_path)
@@ -498,7 +498,7 @@ def test_adaptive_policy_reaches_runtime_and_prepare(tmp_path, monkeypatch, expl
 
 def test_two_different_policies_can_never_start(tmp_path, monkeypatch):
     import yaml
-    from luggage_gazebo import operation_launch
+    from luggage_sim_runtime import operation_launch
     from luggage_planning.joint_operation.vertical_policy import load_policy
     documents = []
     for index, gaps in enumerate(([0.050, 0.010], [0.050, 0.020])):
@@ -517,3 +517,52 @@ def test_two_different_policies_can_never_start(tmp_path, monkeypatch):
         with pytest.raises(ValueError, match='VERTICAL_POLICY_REQUIRES_OBSERVED_CPP'):
             operation_launch.operation_composition(settings, xml, semantic)
         assert not (tmp_path/f'fresh_{index}').exists()
+
+
+def test_observed_profile_matches_headless_resolution(tmp_path):
+    from pathlib import Path
+    from ament_index_python.packages import get_package_share_directory
+    from luggage_description.operation_defaults import resolve_operation
+    from luggage_description.runtime_profile import load_profile
+
+    module, context = _sim_world_context(None)
+    path = Path(__file__).resolve().parents[3] / 'scripts/production/config/observed_cpp_vertical.yaml'
+    overrides = {'operation_run_dir': str(tmp_path)}
+    context.launch_configurations.update(profile_config=str(path), **overrides)
+    gazebo = module._resolved_launch_config(context)
+    expected = resolve_operation(get_package_share_directory('luggage_description'),
+                                 load_profile(path), overrides)
+    assert gazebo.receipt() == expected.receipt()
+    assert gazebo is module._resolved_launch_config(context)
+
+
+@pytest.mark.parametrize('support,coverage', [(.6, .6), (.8, .6), (.6, .8), (.8, .8)])
+def test_joint_ratio_consumers(tmp_path, monkeypatch, support, coverage):
+    import json
+    from pathlib import Path
+    from launch import LaunchContext
+    from launch_ros.utilities import evaluate_parameters, normalize_parameters
+    from luggage_description.operation_ratios import replay_ratios
+    from luggage_sim_runtime import operation_launch
+
+    module, context = _sim_world_context(None)
+    run = tmp_path / 'run'
+    context.launch_configurations.update(
+        profile_config=str(Path(__file__).resolve().parents[3] /
+                           'scripts/production/config/observed_cpp_vertical.yaml'),
+        operation_run_dir=str(run), min_support_ratio=str(support),
+        post_place_min_coverage_ratio=str(coverage))
+    settings = module._resolved_launch_config(context)
+    monkeypatch.setattr(operation_launch, 'Node', lambda **kwargs: kwargs)
+    nodes, runtime = operation_launch.operation_composition(
+        settings, '<robot name="test"><link name="world"/></robot>', '<robot name="test"/>')
+    prepare, = [node for node in nodes if node['name'] == 'joint_operation_prepare']
+    params = {}
+    for group in evaluate_parameters(LaunchContext(), normalize_parameters(prepare['parameters'])):
+        params.update(group)
+    assert params['min_support_ratio'] == support
+    assert runtime['release_observation_min_ratio'] == coverage
+    assert 'release_observation_min_ratio' not in params and 'min_support_ratio' not in runtime
+    archived = replay_ratios(json.loads((run / 'launch.json').read_text()))
+    assert params['operation_ratios_sha256'] == archived.digest
+    assert (archived.min_support_ratio, archived.post_place_min_coverage_ratio) == (support, coverage)

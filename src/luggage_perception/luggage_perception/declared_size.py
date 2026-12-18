@@ -47,13 +47,24 @@ def declared_size(detection, payload):
 
     Pose, yaw and the height-source stamp are copied: the pick gate
     authorizes on measured height, so the stamp is left as measured and the
-    receipt carries the label. The measured top face is kept, so the centre
-    moves by half the height difference.
+    receipt carries the label. Suction targets always use the observed face.
+    The collision box can be anchored to measured support when the full
+    mesh extends above the observed suction patch.
     """
     receipt = declared_receipt(payload, (detection.width, detection.depth, detection.height))
     declared = copy.deepcopy(detection)
     declared.width, declared.depth, declared.height = receipt['declared_dimensions_wdh']
-    declared.pose.position.z += (detection.height-declared.height)*0.5
+    anchor = payload.get('height_anchor', 'observed_top')
+    if anchor == 'measured_support':
+        if not detection.height_valid or detection.height_source != detection.HEIGHT_SOURCE_MEASURED_SUPPORT:
+            raise ValueError('DECLARED_SIZE_MEASURED_SUPPORT_REQUIRED')
+        support = detection.pose.position.z - detection.height * .5
+        declared.pose.position.z = support + declared.height * .5
+        receipt.update(height_anchor=anchor, measured_support_z_m=support)
+    elif anchor == 'observed_top':
+        declared.pose.position.z += (detection.height-declared.height)*0.5
+    else:
+        raise ValueError('DECLARED_SIZE_INVALID_ANCHOR')
     declared.aspect_ratio = max(declared.width, declared.depth)/min(declared.width, declared.depth)
     return declared, receipt
 

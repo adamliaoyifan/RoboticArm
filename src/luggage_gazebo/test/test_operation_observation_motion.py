@@ -7,7 +7,7 @@ from rclpy.serialization import serialize_message,deserialize_message
 from moveit_msgs.action import MoveGroup
 from moveit_msgs.msg import Constraints,JointConstraint,RobotTrajectory
 from trajectory_msgs.msg import JointTrajectoryPoint,MultiDOFJointTrajectoryPoint
-from luggage_gazebo.operation_motion import execute_observation_goal
+from luggage_sim_runtime.operation_motion import execute_observation_goal
 from pickup_continuation_fixtures import case_archive
 
 
@@ -66,7 +66,7 @@ def test_all_invalid_observation_candidates_stop_at_original_attempt_count(motio
 
 
 def test_terminal_unexecuted_invalid_plan_raises_skipable_typed_failure(motion_case):
-    from luggage_gazebo.entry_survey import ObservationPlanInvalid
+    from luggage_sim_runtime.entry_survey import ObservationPlanInvalid
     f=motion_case;f.goal.request.num_planning_attempts=1;f.modes=['invalid']
     with pytest.raises(ObservationPlanInvalid,match='OBSERVE_MOVEIT:-2:ACTION_STATUS:6') as raised:
         invoke(f)
@@ -75,7 +75,7 @@ def test_terminal_unexecuted_invalid_plan_raises_skipable_typed_failure(motion_c
 
 @pytest.mark.parametrize('mode',['partial','execution','nonterminal','uncertain','late'])
 def test_dispatched_uncertain_or_expired_failure_stays_plain_runtime_error(motion_case,mode):
-    from luggage_gazebo.entry_survey import ObservationPlanInvalid
+    from luggage_sim_runtime.entry_survey import ObservationPlanInvalid
     f=motion_case;f.goal.request.num_planning_attempts=1;f.modes=[mode]
     with pytest.raises((RuntimeError,TimeoutError)) as raised:
         invoke(f)

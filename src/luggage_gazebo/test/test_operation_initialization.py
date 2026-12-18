@@ -4,7 +4,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from luggage_gazebo.operation_initialization import begin_initialization, finish_initialization, InitializationContext
+from luggage_sim_runtime.operation_initialization import begin_initialization, finish_initialization, InitializationContext
 
 
 def host(*, state='BUILDING', declaration='', backend='observer', policy='observed-only'):

@@ -28,6 +28,28 @@ const char* adaptive_request=R"({
       {"crossing_above_settled_m":0.005,"entry_above_release_m":0.02,"retreat_above_release_m":0.02}]},
   "policy_digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"})";
 
+void check_pickup_margin() {
+  auto value=parse_json(R"({
+    "id":"box","dimensions_wdh":[0.5,0.4,0.25],
+    "world_from_pick_box":{"translation":[0,0,1],"quaternion_xyzw":[0,0,0,1]},
+    "contacts":[{"offset_box_m":[0,0,0.125],"observation_id":"top",
+      "box_from_tool":{"translation":[0,0,0.125],"quaternion_xyzw":[1,0,0,0]},
+      "collision_dimensions_wdh":[0.59,0.47,0.257],
+      "tool_from_collision_box":{"translation":[0,0,0.1265],"quaternion_xyzw":[1,0,0,0]}}]})");
+  auto read=[&] {return core::read_box(value).contacts.at(0).lower_margin_m;};
+  require(read()==0.,"legacy has no support authority");
+  auto& margin=value["contacts"][0]["lower_margin_m"];
+  margin=.005;
+  require(read()==.005,"asymmetric lower face");
+  for (double invalid : {-.005,.002,.01,0.}) {
+    margin=invalid;
+    require(throws_invalid(read),"wrong lower face");
+  }
+  margin=.005;
+  value["contacts"][0]["tool_from_collision_box"]["quaternion_xyzw"]=parse_json("[0,1,0,0]");
+  require(throws_invalid(read),"foreign collision axes");
+}
+
 void check_policy_parse() {
   auto request=parse_json(adaptive_request);
   const auto policy=core::read_vertical_policy(request);
@@ -93,7 +115,9 @@ void check_policy_parse() {
 core::SceneGeometry admission_scene() {
   core::SceneGeometry scene;
   scene.identity="controls";scene.hull={{0.,0.,0.},{1.,1.,1.}};
-  scene.supports.push_back({{{.35,.35,0.},{.65,.65,.1}},.1,true,"support"});
+  auto& support=scene.supports.emplace_back(
+      core::SupportPatch{{{.35,.35,0.},{.65,.65,.1}},.1,true,"support"});
+  support.measured_direction=core::DirectionEvidence{0.,"body_slope",.01,.9};
   scene.placed.push_back({"block",{{.4,.4,.32},{.6,.6,.45}},std::nullopt});
   return scene;
 }
@@ -107,20 +131,21 @@ void check_gap_admission() {
   auto scene=admission_scene();
   auto placement=admission_placement();
   core::Box box;box.id="box";box.dimensions_wdh={.2,.2,.2};
+  box.bearing_direction=core::DirectionEvidence{core::pi,"body_slope",.01,.9};
   core::Contact contact;contact.observation_id="c0";
   contact.offset_box_m={0.,0.,.1};contact.contact_point_tool_m={0.,0.,.1};
   box.contacts.push_back(contact);
   // The placed block sits between the settled top and the 50 mm release top,
   // so only the 10 mm release clears it.
   placement.admissible_gaps_m={.05,.01};
-  require(core::PlacementRegions().admit(scene,placement),"10mm must admit");
+  require(core::PlacementRegions().admit(scene,box,placement),"10mm must admit");
   require(placement.admissible_gaps_m.size()==1 &&
           std::abs(placement.admissible_gaps_m.front()-.01)<1e-12,"only the clearing gap survives");
   auto blocked=admission_placement();
   blocked.admissible_gaps_m={.05,.02};
   auto taller=admission_scene();
   taller.placed.front().bounds={{.4,.4,.3005},{.6,.6,.36}};
-  require(!core::PlacementRegions().admit(taller,blocked),"empty gap set rejects");
+  require(!core::PlacementRegions().admit(taller,box,blocked),"empty gap set rejects");
   const core::PlacementBatch batch=
       core::PlacementRegions().generate(scene,box,64,[]{return true;},{.05,.01});
   require(!batch.placements.empty(),"generate admits through the clearing gap");
@@ -131,7 +156,7 @@ void check_gap_admission() {
     require(kept.admissible_gaps_m.empty(),"legacy generate leaves no gap set");
   auto legacy_scene=admission_scene();
   auto legacy_placement=admission_placement();
-  require(!core::PlacementRegions().admit(legacy_scene,legacy_placement),"legacy 50mm still rejects");
+  require(!core::PlacementRegions().admit(legacy_scene,box,legacy_placement),"legacy 50mm still rejects");
   require(legacy_placement.admissible_gaps_m.empty(),"legacy admit leaves no gap set");
 }
 void check_binding_gap() {
@@ -300,12 +325,16 @@ void check_observed_layouts() {
     auto strip=[&](double y) {
       return core::Bounds{{0.,y,z},{.5,y+.25,z}};
     };
-    for (int i=-4; i<4; ++i)
-      scene.supports.push_back({strip(i*.25),z,true,"measured"});
+    for (int i=-4; i<4; ++i) {
+      auto& patch=scene.supports.emplace_back(
+          core::SupportPatch{strip(i*.25),z,true,"measured"});
+      patch.measured_direction=core::DirectionEvidence{0.,"body_slope",.01,.9};
+    }
     const double wall=direction>0 ? -1. : -.5;
     scene.blocked.push_back({{0.,wall,z},{.5,wall+1.5,1.25}});
     core::Box box;
     box.id="test";box.dimensions_wdh={.5,.25,.125};
+    box.bearing_direction=core::DirectionEvidence{core::pi,"body_slope",.01,.9};
     box.world_from_pick_box.translation()=core::Vector3(.25,direction*.75,z+.0625);
     core::Contact contact;contact.observation_id="centre";
     contact.offset_box_m={0.,0.,.0625};
@@ -332,12 +361,13 @@ int main() {
     check_remaining_space();
     check_observed_layouts();
     check_observed_support_order();
+    check_pickup_margin();
     check_policy_parse();
     check_gap_admission();
     check_binding_gap();
     check_binding_rounds();
     check_guide_targets();
-    std::cout<<"{\"pass\":true,\"controls\":[\"vertical_policy_parse\",\"gap_admission\","
+    std::cout<<"{\"pass\":true,\"controls\":[\"pickup_margin\",\"vertical_policy_parse\",\"gap_admission\","
         "\"binding_gap\",\"observed_support_order\",\"remaining_space\",\"mirrored_layouts\",\"binding_round_rotation\",\"guide_targets\"]}"<<std::endl;
     return 0;
   } catch(const std::exception& error) {std::cerr<<error.what()<<std::endl;return 1;}

@@ -9,7 +9,7 @@ from launch.actions import IncludeLaunchDescription
 from launch.utilities import perform_substitutions
 
 from luggage_description.scene_tf_config_utils import default_scene_tf_config_path
-from luggage_gazebo.entry_survey import EntrySurveySettings, run_entry_survey
+from luggage_sim_runtime.entry_survey import EntrySurveySettings, run_entry_survey
 from luggage_gazebo.preload import freeze_preload
 from test_entry_survey import Ports, snapshot
 from test_operation_launch import _sim_world_context
@@ -101,7 +101,7 @@ def test_first_sensor_snapshot_before_any_new_arrival(tmp_path, monkeypatch, tas
         return SimpleNamespace(result=SimpleNamespace(success=True, motion_terminal=True, may_have_payload=False,
                                                        final_map_source=source))
 
-    monkeypatch.setattr('luggage_gazebo.operation_entry_survey.initialize_with_entry_survey', survey)
+    monkeypatch.setattr('luggage_sim_runtime.operation_entry_survey.initialize_with_entry_survey', survey)
     args = SimpleNamespace(start=True, run_dir=tmp_path/'runtime', failure_hold_s=0., entry_survey_only=survey_only,
         entry_survey_config=CONFIG/'entry_survey_v2.json', box_count=2, first_placement_task=task)
     host = SimpleNamespace(args=args, failure_capture=None, completed_boxes=[], stages=[], readiness=lambda: None,

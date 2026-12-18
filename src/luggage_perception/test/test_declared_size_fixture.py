@@ -195,3 +195,19 @@ def test_detector_rebinds_the_ground_truth_when_the_spawner_announces_another_bo
     announce(fake, String(data=json.dumps(dict(schema=2, id='box_0002_b', generation=5))))
     assert truth.identity_changed_at == 2500. and fake._box_id == 'box_0002_b'
     assert truth.current() == (None, 'DECLARED_SIZE_GROUND_TRUTH_STALE')
+
+
+def test_mesh_extents_keep_measured_support_and_independent_suction_surface():
+    measured = measured_detection(height=.245894539613491)
+    measured.pose.position.z = .860014018147705 + measured.height / 2
+    measured.top_surface_pose.position.z = .860014018147705 + measured.height
+    payload = dict(ground_truth(.55, .4, .25), height_anchor='measured_support')
+    declared, receipt = declared_size(measured, payload)
+    assert declared.pose.position.z - declared.height / 2 == pytest.approx(.860014018147705)
+    assert receipt['measured_support_z_m'] == pytest.approx(.860014018147705)
+    assert declared.top_surface_pose == measured.top_surface_pose
+    with pytest.raises(ValueError, match='INVALID_ANCHOR'):
+        declared_size(measured, dict(payload, height_anchor='other'))
+    measured.height_source = DetectedLuggage.HEIGHT_SOURCE_CONFIGURED_SUPPORT
+    with pytest.raises(ValueError, match='MEASURED_SUPPORT_REQUIRED'):
+        declared_size(measured, payload)

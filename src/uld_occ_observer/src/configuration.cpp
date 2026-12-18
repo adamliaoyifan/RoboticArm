@@ -50,7 +50,8 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
                                        "clamping_min", "clamping_max",
                                        "structure_file", "structure_sha256",
                                        "scene_revision", "calibration_sha256", "verification_history_file",
-                                       "cargo_support_z_max_m", "lidar_local_surface", "lidar_ray_policy"};
+                                       "cargo_support_z_max_m", "lidar_floor_range_error_m",
+                                       "lidar_local_surface", "lidar_ray_policy"};
     std::set<std::string> seen;
     for (const auto& item : config) {
       const auto key = item.first.as<std::string>();
@@ -93,6 +94,12 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
       else if (policy != "recorded") throw Error("INVALID_LIDAR_RAY_POLICY");
       validate_lidar_ray_policy(result.lidar_ray_policy, result.discretize_endpoints,
                                 result.lidar_local_surface);
+    }
+    if (config["lidar_floor_range_error_m"]) {
+      const double error = config["lidar_floor_range_error_m"].as<double>();
+      if (!(error > 0. && error < result.resolution) || result.lidar_ray_policy != RayPolicy::BoundedSurface)
+        throw Error("INVALID_LIDAR_FLOOR_RANGE_ERROR");
+      result.lidar_floor_range_error_m = error;
     }
     result.clock_domain = config["clock_domain"].as<std::string>();
     if (result.clock_domain.empty()) throw Error("INVALID_CLOCK_DOMAIN");

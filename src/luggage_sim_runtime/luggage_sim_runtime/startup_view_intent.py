@@ -9,8 +9,8 @@ import time
 
 import numpy as np
 
-from luggage_gazebo.startup_joint_target import named_positions
-from luggage_gazebo.startup_view_inputs import StartupViewInputs, UnsupportedPrediction
+from luggage_sim_runtime.startup_joint_target import named_positions
+from luggage_sim_runtime.startup_view_inputs import StartupViewInputs, UnsupportedPrediction
 
 
 def adaptive_reason(launch, policy, context):

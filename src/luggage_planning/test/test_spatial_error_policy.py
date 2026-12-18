@@ -112,7 +112,7 @@ def test_assumption_update_receipt_never_claims_calibration():
 
 
 def test_both_launch_compositions_forward_identical_spatial_policy(tmp_path,monkeypatch):
-    from luggage_gazebo import operation_launch
+    from luggage_sim_runtime import operation_launch
     from luggage_planning.deploy import hardware_packing_launch
     from luggage_planning.joint_operation import certification
     from launch import LaunchContext

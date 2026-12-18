@@ -14,13 +14,16 @@ from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor, SingleThreadedExecutor
 from rclpy.serialization import serialize_message
 
+from luggage_sim_runtime import controller_probe
+
 
 def load_watchdog(implementation):
-    path = (Path(os.environ['BASELINE_WATCHDOG_PATH']) if implementation == 'reference' else
-            Path(__file__).resolve().parents[1]/'scripts/wait_controller_manager.py')
-    spec = importlib.util.spec_from_file_location('recovery_watchdog_'+implementation, path)
-    module = importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    return module
+    if implementation == 'reference':
+        path = Path(os.environ['BASELINE_WATCHDOG_PATH'])
+        spec = importlib.util.spec_from_file_location('recovery_watchdog_'+implementation, path)
+        module = importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        return module
+    return controller_probe
 
 
 @pytest.mark.parametrize('implementation', ['reference','current'])

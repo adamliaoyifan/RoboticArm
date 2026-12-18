@@ -155,8 +155,10 @@ class SensorPreprocessorNode(Node):
         )
 
         output = pickup_outputs(self, local)
+        color_qos = (QoSProfile(depth=5, reliability=ReliabilityPolicy.RELIABLE)
+                     if self.get_parameter("reliable_color_output").value else sensor_qos)
         self._pub_color = output(
-            Image, self.get_parameter("output.color_image").value, sensor_qos)
+            Image, self.get_parameter("output.color_image").value, color_qos)
         self._pub_color_info = output(
             CameraInfo, self.get_parameter("output.color_info").value, sensor_qos)
         # Aligned depth is the mandatory geometry input: publish RELIABLE
@@ -245,6 +247,7 @@ class SensorPreprocessorNode(Node):
             # gate accepts and |depth-rgb| is at most this (0.0 = exact only).
             "camera_geometry_max_depth_dt_sec": 0.005,
             "camera_input_qos_reliability": "reliable",
+            "reliable_color_output": False,
             # PF-R9 g2 fixed camera cache contract.
             "camera_maxlen": 15,
             "camera_horizon_sec": 1.0,

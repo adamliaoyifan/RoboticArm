@@ -8,7 +8,7 @@ answering: how often does the ``gz_ros2_control`` URDF fetch actually win its
 race, and where does the startup chain stop when it loses?
 
 Every stage is observed by one persistent rclpy node under one clock (see
-``luggage_gazebo.startup_probe``). Each iteration tears the stack down with
+``luggage_sim_runtime.startup_probe``). Each iteration tears the stack down with
 ``scripts/stop_sim.sh`` and refuses to start the next one until residuals are
 zero, per ``.cursor/rules/sim-lifecycle.mdc``.
 
@@ -31,6 +31,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src" / "luggage_gazebo"))
+sys.path.insert(0, str(REPO / "src" / "luggage_sim_runtime"))
 
 # Keys the launch subprocess and the in-process probe must share. rclpy
 # reads them at init, not from the Popen env of the launch.
@@ -53,7 +54,7 @@ def restore_environment(saved):
         else:
             os.environ[key] = value
 
-from luggage_gazebo.startup_probe import (  # noqa: E402
+from luggage_sim_runtime.startup_probe import (  # noqa: E402
     DEFAULT_STAGE_DEADLINE,
     EXPECTED_JOINT_COUNT,
     REQUIRED_CONTROLLERS,

@@ -14,9 +14,9 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "src" / "luggage_gazebo"))
+sys.path.insert(0, str(REPO / "src" / "luggage_sim_runtime"))
 
-from luggage_gazebo.startup_probe import (  # noqa: E402
+from luggage_sim_runtime.startup_probe import (  # noqa: E402
     DEFAULT_STAGE_DEADLINE,
     STAGE_TIMEOUT_REASON,
     STAGES,
@@ -270,6 +270,22 @@ def test_failed_watchdog_exit_shuts_the_launch_down():
 
     actions = launch_module._shutdown_unless_clean_exit(FakeExit(1), None)
     assert any(isinstance(a, EmitEvent) for a in actions), actions
+
+
+@requires_launch
+def test_watchdog_runs_the_shared_probe_script():
+    """Both backends run the one migrated probe from luggage_sim_runtime."""
+    def text(chunk):
+        if isinstance(chunk, list):
+            return "".join(getattr(item, "text", str(item)) for item in chunk)
+        return str(chunk)
+    watchdog = launch_module._controller_manager_watchdog(45.0)
+    candidates = [text(part) for part in watchdog.cmd
+                  if text(part).endswith("controller_manager_probe.py")]
+    assert candidates, watchdog.cmd
+    assert candidates[0].endswith(
+        "luggage_sim_runtime/lib/luggage_sim_runtime/controller_manager_probe.py"
+    ), candidates[0]
 
 
 @requires_launch

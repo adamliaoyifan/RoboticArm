@@ -5,7 +5,7 @@ import subprocess
 import pytest
 from ament_index_python.packages import get_package_prefix
 
-from test_cpp_geometry_controls import box, pose, scene
+from test_cpp_geometry_controls import BOX_DIRECTION, PATCH_DIRECTION, box, pose, scene
 
 
 @pytest.fixture
@@ -14,7 +14,7 @@ def client():
 
 
 def placements(client, data):
-    job = dict(operation="placements", scene=data, box=box())
+    job = dict(operation="placements", scene=data, box=box(bearing_direction=dict(BOX_DIRECTION)))
     result = subprocess.run([client], input=json.dumps(job)+"\n", text=True,
                             capture_output=True, check=True, timeout=15)
     return json.loads(result.stdout.splitlines()[-1])
@@ -26,7 +26,8 @@ def stacked():
                 min_support_ratio=.6, cargo_scene_sha256='b'*64)
     data['hull']['upper'][:2] = [.4, .3]
     data['supports'] = [dict(lower=[0., 0., .73], upper=[.24, .3, .73],
-                             z_container=.73, observed=True, authority=data['identity'])]
+                             z_container=.73, observed=True, authority=data['identity'],
+                             measured_direction=dict(PATCH_DIRECTION))]
     data['placed'] = [dict(id='old', lower=[0., 0., .53], upper=[.4, .3, .72],
                            collision=dict(pose=pose(.2, .15, .625), dimensions=[.4, .3, .19],
                                           version=3, digest='c'*64))]

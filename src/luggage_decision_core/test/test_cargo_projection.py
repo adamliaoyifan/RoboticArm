@@ -3,13 +3,19 @@ import math
 
 import pytest
 
-from test_cpp_geometry_controls import box, core, placements, pose, scene
+from test_cpp_geometry_controls import BOX_DIRECTION, PATCH_DIRECTION, box, core, placements, pose, scene
+
+
+def measured_box(*args, **kwargs):
+    # Raised measured bearings admit only the measured anti-parallel yaw.
+    return box(*args, bearing_direction=dict(BOX_DIRECTION), **kwargs)
 
 
 def raised_scene():
     data = scene()
     data['supports'] = [dict(lower=[.4,.3,.78], upper=[.8,.6,.78], z_container=.78,
-                             observed=True, authority='independent-top')]
+                             observed=True, authority='independent-top',
+                             measured_direction=dict(PATCH_DIRECTION))]
     data['placed'] = [dict(id='retained', lower=[.4,.3,.53], upper=[.8,.6,.78],
                            collision=dict(pose=pose(.6,.45,.655), dimensions=[.4,.3,.25],
                                           version=2, digest='f'*64))]
@@ -18,9 +24,9 @@ def raised_scene():
 
 def test_retained_envelope_owns_volume_not_nominal_top(core):
     data = raised_scene()
-    assert placements(core, data)['placements']
+    assert placements(core, data, measured_box())['placements']
     data['placed'][0]['collision']['dimensions'][2] += .02
-    assert not placements(core, data)['placements']
+    assert not placements(core, data, measured_box())['placements']
 
 
 def test_release_envelope_does_not_clip_retained_neighbor(core):
@@ -28,7 +34,7 @@ def test_release_envelope_does_not_clip_retained_neighbor(core):
     data['placed'].append(dict(id='neighbor', lower=[.81,.3,.53], upper=[1.,.6,1.2],
                                collision=dict(pose=pose(.898,.45,.865), dimensions=[.2,.3,.67],
                                               version=3, digest='a'*64)))
-    assert not placements(core, data)['placements']
+    assert not placements(core, data, measured_box())['placements']
 
 
 def test_rotated_corner_uses_oriented_box(core):
@@ -36,9 +42,9 @@ def test_rotated_corner_uses_oriented_box(core):
     data['placed'].append(dict(id='diagonal',lower=[.745,.545,.53],upper=[1.115,.915,1.],
                                collision=dict(pose=pose(.93,.73,.8,-math.pi/4),
                                               dimensions=[.44,.08,.4],version=1,digest='b'*64)))
-    assert placements(core, data)['placements']
+    assert placements(core, data, measured_box())['placements']
     data['placed'][-1]['collision']['pose']=pose(.93,.73,.8,math.pi/4)
-    assert not placements(core, data)['placements']
+    assert not placements(core, data, measured_box())['placements']
 
 
 @pytest.mark.parametrize('key', ['version', 'digest', 'dimensions', 'pose'])
@@ -53,7 +59,7 @@ def test_conservative_payload_at_release_hits_neighbor(core):
     data['placed'].append(dict(id='neighbor', lower=[.81,.3,.53], upper=[1.,.6,1.2],
                                collision=dict(pose=pose(.91,.45,.865), dimensions=[.2,.3,.67],
                                               version=1,digest='a'*64)))
-    item = box()
+    item = measured_box()
     assert placements(core, data, item)['placements']
     for contact in item['contacts']:
         contact['collision_dimensions_wdh'] = [.44,.30,.20]
@@ -67,7 +73,7 @@ def test_only_whole_cells_survive_lookahead(core, offset, count):
     data.update(surface_pitch_m=.02, surface_origin_xy=[offset, offset])
     data['hull']['upper'][:2] = [.4, .3]
     data['supports'][0]['upper'][:2] = [.4, .3]
-    items = [box(str(i)) for i in range(2)]
+    items = [measured_box(str(i)) for i in range(2)]
     rows = core.call(dict(operation='select', scene=data, boxes=items))['selections']
     assert rows and {row['predicted_count'] for row in rows} == {count}
     assert all(row['placement']['support_authority'] == 'fixture-floor-observation;' for row in rows)
@@ -78,7 +84,7 @@ def test_hypothetical_keeps_collision_box_above_nominal_top(core):
     data.update(surface_pitch_m=.02, surface_origin_xy=[0., 0.])
     data['hull']['upper'][:2] = [.4, .3]
     data['supports'][0]['upper'][:2] = [.4, .3]
-    items = [box(str(i)) for i in range(2)]
+    items = [measured_box(str(i)) for i in range(2)]
     for item in items:
         for contact in item['contacts']:
             contact['collision_dimensions_wdh'] = [.4,.3,.22]
@@ -106,11 +112,11 @@ def test_equal_volume_does_not_reward_stacking_across_opening_center(core, cente
     data.update(surface_pitch_m=.02, surface_origin_xy=[0., 0.], opening_center_z=center)
     data['supports'] = [
         dict(lower=[0.,0.,1.10], upper=[.4,.3,1.10], z_container=1.10,
-             observed=True, authority='upper'),
+             observed=True, authority='upper', measured_direction=dict(PATCH_DIRECTION)),
         dict(lower=[.70,0.,.53], upper=[1.10,.3,.53], z_container=.53,
              observed=True, authority='floor')]
     data['placed'] = [dict(id='retained',lower=[0.,0.,.53],upper=[.4,.3,1.10])]
-    items = [box(str(i), (.4,.3,.25)) for i in range(2)]
+    items = [measured_box(str(i), (.4,.3,.25)) for i in range(2)]
     rows = core.call(dict(operation='select', scene=data, boxes=items))['selections']
     assert rows[0]['predicted_count'] == 2
     assert rows[0]['placement']['lower'][2] == pytest.approx(expected)
@@ -126,13 +132,13 @@ def test_last_box_does_not_exhaust_guides_on_high_entrance_first(core):
     data.update(surface_pitch_m=.02, surface_origin_xy=[0., 0.], opening_center_z=1.303)
     data['supports'] = [
         dict(lower=[0.,0.,1.10], upper=[.4,.3,1.10], z_container=1.10,
-             observed=True, authority='upper'),
+             observed=True, authority='upper', measured_direction=dict(PATCH_DIRECTION)),
         dict(lower=[.70,0.,.83], upper=[1.20,.4,.83], z_container=.83,
-             observed=True, authority='lower')]
+             observed=True, authority='lower', measured_direction=dict(PATCH_DIRECTION))]
     data['placed'] = [
         dict(id='front',lower=[0.,0.,.53],upper=[.4,.3,1.10]),
         dict(id='rear',lower=[.70,0.,.53],upper=[1.20,.4,.83])]
-    item = box('last', (.4,.3,.25))
+    item = measured_box('last', (.4,.3,.25))
     rows = core.call(dict(operation='select', scene=data, boxes=[item]))['selections']
     assert rows[0]['placement']['lower'][2] == pytest.approx(.83)
     assert {p['lower'][2] for p in placements(core, data, item)['placements']} == {.83, 1.10}

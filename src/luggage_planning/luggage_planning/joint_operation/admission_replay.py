@@ -130,7 +130,7 @@ def prepare_replay(record, snapshot):
     does not issue live planning permission or infer missing evidence.
     """
     from luggage_description.payload_geometry.attachment_geometry import AttachmentGeometry
-    from luggage_description.payload_geometry.payload_envelope import PayloadEnvelope, EnvelopeLimits
+    from luggage_description.payload_geometry.payload_envelope import PayloadEnvelope, frozen_limits
     from luggage_packing.attachment_geometry_adapter import placement_geometry
     from luggage_packing.selected_pose_admission import SelectedPoseAdmission
     from luggage_packing.placement_volume_query import KnownFreeVolume
@@ -153,7 +153,7 @@ def prepare_replay(record, snapshot):
     raw = dict(inputs['attachment'])
     expected_digest = raw.pop('digest')
     envelope = dict(raw.pop('conservative'))
-    envelope['limits'] = EnvelopeLimits(**envelope['limits'])
+    envelope['limits'] = frozen_limits(envelope['limits'])
     for name in ('dimensions_wdh','t_tcp_box_translation','t_tcp_box_quaternion_xyzw'):
         envelope[name] = tuple(envelope[name])
     geometry = AttachmentGeometry(**raw, conservative=PayloadEnvelope(**envelope))

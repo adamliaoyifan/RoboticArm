@@ -6,7 +6,7 @@ import subprocess
 import pytest
 from ament_index_python.packages import get_package_prefix
 from luggage_packing.placement_solver import _default_params
-from test_cpp_geometry_controls import box, scene
+from test_cpp_geometry_controls import BOX_DIRECTION, PATCH_DIRECTION, box, scene
 
 
 def query(fraction, other_height, *, minimum=None, blocked=False):
@@ -15,13 +15,14 @@ def query(fraction, other_height, *, minimum=None, blocked=False):
     geometry['min_support_ratio'] = _default_params()['min_support_ratio'] if minimum is None else minimum
     patch = geometry['supports'][0]
     patch.update(lower=[0., 0., .81], upper=[.4*fraction, .3, .81], z_container=.81,
-                 authority=geometry['identity'])
+                 authority=geometry['identity'], measured_direction=dict(PATCH_DIRECTION))
     if other_height is not None:
         geometry['supports'].append(dict(patch, lower=[.4*fraction, 0., other_height],
                                          upper=[.4, .3, other_height], z_container=other_height))
     if blocked:
         geometry['blocked'] = [dict(lower=[.35, .2, .82], upper=[.36, .25, .84])]
-    request = dict(operation='placements', scene=geometry, box=box())
+    request = dict(operation='placements', scene=geometry,
+                   box=box(bearing_direction=dict(BOX_DIRECTION)))
     return call(request)
 
 
@@ -72,9 +73,12 @@ def test_region_quota_preserves_full_contact_over_earlier_partial_edges():
     geometry['hull']['upper'] = [1., .3, 2.]
     geometry['min_support_ratio'] = _default_params()['min_support_ratio']
     top = geometry['supports'][0]
-    geometry['supports'] = [dict(top, lower=[0., 0., .79], upper=[.16, .3, .79], z_container=.79)]
+    geometry['supports'] = [dict(top, lower=[0., 0., .79], upper=[.16, .3, .79], z_container=.79,
+                                 measured_direction=dict(PATCH_DIRECTION))]
     for i in range(21):
         geometry['supports'].append(dict(top, lower=[.16 + i*.04, 0., .81],
-                                         upper=[.16 + (i+1)*.04, .3, .81], z_container=.81))
-    candidates = call(dict(operation='placements', scene=geometry, box=box()))['placements']
+                                         upper=[.16 + (i+1)*.04, .3, .81], z_container=.81,
+                                         measured_direction=dict(PATCH_DIRECTION)))
+    candidates = call(dict(operation='placements', scene=geometry,
+                           box=box(bearing_direction=dict(BOX_DIRECTION))))['placements']
     assert candidates and all(p['support_ratio'] == pytest.approx(1.) for p in candidates)

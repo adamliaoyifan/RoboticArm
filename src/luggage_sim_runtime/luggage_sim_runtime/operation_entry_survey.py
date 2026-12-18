@@ -9,10 +9,10 @@ import json
 import threading
 import time
 
-from luggage_gazebo.entry_survey import (EntrySurveySettings, EntryViewEvidence,
+from luggage_sim_runtime.entry_survey import (EntrySurveySettings, EntryViewEvidence,
     require_fresh_view_evidence, run_entry_survey)
-from luggage_gazebo.operation_initialization import begin_initialization
-from luggage_gazebo.startup_observation import APERTURE_VIEW
+from luggage_sim_runtime.operation_initialization import begin_initialization
+from luggage_sim_runtime.startup_observation import APERTURE_VIEW
 
 
 RECEIPT_IDENTITY_FIELDS = ('epoch', 'map_revision', 'observed_revision',

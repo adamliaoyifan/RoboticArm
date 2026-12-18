@@ -3,13 +3,13 @@
 #include <algorithm>
 
 namespace luggage_decision_core {
-namespace {
 geometry_msgs::msg::Pose pose_message(const Pose& pose) {
   geometry_msgs::msg::Pose result;result.position.x=pose.translation().x();
   result.position.y=pose.translation().y();result.position.z=pose.translation().z();
   Eigen::Quaterniond q(pose.linear());result.orientation.x=q.x();result.orientation.y=q.y();
   result.orientation.z=q.z();result.orientation.w=q.w();return result;
 }
+namespace {
 moveit_msgs::msg::CollisionObject object(const std::string& id,const Vector3& dimensions,
                                         const Pose& pose,const std::string& frame) {
   moveit_msgs::msg::CollisionObject result;result.id=id;result.header.frame_id=frame;

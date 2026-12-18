@@ -1,7 +1,7 @@
 from concurrent.futures import Future
 from types import SimpleNamespace
 import pytest
-from luggage_gazebo.skip_diagnostic import LoadedBoundaryCancellation, require_control_options
+from luggage_sim_runtime.skip_diagnostic import LoadedBoundaryCancellation, require_control_options
 
 
 @pytest.mark.parametrize('feedback_first',[False,True])

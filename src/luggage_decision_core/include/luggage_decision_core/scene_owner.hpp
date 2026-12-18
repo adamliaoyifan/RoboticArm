@@ -1,11 +1,13 @@
 #pragma once
 #include "luggage_decision_core/clearance_bounds.hpp"
 #include <moveit/planning_scene/planning_scene.h>
+#include <luggage_msgs/msg/pickup_departure_v2.hpp>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
 
+namespace luggage_planning { class PickupDeparture; }
 namespace luggage_decision_core {
 struct StateCheck {
   bool valid = false;
@@ -83,6 +85,9 @@ class SceneOwner {
       double planning_margin_m = .002) const;
   std::unique_ptr<SceneOwner> alignment_phase(const std::string& pickup_object_id,
                                               double planning_margin_m = .002) const;
+  std::unique_ptr<SceneOwner> lift_phase(const std::string& payload,
+      const luggage_msgs::msg::PickupDepartureV2&) const;
+  bool observe_lift(const Joints&, bool last_sample);
   bool has_attached_bodies() const;
   std::optional<Bounds> pedestal_bounds_world() const;
   SceneCheckCounters check_counters() const;
@@ -99,6 +104,8 @@ class SceneOwner {
   // Requested planning reservation for protected tool/arm pairs; keys this
   // clone's proof caches. Independent 0 mm acceptance stays a caller choice.
   double planning_margin_m_ = .002;
+  std::shared_ptr<luggage_planning::PickupDeparture> departure_;
+  std::string lift_payload_;
   planning_scene::PlanningScenePtr scene_;
   moveit_msgs::msg::PlanningScene message_;
   using PlacedBoxPoses = std::map<std::string,geometry_msgs::msg::Pose>;

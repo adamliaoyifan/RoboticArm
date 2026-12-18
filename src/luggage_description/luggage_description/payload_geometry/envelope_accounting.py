@@ -9,7 +9,7 @@ from itertools import product
 import math
 
 from ._base import ContractViolation, finite_tuple, unit_quaternion
-from .payload_envelope import _expanded_tool_corners, sinusoid_bounds
+from .payload_envelope import LocalAxisLimits, _expanded_tool_corners, sinusoid_bounds
 from .transforms import compose_transform, invert_transform, rotate_vector, transform_point
 
 
@@ -63,32 +63,41 @@ def envelope_accounting(attachment, authority):
         source = source.retain_after_release('placed_retained')
     if source != authority.geometry:
         raise ContractViolation('ENVELOPE_ACCOUNTING_AUTHORITY_MISMATCH')
+    limits = attachment.conservative.limits
     frame_tool = compose_transform(authority.nominal_translation, authority.nominal_quaternion_xyzw,
         *invert_transform(attachment.t_tool_box_translation, attachment.t_tool_box_quaternion_xyzw))
-    limits = attachment.conservative.limits
-    zero = replace(limits, yaw_half_range_deg=0., size_growth_fraction_wdh=(0.,0.,0.),
-                   position_half_range_tool_xy_m=(0.,0.), away_from_contact_position_error_m=0.)
-    xy = replace(zero, size_growth_fraction_wdh=(*limits.size_growth_fraction_wdh[:2],0.))
-    size = replace(xy, size_growth_fraction_wdh=limits.size_growth_fraction_wdh)
-    yaw = replace(size, yaw_half_range_deg=limits.yaw_half_range_deg)
     nominal = _box_bounds(attachment.measured_dimensions_wdh,
                           authority.nominal_translation, authority.nominal_quaternion_xyzw)
     stages = [dict(name='nominal', bounds=nominal)]
-    for name, model in (('width_depth_growth',xy), ('height_growth',size),
-                        ('tool_pivot_yaw',yaw), ('position_error',limits)):
-        bounds = family_bounds(attachment, model, frame_from_tool_translation=frame_tool[0],
-                               frame_from_tool_quaternion=frame_tool[1])
-        stages.append(dict(name=name, bounds=bounds))
+    if isinstance(limits, LocalAxisLimits):
+        expanded = source.collision_dimensions_wdh
+        xy = (*expanded[:2], attachment.measured_dimensions_wdh[2])
+        stages.append(dict(name='width_depth_growth', bounds=_box_bounds(
+            xy, authority.nominal_translation, authority.nominal_quaternion_xyzw)))
+        stages.append(dict(name='height_growth', bounds=_box_bounds(expanded, *authority.collision_pose)))
+        mode = 'local_axis_faces'
+    else:
+        zero = replace(limits, yaw_half_range_deg=0., size_growth_fraction_wdh=(0.,0.,0.),
+                       position_half_range_tool_xy_m=(0.,0.), away_from_contact_position_error_m=0.)
+        xy = replace(zero, size_growth_fraction_wdh=(*limits.size_growth_fraction_wdh[:2],0.))
+        size = replace(xy, size_growth_fraction_wdh=limits.size_growth_fraction_wdh)
+        yaw = replace(size, yaw_half_range_deg=limits.yaw_half_range_deg)
+        for name, model in (('width_depth_growth',xy), ('height_growth',size),
+                            ('tool_pivot_yaw',yaw), ('position_error',limits)):
+            bounds = family_bounds(attachment, model, frame_from_tool_translation=frame_tool[0],
+                                   frame_from_tool_quaternion=frame_tool[1])
+            stages.append(dict(name=name, bounds=bounds))
+        _, away_sign, _ = _expanded_tool_corners(attachment.measured_dimensions_wdh,
+            attachment.t_tool_box_translation, attachment.t_tool_box_quaternion_xyzw, limits)
+        mode = 'both_sides_unqualified_contact' if away_sign is None else 'one_sided_parallel_contact'
     stages.append(dict(name='box_representation_and_roundoff', bounds=_box_bounds(
         source.collision_dimensions_wdh, *authority.collision_pose)))
     for previous, current in zip(stages, stages[1:]):
         current['outward_low_m'] = tuple(a-b for a,b in zip(previous['bounds']['low'],current['bounds']['low']))
         current['outward_high_m'] = tuple(b-a for a,b in zip(previous['bounds']['high'],current['bounds']['high']))
-    _, away_sign, _ = _expanded_tool_corners(attachment.measured_dimensions_wdh,
-        attachment.t_tool_box_translation, attachment.t_tool_box_quaternion_xyzw, limits)
     return dict(schema='envelope-accounting-v1', frame_id=authority.frame_id,
         attachment_digest=attachment.digest(), authority_digest=source.digest(),
         phase=source.phase, authority=authority.record(),
-        height_growth_mode='both_sides_unqualified_contact' if away_sign is None else 'one_sided_parallel_contact',
+        height_growth_mode=mode,
         attribution='ordered_increments_not_independent_errors',
         execution_authorized=False, stages=stages)

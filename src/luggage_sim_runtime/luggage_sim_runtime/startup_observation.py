@@ -19,8 +19,8 @@ from scipy.spatial.transform import Rotation
 from luggage_description.scene_tf_config_utils import (load_scene_tf_config, world_transform,
     container_opening_aperture_corners_in_container, container_opening_axes_in_container)
 from luggage_mapping.observer import ObserverConfiguration
-from luggage_gazebo.startup_joint_target import StartupViewJointModel, named_positions
-from luggage_gazebo.startup_view_intent import select_startup_intent
+from luggage_sim_runtime.startup_joint_target import StartupViewJointModel, named_positions
+from luggage_sim_runtime.startup_view_intent import select_startup_intent
 
 
 APERTURE_VIEW = 'uld_aperture_aim'
@@ -147,9 +147,9 @@ def aperture_joint_values(host, joint_names, *, initialization=None, scene=None,
     try:
         selector = select_startup_intent
         extra = dict(policy=getattr(host.args, 'map_initialization', 'declared-empty'))
-        from luggage_gazebo.entry_survey import EntryViewContext
+        from luggage_sim_runtime.entry_survey import EntryViewContext
         if isinstance(initialization, EntryViewContext):
-            from luggage_gazebo.entry_view_intent import select_entry_intent
+            from luggage_sim_runtime.entry_view_intent import select_entry_intent
             selector, extra = select_entry_intent, {}
         elif getattr(initialization, 'target_keys', None) is not None:
             from luggage_planning.joint_operation.container_view_intent import select_container_intent

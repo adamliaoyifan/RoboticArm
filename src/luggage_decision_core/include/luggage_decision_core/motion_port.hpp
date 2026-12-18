@@ -35,6 +35,7 @@ struct MotionAttempt {
   WorldOpening opening;
   const Contact& contact;
   bool require_opening_knot=false;
+  const Box* box=nullptr;
 };
 
 struct OpeningWitness {

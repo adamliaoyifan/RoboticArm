@@ -2,7 +2,7 @@
 import json
 from types import SimpleNamespace as NS
 import pytest
-from luggage_gazebo import operation_container_observation as adapter
+from luggage_sim_runtime import operation_container_observation as adapter
 from test_container_observation_guard import inputs
 
 

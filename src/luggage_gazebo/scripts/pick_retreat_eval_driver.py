@@ -46,13 +46,12 @@ from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
 
 from luggage_msgs.action import PlanMotion
+from luggage_sim_runtime.pickup_protocol import PROTOCOLS, NEWTON
 from luggage_msgs.msg import DetectionFrame, VacuumState
 from luggage_msgs.srv import (
     BuildMotionSequence,
-    ClearCurrentBox,
     DetectLuggage,
     GetCurrentBox,
-    SpawnNextBox,
     SyncPickupBox,
     VacuumCommand,
 )
@@ -558,12 +557,9 @@ class PickRetreatEvalDriver(Node):
                     image_qos, callback_group=self._group)
             # cargo cloud is always buffered for AABB diagnostics.
 
-        self._spawn = self.create_client(
-            SpawnNextBox, "/pickup_box_spawner/spawn_next_box",
-            callback_group=self._group)
-        self._clear = self.create_client(
-            ClearCurrentBox, "/pickup_box_spawner/clear_current_box",
-            callback_group=self._group)
+        self._pickup = PROTOCOLS[getattr(args, "sim_engine", "gazebo")]
+        self._spawn = self._pickup.connect(self, "spawn", callback_group=self._group)
+        self._clear = self._pickup.connect(self, "clear", callback_group=self._group)
         self._current = self.create_client(
             GetCurrentBox, "/pickup_box_spawner/get_current_box",
             callback_group=self._group)
@@ -1761,7 +1757,7 @@ class PickRetreatEvalDriver(Node):
             goto_ok, goto_msg, _ = self.goto_observe()
             if not goto_ok:
                 fields.setdefault("extras", {})["clear_goto"] = goto_msg
-            self.call_srv(self._clear, ClearCurrentBox.Request(), timeout=15.0)
+            self.clear_trial(fields)
         fields["wall_time_sec"] = time.time() - t0
         return TrialRecord(**fields)
 
@@ -1895,6 +1891,12 @@ class PickRetreatEvalDriver(Node):
         return (bool(response.success), str(response.message or ""),
                 int(response.generation))
 
+    def clear_trial(self, fields):
+        identity = fields["extras"].get("pickup_identity")
+        request = self._pickup.request(self._pickup.clear, identity)
+        result = self.call_srv(self._clear, request, timeout=15.0)
+        self._pickup.verify(result, identity)
+
     def ensure_clean(self):
         current = self.call_srv(
             self._current, GetCurrentBox.Request(), timeout=10.0)
@@ -1902,8 +1904,10 @@ class PickRetreatEvalDriver(Node):
             return "GT_UNAVAILABLE:get_current timeout"
         if not current.success:
             return ""
+        if self._pickup is NEWTON:
+            return "PICKUP_OCCUPIED:no receipt for existing box"
         cleared = self.call_srv(
-            self._clear, ClearCurrentBox.Request(), timeout=15.0)
+            self._clear, self._pickup.clear.Request(), timeout=15.0)
         if cleared is None or not cleared.success:
             return "CLEAR_FAILED:%s" % (
                 cleared.message if cleared else "timeout")
@@ -1969,13 +1973,16 @@ class PickRetreatEvalDriver(Node):
             return self.finish_trial(fields, t0)
 
         spawn = self.call_srv(
-            self._spawn, SpawnNextBox.Request(), timeout=30.0)
+            self._spawn, self._pickup.spawn.Request(), timeout=30.0)
         if spawn is None or not spawn.success:
             fields["fail_code"] = "SPAWN_FAILED"
             fields["extras"]["spawn"] = (
                 spawn.message if spawn else "timeout")
-            return self.finish_trial(fields, t0, dump=True, clear=True)
+            return self.finish_trial(fields, t0, dump=True, clear=self._pickup is not NEWTON)
 
+        identity = self._pickup.receipt(spawn)
+        if identity:
+            fields["extras"]["pickup_identity"] = identity
         spawn_stamp = self.ros_now_sec()
         fields["extras"]["spawn_stamp"] = spawn_stamp
         fields["extras"]["gt"] = observation_from_detected(spawn.box).__dict__
@@ -2283,7 +2290,7 @@ class PickRetreatEvalDriver(Node):
             fields.setdefault("extras", {})["return_observe"] = goto_msg
             if not fields["fail_code"]:
                 fields["fail_code"] = "GOTO_FAILED"
-        self.call_srv(self._clear, ClearCurrentBox.Request(), timeout=15.0)
+        self.clear_trial(fields)
         fields["wall_time_sec"] = time.time() - t0
         return TrialRecord(**fields)
 
@@ -2478,6 +2485,7 @@ def format_md(summary, records, extra):
 
 def parse_args(argv):
     parser = argparse.ArgumentParser()
+    parser.add_argument("--sim-engine", choices=tuple(PROTOCOLS), default="gazebo")
     parser.add_argument("--n", "--trials", type=int, default=20, dest="n")
     parser.add_argument("--out", default=os.path.normpath(DEFAULT_OUT))
     parser.add_argument(

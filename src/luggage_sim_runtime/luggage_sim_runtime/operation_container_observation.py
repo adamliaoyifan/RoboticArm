@@ -3,7 +3,7 @@ import json
 import time
 from types import SimpleNamespace
 
-from luggage_gazebo.startup_observation import APERTURE_VIEW
+from luggage_sim_runtime.startup_observation import APERTURE_VIEW
 from luggage_planning.joint_operation.container_observation import ContainerObservationRecovery
 
 

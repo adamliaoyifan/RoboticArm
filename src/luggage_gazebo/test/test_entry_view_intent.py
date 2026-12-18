@@ -3,8 +3,8 @@ from types import SimpleNamespace as NS
 import numpy as np
 import pytest
 
-import luggage_gazebo.entry_view_intent as selector
-from luggage_gazebo.entry_survey import EntryViewContext, NoRemainingEntryView
+import luggage_sim_runtime.entry_view_intent as selector
+from luggage_sim_runtime.entry_survey import EntryViewContext, NoRemainingEntryView
 
 
 def test_remaining_gain_then_travel_then_pool_order(monkeypatch):
@@ -147,7 +147,7 @@ def test_lidar_shorter_travel_only_near_best_gain(monkeypatch, gains, expected):
 
 
 def test_first_lidar_grazing_trial_uses_livox_origin_and_visible_downward_rays(monkeypatch):
-    from luggage_gazebo.entry_survey import EntrySurveySettings
+    from luggage_sim_runtime.entry_survey import EntrySurveySettings
     config = EntrySurveySettings.load('scripts/production/config/entry_survey_grazing.json')
     assert config.min_grazing_deg == 15.
     assert EntrySurveySettings.load('scripts/production/config/entry_survey_discrete.json').min_grazing_deg == 0.

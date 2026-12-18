@@ -13,7 +13,7 @@ struct IkResult {
   double orientation_error_rad=INFINITY;
 };
 IkResult deterministic_ik(const SceneOwner&, const Pose&, const std::vector<Joints>& seeds,
-                          const std::function<bool()>& more, double margin=.002);
+                          const std::function<bool()>& more, double margin=.002, bool precise_contact=false);
 struct TiltProof {
   bool certified=false;
   double maximum_observed_rad=0.;
@@ -39,7 +39,7 @@ struct MotionPath {
 MotionPath constrained_tool_path(const SceneOwner&, const Joints& start,
                                  const std::vector<Pose>& world_tool_waypoints,
                                  const Pose& box_from_tool, bool loaded,
-                                 const std::function<bool()>& more, double margin=.002);
+                                 const std::function<bool()>& more, double margin=.002, bool precise_contact=false);
 MotionPath empty_alignment(const SceneOwner&, const Joints&, const Pose&,
                            const std::function<bool()>&, double margin=.002);
 }  // namespace luggage_decision_core

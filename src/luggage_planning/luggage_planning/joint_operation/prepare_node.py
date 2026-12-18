@@ -67,6 +67,15 @@ class JointOperationPrepareNode(Node):
         diagnostic_roots()
         super().__init__('joint_operation_prepare',**kwargs)
         def param(name,default): return self.declare_parameter(name,default).value
+        from luggage_description.operation_ratios import MIN_SUPPORT_RATIO, checked_ratio
+        self.min_support_ratio = checked_ratio('min_support_ratio',
+            self.declare_parameter('min_support_ratio', MIN_SUPPORT_RATIO, ParameterDescriptor(read_only=True)).value)
+        self.eval_placement_inset_m = float(
+            self.declare_parameter('eval_placement_inset_m', 0., ParameterDescriptor(read_only=True)).value)
+        if not math.isfinite(self.eval_placement_inset_m) or self.eval_placement_inset_m < 0.:
+            raise ValueError('INVALID_EVAL_PLACEMENT_INSET')
+        ratios_digest = self.declare_parameter(
+            'operation_ratios_sha256', '', ParameterDescriptor(read_only=True)).value
         require_atlas_disabled(param('atlas_mode', 'disabled'))
         if any(param(name, '') for name in
                ('atlas_npz', 'atlas_yaml', 'atlas_qualification_file', 'atlas_scene_tf_config')):
@@ -222,7 +231,10 @@ class JointOperationPrepareNode(Node):
                 raise ValueError('CPP_SIMULATION_PROFILE_REQUIRED')
             from luggage_decision_tools.live import MeasuredDecision
             self.cpp_decision = MeasuredDecision(Path(self._evidence)/'cpp', scene_config, xml, semantic,
-                                                 self.preparation, policy=self.vertical_policy)
+                                                 self.preparation, policy=self.vertical_policy,
+                                                 min_support_ratio=self.min_support_ratio,
+                                                 ratios_digest=ratios_digest,
+                                                 eval_placement_inset_m=self.eval_placement_inset_m)
             self.context.on_shutdown(self.cpp_decision.close)
         elif self.vertical_policy is not None:
             raise ValueError('VERTICAL_POLICY_REQUIRES_SIMULATION_CPP')
@@ -599,6 +611,7 @@ class JointOperationPrepareNode(Node):
             reference = Transform.from_matrix(self.model.urdf.tcp(list(request.start_joints),self.model.path))
             from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
             bound_admission=BoundPlacementAdmission(confirmed,volume,self.container,
+                min_support_ratio=self.min_support_ratio,
                 release_gap_m=PLACE_RELEASE_GAP_M,
                 obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin),
                 replay_store=(Path(self._evidence)/'admission'/hashlib.sha256(

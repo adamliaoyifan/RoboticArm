@@ -6,8 +6,8 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from luggage_gazebo.entry_survey import EntrySurveySettings
-from luggage_gazebo.operation_entry_survey import validate_entry_survey_options, EntrySurveyPorts
+from luggage_sim_runtime.entry_survey import EntrySurveySettings
+from luggage_sim_runtime.operation_entry_survey import validate_entry_survey_options, EntrySurveyPorts
 from test_entry_survey import integrated_receipt, snapshot
 from test_operation_sim_driver import driver_module
 
@@ -59,7 +59,7 @@ def test_real_driver_entry_only_success_cannot_spawn_prepare_or_execute(tmp_path
 @pytest.mark.parametrize('failure', [None,'return','rotation','close'])
 def test_two_cycles_keep_terminal_ring_live_and_journal_capture_failures(tmp_path, monkeypatch, failure):
     import threading
-    from luggage_gazebo.observer_failure_capture import ObserverFailureCapture
+    from luggage_sim_runtime.observer_failure_capture import ObserverFailureCapture
     from luggage_msgs.msg import JointOperationPlanV2
     module, host, events=driver_fixture(tmp_path,only=False)
     host.args.box_count=2
@@ -206,7 +206,7 @@ def test_foreign_verification_cannot_enter_observed_only_survey(tmp_path):
 
 def test_guarded_entry_action_cannot_retry_the_same_target(tmp_path,monkeypatch):
     from test_startup_observation import setup_launch
-    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_sim_runtime.entry_survey import EntryViewContext
     module=driver_module()
     monkeypatch.setattr(module.time,'sleep',lambda _:None)
     goals=[]
@@ -224,7 +224,7 @@ def test_guarded_entry_action_cannot_retry_the_same_target(tmp_path,monkeypatch)
 
 def test_discrete_adapter_joins_owner_receipt_after_arrival(tmp_path):
     import time
-    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_sim_runtime.entry_survey import EntryViewContext
     _, host, _ = driver_fixture(tmp_path, known=False)
     before = snapshot((7,), revision=1, stamp_ns=50)
     after = snapshot((7,), revision=2, stamp_ns=200)
@@ -253,7 +253,7 @@ def test_discrete_adapter_joins_owner_receipt_after_arrival(tmp_path):
 
 def test_strict_view_stage_passes_only_with_recorded_leased_receipt(tmp_path):
     import time
-    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_sim_runtime.entry_survey import EntryViewContext
     _, host, _ = driver_fixture(tmp_path, known=False)
     before = snapshot((7,), revision=1, stamp_ns=50)
     after = snapshot((7,), revision=2, stamp_ns=200)
@@ -290,7 +290,7 @@ def test_strict_view_stage_passes_only_with_recorded_leased_receipt(tmp_path):
 
 def test_strict_view_stage_does_not_pass_without_integrated_evidence(tmp_path):
     import time
-    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_sim_runtime.entry_survey import EntryViewContext
     _, host, _ = driver_fixture(tmp_path, known=False)
     host.create_subscription = lambda *args: None
     host.get_clock = lambda: NS(now=lambda: NS(nanoseconds=100))
@@ -307,7 +307,7 @@ def test_strict_view_stage_does_not_pass_without_integrated_evidence(tmp_path):
 
 def test_discrete_adapter_never_accepts_prearrival_receipt(tmp_path):
     import time
-    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_sim_runtime.entry_survey import EntryViewContext
     _, host, _ = driver_fixture(tmp_path, known=False)
     before = snapshot((7,), revision=1, stamp_ns=50)
     after = snapshot((7,), revision=2, stamp_ns=200)
@@ -328,7 +328,7 @@ def test_discrete_adapter_never_accepts_prearrival_receipt(tmp_path):
 
 def test_discrete_adapter_rechecks_one_old_lease_then_stops(tmp_path):
     import time
-    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_sim_runtime.entry_survey import EntryViewContext
     _, host, _ = driver_fixture(tmp_path, known=False)
     before = snapshot((7,), revision=1, stamp_ns=50)
     old = replace(before, volume=replace(before.volume, origin_container=(-.1,-.1,.53)))
@@ -357,7 +357,7 @@ def test_discrete_adapter_rechecks_one_old_lease_then_stops(tmp_path):
 def test_strict_view_reacquires_only_a_lost_page_handle(tmp_path, failure):
     import time
     from luggage_mapping.observer import ObservationPageHandleLost
-    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_sim_runtime.entry_survey import EntryViewContext
 
     _, host, _ = driver_fixture(tmp_path, known=False)
     before = snapshot((7,), revision=1, stamp_ns=50)

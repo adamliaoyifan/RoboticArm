@@ -2,12 +2,15 @@
 from dataclasses import asdict, replace
 from pathlib import Path
 import math
+import os
 import time
 
 import numpy as np
 from ament_index_python.packages import get_package_prefix
 from rclpy.serialization import deserialize_message
+from luggage_description.operation_ratios import MIN_SUPPORT_RATIO
 from luggage_description.container_geometry import descriptor_from_scene_config
+from luggage_description.payload_geometry.payload_envelope import departure_fields
 from luggage_msgs.msg import DirectedSuctionQueryV2
 from luggage_msgs.srv import ValidateRouteV2
 from luggage_planning.joint_operation.adapters import operation_plan_to_message
@@ -24,7 +27,7 @@ from luggage_planning.placement_prior.contracts import PlacementCandidate, Trans
 
 from .core_client import CoreClient
 from .evidence import atomic_bytes, atomic_json, sha256
-from .input_geometry import observed_geometry
+from .input_geometry import checked_inset, domain_bearing_direction, observed_geometry
 
 
 LEG_NAMES = ('align', 'pick_contact', 'pick_lift', 'carry', 'place_release', 'place_retreat')
@@ -109,7 +112,8 @@ def check_binding(bound, selected):
         raise ValueError('CPP_CONTACT_MISMATCH')
 
 
-def measured_world(config, request, snapshot, measured):
+def measured_world(config, request, snapshot, measured, *, min_support_ratio=MIN_SUPPORT_RATIO,
+                   eval_placement_inset_m=0.):
     source = measured.source
     if (source.producer != 'observer' or source.scene_revision != snapshot.scene_revision or str(source.epoch) != request.expected_map_epoch
             or source.geometry_hash != snapshot.geometry_hash or source.geometry_hash != request.geometry_hash
@@ -118,7 +122,9 @@ def measured_world(config, request, snapshot, measured):
             or snapshot.model_hash != request.expected_model_sha256
             or snapshot.surface_content_hash != sha256(measured.surface.record_json)):
         raise ValueError('CPP_WORLD_IDENTITY_MISMATCH')
-    geometry, opening = observed_geometry(config, measured, snapshot.scene_cdr)
+    geometry, opening = observed_geometry(config, measured, snapshot.scene_cdr,
+                                          min_support_ratio=min_support_ratio,
+                                          eval_placement_inset_m=eval_placement_inset_m)
     if not same_pose(snapshot.world_from_container, Transform(**geometry['world_from_container'])):
         raise ValueError('CPP_CONTAINER_POSE_MISMATCH')
     return geometry, opening
@@ -129,9 +135,13 @@ def process_identity(pid):
 
 
 class MeasuredDecision:
-    def __init__(self, root, config, xml, semantic, preparation, *, policy):
+    def __init__(self, root, config, xml, semantic, preparation, *, policy,
+                 min_support_ratio=MIN_SUPPORT_RATIO, ratios_digest='', eval_placement_inset_m=0.):
         if policy is None:
             raise ValueError('CPP_ADAPTIVE_VERTICAL_POLICY_REQUIRED')
+        self.min_support_ratio = min_support_ratio
+        self.ratios_digest = ratios_digest
+        self.eval_placement_inset_m = checked_inset(eval_placement_inset_m)
         self.policy = policy
         self.root, self.config, self.owner = root, config, preparation
         root.mkdir()
@@ -150,7 +160,7 @@ class MeasuredDecision:
             self.core.__exit__(None, None, None)
             self.core = None
 
-    def contacts(self, request, inputs, limit):
+    def contacts(self, request, inputs, limit, bearing_direction=None):
         domain = inputs.domain
         sample = dict(cell_size_m=domain.cell_size_m, shape=domain.shape,
                       origin_uv_top_m=domain.origin_uv_top_m)
@@ -175,10 +185,16 @@ class MeasuredDecision:
             collision = Transform(conservative.t_tcp_box_translation, conservative.t_tcp_box_quaternion_xyzw)
             rows.append(dict(observation_id=key, offset_box_m=offset.translation, box_from_tool=asdict(offset),
                              collision_dimensions_wdh=conservative.dimensions_wdh,
-                             tool_from_collision_box=asdict(collision)))
-        return dict(id=domain.instance_id, pickup_object_id=inputs.pickup_object_id,
-                    dimensions_wdh=domain.box_wdh, contacts=rows,
-                    world_from_pick_box=asdict(fitted.pick_box)), accepted
+                             tool_from_collision_box=asdict(collision),
+                             **departure_fields(conservative)))
+        box = dict(id=domain.instance_id, pickup_object_id=inputs.pickup_object_id,
+                   dimensions_wdh=domain.box_wdh, contacts=rows,
+                   world_from_pick_box=asdict(fitted.pick_box))
+        if os.environ.get("ELFIN_SIM_PICKUP_TRUTH") == "1" and domain.box_id == domain.instance_id:
+            box["guarded_pickup_departure"] = True
+        if bearing_direction is not None:
+            box['bearing_direction'] = bearing_direction
+        return box, accepted
 
     def prepare(self, request, response, inputs, measured, started, deadline, finalize, trace):
         response.success = False
@@ -195,10 +211,20 @@ class MeasuredDecision:
                                           inputs.pickup_object_id, request.observation_id)
         folder = self.root/sha256(request.request_id.encode())
         folder.mkdir()
-        atomic_json(folder/'identity.json', dict(operation=asdict(identity), source=asdict(measured.source)))
-        geometry, opening = measured_world(self.config, request, snapshot, measured)
+        atomic_json(folder/'identity.json', dict(operation=asdict(identity), source=asdict(measured.source),
+            operation_ratios_sha256=self.ratios_digest))
+        geometry, opening = measured_world(self.config, request, snapshot, measured,
+                                           min_support_ratio=self.min_support_ratio,
+                                           eval_placement_inset_m=self.eval_placement_inset_m)
+        if geometry['placed']:
+            trace.append(('directed_support_patches', sum('measured_direction' in patch
+                                                          for patch in geometry['supports'])))
         contact_limit = deadline - self.core.ready['certification_reserve_s'] - self.core.ready['response_reserve_s']
-        box, contacts = self.contacts(request, inputs, contact_limit)
+        bearing_direction = domain_bearing_direction(
+            tuple(float(v) for v in domain.normal_world), tuple(float(v) for v in domain.box_quaternion_xyzw),
+            tuple(float(v) for v in domain.box_wdh), max(domain.shape) * domain.cell_size_m)
+        box, contacts = self.contacts(request, inputs, contact_limit,
+                                      bearing_direction=bearing_direction)
         scene, route = folder/'scene.cdr', folder/'draft.cdr'
         atomic_bytes(scene, snapshot.scene_cdr)
         certifier = self.owner.planner.certification

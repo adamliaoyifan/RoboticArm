@@ -8,8 +8,8 @@ from luggage_msgs.action import ExecutePickupViewV2
 from luggage_msgs.msg import DetectedLuggage, SuctionTopDomainV2
 from luggage_msgs.srv import DetectLuggage, PrepareJointOperationV2
 from uld_occ_observer.srv import GetSnapshot, GetValidity, ReleaseSnapshot
-from luggage_gazebo.operation_pickup import ObservedPickupPreparation
-from luggage_gazebo.operation_readiness import wait_observed_detection
+from luggage_sim_runtime.operation_pickup import ObservedPickupPreparation
+from luggage_sim_runtime.operation_readiness import wait_observed_detection
 from luggage_planning.joint_operation.pickup_recovery import PickupPreparationAttempt
 from pickup_continuation_fixtures import case_archive
 from test_pickup_recovery_cycle import settings, attempt, domain_message
@@ -27,7 +27,7 @@ def record_to(archive):
 @pytest.mark.parametrize('count',[None,0,1])
 def test_configuration_creates_only_needed_clients_without_sending(case_archive,monkeypatch,count):
     effects=[]; record=record_to(case_archive)
-    monkeypatch.setattr('luggage_gazebo.operation_pickup.ActionClient',
+    monkeypatch.setattr('luggage_sim_runtime.operation_pickup.ActionClient',
         lambda *args:effects.append(('action_client',args[-1])) or 'action')
     host=SimpleNamespace(record=record,create_client=lambda kind,name:effects.append(('service_client',name)) or 'service')
     path=None
@@ -83,7 +83,7 @@ def test_prepare_releases_initial_lease_before_view_and_rearms_capture(case_arch
 def test_view_action_uses_runtime_limit_without_renewing_task_deadline(
         case_archive,monkeypatch,remaining,requested,expected):
     """Long recovery allowance is not a legal single runtime action budget."""
-    monkeypatch.setattr('luggage_gazebo.operation_pickup.time.monotonic',lambda:100.)
+    monkeypatch.setattr('luggage_sim_runtime.operation_pickup.time.monotonic',lambda:100.)
     calls=[]
     def action(client,goal,name,timeout,**kwargs):
         # The production runtime rejects this request before execution if its
@@ -105,7 +105,7 @@ def test_observe_passes_actual_settle_bound_and_archives_exact_new_window(case_a
     stamp=2_000_000_000; domain=domain_message('later',3); detection=DetectedLuggage(id='later',header=domain.header)
     seen=[]; captures=[]
     def join(*args,**kwargs):seen.append(kwargs);return detection,domain
-    monkeypatch.setattr('luggage_gazebo.operation_pickup.wait_observed_detection',join)
+    monkeypatch.setattr('luggage_sim_runtime.operation_pickup.wait_observed_detection',join)
     def capture(folder,time_ns,**kwargs):
         captures.append((str(folder),time_ns,kwargs)); return dict(ok=True,stamp_ns=time_ns)
     host=SimpleNamespace(record=record_to(case_archive),detect='detect',domain=domain,call=lambda *a,**k:None,
@@ -173,7 +173,7 @@ def test_recovery_transport_deadlines_include_readiness_and_recording(case_archi
 
 
 def test_each_new_box_gets_one_task_key_preserved_across_prepare_retries(case_archive):
-    from luggage_gazebo.operation_cycle import run_observed_cycle
+    from luggage_sim_runtime.operation_cycle import run_observed_cycle
     from luggage_msgs.msg import JointOperationPlanV2
     from luggage_msgs.srv import SpawnNextBox
     record=record_to(case_archive);keys=[]; replies=[]
@@ -203,11 +203,11 @@ def test_same_box_prepare_retry_never_renews_recovery_or_fallback_time(case_arch
     domain=domain_message('original',1); detection=DetectedLuggage(id='original',header=domain.header)
     host=SimpleNamespace(record=record,pickup_task_id='same-box',prepick_safe_empty=True,pickup_capture=None)
     helper=ObservedPickupPreparation(host); helper.settings=settings(2)
-    monkeypatch.setattr('luggage_gazebo.operation_pickup.time.monotonic',lambda:now[0])
+    monkeypatch.setattr('luggage_sim_runtime.operation_pickup.time.monotonic',lambda:now[0])
     def workflow(config,ports,**kwargs):
         kwargs['clock']=lambda:now[0]
         return PickupPreparationRecovery(config,ports,**kwargs)
-    monkeypatch.setattr('luggage_gazebo.operation_pickup.PickupPreparationRecovery',workflow)
+    monkeypatch.setattr('luggage_sim_runtime.operation_pickup.PickupPreparationRecovery',workflow)
     helper.observe=lambda **kwargs:(detection,domain)
     def prepare(detected,observed,**kwargs):
         deadline=kwargs.get('deadline'); deadlines.append(deadline)

@@ -33,7 +33,7 @@ def witness(payload, received_at, count=1):
 
 
 def test_witness_records_the_receipt_of_a_declared_detection():
-    from luggage_gazebo.operation_pickup import ObservedPickupPreparation
+    from luggage_sim_runtime.operation_pickup import ObservedPickupPreparation
     preparation = ObservedPickupPreparation.__new__(ObservedPickupPreparation)
     preparation.host = _Host(begin=1000.)
     # Online path: the observed detection is returned untouched and nothing is recorded.
@@ -51,7 +51,7 @@ def test_witness_records_the_receipt_of_a_declared_detection():
 
 
 def test_witness_refuses_a_detection_that_was_not_declared():
-    from luggage_gazebo.operation_pickup import ObservedPickupPreparation
+    from luggage_sim_runtime.operation_pickup import ObservedPickupPreparation
     preparation = ObservedPickupPreparation.__new__(ObservedPickupPreparation)
     preparation.host = _Host(begin=1000.)
     # A measured detection means the launch argument never reached perception.
@@ -73,7 +73,7 @@ def test_driver_witness_latches_every_ground_truth_message():
     from pathlib import Path
     from std_msgs.msg import String
     spec = importlib.util.spec_from_file_location('declared_size_driver_under_test',
-        Path(__file__).parents[1] / 'scripts' / 'joint_operation_sim_driver.py')
+        Path(__file__).parents[2] / 'luggage_sim_runtime/scripts' / 'joint_operation_sim_driver.py')
     driver = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(driver)
     class _Node:

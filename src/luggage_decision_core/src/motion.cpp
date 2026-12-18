@@ -6,7 +6,7 @@
 namespace luggage_decision_core {
 IkResult deterministic_ik(const SceneOwner& scene, const Pose& target,
                           const std::vector<Joints>& seeds, const std::function<bool()>& more,
-                          double margin) {
+                          double margin, bool precise_contact) {
   require_pose(target);
   IkResult result;
   for (auto q : seeds) {
@@ -21,7 +21,8 @@ IkResult deterministic_ik(const SceneOwner& scene, const Pose& target,
       error.tail<3>()=rotation.axis()*rotation.angle();
       result.last_joints=q;result.position_error_m=error.head<3>().norm();
       result.orientation_error_rad=error.tail<3>().norm();result.last_reason="ITERATION_LIMIT";
-      if (error.head<3>().norm()<1e-5 && error.tail<3>().norm()<1e-4) {
+      if (error.head<3>().norm()<(precise_contact ? 1e-9 : 1e-5) &&
+          error.tail<3>().norm()<(precise_contact ? 1e-9 : 1e-4)) {
         const auto check=scene.check(q,margin,false);result.last_reason=check.reason;
         if (check.valid) {
           bool duplicate=false;
@@ -87,7 +88,7 @@ TiltProof prove_tilt_interval(const Joints& begin, const Joints& end, const Pose
 }
 MotionPath constrained_tool_path(const SceneOwner& scene, const Joints& start,
                                  const std::vector<Pose>& waypoints, const Pose& binding,
-                                 bool loaded, const std::function<bool()>& more, double margin) {
+                                 bool loaded, const std::function<bool()>& more, double margin, bool precise_contact) {
   MotionPath result;result.knots.push_back(start);
   require_pose(binding);
   (void)loaded;  // Tilt is proved on the final timed curve, not this geometric proposal.
@@ -104,7 +105,9 @@ MotionPath constrained_tool_path(const SceneOwner& scene, const Joints& start,
       const double alpha=double(i)/count;
       Pose target=Pose::Identity();target.translation()=(1.-alpha)*from.translation()+alpha*goal.translation();
       target.linear()=Eigen::Quaterniond(from.linear()).slerp(alpha,Eigen::Quaterniond(goal.linear())).toRotationMatrix();
-      auto ik=deterministic_ik(scene,target,{result.knots.back()},more,margin);
+      // A departing payload must not start below the certified support pose.
+      const bool last=i==count && waypoint+1==waypoints.size();
+      auto ik=deterministic_ik(scene,target,{result.knots.back()},more,margin,precise_contact && last);
       result.ik_iterations+=ik.iterations;
       if (ik.solutions.empty()) {
         result.reason=ik.interrupted?"IK_DEADLINE":"IK_LOCAL_ATTEMPT_FAILED:"+ik.last_reason;

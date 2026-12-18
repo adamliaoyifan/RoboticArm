@@ -2,7 +2,7 @@
 from .runtime_profile import PROFILE_SENTINEL, load_profile, resolve_profile, launch_text
 
 
-def with_profile(description):
+def with_profile(description, *, validators=None):
     """Wrap a launch with contiguous leading declarations, preserving CLI values."""
     from launch import LaunchDescription
     from launch.actions import DeclareLaunchArgument, OpaqueFunction, SetLaunchConfiguration
@@ -19,7 +19,14 @@ def with_profile(description):
         values = {name: perform_substitutions(context, value) for name, value in defaults.items()}
         overrides = {name: LaunchConfiguration(name).perform(context) for name in defaults}
         path = LaunchConfiguration("profile_config").perform(context)
-        resolved = resolve_profile(values, load_profile(path), overrides)
+        profile = load_profile(path)
+        resolved = resolve_profile(values, profile, overrides)
+        for name, validate in (validators or {}).items():
+            if name in profile:
+                validate(name, profile[name])
+            validate(name, resolved[name])
+            source = 'profile' if name in profile else 'default'
+            resolved[name + '_source'] = 'CLI' if overrides[name] != PROFILE_SENTINEL else source
         return [SetLaunchConfiguration(name, launch_text(value)) for name, value in resolved.items()]
 
     wrapped = [DeclareLaunchArgument("profile_config", default_value="")]

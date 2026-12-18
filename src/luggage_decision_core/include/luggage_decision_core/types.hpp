@@ -23,12 +23,31 @@ struct Bounds {
 };
 
 // All support/hull/placed coordinates are container-ABSOLUTE. Dimensions are sizes.
+// Measured signed end direction (stack-margin-01 P1): the world/container yaw
+// of the box's measured lower (wheel) end on its long axis. yaw_rad points at
+// that end in (-pi, pi]; uncertainty_rad is the angular half-width the
+// measurement certifies; kind names the measured evidence source (never a
+// rectangle symmetry angle). Absent evidence stays indeterminate and directed
+// stacking fails closed rather than guessing a sign.
+struct DirectionEvidence {
+  double yaw_rad = 0.;
+  std::string kind;
+  double uncertainty_rad = 0.;
+  double confidence = 0.;
+};
 struct SupportPatch {
   Bounds bounds;
   double z_container = 0.;
   bool observed = false;
   std::string authority;
   bool predicted=false;
+  // Bottom observed free, upper column incomplete. Never certifies a stack gap.
+  bool floor_only=false;
+  // Measured signed end direction of the box bearing through this surface,
+  // container frame, or none when unmeasured. A measured surface only
+  // admits measured anti-parallel alternation.
+  std::optional<DirectionEvidence> measured_direction;
+  bool non_bearing=false;
   bool usable() const { return observed || predicted; }
 };
 struct CollisionBox {
@@ -52,6 +71,7 @@ struct Contact {
   Vector3 collision_dimensions_wdh = Vector3::Zero();
   Pose tool_from_collision_box = Pose::Identity();
   Vector3 contact_point_tool_m = Vector3::Zero();
+  double lower_margin_m=0.;
 };
 struct Box {
   std::string id;
@@ -59,6 +79,10 @@ struct Box {
   Vector3 dimensions_wdh = Vector3::Zero();
   Pose world_from_pick_box = Pose::Identity();
   std::vector<Contact> contacts;
+  // Measured signed end direction of THIS box in its own body frame, or
+  // none when unmeasured. Required for stacking on a measured surface.
+  std::optional<DirectionEvidence> bearing_direction;
+  bool guarded_pickup_departure=false;
 };
 struct WristReach {
   Vector3 shoulder_world;
@@ -77,6 +101,8 @@ struct SceneGeometry {
   double surface_pitch_m=0.;
   Eigen::Vector2d surface_origin_xy=Eigen::Vector2d::Zero();
   double hull_margin_m=0., top_clearance_m=0.;
+  // Evaluation-only extra horizontal (x,y) wall setback; never changes z.
+  double eval_placement_inset_m=0.;
   // Convex hull halfspaces n.dot(p) <= offset, including chamfers.
   std::vector<std::pair<Vector3, double>> hull_planes;
   Pose world_from_container = Pose::Identity();
@@ -98,6 +124,10 @@ struct Placement {
   // Adaptive only: release gaps that passed admission and contact binding.
   // Empty means the legacy single 50 mm release offset.
   std::vector<double> admissible_gaps_m;
+  // Set only when a measured bearing surface certified the anti-parallel
+  // alternation of this placement's measured end direction. Never set
+  // without measured evidence on every contact patch.
+  bool stack_alternated = false;
 };
 struct Binding {
   Placement placement;

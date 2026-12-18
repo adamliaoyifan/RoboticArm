@@ -43,7 +43,7 @@ ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolut
     bool discretize_endpoints, StructuralOccupancy structure,
     double free_ray_pullback_m, double lidar_free_ray_pullback_m,
     OccupancyModelConfig model, std::optional<double> cargo_support_z_max_m,
-    bool lidar_local_surface, RayPolicy lidar_ray_policy)
+    bool lidar_local_surface, RayPolicy lidar_ray_policy, double lidar_floor_range_error_m)
     : domain_(std::make_shared<const UldDomain>(std::move(descriptor), resolution)),
       preprocessor_(depth), clock_domain_(std::move(clock_domain)),
       config_digest_(std::move(config_digest)), discretize_endpoints_(discretize_endpoints),
@@ -52,8 +52,13 @@ ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolut
       lidar_free_ray_pullback_m_(lidar_free_ray_pullback_m),
       cargo_support_z_max_m_(cargo_support_z_max_m),
       lidar_local_surface_(lidar_local_surface), lidar_ray_policy_(lidar_ray_policy),
+      lidar_floor_range_error_m_(lidar_floor_range_error_m),
       grid_(resolution, 64U * 1024U * 1024U, model) {
   validate_lidar_ray_policy(lidar_ray_policy_, discretize_endpoints_, lidar_local_surface_);
+  if (!std::isfinite(lidar_floor_range_error_m_) || lidar_floor_range_error_m_ < 0. ||
+      lidar_floor_range_error_m_ >= resolution ||
+      (lidar_floor_range_error_m_ > 0. && lidar_ray_policy_ != RayPolicy::BoundedSurface))
+    throw Error("INVALID_LIDAR_FLOOR_RANGE_ERROR");
   if (!std::isfinite(free_ray_pullback_m_) || free_ray_pullback_m_ < 0.0 ||
       !std::isfinite(lidar_free_ray_pullback_m_) || lidar_free_ray_pullback_m_ < 0.0)
     throw Error("INVALID_FREE_RAY_PULLBACK");
@@ -190,7 +195,7 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
                                        structure_terminal.empty() ? nullptr : &structure_terminal,
                                        pullback_m,
                                        observation.lidar_xyz && lidar_local_surface_,
-                                       lidar_ray_policy_},
+                                       lidar_ray_policy_, lidar_floor_range_error_m_},
                   diagnostic);
     receipt.free_keys = scan.free_cells.size();
     receipt.hit_keys = scan.occupied_cells.size();

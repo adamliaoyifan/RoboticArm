@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
-from luggage_gazebo.entry_survey import EntrySurveySettings
-from luggage_gazebo import entry_view_intent as selector
+from luggage_sim_runtime.entry_survey import EntrySurveySettings
+from luggage_sim_runtime import entry_view_intent as selector
 
 
 def sweep(**overrides):
@@ -44,7 +44,7 @@ def test_aperture_scaled_pose_and_aim():
 
 
 def test_measured_wall_changes_ranking_but_does_not_fill_unknown(monkeypatch):
-    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_sim_runtime.entry_survey import EntryViewContext
     from luggage_description import scene_tf_config_utils as scene_tf
     monkeypatch.setattr(scene_tf, 'load_scene_tf_config', lambda _: {})
     monkeypatch.setattr(scene_tf, 'world_transform', lambda *_: ([3., 0., 0.], [0., 0., 0.]))
@@ -96,7 +96,7 @@ def test_local_surface_option_bound_to_frozen_owner(tmp_path):
 
 def path_choice(monkeypatch, *, wall=False, hide_transit=False, grazing=0.,
                 collision=False, missing_hint=False):
-    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_sim_runtime.entry_survey import EntryViewContext
     from luggage_description import scene_tf_config_utils as scene_tf
 
     monkeypatch.setattr(scene_tf, 'load_scene_tf_config', lambda _: {})
@@ -184,7 +184,7 @@ def test_high_lateral_proposal_combines_only_offsets_at_the_same_standoff():
 @pytest.mark.parametrize('collision', [False, True])
 def test_high_lateral_view_reaches_shadow_only_when_admitted(monkeypatch, collision):
     from luggage_description import scene_tf_config_utils as scene_tf
-    from luggage_gazebo.entry_survey import EntryViewContext
+    from luggage_sim_runtime.entry_survey import EntryViewContext
     from luggage_planning.geometry.observation_visibility import through_aperture
 
     monkeypatch.setattr(scene_tf, 'load_scene_tf_config', lambda _: {})

@@ -1,3 +1,4 @@
+#include <luggage_planning/pickup_departure.hpp>
 #include "luggage_decision_core/scene_owner.hpp"
 #include <luggage_planning/tool_arm_acm_policy.hpp>
 #include <luggage_planning/collision_policy.hpp>
@@ -404,6 +405,30 @@ std::unique_ptr<SceneOwner> SceneOwner::alignment_phase(const std::string& picku
   result->reset_query_state();
   return result;
 }
+std::unique_ptr<SceneOwner> SceneOwner::lift_phase(const std::string& payload,
+    const luggage_planning::PickupDeparture::Descriptor& descriptor) const {
+  const auto snapshot=message();
+  std::lock_guard<std::mutex> lock(query_mutex_);
+  const auto* body=scene_->getCurrentState().getAttachedBody(payload);
+  if (descriptor.support_object_id!="pickup_platform" || !body ||
+      body->getAttachedLinkName()!="suction_contact_frame" || body->getShapes().size()!=1 ||
+      body->getShapes()[0]->type!=shapes::BOX || body->getShapePoses().size()!=1)
+    throw std::invalid_argument("PICKUP_SUPPORT_ATTACHED_BOX_REQUIRED");
+  const auto* box=static_cast<const shapes::Box*>(body->getShapes()[0].get());
+  std::array<double,3> size{box->size[0],box->size[1],box->size[2]};
+  auto lift=std::unique_ptr<SceneOwner>(new SceneOwner(*this,0));
+  lift->departure_=std::make_shared<luggage_planning::PickupDeparture>(descriptor,snapshot,size,body->getPose()*body->getShapePoses()[0]);
+  lift->lift_payload_=payload;
+  lift->identity_=sha256(identity_+":pick_lift");
+  lift->observation_identity_=observation_identity_;
+  lift->generation_=generation_;
+  lift->scene_=scene_;
+  lift->reset_query_state();
+  return lift;
+}
+bool SceneOwner::observe_lift(const Joints& q, bool last_sample) {
+  return departure_ && departure_->observe(tool_pose(q)) && (!last_sample || departure_->finished());
+}
 bool SceneOwner::has_attached_bodies() const {
   std::lock_guard<std::mutex> lock(query_mutex_);
   if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
@@ -519,11 +544,22 @@ StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance
   auto& state=set_scratch(q);
   collision_detection::CollisionRequest request;request.group_name="elfin_arm";
   collision_detection::CollisionResult result;
+  const auto* acm=&scene_->getAllowedCollisionMatrix();
+  std::optional<collision_detection::AllowedCollisionMatrix> support_contacts;
+  if (departure_) {
+    const auto& tool=state.getGlobalLinkTransform(tool_);
+    if (!departure_->permits(tool)) return {false,-INFINITY,"PICKUP_SUPPORT_GEOMETRY"};
+    if (departure_->overlap(tool)) {
+      support_contacts.emplace(*acm);
+      support_contacts->setEntry(lift_payload_,departure_->support_id(),true);
+      acm=&*support_contacts;
+    }
+  }
   ++counters_.boolean_queries;
   if (stage) ++stage->boolean_queries;
   {
     const QueryTimer timer(stage ? &stage->boolean_s : nullptr);
-    scene_->checkCollision(request,result,state);
+    scene_->checkCollision(request,result,state,*acm);
   }
   if (stage) ++stage->distance_queries;
   double minimum=-INFINITY;
@@ -572,7 +608,7 @@ StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance
     ++counters_.tolerant_queries;
     if (stage) ++stage->tolerant_queries;
     const QueryTimer timer(stage ? &stage->tolerant_s : nullptr);
-    luggage_planning::checkCollisionWithTolerance(*scene_,request,result,state);
+    luggage_planning::checkCollisionWithTolerance(*scene_,request,result,state,*acm);
   }
   return {!result.collision,minimum,result.collision?"SCENE_COLLISION":"VALID"};
 }

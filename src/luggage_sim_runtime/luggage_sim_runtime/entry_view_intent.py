@@ -3,8 +3,8 @@ import copy
 
 import numpy as np
 
-from luggage_gazebo.entry_survey import NoRemainingEntryView
-from luggage_gazebo.startup_joint_target import named_positions
+from luggage_sim_runtime.entry_survey import NoRemainingEntryView
+from luggage_sim_runtime.startup_joint_target import named_positions
 from luggage_planning.geometry.observation_intents import entry_intent_pool, refine
 from luggage_planning.geometry.observation_view_inputs import ObservationViewInputs
 
@@ -68,7 +68,7 @@ def select_entry_intent(*, launch, context, scene, model, intrinsics,
     if sweep:
         from scipy.spatial.transform import Rotation
         from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
-        from luggage_gazebo.lidar_sight import visible_through_occ
+        from luggage_sim_runtime.lidar_sight import visible_through_occ
 
         config = load_scene_tf_config(launch['resolved']['scene_tf_config'])
         translation, rotation = world_transform(config, 'container_link')

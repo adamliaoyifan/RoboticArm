@@ -31,7 +31,8 @@ int main(int argc, char** argv) {
                            config.lidar_free_ray_pullback_m.value_or(0.0), config.model,
                            config.lidar_ray_policy == RayPolicy::BoundedSurface
                                ? config.cargo_support_z_max_m : std::nullopt,
-                           config.lidar_local_surface, config.lidar_ray_policy);
+                           config.lidar_local_surface, config.lidar_ray_policy,
+                           config.lidar_floor_range_error_m);
     SnapshotRepository repository(store);
     const auto commands = YAML::LoadFile(options.at("--commands"));
     if (!commands.IsSequence()) throw Error("INVALID_COMMAND_SEQUENCE");

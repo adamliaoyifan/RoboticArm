@@ -1,0 +1,7 @@
+string model_name
+uint64 expected_generation
+---
+bool success
+string message
+string model_name
+uint64 generation

@@ -9,8 +9,8 @@ import pytest
 from rclpy.serialization import serialize_message
 from rosidl_runtime_py.convert import message_to_ordereddict
 
-from luggage_gazebo.operation_pickup import ObservedPickupPreparation
-from luggage_gazebo.selected_suction_capture import SelectedSuctionCapture
+from luggage_sim_runtime.operation_pickup import ObservedPickupPreparation
+from luggage_sim_runtime.selected_suction_capture import SelectedSuctionCapture
 from luggage_perception.ros_suction_domain import domain_to_message
 from pickup_continuation_fixtures import case_archive
 from test_adopted_suction_capture import adopted
@@ -41,7 +41,7 @@ def test_joined_selection_is_saved_before_map_refusal(adopted, monkeypatch, enab
         map_session=SimpleNamespace(pin_identity=refused_map))
     if enabled: monkeypatch.setenv('ELFIN_SUCTION_INPUT_CAPTURE',str(f.root/'inputs'))
     else: monkeypatch.delenv('ELFIN_SUCTION_INPUT_CAPTURE',raising=False)
-    monkeypatch.setattr('luggage_gazebo.operation_pickup.wait_observed_detection',
+    monkeypatch.setattr('luggage_sim_runtime.operation_pickup.wait_observed_detection',
         lambda *args,**kwargs:(request.detection,domain))
     before = (message_to_ordereddict(request.detection),message_to_ordereddict(domain))
     (f.root/'selected_detection.cdr').write_bytes(serialize_message(request.detection))

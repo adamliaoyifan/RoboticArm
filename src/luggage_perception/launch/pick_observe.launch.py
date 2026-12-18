@@ -32,18 +32,16 @@ def _nodes(context, base_pp, semantic):
         "publish_overlay": _value("publish_overlay", bool),
         "max_rate_hz": _value("max_rate_hz", float),
     }
-    detection = {
-        "scene_tf_config": LaunchConfiguration("scene_tf_config"),
-        "use_semantic": True, "pickup_mode": mode, "use_sim_time": sim_time,
-        "publish_suction_top_domain": _value("publish_suction_top_domain", bool),
-        "pickup_evidence_dir": ParameterValue(evidence, value_type=str),
-        "depth_topic": "/luggage/preprocessed/camera/depth/image",
-        "cloud_max_age_sec": _value("cloud_max_age_sec", float),
-        "estimate_retry_count": _value("estimate_retry_count", int),
-        "estimate_retry_period_sec": _value("estimate_retry_period_sec", float),
-        "support_mode": "auto", "platform_z": "", "suitcase_update_timeout_sec": 0.0,
-        "crop_to_workspace": False, "top_surface_mode": _value("top_surface_mode", str),
-    }
+    from luggage_perception.pickup_parameters import detector_parameters
+    detection = detector_parameters(
+        scene=LaunchConfiguration("scene_tf_config"), sim_time=sim_time, semantic=True,
+        mode=mode, top_surface_mode=_value("top_surface_mode", str),
+        publish_domain=_value("publish_suction_top_domain", bool),
+        cloud_max_age_sec=_value("cloud_max_age_sec", float))
+    detection.update(pickup_evidence_dir=ParameterValue(evidence, value_type=str),
+                     estimate_retry_count=_value("estimate_retry_count", int),
+                     estimate_retry_period_sec=_value("estimate_retry_period_sec", float),
+                     crop_to_workspace=False)
     if local:
         args = []
         if IfCondition(LaunchConfiguration("pickup_compatibility_outputs")).evaluate(context):

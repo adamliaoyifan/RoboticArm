@@ -13,7 +13,7 @@ from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image
 
-from luggage_gazebo.depth_image_adapter import convert_depth_metres_to_mm
+from luggage_sim_runtime.depth_image_adapter import convert_depth_metres_to_mm
 
 
 class DepthImageRepublisher(Node):

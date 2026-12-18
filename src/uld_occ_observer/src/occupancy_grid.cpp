@@ -136,11 +136,26 @@ void OccupancyGrid::recordRay(OccupancyScan& scan, const octomap::OcTreeKey& key
   if (!inserted && it->second < observation) it->second = observation;
 }
 
+// Compare in ray range, not voxel height. Both the reported point and the
+// intersection must project into the flat floor, excluding the chamfer.
+static bool matchesFloor(const UldDomain& domain, const Vec3& origin, const Vec3& point,
+                         double range_error) {
+  const double floor = domain.descriptor().floor_z;
+  const double height = point.z - floor;
+  const double dz = origin.z - point.z;
+  if (range_error <= 0. || height < 0. || height > range_error || dz <= 0.) return false;
+  const double dx = point.x - origin.x, dy = point.y - origin.y;
+  const double scale = height / dz;
+  if (scale * std::sqrt(dx*dx + dy*dy + dz*dz) > range_error) return false;
+  return domain.contains({point.x, point.y, floor}) &&
+         domain.contains({point.x + scale*dx, point.y + scale*dy, floor});
+}
+
 void OccupancyGrid::castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagnostic,
                                 const UldDomain& domain, const octomap::point3d& origin, octomap::KeyRay& ray,
                                 const Vec3& endpoint_uld, const octomap::point3d& endpoint_om,
                                 const octomap::OcTreeKey& endpoint_key, bool admit_occupied,
-                                double free_ray_pullback_m) {
+                                double free_ray_pullback_m, bool floor_return) {
   diagnostic.ray_attempted();
   ++scan.rays_attempted;
   ++scan.endpoints_used;
@@ -194,6 +209,10 @@ void OccupancyGrid::castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagno
     };
     if (free_ray_pullback_m <= 0.0) {
       for (const auto& key : ray) visit_key(key);
+      // OctoMap excludes the terminal key. A ray ending on the static floor
+      // observed its interior above the plane. Never clear a prior obstacle
+      // with this extra visit. Ordinary hits in the scan still take priority.
+      if (floor_return && !tree_->search(endpoint_key)) visit_key(endpoint_key);
     } else {
       const double pullback_sq = free_ray_pullback_m * free_ray_pullback_m;
       const double safe_margin = free_ray_pullback_m + resolution_;
@@ -277,14 +296,16 @@ void OccupancyGrid::collect(OccupancyScan& scan, const Vec3& origin_uld,
     std::size_t endpoint_index = 0;
     for (const auto& endpoint : endpoints_uld) {
       const bool hit = !options.structure_terminal || !(*options.structure_terminal)[endpoint_index];
+      const bool floor_return = hit && matchesFloor(domain, origin_uld, endpoint,
+                                                     options.lidar_floor_range_error_m);
       ++endpoint_index;
       const auto point = domain.octomap_coordinates(endpoint);
       octomap::OcTreeKey endpoint_key;
       if (!tree_->coordToKeyChecked(point.x, point.y, point.z, endpoint_key))
         throw Error("ENDPOINT_OUT_OF_KEY_RANGE");
       castFreeRay(scan, diagnostic, domain, origin_point, ray, endpoint,
-                  octomap::point3d(point.x, point.y, point.z), endpoint_key, hit,
-                  options.free_ray_pullback_m);
+                  octomap::point3d(point.x, point.y, point.z), endpoint_key, hit && !floor_return,
+                  options.free_ray_pullback_m, floor_return);
     }
     diagnostic.free_keys_before_hit_removal(scan.free_cells.size());
     scan.free_cells.erase(std::remove_if(scan.free_cells.begin(), scan.free_cells.end(),

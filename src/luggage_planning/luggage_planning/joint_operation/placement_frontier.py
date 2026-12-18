@@ -667,7 +667,8 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
     support = None
     if rebind_support:
         from .proposal_support import ProposalSupport
-        support = ProposalSupport(ranking.surface, geometry.measured_dimensions_wdh)
+        support = ProposalSupport(ranking.surface, geometry.measured_dimensions_wdh,
+                                  min_support_ratio=admission.min_support_ratio)
     z = pose.translation[2]
     q = pose.quaternion_xyzw
     yaw = 2*math.atan2(q[2], q[3])

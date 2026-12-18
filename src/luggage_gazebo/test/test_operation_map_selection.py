@@ -11,7 +11,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchContext
 from launch_ros.utilities import evaluate_parameters, normalize_parameters
 
-from luggage_gazebo import operation_launch
+from luggage_sim_runtime import operation_launch
 from luggage_mapping.session import OperationMapSession
 from luggage_mapping.observer import ObserverSnapshotPort
 from luggage_mapping.grid_g import GridGSnapshotPort

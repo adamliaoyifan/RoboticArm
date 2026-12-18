@@ -16,8 +16,8 @@ from geometry_msgs.msg import Pose
 from luggage_description.scene_tf_config_utils import (
     load_scene_tf_config, container_inner_geometry_descriptor)
 from luggage_mapping.observer import ObserverConfiguration, assemble_snapshot
-from luggage_gazebo.operation_initialization import InitializationContext
-from luggage_gazebo.startup_view_inputs import StartupViewInputs, UnsupportedPrediction
+from luggage_sim_runtime.operation_initialization import InitializationContext
+from luggage_sim_runtime.startup_view_inputs import StartupViewInputs, UnsupportedPrediction
 from test_joint_operation_observer import columns_for, identity
 from test_startup_observation import camera_info
 

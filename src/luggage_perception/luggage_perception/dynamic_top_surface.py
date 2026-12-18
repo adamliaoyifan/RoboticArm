@@ -92,6 +92,15 @@ class DynamicTopConfig:
     hull_trim_residual_m: float = 0.006
     #: per-axis extent compensation for pixel quantization, in metres.
     extent_compensation_m: float = 0.0
+    #: Signed end-direction determinacy gates (stack-margin-01 P1). The
+    #: suction rectangle yaw is a rectangle symmetry angle and can never
+    #: identify a wheel end on its own; the sign is retained only from a
+    #: measured along-axis top-plane slope. A smaller measured tilt than
+    #: the floor, or a slope direction more than the offset off the long
+    #: axis, stays indeterminate and consumers must fail closed for
+    #: directed stacking. These gates never gate the suction path itself.
+    direction_slope_floor_rad: float = 0.005
+    direction_max_axis_offset_rad: float = math.radians(30.0)
 
 
 @dataclass
@@ -133,6 +142,18 @@ class DynamicTopResult(TopSurfaceEstimate):
     #: basis in plane coords plus the plane offset (p.n + d = height).
     plane_basis: tuple = ()
     plane_offset: float = 0.0
+    #: Signed long-axis end direction retained from measurement
+    #: (stack-margin-01 P1.1). ``direction_yaw_rad`` is the world yaw of
+    #: the measured downhill end of the long axis in (-pi, pi]; it is set
+    #: only when ``direction_kind`` names a measured kind, and stays
+    #: ``None``/"indeterminate" otherwise. ``direction_uncertainty_rad``
+    #: is the angular half-width of that measurement. The suction
+    #: rectangle ``yaw`` above stays a mod-pi symmetry angle and must
+    #: never be read as an end direction.
+    direction_yaw_rad: Optional[float] = None
+    direction_kind: str = "indeterminate"
+    direction_uncertainty_rad: Optional[float] = None
+    direction_confidence: float = 0.0
 
 
 def _identity_like(mat):
@@ -430,6 +451,92 @@ def _min_area_rectangle(hull):
     return yaw, extent_a, extent_b, center
 
 
+def _signed_end_direction(normal, long_axis, run_m, rms_m, config):
+    """Measured signed long-axis end direction from the top-plane slope.
+
+    The rectangle axis is a symmetry angle; the sign (which end) comes
+    only from the fitted plane's along-axis slope: a tilted box rests or
+    hangs lower end first, so the downhill direction names the measured
+    end. Returns ``(yaw_rad, kind, uncertainty_rad)`` with
+    ``kind="indeterminate"`` and ``yaw_rad=None`` unless the slope is
+    measurable and aligned with the long axis. Uncertainty is the
+    misalignment of the slope direction off the axis plus the tilt
+    implied by the plane residual over the measured run.
+    """
+    horizontal = math.hypot(normal[0], normal[1])
+    vertical = abs(float(normal[2]))
+    tilt = math.atan2(horizontal, max(vertical, 1e-9))
+    if tilt < float(config.direction_slope_floor_rad):
+        return None, "indeterminate", None
+    axis_x, axis_y = float(long_axis[0]), float(long_axis[1])
+    axis_norm = math.hypot(axis_x, axis_y)
+    if axis_norm < 1e-9:
+        return None, "indeterminate", None
+    axis_x, axis_y = axis_x / axis_norm, axis_y / axis_norm
+    # Steepest descent on the top plane, projected to the horizontal. For
+    # z = f(x, y) the fitted unit normal is proportional to
+    # (-df/dx, -df/dy, 1), so its horizontal part already points toward
+    # the lower (downhill) end.
+    down_x, down_y = float(normal[0]), float(normal[1])
+    down_norm = math.hypot(down_x, down_y)
+    if down_norm < 1e-12:
+        return None, "indeterminate", None
+    down_x, down_y = down_x / down_norm, down_y / down_norm
+    alignment = axis_x * down_x + axis_y * down_y
+    misalignment = math.acos(max(-1.0, min(1.0, abs(alignment))))
+    if misalignment > float(config.direction_max_axis_offset_rad):
+        return None, "indeterminate", None
+    # The slope is measurable over the patched run; a residual of that
+    # size over the run bounds the tilt error, and the misalignment of
+    # slope versus axis bounds the end choice.
+    run = max(float(run_m), 1e-6)
+    uncertainty = misalignment + math.atan2(max(float(rms_m), 0.0), run)
+    yaw = math.atan2(axis_y, axis_x)
+    if alignment < 0.:
+        yaw += math.pi
+    if yaw > math.pi:
+        yaw -= 2. * math.pi
+    if yaw <= -math.pi:
+        yaw = math.pi
+    return yaw, "body_slope", uncertainty
+
+
+def bearing_from_top_samples(points, long_axis, pitch):
+    """Measure downhill orientation on an already segmented top, in the sample frame."""
+    if len(points) < 3 or not np.isfinite(points).all():
+        return None
+    normal, offset = _fit_plane_lsq(points)
+    if normal is None or normal[2] < math.cos(math.radians(1.)):
+        return None
+    run = float(np.ptp(points @ long_axis))
+    if run < 2 * pitch:
+        return None
+    rms = float(np.sqrt(np.mean(np.square(points @ normal + offset))))
+    if rms > pitch / 2:
+        return None
+    yaw, kind, uncertainty = _signed_end_direction(
+        normal, long_axis, run, rms, DynamicTopConfig())
+    if yaw is None:
+        return None
+    return dict(yaw_rad=yaw, kind=kind, uncertainty_rad=uncertainty,
+                confidence=max(0., 1. - 2. * rms / pitch))
+
+
+def signed_end_direction_from_top_plane(normal, long_axis_world, run_m,
+                                        rms_m, config=None):
+    """Public signed end-direction measurement for already-fitted top planes.
+
+    Same algorithm and determinacy gates as the dynamic-top estimate's
+    ``direction_*`` fields, for producers that hold a published plane
+    normal and the box's world-frame long axis but not the depth image
+    (for example the frozen observed-suction domain). Returns
+    ``(yaw_rad, kind, uncertainty_rad)``; ``kind == "indeterminate"``
+    keeps directed stacking fail closed.
+    """
+    return _signed_end_direction(normal, long_axis_world, run_m, rms_m,
+                                 config or DynamicTopConfig())
+
+
 def estimate_dynamic_top_surface(depth_mm, component_mask, intrinsics,
                                  optical_to_world, stamp=0.0, frame="world",
                                  instance_region=None, config=None,
@@ -561,7 +668,21 @@ isolate_depth_component`.
         theta = yaw_in_plane + math.pi / 2.0
         long_dir = (math.cos(theta) * u_axis
                     + math.sin(theta) * v_axis)
-    yaw_world = float(math.atan2(long_dir[1], long_dir[0])) % math.pi
+    axis_yaw_signed = float(math.atan2(long_dir[1], long_dir[0]))
+    yaw_world = axis_yaw_signed % math.pi
+
+    # Separate signed end direction (bearing evidence). The suction
+    # rectangle above cannot identify the wheel end; only a measured
+    # along-axis top-plane slope can, and it stays indeterminate when the
+    # determinacy gates fail. Consumers must fail closed for directed
+    # stacking while the direction is indeterminate.
+    direction_yaw, direction_kind, direction_uncertainty = (
+        None, "indeterminate", None)
+    if aspect >= float(cfg.aspect_yaw_threshold):
+        direction_yaw, direction_kind, direction_uncertainty = \
+            _signed_end_direction(cand["normal"], long_dir,
+                                  max(extent_a_comp, extent_b_comp),
+                                  rms_list[winner], cfg)
 
     # A point with in-plane coords (a, b) lies at a*u + b*v - d*n
     # (u, v orthonormal in-plane, so only the normal term carries d).
@@ -595,7 +716,12 @@ isolate_depth_component`.
         winner_plane_id=int(winner) + 1,
         winning_patch_mask=blob.copy(),
         plane_basis=(u_axis, v_axis, cand["normal"]),
-        plane_offset=float(cand["d"]))
+        plane_offset=float(cand["d"]),
+        direction_yaw_rad=direction_yaw,
+        direction_kind=str(direction_kind),
+        direction_uncertainty_rad=direction_uncertainty,
+        direction_confidence=(float(min(1.0, confidence))
+                              if direction_yaw is not None else 0.0))
 
 
 def _pca_yaw(points_2d):

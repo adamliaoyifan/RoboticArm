@@ -16,9 +16,9 @@ from luggage_msgs.srv import DetectLuggage, PrepareJointOperationV2, ReprepareAf
 from luggage_planning.joint_operation.pickup_recovery import (
     PickupPreparationAttempt, PickupPreparationRecovery, PickupRecoveryPorts, PickupRecoverySettings,
 )
-from luggage_gazebo.operation_readiness import wait_observed_detection
+from luggage_sim_runtime.operation_readiness import wait_observed_detection
 from luggage_perception.declared_size import witnessed_receipt
-from luggage_gazebo.selected_suction_capture import SelectedSuctionCapture
+from luggage_sim_runtime.selected_suction_capture import SelectedSuctionCapture
 
 
 JOINTS = tuple('elfin_joint%d'%i for i in range(1, 7))
@@ -181,7 +181,7 @@ class ObservedPickupPreparation:
                     shared_motion_limit=self.allowance.limit)).encode())
             deadline = self.allowance.deadline
             if settings.max_container_view_jobs:
-                from luggage_gazebo.operation_container_observation import recover_container
+                from luggage_sim_runtime.operation_container_observation import recover_container
                 initial = recover_container(self, initial, self.allowance,
                     settings.max_container_view_jobs, task_mode=task_mode)
             # Runtime's pickup ledger retains its own counter. Container motion

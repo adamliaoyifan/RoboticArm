@@ -6,10 +6,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from controller_manager_msgs.msg import ControllerState
 from controller_manager_msgs.srv import ListControllers
 from rclpy.serialization import serialize_message
 
-from luggage_gazebo.startup_admission import run_after_controller_probe
+from luggage_sim_runtime.startup_admission import run_after_controller_probe
 
 
 class Clock:
@@ -20,16 +21,27 @@ class Clock:
         if self.on_sleep:self.on_sleep()
 
 
+def active_response(names=('joint_state_broadcaster','elfin_arm_controller'),
+                    state='active'):
+    response=ListControllers.Response()
+    for name in names:
+        controller=ControllerState();controller.name=name;controller.state=state
+        response.controller.append(controller)
+    return response
+
+
 @pytest.fixture
 def case(request,tmp_path):
     root=Path(os.environ.get('STARTUP_ADMISSION_EVIDENCE',str(tmp_path)))/request.node.name
     root.mkdir(parents=True,exist_ok=False)
-    folder=root/'probe';folder.mkdir()
+    folder=root/'startup'/'controller_manager';folder.mkdir(parents=True)
     records=[]
-    for name,message in [('request.cdr',ListControllers.Request()),('response.cdr',ListControllers.Response())]:
+    for name,message in [('request.cdr',ListControllers.Request()),
+                         ('response.cdr',active_response())]:
         raw=serialize_message(message);(folder/name).write_bytes(raw)
         records.append(dict(file=name,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()))
-    receipt=dict(outcome=dict(ok=True,reason='CONTROLLER_MANAGER_RESPONDED',attempt_count=1,response_attempt=1),records=records)
+    receipt=dict(outcome=dict(ok=True,reason='CONTROLLER_MANAGER_RESPONDED',attempt_count=1,response_attempt=1),
+                 records=records,run_scope=str(root.resolve()))
     events=[];clock=Clock();state=SimpleNamespace(exit_code=None)
     data=SimpleNamespace(root=root,folder=folder,receipt=receipt,events=events,clock=clock,state=state,result=None)
     def write():
@@ -81,3 +93,36 @@ def test_startup_refusal_never_dispatches_operation(case,fault):
     code,admission=case.run()
     assert code==1 and not admission['ok']
     assert case.events==['admission'] and case.clock.value<=.2
+
+
+@pytest.mark.parametrize('fault',[
+    ('empty_response',dict(ok=False,reason='STARTUP_CONTROLLERS_NOT_ACTIVE')),
+    ('inactive_controller',dict(ok=False,reason='STARTUP_CONTROLLERS_NOT_ACTIVE')),
+    ('stale_scope',dict(ok=False,reason='STARTUP_CONTROLLER_PROBE_STALE_RUN')),
+    ('legacy_receipt_without_scope',dict(ok=False,reason='STARTUP_CONTROLLER_PROBE_STALE_RUN')),
+])
+def test_qualified_receipt_refusals_never_dispatch_operation(case,fault):
+    """A responding manager is not yet a qualified one for this run.
+
+    An empty response (spawners still loading), an inactive controller and a
+    receipt carried over from another round (or written before run scoping
+    existed) must each refuse admission by name.
+    """
+    label,expected=fault
+    if label=='empty_response':
+        raw=serialize_message(ListControllers.Response())
+        (case.folder/'response.cdr').write_bytes(raw)
+        case.receipt['records'][1].update(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+    elif label=='inactive_controller':
+        raw=serialize_message(active_response(state='inactive'))
+        (case.folder/'response.cdr').write_bytes(raw)
+        case.receipt['records'][1].update(bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+    elif label=='stale_scope':
+        case.receipt['run_scope']=str(case.root.parent.resolve())
+    elif label=='legacy_receipt_without_scope':
+        del case.receipt['run_scope']
+    case.write()
+    code,admission=case.run()
+    assert code==1 and not admission['ok']
+    assert admission['reason']==expected['reason']
+    assert case.events==['admission']

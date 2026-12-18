@@ -15,6 +15,7 @@ from itertools import product
 import math
 
 from ._base import ContractViolation, digest_of, finite_tuple, positive_dimensions, unit_quaternion
+from .transforms import rotate_vector, transform_point
 
 
 @dataclass(frozen=True)
@@ -70,18 +71,102 @@ class PlanarPaddingPolicy:
 
 
 @dataclass(frozen=True)
+class LocalAxisMarginPolicy:
+    """Absolute per-face padding on the measured box axes, resolved once.
+
+    Longitudinal/lateral pad both faces of box axes 0/1. Vertical padding is
+    one-sided per face: the actual suction contact face is the physically
+    upper face and grows by ``upper_margin_m``; the face away from suction is
+    physically lower and grows by ``lower_margin_m``. A tilted contact cannot
+    identify the suction face, so the larger vertical margin encloses both
+    possibilities. The envelope keeps the measured orientation and centre
+    axes; consumers transform the frozen result and never pad again.
+    """
+    longitudinal_margin_m: float
+    lateral_margin_m: float
+    upper_margin_m: float
+    lower_margin_m: float
+
+    _FIELDS = ('longitudinal_margin_m', 'lateral_margin_m',
+               'upper_margin_m', 'lower_margin_m')
+
+    def __post_init__(self):
+        for name in self._FIELDS:
+            value = getattr(self, name)
+            if (isinstance(value, bool) or not isinstance(value, (int, float))
+                    or not math.isfinite(value) or value < 0):
+                raise ContractViolation(
+                    'PAYLOAD_ENVELOPE_CONFIG_INVALID: invalid %s' % name)
+            object.__setattr__(self, name, float(value))
+
+    def resolve(self, dimensions, translation, quaternion):
+        """Freeze one measured pose into its padded envelope and applied margins."""
+        dimensions = positive_dimensions(dimensions, 'dimensions_wdh')
+        translation = finite_tuple(translation, 3, 't_tool_box.translation')
+        quaternion = unit_quaternion(quaternion, 't_tool_box.quaternion')
+        away_local_sign, _ = _contact_face_signs(dimensions, translation, quaternion)
+        if away_local_sign is None:
+            applied_upper = applied_lower = max(self.upper_margin_m, self.lower_margin_m)
+        else:
+            applied_upper, applied_lower = self.upper_margin_m, self.lower_margin_m
+        limits = LocalAxisLimits((2*self.longitudinal_margin_m/dimensions[0],
+                                  2*self.lateral_margin_m/dimensions[1],
+                                  applied_upper/dimensions[2]), applied_lower)
+        return LocalAxisMargins(limits.build(dimensions, translation, quaternion),
+                                applied_upper, applied_lower)
+
+
+@dataclass(frozen=True)
+class LocalAxisLimits:
+    """V2 provenance. Local size growth covers XY and the suction side.
+    The separate away-from-contact distance covers the opposite face.
+    """
+    size_growth_fraction_wdh: tuple
+    lower_margin_m: float
+
+    def __post_init__(self):
+        checked = EnvelopeLimits(0., self.size_growth_fraction_wdh, (0., 0.), self.lower_margin_m)
+        object.__setattr__(self, 'size_growth_fraction_wdh', checked.size_growth_fraction_wdh)
+        object.__setattr__(self, 'lower_margin_m', checked.away_from_contact_position_error_m)
+
+    def build(self, dimensions, translation, quaternion):
+        gx, gy, gz = self.size_growth_fraction_wdh
+        upper = gz * dimensions[2]
+        lower = self.lower_margin_m
+        sign, _ = _contact_face_signs(dimensions, translation, quaternion)
+        if sign is None and not math.isclose(lower, upper, abs_tol=1e-12, rel_tol=0.):
+            raise ContractViolation('PAYLOAD_TILTED_MARGIN_ASYMMETRY')
+        shift = 0. if sign is None else sign * (lower-upper) / 2
+        offset = rotate_vector(quaternion, (0., 0., shift))
+        centre = tuple(a+b for a,b in zip(translation, offset))
+        padded = (dimensions[0]*(1+gx), dimensions[1]*(1+gy), dimensions[2]+upper+lower)
+        return PayloadEnvelope(padded, centre, quaternion, self,
+                               digest_of(dimensions, translation, quaternion))
+
+
+def frozen_limits(record):
+    return LocalAxisLimits(**record) if 'lower_margin_m' in record else EnvelopeLimits(**record)
+
+
+def departure_fields(envelope):
+    limits = envelope.limits
+    return dict(lower_margin_m=limits.lower_margin_m) if isinstance(limits, LocalAxisLimits) else {}
+
+
+@dataclass(frozen=True)
 class PayloadEnvelope:
     dimensions_wdh: tuple
     t_tcp_box_translation: tuple
     t_tcp_box_quaternion_xyzw: tuple
-    limits: EnvelopeLimits
+    limits: EnvelopeLimits | LocalAxisLimits
     nominal_digest: str
 
     def to_dict(self):
         return asdict(self)
 
     def digest(self):
-        return digest_of('tool-pivot-yaw-envelope-v1', self.to_dict())
+        family = 'local-axis-envelope-v1' if isinstance(self.limits, LocalAxisLimits) else 'tool-pivot-yaw-envelope-v1'
+        return digest_of(family, self.to_dict())
 
 
 def sinusoid_bounds(a, b, lower, upper):
@@ -95,51 +180,59 @@ def sinusoid_bounds(a, b, lower, upper):
     return min(values), max(values)
 
 
-def _expanded_tool_corners(dimensions, translation, quaternion, limits):
-    from .transforms import rotate_vector, transform_point
+def _contact_face_signs(dimensions, translation, quaternion):
+    """(away_local_sign, away_tool_sign) for a parallel contact, else (None, None).
 
-    dimensions = positive_dimensions(dimensions, 'dimensions_wdh')
-    translation = finite_tuple(translation, 3, 't_tool_box.translation')
-    quaternion = unit_quaternion(quaternion, 't_tool_box.quaternion')
+    Returns the box-local and tool-Z direction of the face away from suction.
+    """
     axis = rotate_vector(quaternion, (0., 0., 1.))
     # Retain the existing numerical parallelism tolerance, not a physical
     # acceptance angle. Surface-quality gates own admissible contact normals.
-    parallel_axes = math.hypot(axis[0], axis[1]) <= 1e-9
-    growth = limits.size_growth_fraction_wdh
-    half_xy = [dimensions[i] * (1 + growth[i]) / 2 for i in range(2)]
-    z_low, z_high = -dimensions[2] / 2, dimensions[2] / 2
-    away_tool_sign = None
-    if parallel_axes:
-        z_faces = [transform_point(translation, quaternion,
-                   (0., 0., sign * dimensions[2] / 2))[2] for sign in (-1, 1)]
-        # Existing parallel contact construction and archive identity remain
-        # unchanged, including its measured face-plane arithmetic tolerance.
-        z_faces = [0. if abs(value) <= 1e-6 else value for value in z_faces]
-        if (z_faces[0] * z_faces[1] < 0 or
-                abs(abs(z_faces[0]) - abs(z_faces[1])) <= 1e-9):
-            raise ContractViolation('PAYLOAD_ENVELOPE_CONTACT_FACE_AMBIGUOUS: cannot identify face away from suction origin')
-        away_face_index = 0 if abs(z_faces[0]) > abs(z_faces[1]) else 1
-        near_face_index = 1 - away_face_index
-        away_local_sign = -1 if away_face_index == 0 else 1
-        away_tool_sign = (-1 if z_faces[away_face_index] < z_faces[near_face_index] else 1)
-    else:
+    if math.hypot(axis[0], axis[1]) > 1e-9:
         # A tilted top may cross tool Z=0. Face-centre distances in tool Z
         # cannot identify the contact side for an eccentric grasp. Enclose
         # either one-sided growth without inventing a face/angle prior.
-        away_local_sign = None
+        return None, None
+    z_faces = [transform_point(translation, quaternion,
+               (0., 0., sign * dimensions[2] / 2))[2] for sign in (-1, 1)]
+    # Existing parallel contact construction and archive identity remain
+    # unchanged, including its measured face-plane arithmetic tolerance.
+    z_faces = [0. if abs(value) <= 1e-6 else value for value in z_faces]
+    if (z_faces[0] * z_faces[1] < 0 or
+            abs(abs(z_faces[0]) - abs(z_faces[1])) <= 1e-9):
+        raise ContractViolation('PAYLOAD_ENVELOPE_CONTACT_FACE_AMBIGUOUS: cannot identify face away from suction origin')
+    away_face_index = 0 if abs(z_faces[0]) > abs(z_faces[1]) else 1
+    near_face_index = 1 - away_face_index
+    away_local_sign = -1 if away_face_index == 0 else 1
+    away_tool_sign = (-1 if z_faces[away_face_index] < z_faces[near_face_index] else 1)
+    return away_local_sign, away_tool_sign
+
+
+def _expanded_tool_corners(dimensions, translation, quaternion, limits):
+    dimensions = positive_dimensions(dimensions, 'dimensions_wdh')
+    translation = finite_tuple(translation, 3, 't_tool_box.translation')
+    quaternion = unit_quaternion(quaternion, 't_tool_box.quaternion')
+    away_local_sign, away_tool_sign = _contact_face_signs(dimensions, translation, quaternion)
+    growth = limits.size_growth_fraction_wdh
+    half_xy = [dimensions[i] * (1 + growth[i]) / 2 for i in range(2)]
+    z_low, z_high = -dimensions[2] / 2, dimensions[2] / 2
     if away_local_sign is None or away_local_sign < 0:
         z_low -= dimensions[2] * growth[2]
     if away_local_sign is None or away_local_sign > 0:
         z_high += dimensions[2] * growth[2]
     corners = tuple(transform_point(translation, quaternion, (sx * half_xy[0], sy * half_xy[1], z))
                     for sx, sy, z in product((-1, 1), (-1, 1), (z_low, z_high)))
-    return corners, away_tool_sign, axis
+    return corners, away_tool_sign, rotate_vector(quaternion, (0., 0., 1.))
 
 
 def build_envelope(dimensions, translation, quaternion, limits):
     dimensions = positive_dimensions(dimensions, 'dimensions_wdh')
     translation = finite_tuple(translation, 3, 't_tool_box.translation')
     quaternion = unit_quaternion(quaternion, 't_tool_box.quaternion')
+    if isinstance(limits, LocalAxisLimits):
+        return limits.build(dimensions, translation, quaternion)
+    if isinstance(limits, LocalAxisMarginPolicy):
+        return limits.resolve(dimensions, translation, quaternion).envelope
     if isinstance(limits, PlanarPaddingPolicy):
         limits = limits.resolve(dimensions)
     # Planar-only growth preserves the measured axes, centre and height.
@@ -177,6 +270,13 @@ def build_envelope(dimensions, translation, quaternion, limits):
         # transform its full pose, including when converting solver targets.
         ((0., 0., 0., 1.) if axis[2] > 0 else (1., 0., 0., 0.)), limits,
         digest_of(dimensions, translation, quaternion))
+
+
+@dataclass(frozen=True)
+class LocalAxisMargins:
+    envelope: PayloadEnvelope
+    upper_margin_m: float
+    lower_margin_m: float
 
 
 def collision_payload(attachment):

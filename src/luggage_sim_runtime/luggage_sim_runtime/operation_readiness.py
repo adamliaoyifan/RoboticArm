@@ -39,7 +39,8 @@ def wait_static_scene(read, required_ids, *, deadline, clock=time.monotonic, pau
 
 
 def wait_active_controllers(read, *, deadline, clock=time.monotonic, pause=time.sleep):
-    required={'joint_state_broadcaster','elfin_arm_controller'}
+    from luggage_sim_runtime.controller_probe import REQUIRED_CONTROLLERS
+    required=set(REQUIRED_CONTROLLERS)
     while clock()<deadline:
         controllers=read()
         active={controller.name for controller in controllers.controller if controller.state=='active'}

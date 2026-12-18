@@ -88,9 +88,9 @@ def load_index(directory):
 
 def attachment(record):
     from luggage_description.payload_geometry.attachment_geometry import AttachmentGeometry
-    from luggage_description.payload_geometry.payload_envelope import PayloadEnvelope,EnvelopeLimits
+    from luggage_description.payload_geometry.payload_envelope import PayloadEnvelope,frozen_limits
     raw=dict(record['inputs']['attachment']);expected=raw.pop('digest')
-    envelope=dict(raw.pop('conservative'));envelope['limits']=EnvelopeLimits(**envelope['limits'])
+    envelope=dict(raw.pop('conservative'));envelope['limits']=frozen_limits(envelope['limits'])
     for name in ('dimensions_wdh','t_tcp_box_translation','t_tcp_box_quaternion_xyzw'):
         envelope[name]=tuple(envelope[name])
     result=AttachmentGeometry(**raw,conservative=PayloadEnvelope(**envelope))

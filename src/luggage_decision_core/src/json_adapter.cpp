@@ -17,6 +17,21 @@ Bounds bounds(const Json::Value& value) {
 Json::Value vector3(const Vector3& value) {
   Json::Value result(Json::arrayValue);for (int i=0;i<3;++i) result.append(value[i]);return result;
 }
+DirectionEvidence read_direction(const Json::Value& value) {
+  DirectionEvidence result;
+  result.kind=value["kind"].asString();
+  bool known=false;
+  for (const char* name : {"body_slope","wheel_ends"}) if (result.kind==name) {known=true;break;}
+  if (!known) throw std::invalid_argument("UNSUPPORTED_MEASURED_DIRECTION_KIND");
+  result.yaw_rad=number(value["yaw_rad"]);
+  if (result.yaw_rad<=-pi || result.yaw_rad>pi) throw std::invalid_argument("DIRECTION_YAW_OUT_OF_RANGE");
+  result.uncertainty_rad=number(value["uncertainty_rad"]);
+  if (!(result.uncertainty_rad>=0.) || result.uncertainty_rad>=pi/2.)
+    throw std::invalid_argument("DIRECTION_UNCERTAINTY_OUT_OF_RANGE");
+  result.confidence=number(value["confidence"]);
+  if (!(result.confidence>=0.) || result.confidence>1.) throw std::invalid_argument("DIRECTION_CONFIDENCE_OUT_OF_RANGE");
+  return result;
+}
 }
 Vector3 read_vector3(const Json::Value& value) {
   if (!value.isArray() || value.size()!=3) throw std::invalid_argument("VECTOR3_REQUIRED");
@@ -61,10 +76,34 @@ SceneGeometry read_geometry(const Json::Value& value) {
     throw std::invalid_argument("INVALID_MIN_SUPPORT_RATIO");
   scene.hull_margin_m=number(value.get("hull_margin_m",0.));
   scene.top_clearance_m=number(value.get("top_clearance_m",0.));
-  if(scene.hull_margin_m<0. || scene.top_clearance_m<0.)throw std::invalid_argument("NEGATIVE_PLACEMENT_MARGIN");
+  scene.eval_placement_inset_m=number(value.get("eval_placement_inset_m",0.));
+  if(scene.hull_margin_m<0. || scene.top_clearance_m<0. || scene.eval_placement_inset_m<0.)
+    throw std::invalid_argument("NEGATIVE_PLACEMENT_MARGIN");
   for (const auto& plane : value["hull_planes"]) scene.hull_planes.emplace_back(read_vector3(plane["normal"]),number(plane["offset"]));
-  for (const auto& patch : value["supports"]) scene.supports.push_back({bounds(patch),number(patch["z_container"]),
-      patch["observed"].isBool() && patch["observed"].asBool(),patch["authority"].asString()});
+  for (const auto& patch : value["supports"]) {
+    SupportPatch support{bounds(patch),number(patch["z_container"]),
+        patch["observed"].isBool() && patch["observed"].asBool(),patch["authority"].asString()};
+    if (patch.isMember("measured_direction"))
+      support.measured_direction=read_direction(patch["measured_direction"]);
+    if (patch.isMember("non_bearing")) {
+      if (!patch["non_bearing"].isBool() || !patch["non_bearing"].asBool() ||
+          !support.observed || support.authority!=scene.identity ||
+          support.z_container<=scene.hull.lower.z() || support.measured_direction ||
+          support.bounds.lower.z()!=support.z_container || support.bounds.upper.z()!=support.z_container ||
+          (support.bounds.upper-support.bounds.lower).head<2>().minCoeff()>scene.surface_pitch_m+1e-12)
+        throw std::invalid_argument("INVALID_BEARING_EDGE");
+      support.non_bearing=true;
+    }
+    if (patch.isMember("floor_only")) {
+      if (!patch["floor_only"].isBool() || !patch["floor_only"].asBool() ||
+          !support.observed || support.authority!=scene.identity ||
+          support.z_container!=scene.hull.lower.z() ||
+          support.bounds.lower.z()!=support.z_container || support.bounds.upper.z()!=support.z_container)
+        throw std::invalid_argument("INVALID_FLOOR_SUPPORT");
+      support.floor_only=true;
+    }
+    scene.supports.push_back(support);
+  }
   std::set<std::string> ids;
   for (const auto& placed : value["placed"]) {
     const auto id=placed["id"].asString();
@@ -124,6 +163,7 @@ SceneGeometry read_geometry(const Json::Value& value) {
 }
 Box read_box(const Json::Value& value) {
   Box box;box.id=value["id"].asString();box.pickup_object_id=value.get("pickup_object_id",box.id).asString();
+  box.guarded_pickup_departure=value.get("guarded_pickup_departure",false).asBool();
   if(box.pickup_object_id.empty())throw std::invalid_argument("PICKUP_OBJECT_ASSOCIATION_REQUIRED");
   box.dimensions_wdh=read_vector3(value["dimensions_wdh"]);
   box.world_from_pick_box=read_pose(value["world_from_pick_box"]);
@@ -136,8 +176,19 @@ Box read_box(const Json::Value& value) {
       parsed.collision_dimensions_wdh=read_vector3(contact["collision_dimensions_wdh"]);
       parsed.tool_from_collision_box=read_pose(contact["tool_from_collision_box"]);
     }
+    if (contact.isMember("lower_margin_m")) {
+      parsed.lower_margin_m=number(contact["lower_margin_m"]);
+      const Pose local=parsed.box_from_tool*parsed.tool_from_collision_box;
+      const double growth=(parsed.collision_dimensions_wdh.z()-box.dimensions_wdh.z())/2.;
+      if (parsed.lower_margin_m<0. || !local.linear().isApprox(Eigen::Matrix3d::Identity(),1e-8) ||
+          std::abs(growth-local.translation().z()-parsed.lower_margin_m)>1e-8 ||
+          growth+local.translation().z() < -1e-8)
+        throw std::invalid_argument("PICKUP_SUPPORT_MARGIN_BINDING");
+    }
     box.contacts.push_back(std::move(parsed));
   }
+  if (value.isMember("bearing_direction"))
+    box.bearing_direction=read_direction(value["bearing_direction"]);
   require_box(box);return box;
 }
 VerticalPolicy read_vertical_policy(const Json::Value& request) {
@@ -209,6 +260,7 @@ Json::Value write_placement(const Placement& p) {
     value["admissible_gaps_m"]=Json::Value(Json::arrayValue);
     for (double gap : p.admissible_gaps_m) value["admissible_gaps_m"].append(gap);
   }
+  if (p.stack_alternated) value["stack_alternated"]=true;
   return value;
 }
 Json::Value write_binding(const Binding& b) {

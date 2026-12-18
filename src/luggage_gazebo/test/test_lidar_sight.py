@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from luggage_gazebo.lidar_sight import visible_through_occ
+from luggage_sim_runtime.lidar_sight import visible_through_occ
 
 
 class _Volume:

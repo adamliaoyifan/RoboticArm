@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 import pytest
-from luggage_gazebo.operation_readiness import wait_active_controllers
+from luggage_sim_runtime.operation_readiness import wait_active_controllers
 
 
 def scene(objects=(),diff=False):
@@ -10,7 +10,7 @@ def scene(objects=(),diff=False):
 
 
 def test_responsive_empty_scene_is_not_static_world_readiness():
-    from luggage_gazebo.operation_readiness import wait_static_scene
+    from luggage_sim_runtime.operation_readiness import wait_static_scene
     samples=iter([scene(),scene([('uld',True)]),scene([('uld',True),('pedestal',True)])])
     now=[0.]
     result=wait_static_scene(lambda:next(samples),{'uld','pedestal'},deadline=1.,clock=lambda:now[0],
@@ -20,7 +20,7 @@ def test_responsive_empty_scene_is_not_static_world_readiness():
 
 @pytest.mark.parametrize('sample',[scene(),scene([('uld',False)]),scene([('uld',True)],diff=True)])
 def test_missing_geometry_or_scene_diff_cannot_authorize_motion(sample):
-    from luggage_gazebo.operation_readiness import wait_static_scene
+    from luggage_sim_runtime.operation_readiness import wait_static_scene
     now=[0.]
     with pytest.raises(TimeoutError,match='STATIC_WORLD_GEOMETRY_NOT_READY'):
         wait_static_scene(lambda:sample,{'uld'},deadline=.5,clock=lambda:now[0],
@@ -29,7 +29,7 @@ def test_missing_geometry_or_scene_diff_cannot_authorize_motion(sample):
 
 
 def test_static_readiness_uses_geometry_admission_not_just_object_names():
-    from luggage_gazebo.operation_readiness import wait_static_scene
+    from luggage_sim_runtime.operation_readiness import wait_static_scene
     now = [0.]
     samples = iter([scene([('uld',True),('pickup_platform',True)]),
                     scene([('uld',True),('pickup_platform',True)])])
@@ -45,7 +45,7 @@ def test_static_readiness_uses_geometry_admission_not_just_object_names():
 
 
 def test_slow_successful_read_after_deadline_cannot_authorize_motion():
-    from luggage_gazebo.operation_readiness import wait_static_scene
+    from luggage_sim_runtime.operation_readiness import wait_static_scene
     now=[0.]
     def read():
         now[0]=1.1
@@ -55,7 +55,7 @@ def test_slow_successful_read_after_deadline_cannot_authorize_motion():
 
 
 def test_read_timeout_can_recover_without_new_readiness_budget():
-    from luggage_gazebo.operation_readiness import wait_static_scene
+    from luggage_sim_runtime.operation_readiness import wait_static_scene
     now=[0.];calls=[]
     def read():
         calls.append(now[0])
@@ -97,7 +97,7 @@ def observation(stamp=1, valid=True, height=True, source=1):
 
 
 def test_incomplete_height_does_not_borrow_later_valid_domain():
-    from luggage_gazebo.operation_readiness import wait_observed_detection
+    from luggage_sim_runtime.operation_readiness import wait_observed_detection
     early,domain=observation(height=False);complete,_=observation()
     responses=iter([early,complete]);now=[0.]
     detection,returned=wait_observed_detection(lambda _:next(responses),lambda:domain,
@@ -107,7 +107,7 @@ def test_incomplete_height_does_not_borrow_later_valid_domain():
 
 @pytest.mark.parametrize('kind',['stamp','frame','height','source','invalid','missing'])
 def test_observation_join_refuses_incomplete_or_different_acquisition(kind):
-    from luggage_gazebo.operation_readiness import wait_observed_detection
+    from luggage_sim_runtime.operation_readiness import wait_observed_detection
     response,domain=observation();now=[0.]
     response.luggage[0].header=SimpleNamespace(stamp=1,frame_id='world')
     if kind=='stamp':domain.header.stamp=2
@@ -126,7 +126,7 @@ def test_readiness_waits_for_declared_acm_without_ignoring_geometry():
     from moveit_msgs.msg import PlanningScene
     from moveit_msgs.srv import GetPlanningScene
     from luggage_planning.motion.planning_scene_client import set_acm_pair
-    from luggage_gazebo.operation_readiness import wait_static_scene
+    from luggage_sim_runtime.operation_readiness import wait_static_scene
     now=[0.];calls=[]
     response=scene([('uld',True)])
     response.scene.allowed_collision_matrix=PlanningScene().allowed_collision_matrix
@@ -141,7 +141,7 @@ def test_readiness_waits_for_declared_acm_without_ignoring_geometry():
 
 
 def test_idle_pickup_requests_first_observation_and_joins_late_domain():
-    from luggage_gazebo.operation_readiness import wait_observed_detection
+    from luggage_sim_runtime.operation_readiness import wait_observed_detection
     response, domain = observation()
     now, calls = [0.], []
 

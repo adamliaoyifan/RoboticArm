@@ -44,7 +44,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, EnvironmentVariable, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
-from moveit_configs_utils import MoveItConfigsBuilder
+from luggage_planning.deploy import production_nodes
 from luggage_planning.capture.diagnostic_capture_routes import action_remappings, EXECUTE, FJT
 
 from luggage_description.scene_tf_config_utils import (
@@ -59,7 +59,7 @@ from luggage_description.scene_tf_config_utils import (
     pickup_platform_config,
 )
 from luggage_gazebo.platform_model import platform_sdf
-from luggage_gazebo.simulation_pickup_workspace import segmenter_parameters, simulation_segmenter_node
+from luggage_sim_runtime.simulation_pickup_workspace import segmenter_parameters, simulation_segmenter_node
 from luggage_description.xacro_robot_with_scene_base import expand_and_patch
 
 from luggage_description.cargo_grid_parameters import resolve_resolution
@@ -74,160 +74,27 @@ _FALLBACK_OBSERVE = [3.5702, -1.3263, -1.0965, 3.9564, 1.6234, 0.4522]
 
 
 def _default_launch_values():
-    return {
-        "planning_pipeline": "joint_operation",
-        "pickup_mode": "continuous",
-        "pickup_in_process": "false",
-        "occupancy_backend": "observer",
-        "operation_lidar_topic": "/livox/lidar",
-        "operation_lidar_frame": "livox_frame",
-        "operation_o_sources": "rgbd_lidar",
-        "operation_lidar_structure_calibration_file": "",
-        "operation_lidar_structure_sensor_mount_id": "",
-        "operation_lidar_require_settled": "true",
-        "operation_lidar_local_surface": "false",
-        "operation_lidar_ray_policy": "recorded",
-        "operation_lidar_max_joint_velocity_rad_s": "1.5",
-        "operation_payload_mask_padding_m": "0.040",
-        "operation_run_dir": "",
-        "eval_declared_size": "false",
-        "operation_prepare_budget_s": "300.0",
-        "operation_candidate_limit": "8",
-        "operation_max_native_candidates": "16",
-        "operation_cpp_decision": "false",
-        "operation_search_mode": "legacy",
-        "operation_pipeline_mode": "reference",
-        "operation_placement_policy": "legacy",
-        "operation_position_ranker": "native",
-        "operation_policy_weights": "",
-        "operation_settled_geometry_policy_file": "",
-        "operation_settled_geometry_calibration_file": "",
-        "operation_vertical_policy_file": "",
-        "operation_path_cache_scope": "shared",
-        "operation_search_allowed_orientations": "wdh,dwh",
-        "operation_search_session_max_bytes": "1073741824",
-        "operation_execution_budget_s": "600.0",
-        "operation_connection_max_edge_s": "2.0",
-        "operation_connection_backend": "legacy",
-        "operation_connection_interface": "v2",
-        "operation_connection_random_seed": "0",
-        "operation_connection_direct_check": "true",
-        "operation_connection_reuse_graph": "false",
-        "operation_connection_routing": "ordered",
-        "operation_connection_guide_repair_enabled": "true",
-        "operation_placement_batch_size": "4",
-        "operation_atlas_prefer_branch_quality": "false",
-        "operation_atlas_mode": "disabled",
-        "operation_max_branch_attempts": "3",
-        "operation_max_branch_attempts_per_candidate": "2",
-        "operation_max_contact_proposals_per_direction": "2",
-        "operation_source_refresh_attempts": "2",
-        "operation_post_place_views": "0",
-        "operation_post_place_completion_policy": "top_fresh",
-        "trajectory_postprocess_backend": "off",
-        "observation_postprocess_backend": "off",
-        "operation_depth_pixel_stride": "4",
-        "operation_depth_max_rate_hz": "0",
-        "scene_tf_config": os.path.join(
-            get_package_share_directory("luggage_description"),
-            "config",
-            "scene_tf_deploy_update.yaml",
-        ),
-        "world_sdf": "",
-        "use_moveit": "true",
-        "gui": "true",
-        "server_render_engine": "ogre2",
-        "use_rviz": "true",
-        "use_perception": "true",
-        "top_surface_mode": "legacy",
-        "hull_margin": "0.0",
-        "structural_search": "false",
-        "structural_budget_s": "20.0",
-        "min_support_ratio": "0.6",
-        "last_result_max_candidates": "24",
-        "use_cargo_map": "false",
-        "require_confirmed_map": "false",
-        # [Volume evidence backend, 2026-11-10] explicit selection for
-        # the sim planner: "" keeps the historical topic-surface path
-        # (the sim's pre-default-change behavior; NOTE the PRODUCT
-        # default is "observer" — the sim passes this through so the
-        # observer default cannot silently break a sim without an
-        # observer node), "grid_g" = this sim's own cargo map (run
-        # with use_cargo_map:=true), "observer" = the observer stack.
-        "volume_evidence_source": "",
-        # Acceptance-frozen full-ray budget (run09-run16): the node's
-        # 2000 default subsamples large fans and thins observed support.
-        "cargo_map_max_raycast_points": "20000",
-        "use_packing": "false",
-        "use_vacuum": "false",
-        "use_motion": "false",
-        "diagnostic_capture": "false",
-        # [joint command boundary capture 2026-10-21] opt-in per-cycle
-        # plugin instrumentation (off = zero wiring, zero perturbation).
-        "joint_capture_mode": "off",
-        "joint_capture_run_dir": "",
-        # [placement-prior opt-in 2026-10-19] Read-only prior sidecar
-        # (place_prior + grasp/tool local check nodes). OFF = the
-        # original flow with zero prior processes; the pack driver's
-        # --placement-prior must be set to the SAME value for an actual
-        # adoption path.
-        "start_placement_prior": "false",
-        "atlas_runtime_config": "",
-        "atlas_enabled": "false",
-        # trajectory_selector route planner: graph or lattice.
-        # Route budget is 60 s times this count.
-        "box_count": "1",
-        # [Functional diagnostic] Per-Select route budget override that
-        # reaches the searcher; 0.0 keeps the frozen n*60s contract.
-        "attachment_geometry_config": "",
-        "cargo_map_resolution_m": "",
-        "named_pose_duration": "4.0",
-        "named_pose_max_vel": "1.0",
-        "velocity_scaling": "0.3",
-        "acceleration_scaling": "0.3",
-        "use_semantic": "false",
-        "semantic_require_backend": "",
-        "semantic_clip_vendor_dir": "",
-        "semantic_model_name": "",
-        "semantic_pydeps_dir": "",
-        "visual_kind": "mesh",
-        "size_mode": "catalog",
-        "box_catalog_config": "",
-        "yaw_mode": "",
-        "yaw_range": "0.0,0.0",
-        "xy_jitter_range": "0.0,0.0",
-        "sequence_ids": "",
-        "random_seed": "-1",
-        "spawn_at_observe": "true",
-        "observe_pose_name": "observe",
-        # Seconds to wait for /controller_manager after the S20 create before
-        # declaring the gz_ros2_control URDF fetch lost and shutting down.
-        # Successful startups build it in about 2-4 s; 0 disables the gate.
-        "startup_watchdog_sec": "45.0",
-        "robot_poses_config": os.path.join(
-            get_package_share_directory("luggage_description"),
-            "config",
-            "robot_poses.sim_deploy_update.yaml",
-        ),
-        # ST09 F21: the typed v2 runtime chain. On = every peer node
-        # publishes its measured RuntimeIdentityV2 and gates effects on
-        # graph readiness; requires the full chain (no mixed enablement).
-        "frame_runtime": "false",
-        "frame_calibration_revision": "urdf-embedded-d435",
-        "frame_driver_peer": "motion_occ_driver",
-    }
+    from luggage_description.operation_defaults import operation_defaults
+    return operation_defaults(get_package_share_directory("luggage_description"))
 
 
 def _resolved_launch_config(context):
-    from luggage_description.runtime_profile import load_profile, resolve_profile, launch_text
+    from luggage_description.operation_defaults import resolve_operation
+    from luggage_description.runtime_profile import load_profile
     from luggage_planning.deploy.ranker_launch import ranker_overrides
-    defaults = _default_launch_values()
     profile_path = LaunchConfiguration("profile_config").perform(context)
-    overrides = {name: LaunchConfiguration(name).perform(context) for name in defaults}
+    overrides = {name: LaunchConfiguration(name).perform(context) for name in _default_launch_values()}
     overrides.update(ranker_overrides(overrides['operation_position_ranker'],
                                       overrides['operation_policy_weights']))
-    resolved = resolve_profile(defaults, load_profile(profile_path), overrides)
-    return {name: launch_text(value) for name, value in resolved.items()}
+    inputs = profile_path, overrides
+    if getattr(context, '_operation_inputs', None) == inputs:
+        return context._operation_config
+    context._operation_config = resolve_operation(
+        get_package_share_directory("luggage_description"), load_profile(profile_path), overrides)
+    if float(context._operation_config["eval_placement_inset_m"]) != 0.:
+        raise ValueError("PLACEMENT_INSET_REQUIRES_NEWTON")
+    context._operation_inputs = inputs
+    return context._operation_config
 
 
 def _as_bool(value):
@@ -497,38 +364,6 @@ def _gazebo_semantic_description():
     return {"robot_description_semantic": xml}
 
 
-def _move_group_node(robot_description, use_moveit, diagnostic_capture=False):
-    """MoveIt 2 move_group with sim time and the gazebo robot_description."""
-    moveit_config = (
-        MoveItConfigsBuilder("S20", package_name="elfin_moveit_config")
-        .trajectory_execution(
-            file_path="config/moveit_controllers.yaml",
-            moveit_manage_controllers=False,
-        )
-        .planning_pipelines(pipelines=["ompl"])
-        .to_moveit_configs()
-    )
-    moveit_config.robot_description = robot_description
-    return Node(
-        package="moveit_ros_move_group",
-        executable="move_group",
-        name="move_group",
-        output="screen",
-        remappings=action_remappings(FJT)
-        if diagnostic_capture else [],
-        parameters=[
-            moveit_config.to_dict(),
-            _gazebo_semantic_description(),
-            {
-                "publish_robot_description_semantic": True,
-                "allow_trajectory_execution": True,
-                "use_sim_time": True,
-            },
-        ],
-        condition=IfCondition(_bool_text(use_moveit)),
-    )
-
-
 def _create_node(model_name: str, sdf_path: str, spawn: dict, *, sdf_xml=None):
     """One ros_gz_sim create process per scene model.
 
@@ -664,17 +499,19 @@ def _controller_manager_watchdog(timeout_sec):
     """Fail fast when gz_ros2_control never builds the controller manager.
 
     The plugin fetches the URDF with one non-retrying parameter call (see
-    scripts/wait_controller_manager.py). When that call is lost the plugin
-    blocks forever and the launch stays superficially alive while both
-    spawners burn their 60 s timeouts. Converting that into a named shutdown
-    within `timeout_sec` is what lets a caller simply relaunch.
+    luggage_sim_runtime/scripts/controller_manager_probe.py). When that call is
+    lost the plugin blocks forever and the launch stays superficially alive
+    while both spawners burn their 60 s timeouts. Converting that into a named
+    shutdown within `timeout_sec` is what lets a caller simply relaunch. The
+    probe writes the run-scoped startup receipt that the admission gate and the
+    shared driver verify.
     """
     return ExecuteProcess(
         cmd=[
             "python3",
             os.path.join(
-                get_package_prefix("luggage_gazebo"),
-                "lib", "luggage_gazebo", "wait_controller_manager.py",
+                get_package_prefix("luggage_sim_runtime"),
+                "lib", "luggage_sim_runtime", "controller_manager_probe.py",
             ),
             "--timeout-sec", str(timeout_sec),
         ],
@@ -846,7 +683,7 @@ def _launch_setup(context):
     _check_renderer()
     cfg = _resolved_launch_config(context)
     scene_tf_config = cfg["scene_tf_config"]
-    from luggage_gazebo.operation_launch import validate_operation_selection, operation_composition, server_render_engine, operation_perception_parameters
+    from luggage_sim_runtime.operation_launch import validate_operation_selection, operation_composition, server_render_engine, operation_perception_parameters
     render_engine = server_render_engine(cfg)
     complete_operation = validate_operation_selection(cfg)
     gui = _as_bool(cfg["gui"])
@@ -1041,30 +878,15 @@ def _launch_setup(context):
 
     use_semantic = _as_bool(cfg["use_semantic"])
 
+    from luggage_perception.pickup_parameters import detector_parameters as detector_inputs
     detector_parameters = [{
-        "scene_tf_config": scene_tf_config,
-        "use_semantic": use_semantic,
-        "top_surface_mode": cfg["top_surface_mode"],
-        "publish_suction_top_domain": complete_operation,
-        "pickup_mode": cfg["pickup_mode"],
-        # Eval fixture only (privilege boundary exception 5): the detector
-        # emits the spawner's declared size; off on the online path.
+        **detector_inputs(scene=scene_tf_config, sim_time=True, semantic=use_semantic,
+                          mode=cfg["pickup_mode"], top_surface_mode=cfg["top_surface_mode"],
+                          publish_domain=complete_operation, cloud_max_age_sec=2.5),
         "eval_declared_size": _as_bool(cfg["eval_declared_size"]),
         **operation_perception_parameters(cfg),
-        "use_sim_time": True,
-        "depth_topic": "/luggage/preprocessed/camera/depth/image",
-        # The semantic chain (preprocessor 4-6 Hz + YOLO + point filter)
-        # adds ~0.3-1.0 s of latency on top of the raw path the 1.0 s
-        # default was sized for; measured stale ages peaked ~1.9 s.
-        "cloud_max_age_sec": 2.5,
         "estimate_retry_count": 4,
         "estimate_retry_period_sec": 0.25,
-        # Platform-free height (E3): measured support only; no
-        # configured platform Z (omitted is valid configuration).
-        "support_mode": "auto",
-        "platform_z": "",
-        # SuitcaseViewWait kept but unused (0 = skip).
-        "suitcase_update_timeout_sec": 0.0,
     }]
 
     # Semantic chain (Todo 1): preprocessed RGB -> label mask -> cargo cloud.
@@ -1202,44 +1024,13 @@ def _launch_setup(context):
         ],
         output="screen",
     )
-    # Pick/retreat shells (Todo 3). Default off so perception-only
-    # debugging is unaffected; the closed-loop eval turns them on.
-    poses_path = cfg["robot_poses_config"]
+    scene, motion = production_nodes.simulation_motion_nodes(cfg, frame_params, operation_runtime)
+    use_motion = IfCondition(_bool_text(cfg["use_motion"]))
+    diagnostic_capture = _as_bool(cfg["diagnostic_capture"])
     motion_chain = [
-        Node(
-            package="luggage_planning",
-            executable="scene_manager_node.py",
-            name="scene_manager",
-            output="screen",
-            parameters=[{
-                "use_sim_time": True,
-                "scene_tf_config": scene_tf_config,
-                "world_frame": "world",
-                "pickup_object_id": "pickup_box",
-                **frame_params,
-            }],
-            condition=IfCondition(_bool_text(cfg["use_motion"])),
-        ),
-        Node(
-            package="luggage_planning",
-            executable="motion_planner_node.py",
-            name="motion_planner",
-            output="screen",
-            remappings=action_remappings(EXECUTE)
-            if _as_bool(cfg["diagnostic_capture"]) else [],
-            parameters=[{
-                "use_sim_time": True,
-                "scene_tf_config": scene_tf_config,
-                "robot_poses_config": poses_path,
-                "named_pose_duration": float(cfg["named_pose_duration"]),
-                "named_pose_max_vel": float(cfg["named_pose_max_vel"]),
-                "velocity_scaling": float(cfg["velocity_scaling"]),
-                "acceleration_scaling": float(cfg["acceleration_scaling"]),
-                "enable_legacy_interfaces": False,
-                **frame_params,
-            }, {"atlas_enabled": False}, operation_runtime],
-            condition=IfCondition(_bool_text(cfg["use_motion"])),
-        ),
+        Node(**scene, condition=use_motion),
+        Node(**motion, condition=use_motion,
+             remappings=action_remappings(EXECUTE) if diagnostic_capture else []),
     ]
 
     observe_hold = Node(
@@ -1260,23 +1051,18 @@ def _launch_setup(context):
     robot_description = _robot_description_param(scene_tf_config, initial_joint_args)
     if complete_operation:
         robot_description = {'robot_description': ParameterValue(robot_xml, value_type=str)}
-    move_group = _move_group_node(robot_description, cfg["use_moveit"],
-                                  _as_bool(cfg["diagnostic_capture"]))
-    # Same URDF/SRDF move_group plans with. Pick certification calls
-    # /validate_route_v2; without this node the first authorized detect
-    # dies as BUILD_FAILED / CERT_SERVICE_UNAVAILABLE.
+    semantic = _gazebo_semantic_description()
+    moveit = production_nodes.moveit_config(robot_description)
+    move_group = Node(
+        **production_nodes.move_group(moveit.to_dict(), semantic, use_sim_time=True,
+                                      allow_trajectory_execution=True),
+        remappings=action_remappings(FJT) if diagnostic_capture else [],
+        condition=IfCondition(_bool_text(cfg["use_moveit"])),
+    )
     motion_chain.extend(operation_nodes)
     motion_chain.append(Node(
-        package="luggage_planning",
-        executable="validate_route_node",
-        name="validate_route_v2",
-        output="screen",
-        parameters=[
-            robot_description,
-            _gazebo_semantic_description(),
-            {"use_sim_time": True},
-        ],
-        condition=IfCondition(_bool_text(cfg["use_motion"])),
+        **production_nodes.validate_route(robot_description, semantic, {"use_sim_time": True}),
+        condition=use_motion,
     ))
 
     # Top-down orthographic RViz view (same viewpoint as the camera) plus
@@ -1312,15 +1098,14 @@ def _launch_setup(context):
         *pickup_nodes,
         *motion_chain,
         Node(
-            package="luggage_planning",
-            executable="vacuum_controller_node.py",
-            name="vacuum_controller",
-            output="screen",
-            parameters=[{"use_sim_time": True, "attachment_geometry_config": str(cfg["attachment_geometry_config"]),
-                         "physical_release_on_detach": complete_operation,
-                         "rigid_physics_attachment": complete_operation,
-                         "observer_payload_mask_barrier": complete_operation,
-                         "enable_legacy_interfaces": False, **frame_params}],
+            **production_nodes.vacuum_controller({
+                "use_sim_time": True,
+                "attachment_geometry_config": str(cfg["attachment_geometry_config"]),
+                "physical_release_on_detach": complete_operation,
+                "rigid_physics_attachment": complete_operation,
+                "observer_payload_mask_barrier": complete_operation,
+                "enable_legacy_interfaces": False, **frame_params,
+            }),
             condition=IfCondition(_bool_text(cfg["use_vacuum"])),
         ),
         *_robot_state_publisher_actions(
@@ -1373,6 +1158,7 @@ def generate_launch_description():
             profile_arg('operation_o_sources', 'Measured inputs for selected map: rgbd, lidar (OCC only) or rgbd_lidar; grasp RGB-D stays present.'),
             profile_arg('operation_run_dir', 'Absolute fresh evidence/journal directory for joint_operation.'),
             profile_arg('eval_declared_size', 'Eval fixture only: perception emits the spawner declared size instead of the measured one; requires the eval driver, never a perception result.'),
+            profile_arg('eval_placement_inset_m', 'Reserved for Newton evaluation. Must be zero in Gazebo.'),
             profile_arg('operation_candidate_limit', 'Distinct placement-position budget (1..32); normal default 8.'),
             profile_arg('operation_path_cache_scope', 'Successful-path proposals: shared, run_local (fresh run only), disabled.'),
             profile_arg('operation_placement_policy', 'Placement preference: legacy or priority.'),
@@ -1507,6 +1293,9 @@ def generate_launch_description():
                 "min_support_ratio",
                 "Placement planner stacking support ratio "
                 "(default 0.6)."),
+            profile_arg(
+                "post_place_min_coverage_ratio",
+                "Minimum observed fraction of the placed top (default 0.6)."),
             profile_arg(
                 "last_result_max_candidates",
                 "Candidates kept in the placement last_result dump "

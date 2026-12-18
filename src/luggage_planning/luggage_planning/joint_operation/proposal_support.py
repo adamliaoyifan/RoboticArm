@@ -9,18 +9,17 @@ import numpy as np
 
 from luggage_description.container_geometry import normalize_descriptor
 from luggage_packing.horizontal_contact_support import HorizontalContactSupport
-from luggage_packing.placement_solver import _default_params
+from luggage_description.operation_ratios import MIN_SUPPORT_RATIO, checked_ratio
 from luggage_planning.placement_prior.contracts import Transform
 
 
 class ProposalSupport:
-    def __init__(self, surface, dimensions, *, min_support_ratio=None):
+    def __init__(self, surface, dimensions, *, min_support_ratio=MIN_SUPPORT_RATIO):
         self.surface = surface
         self.dimensions = tuple(dimensions)
         self.model = HorizontalContactSupport(surface)
         self.floor_z_container = normalize_descriptor(surface['geometry_descriptor']).floor_z
-        self.min_ratio = (_default_params()['min_support_ratio']
-                          if min_support_ratio is None else min_support_ratio)
+        self.min_ratio = checked_ratio('min_support_ratio', min_support_ratio)
 
     def rebind(self, pose):
         x, y, z, w = pose.quaternion_xyzw

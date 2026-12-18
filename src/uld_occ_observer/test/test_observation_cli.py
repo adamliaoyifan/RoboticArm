@@ -97,6 +97,57 @@ def run_controls(cli, root):
         assert abs(column['top_z']-(.53+(iz+1)*.02)) < 1e-12
         results[name] = dict(measured_height_m=height, voxel_z=iz,
                              surface_height_m=column['top_z']-.53)
+    # Same sensor rays under the calibrated floor policy. A grazing ray
+    # 4 mm above the floor can be much farther than half a range bin away.
+    original = config.read_text()
+    calibrated = dict(json.loads(original), lidar_ray_policy='bounded_surface',
+                      lidar_floor_range_error_m=.005)
+    config.write_text(yaml.safe_dump(calibrated))
+    for name, x, dz, expected in [
+            ('floor', .03, 0., 'free'), ('rounded', .03, .004, 'free'),
+            ('thin', .03, .006, 'occupied'), ('grazing', .35, .004, 'occupied')]:
+        ix = int((x+.4)/.02)
+        value = case('calibrated_'+name, [
+            frame(lidar_xyz=True, points_m=[[x,.03,.53+dz-.83]]),
+            dict(op='acquire', now_ns=1000), dict(op='surface'),
+            dict(op='cells', begin=[ix,21,0], end=[ix+1,22,1])])
+        assert value[3]['data']['cells'][0]['state'] == expected, name
+        column = next(c for c in value[2]['data'] if c['x']==ix and c['y']==21)
+        assert column['has_occupied'] == (expected == 'occupied')
+    value = case('mixed_returns', [frame(lidar_xyz=True,
+        points_m=[[.03,.03,-.3],[.03,.03,-.29]]), dict(op='acquire', now_ns=1000),
+        dict(op='cells', begin=[21,21,0], end=[22,22,1])])
+    assert value[2]['data']['cells'][0]['state'] == 'occupied'
+    # Repeated floor terminals cannot erase an earlier bottom-layer obstacle.
+    frames = []
+    for stamp in range(1000, 1006):
+        observation = frame(lidar_xyz=True, observation_id=str(stamp), stamp_ns=stamp,
+                            points_m=[[.03,.03,-.29 if stamp == 1000 else -.3]])
+        observation['transform']['stamp_ns'] = stamp
+        frames.append(observation)
+    value = case('prior_obstacle', frames + [dict(op='acquire', now_ns=1005),
+        dict(op='cells', begin=[21,21,0], end=[22,22,1])])
+    assert value[-1]['data']['cells'][0]['state'] == 'occupied'
+
+    # A different surveyed floor and a sloping wall inside the lowest voxel.
+    original_geometry = geometry.read_text()
+    shifted = dict(descriptor, floor_z=.61,
+                   chamfer=dict(side='positive_y', floor_y=.03, wall_y=.4, wall_z=.98))
+    canonical = json.dumps(shifted, sort_keys=True, separators=(',', ':'))
+    geometry.write_text(json.dumps(dict(schema='uld_geometry_export_v1', descriptor_json=canonical,
+                                       descriptor_sha256=hashlib.sha256(canonical.encode()).hexdigest())))
+    value = case('chamfer', [frame(lidar_xyz=True, points_m=[[.03,.031,-.218],[-.03,.01,-.218]]),
+        dict(op='acquire', now_ns=1000), dict(op='cells', begin=[21,21,0], end=[22,22,1]),
+        dict(op='cells', begin=[18,20,0], end=[19,21,1])])
+    assert value[2]['data']['cells'][0]['state'] == 'occupied'
+    assert value[3]['data']['cells'][0]['state'] == 'free'
+    geometry.write_text(original_geometry)
+    for error in (0., -.001, .02):
+        config.write_text(yaml.safe_dump(dict(calibrated, lidar_floor_range_error_m=error)))
+        case('invalid_floor_'+str(error), [], 'INVALID_LIDAR_FLOOR_RANGE_ERROR')
+    config.write_text(original)
+    results['calibrated_floor'] = 'pass'
+
     def scan(stamp, points, epoch=1):
         return frame(lidar_xyz=True, epoch=epoch, observation_id=str(stamp), stamp_ns=stamp,
                      transform=dict(stamp_ns=stamp, translation=[.01, .01, 1.38],

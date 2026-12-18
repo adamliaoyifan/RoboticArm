@@ -17,7 +17,7 @@ from rclpy.qos import (
 )
 from sensor_msgs.msg import PointCloud2
 
-from luggage_gazebo.mid360_scan_pattern import Mid360ScanPatternSampler
+from luggage_sim_runtime.mid360_scan_pattern import Mid360ScanPatternSampler
 
 
 class Mid360ScanPatternNode(Node):

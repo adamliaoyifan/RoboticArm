@@ -5,7 +5,7 @@ import unittest
 
 import numpy as np
 
-from luggage_gazebo.depth_image_adapter import convert_depth_metres_to_mm
+from luggage_sim_runtime.depth_image_adapter import convert_depth_metres_to_mm
 from luggage_perception.depth_deprojection import deproject_selected
 
 

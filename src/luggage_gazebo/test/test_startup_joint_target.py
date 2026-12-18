@@ -7,7 +7,7 @@ import pytest
 from sensor_msgs.msg import JointState
 from moveit_msgs.srv import GetPositionIK
 
-from luggage_gazebo.startup_joint_target import StartupViewJointModel
+from luggage_sim_runtime.startup_joint_target import StartupViewJointModel
 from test_startup_observation import setup_launch, camera_info, APERTURE_VIEW
 from test_operation_sim_driver import driver_module
 

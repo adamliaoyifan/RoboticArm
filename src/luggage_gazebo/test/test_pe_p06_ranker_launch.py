@@ -7,7 +7,7 @@ import pytest
 import yaml
 from launch_ros.utilities import evaluate_parameters, normalize_parameters
 
-from luggage_gazebo import operation_launch
+from luggage_sim_runtime import operation_launch
 from ranker_release_fixture import release_files
 from test_operation_launch import _sim_world_context
 

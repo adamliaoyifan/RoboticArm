@@ -2,6 +2,7 @@
 #include "luggage_decision_core/scene_owner.hpp"
 
 namespace luggage_decision_core {
+geometry_msgs::msg::Pose pose_message(const Pose&);
 struct PhaseScenes {
   std::array<std::unique_ptr<SceneOwner>,3> owners;
   // Materialize only for the selected route or an independent audit.

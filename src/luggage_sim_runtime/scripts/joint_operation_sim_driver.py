@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Explicitly authorized, observed full-operation Gazebo diagnostic client.
+"""Explicitly authorized, observed full-operation simulation diagnostic client.
 
 Spawn responses are physics-only and never supply detection/model/map inputs.
 Planning consumes exclusively the detector and selected map owner. Every RPC/action boundary
 is serialized with its ROS type so a refusal remains inspectable.
 """
 import argparse
+import os
+import signal
 import hashlib
 import json
 import copy
@@ -13,11 +15,11 @@ import math
 from pathlib import Path
 import threading
 import time
-from luggage_gazebo.operation_workload import workload_count, failure_classification
-from luggage_gazebo.operation_initialization import begin_initialization, finish_initialization
-from luggage_gazebo.startup_observation import (
+from luggage_sim_runtime.operation_workload import workload_count, failure_classification
+from luggage_sim_runtime.operation_initialization import begin_initialization, finish_initialization
+from luggage_sim_runtime.startup_observation import (
     initial_view_names, site_view, unknown_interior_scene, APERTURE_VIEW, aperture_joint_values)
-from luggage_gazebo.sensor_window_progress import SensorWindowProgress, wait_for_window, POST_SECONDS
+from luggage_sim_runtime.sensor_window_progress import SensorWindowProgress, wait_for_window, POST_SECONDS
 
 import rclpy
 from rclpy.action import ActionClient
@@ -36,7 +38,8 @@ from moveit_msgs.srv import GetPlanningScene, ApplyPlanningScene, GetPositionIK
 from moveit_msgs.msg import PlanningScene, CollisionObject
 from luggage_msgs.action import ExecuteJointOperationV2
 from luggage_msgs.msg import SuctionTopDomainV2, DetectionFrame
-from luggage_msgs.srv import DetectLuggage, PrepareJointOperationV2, SpawnNextBox, FinalizeCurrentBox
+from luggage_msgs.srv import DetectLuggage, PrepareJointOperationV2
+from luggage_sim_runtime.pickup_protocol import JOINT_PROTOCOLS
 from uld_occ_observer.msg import UpdateReceipt
 from luggage_mapping.session import OperationMapSession
 from luggage_planning.joint_operation.map_inputs import operation_map_port
@@ -44,12 +47,12 @@ from luggage_planning.joint_operation.runtime_ports import OperationRpc
 from luggage_planning.placement_prior.contracts import Transform
 from controller_manager_msgs.srv import ListControllers
 import yaml
-from luggage_gazebo.operation_readiness import wait_active_controllers, wait_static_scene
+from luggage_sim_runtime.operation_readiness import wait_active_controllers, wait_static_scene
 from luggage_planning.joint_operation.atlas_activation import require_atlas_disabled
 from luggage_perception.declared_size import INPUT_SOURCE, TOPIC
-from luggage_gazebo.operation_pickup import ObservedPickupPreparation
-from luggage_gazebo.operation_motion import execute_observation_goal
-from luggage_gazebo.observer_failure_capture import ObserverFailureCapture
+from luggage_sim_runtime.operation_pickup import ObservedPickupPreparation
+from luggage_sim_runtime.operation_motion import execute_observation_goal
+from luggage_sim_runtime.observer_failure_capture import ObserverFailureCapture
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from scipy.spatial.transform import Rotation
 
@@ -57,9 +60,9 @@ from scipy.spatial.transform import Rotation
 JOINTS = ['elfin_joint%d'%i for i in range(1,7)]
 
 
-from luggage_gazebo.operation_cycle import can_reprepare_before_pick, confirmed_return, run_observed_cycle, transition
+from luggage_sim_runtime.operation_cycle import can_reprepare_before_pick, confirmed_return, run_observed_cycle, transition
 from luggage_planning.joint_operation import cycle
-from luggage_gazebo.acquisition_capture import AcquisitionCapture, SELECTED_INPUT_TOPICS
+from luggage_sim_runtime.acquisition_capture import AcquisitionCapture, SELECTED_INPUT_TOPICS
 
 
 def load_diagnostic_views(path, launch):
@@ -124,6 +127,7 @@ class OperationSimDriver(Node):
         self.images = {}
         self.sensor_diagnostics = {}
         self.clock_count = 0
+        self.last_clock_ns = -1
         self.sensor_window_progress = SensorWindowProgress()
         self.failure_capture = None
         self._operation_capture = None
@@ -134,7 +138,10 @@ class OperationSimDriver(Node):
         self.completed_boxes=[]
         # Every authorized observed cycle needs its selected raw acquisition.
         # Single-box and multi-box modes share the same preparation lifecycle.
-        self.pickup_capture=AcquisitionCapture() if getattr(args,'start',False) else None
+        self.pickup_protocol = JOINT_PROTOCOLS[getattr(args, "sim_engine", "gazebo")]
+        self.truth_pickup = (getattr(args, 'sim_engine', 'gazebo') in ('newton','isaaclab','mujoco')
+                             and os.environ.get('ELFIN_SIM_PICKUP_TRUTH') == '1')
+        self.pickup_capture=AcquisitionCapture() if getattr(args,'start',False) and not self.truth_pickup else None
         self.pickup_capture_active=self.pickup_capture is not None
         self.pickup_capture_count=0
         self.pickup_capture_required=SELECTED_INPUT_TOPICS
@@ -145,7 +152,7 @@ class OperationSimDriver(Node):
                 (self.pickup_capture_required[5],PointCloud2),
                 ('/luggage/preprocessed/camera/color/camera_info',CameraInfo),
                 ('/luggage/perception/detection_frame',DetectionFrame)])
-            self.subscribe_pickup_inputs(inputs)
+            self.subscribe_pickup_inputs(inputs, reliable_color=self.pickup_protocol is JOINT_PROTOCOLS["newton"])
         if getattr(args, 'failure_hold_s', 0.) > 0:
             self.failure_capture = ObserverFailureCapture(self.folder/'observer_failure',
                 memory_limit=512*1024*1024,
@@ -174,7 +181,7 @@ class OperationSimDriver(Node):
             callback_group=self._clock_callback_group)
         for key, cls, topic in [('rgb',Image,'/luggage/preprocessed/camera/color/image'),
                 ('depth',Image,'/luggage/preprocessed/camera/depth/image'),
-                ('info',CameraInfo,'/luggage/preprocessed/camera/depth/camera_info')]:
+                ('info',CameraInfo,'/camera/depth/camera_info' if self.truth_pickup else '/luggage/preprocessed/camera/depth/camera_info')]:
             self.create_subscription(cls,topic,lambda msg,k=key:self.images.__setitem__(k,msg),qos_profile_sensor_data)
         for key,cls,topic in [
                 ('depth_status',String,'/luggage/observation/status'),
@@ -194,15 +201,15 @@ class OperationSimDriver(Node):
         self.skip_box=ActionClient(self,RecoverOrSkipBoxV1,'/joint_operation/recover_or_skip_box')
         self.prepare = self.create_client(PrepareJointOperationV2,'/joint_operation/prepare')
         self.detect = self.create_client(DetectLuggage,'/luggage_detector/detect_luggage')
-        self.spawn = self.create_client(SpawnNextBox,'/pickup_box_spawner/spawn_next_box')
-        self.finalize=self.create_client(FinalizeCurrentBox,'/pickup_box_spawner/finalize_current_box')
+        self.spawn = self.pickup_protocol.connect(self, "spawn")
+        self.finalize = self.pickup_protocol.connect(self, "finalize")
         self.execute = ActionClient(self,ExecuteJointOperationV2,'/joint_operation/execute')
         self.move = ActionClient(self,MoveGroup,'/move_action')
         self.view_ik = self.create_client(GetPositionIK,'/compute_ik')
         self.controllers = self.create_client(ListControllers,'/controller_manager/list_controllers')
         self.scene = self.create_client(GetPlanningScene,'/get_planning_scene')
         self.apply_scene = self.create_client(ApplyPlanningScene,'/apply_planning_scene')
-        from luggage_gazebo.operation_driver_map import driver_map_parameters
+        from luggage_sim_runtime.operation_driver_map import driver_map_parameters
         self.map_rpc=OperationRpc(self.record)
         map_parameters=driver_map_parameters(self.launch)
         self.map_port=operation_map_port(self, backend=self.map_backend,
@@ -238,8 +245,11 @@ class OperationSimDriver(Node):
                 stamp.sec*10**9+stamp.nanosec,raw)
 
     def capture_clock(self, message):
-        self.clock_count += 1
-        self.sensor_window_progress.clock(message.clock.sec*10**9+message.clock.nanosec)
+        stamp = message.clock.sec*10**9 + message.clock.nanosec
+        if stamp > self.last_clock_ns:
+            self.clock_count += 1
+            self.last_clock_ns = stamp
+        self.sensor_window_progress.clock(stamp)
 
     def hold_failure_capture(self):
         start_ns = self.sensor_window_progress.boundary_ns()
@@ -251,15 +261,17 @@ class OperationSimDriver(Node):
         self.record('failure_capture_wait.json',json.dumps(result).encode())
         return result
 
-    def subscribe_pickup_inputs(self, inputs):
+    def subscribe_pickup_inputs(self, inputs, *, reliable_color=False):
+        from luggage_sim_runtime.acquisition_capture import RGB_TOPIC
         # Exact-input recording must not wait behind domain/service callbacks.
-        # Keep each stream ordered, with the existing bounded sensor QoS.
+        # Newton mirrors RGB reliably so the selected exposure survives DDS fragmentation.
         for topic, cls in inputs:
             group = MutuallyExclusiveCallbackGroup()
             self._sensor_callback_groups.append(group)
+            reliable = reliable_color and topic == RGB_TOPIC
             self.create_subscription(cls, topic,
                 lambda msg, t=topic, c=cls: self.capture_pickup_input(t, c, msg),
-                qos_profile_sensor_data, callback_group=group)
+                QoSProfile(depth=5) if reliable else qos_profile_sensor_data, callback_group=group)
 
     def capture_pickup_input(self,topic,cls,message):
         stamp=message.header.stamp
@@ -308,7 +320,13 @@ class OperationSimDriver(Node):
         if self.close_captures():raise RuntimeError('OBSERVER_WINDOW_DROPPED_RECORDS')
 
     def record(self, name, message):
-        with self._record_lock:self._record_locked(name,message)
+        with self._record_lock:return self._record_locked(name,message)
+
+    def bind_cycle_records(self, kind, *files):
+        """Index this cycle's CDR evidence files into the live cycle entry."""
+        cycles = getattr(self,'cycles',None)
+        if not cycles:return
+        cycles[-1].setdefault(kind,[]).extend(files)
 
     def _record_locked(self, name, message):
         raw = message if isinstance(message,bytes) else serialize_message(message)
@@ -323,6 +341,7 @@ class OperationSimDriver(Node):
         self.records.append(dict(file=file,ros_type='raw_bytes' if isinstance(message,bytes) else type(message).__module__+'.'+type(message).__name__,
             bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),wall_monotonic=time.monotonic()))
         self.flush()
+        return file
 
     def flush(self, **result):
         with self._record_lock:
@@ -332,7 +351,8 @@ class OperationSimDriver(Node):
             (self.folder/'manifest.json').write_text(json.dumps(dict(records=self.records,
                 stages=self.stages,completed_boxes=self.completed_boxes,
                 cycles=getattr(self,'cycles',[]),
-                size_source=INPUT_SOURCE if getattr(self,'declared_size',None) is not None else 'measured',
+                size_source='simulation_truth' if getattr(self,'truth_pickup',False) else
+                    INPUT_SOURCE if getattr(self,'declared_size',None) is not None else 'measured',
                 diagnostic_skip_control=getattr(self.args,'safe_skip_control',None) if hasattr(self,'args') else None,
                 arrival_ledger=self.box_ledger.report() if hasattr(self,'box_ledger') else None, **self._final_status),indent=2)+'\n')
 
@@ -352,26 +372,27 @@ class OperationSimDriver(Node):
     def call(self, client, request, name, timeout=10., *, deadline=None):
         ready = 10. if deadline is None else min(10.,max(0.,deadline-time.monotonic()))
         if not ready or not client.wait_for_service(timeout_sec=ready):raise TimeoutError(name+'_UNAVAILABLE')
-        self.record(name+'_request',request)
+        request_file = self.record(name+'_request',request)
         wait = timeout if deadline is None else min(timeout,max(0.,deadline-time.monotonic()))
         if wait <= 0:raise TimeoutError(name+'_TIMEOUT')
         result = self.future(client.call_async(request),wait,name+'_TIMEOUT')
-        self.record(name+'_response',result)
+        response_file = self.record(name+'_response',result)
         if isinstance(request, PrepareJointOperationV2.Request):
             # The wire plan has a revision but no epoch. Retain the pinned
             # request's epoch, including across pickup-view continuation.
             self.prepare_epoch = request.expected_map_epoch
+            self.bind_cycle_records('prepare_records',request_file,response_file)
         if deadline is not None and time.monotonic()>=deadline:raise TimeoutError(name+'_TIMEOUT')
         return result
 
     def action(self, client, goal, name, timeout, *, deadline=None):
         ready = 10. if deadline is None else min(10.,max(0.,deadline-time.monotonic()))
         if not ready or not client.wait_for_server(timeout_sec=ready):raise TimeoutError(name+'_UNAVAILABLE')
-        self.record(name+'_goal',goal)
+        goal_file = self.record(name+'_goal',goal)
         options={}
         skip_control=None
         if name.startswith('execute') and getattr(self.args,'safe_skip_control',None) in ('held-return','held-binding-refusal'):
-            from luggage_gazebo.skip_diagnostic import LoadedBoundaryCancellation
+            from luggage_sim_runtime.skip_diagnostic import LoadedBoundaryCancellation
             skip_control=LoadedBoundaryCancellation(self.record)
         if name.startswith('execute'):
             def feedback(message):
@@ -390,14 +411,18 @@ class OperationSimDriver(Node):
             wait = timeout if deadline is None else min(timeout,max(0.,deadline-time.monotonic()))
             if wait<=0:raise TimeoutError(name+'_RESULT_TIMEOUT')
             wrapped = self.future(handle.get_result_async(),wait,name+'_RESULT_TIMEOUT')
-        except TimeoutError:
+        except (TimeoutError, KeyboardInterrupt):
             self.future(handle.cancel_goal_async(),5.,name+'_CANCEL_TIMEOUT')
+            terminal = self.future(handle.get_result_async(),5.,name+'_CANCEL_TERMINAL_TIMEOUT')
+            self.record(name+'_cancel_terminal',terminal)
             raise
-        self.record(name+'_result',wrapped)
+        result_file = self.record(name+'_result',wrapped)
+        if name.startswith('execute'):
+            self.bind_cycle_records('execute_records',goal_file,result_file)
         return wrapped
 
     def execute_prepared(self,plan,detection,domain,name):
-        from luggage_gazebo.operation_skip import execution_budget
+        from luggage_sim_runtime.operation_skip import execution_budget
         budget=execution_budget(self)
         durations=[leg.trajectory.trajectory.points[-1].time_from_start for leg in plan.legs]
         minimum=sum(t.sec+t.nanosec/1e9 for t in durations)
@@ -446,14 +471,18 @@ class OperationSimDriver(Node):
             self.flush()
 
     def readiness(self):
+        from luggage_sim_runtime.controller_probe import require_verified_startup
+        controllers = require_verified_startup(self.args.evidence)
         atlas = self.launch.get('operation_atlas',{})
         require_atlas_disabled(atlas.get('mode'))
-        self.wait(lambda:self.joint is not None and self.clock_count>1 and len(self.images)==3,
+        self.wait(lambda:self.joint is not None and self.clock_count>1 and ('info' in self.images if getattr(self,'truth_pickup',False) else len(self.images)==3),
                   120.,'SENSOR_OR_JOINTS_NOT_READY')
         self.wait(lambda:self.count_publishers('/clock')==1,5.,'CLOCK_PUBLISHER_COUNT')
         for client in (self.prepare,self.detect,self.spawn,*self.map_session.ready_clients):
             if not client.wait_for_service(timeout_sec=10.):raise TimeoutError(client.srv_name)
         if not self.execute.wait_for_server(timeout_sec=10.):raise TimeoutError('EXECUTOR_NOT_READY')
+        self.wait(lambda:self.count_publishers('/joint_operation/execute/_action/status') == 1,
+                  5., 'EXECUTOR_PUBLISHER_COUNT')
         required = {'/placement_prior/check_local_paths','/joint_operation/plan_connection',
                     '/validate_route_v2','/luggage/evaluate_directed_suction_v2',
                     '/luggage/retain_suction_observation_v2','/vacuum/command_v2'}
@@ -475,6 +504,22 @@ class OperationSimDriver(Node):
         wait_static_scene(lambda:self.read_scene('ready_scene',deadline=static_deadline),
             required_static_object_ids(config),deadline=static_deadline,admit=static_world.admit,
             required_acm_pairs=DECLARED_STRUCTURE_PAIRS if 'robot_pedestal' in required_static_object_ids(config) else ())
+
+        ready = time.monotonic()
+        if ready >= float(os.environ.get('ELFIN_SIM_READY_DEADLINE', 'inf')):
+            raise TimeoutError('GRAPH_STARTUP_TIMEOUT')
+        receipt = dict(engine=self.args.sim_engine, ready_monotonic_s=ready,
+                       pickup_service_suffix=self.pickup_protocol.suffix,
+                       controllers=controllers, clock_ns=self.last_clock_ns, clock_updates=self.clock_count,
+                       services=sorted(required | {client.srv_name for client in
+                           (self.prepare, self.detect, self.spawn, *self.map_session.ready_clients)}),
+                       execute='/joint_operation/execute', sensors=sorted(self.images),
+                       joints=list(JOINTS), map_backend=self.map_backend, map_source=self.args.map_initialization,
+                       scene_revision=self.launch['scene_revision'], model_sha256=self.launch['model_sha256'],
+                       calibration_sha256=hashlib.sha256(Path(self.launch['resolved']['scene_tf_config']).read_bytes()).hexdigest())
+        pending = self.folder/'readiness.tmp'
+        pending.write_text(json.dumps(receipt, indent=2))
+        pending.replace(self.folder/'readiness.json')
 
     def read_scene(self,name, *, deadline=None):
         request=GetPlanningScene.Request()
@@ -499,7 +544,7 @@ class OperationSimDriver(Node):
             target = site_view(self.launch, self.extra_views, name)
             self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
         goal = MoveGroup.Goal()
-        from luggage_gazebo.entry_survey import EntryViewContext
+        from luggage_sim_runtime.entry_survey import EntryViewContext
         goal.request.group_name='elfin_arm'
         goal.request.num_planning_attempts = 1 if isinstance(initialization, EntryViewContext) else planning_attempts
         goal.request.allowed_planning_time=10.
@@ -554,7 +599,7 @@ class OperationSimDriver(Node):
     def run(self):
         self.cycles = []
         from luggage_planning.joint_operation.box_ledger import BoxLedger
-        from luggage_gazebo.operation_skip import SkippedCycle,loaded_receipt,skipped_receipt,record_receipt,fault_receipt
+        from luggage_sim_runtime.operation_skip import SkippedCycle,loaded_receipt,skipped_receipt,record_receipt,fault_receipt
         self.box_ledger=BoxLedger()
         current_cycle = None
         try:
@@ -568,7 +613,7 @@ class OperationSimDriver(Node):
                 self.trigger_operation_capture()
             # --start is an explicit operator authorization for this diagnostic.
             if getattr(self.args, 'entry_survey_config', None):
-                from luggage_gazebo.operation_entry_survey import initialize_with_entry_survey
+                from luggage_sim_runtime.operation_entry_survey import initialize_with_entry_survey
                 self.stage('entry_survey', lambda: initialize_with_entry_survey(self))
                 if getattr(self.args, 'entry_survey_only', False):
                     capture_errors = self.close_captures() if (getattr(self, 'failure_capture', None) is not None
@@ -596,7 +641,7 @@ class OperationSimDriver(Node):
             modes=(getattr(self.args, 'first_placement_task', None),) + (None,)*(box_count-1)
             epoch=None
             for index,mode in enumerate(modes):
-                from luggage_gazebo.operation_workload import require_capacity_resource_headroom
+                from luggage_sim_runtime.operation_workload import require_capacity_resource_headroom
                 require_capacity_resource_headroom(self.args.run_dir,self.record)
                 if index:
                     self.stage('capture_rotation',self.rotate_capture)
@@ -634,8 +679,12 @@ class OperationSimDriver(Node):
                     map_epoch=source.epoch, map_revision=source.map_revision)
                 capture_errors=self.capture_failure_state() or []
                 if capture_errors:raise RuntimeError("CYCLE_BOUNDARY_CAPTURE_INCOMPLETE:"+",".join(capture_errors))
-                if mode is not None or box_count>1:
-                    final=self.call(self.finalize,FinalizeCurrentBox.Request(),'physics_finalize')
+                protocol = JOINT_PROTOCOLS[getattr(self.args, "sim_engine", "gazebo")]
+                if mode is not None or box_count>1 or protocol is JOINT_PROTOCOLS["newton"]:
+                    identity = current_cycle.get("pickup_identity")
+                    request = protocol.request(protocol.finalize, identity)
+                    final = self.call(self.finalize, request, 'physics_finalize')
+                    protocol.verify(final, identity)
                     if not final.success:raise RuntimeError('PHYSICS_FINALIZE_REFUSED')
                 # Complete the same physical cycle even for the final box.
                 # A release alone is not readiness to accept the next box.
@@ -710,6 +759,7 @@ class OperationSimDriver(Node):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sim-engine", choices=tuple(JOINT_PROTOCOLS), default="gazebo")
     parser.add_argument('--start',action='store_true',help='Explicitly authorize one simulation cycle')
     parser.add_argument('--map-initialization',choices=('declared-empty','observed-only','verified-empty'),
         default='observed-only',help='Observed-only aims through the aperture (or uses explicit views) without declaring free space')
@@ -743,7 +793,7 @@ def main():
             or args.map_initialization != 'observed-only' or not args.entry_survey_config
             or args.entry_survey_only or args.eval_declared_size):
         parser.error('first-placement-task requires an observed-only two-box survey')
-    from luggage_gazebo.skip_diagnostic import require_control_options
+    from luggage_sim_runtime.skip_diagnostic import require_control_options
     try:
         require_control_options(args.safe_skip_control, start=args.start,
             safe_skip=args.safe_skip, box_count=args.box_count, three_box=args.three_box)
@@ -762,14 +812,16 @@ def main():
     if args.three_box and args.box_count!=1:parser.error('three-box sets its own placement count')
     if args.three_box and (args.failure_hold_s<=0 or args.capture_operation):
         parser.error("three-box requires failure hold and uses bounded per-box exploration capture")
-    rclpy.init()
+    from rclpy.signals import SignalHandlerOptions
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     node = OperationSimDriver(args)
     executor = MultiThreadedExecutor(num_threads=4);executor.add_node(node)
     thread = threading.Thread(target=executor.spin,daemon=True);thread.start()
     try:
         result = node.run()
     finally:
-        executor.shutdown();thread.join(timeout=5.);node.destroy_node();rclpy.shutdown()
+        executor.shutdown();thread.join(timeout=5.);node.destroy_node();rclpy.try_shutdown()
     raise SystemExit(result)
 
 

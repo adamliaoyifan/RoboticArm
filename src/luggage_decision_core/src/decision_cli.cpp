@@ -364,12 +364,21 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         if (leg.n_samples<2 || leg.sample_positions_flat.size()!=6*leg.n_samples ||
             leg.load_state_index>=owners.size() || leg.n_samples>100000)
           throw std::invalid_argument("AUDIT_SAMPLE_CONTRACT");
+        const auto& owner=*owners[leg.load_state_index];
+        std::unique_ptr<core::SceneOwner> lift;
+        if (!leg.pickup_departure.support_object_id.empty()) {
+          if (leg.edge_id!="pick_lift" || !leg.carrying || leg.load_state_index!=1 ||
+              leg.support_object_id!=leg.pickup_departure.support_object_id)
+            throw std::invalid_argument("PICKUP_SUPPORT_PHASE_OR_PAIR_MISMATCH");
+          lift=owner.lift_phase(leg.support_payload_id,leg.pickup_departure);
+        }
         double leg_minimum=INFINITY;std::size_t leg_invalid=0;
         for (std::size_t i=0;i<leg.n_samples;++i) {
           core::Joints q;std::copy_n(leg.sample_positions_flat.begin()+6*i,6,q.begin());
-          const auto verdict=owners[leg.load_state_index]->check(q,0.);
+          const bool ordered=!lift || lift->observe_lift(q,i+1==leg.n_samples);
+          const auto verdict=(lift ? *lift : owner).check(q,0.);
           leg_minimum=std::min(leg_minimum,verdict.tool_arm_raw_minimum_m);
-          leg_invalid+=!verdict.valid;++checked;
+          leg_invalid+=!ordered || !verdict.valid;++checked;
         }
         minimum=std::min(minimum,leg_minimum);invalid+=leg_invalid;
         Json::Value row;row["edge_id"]=leg.edge_id;row["n_samples"]=leg.n_samples;

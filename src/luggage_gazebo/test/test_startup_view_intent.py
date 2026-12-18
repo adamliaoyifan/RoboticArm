@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 from geometry_msgs.msg import PoseStamped
 
-from luggage_gazebo import startup_view_intent as intent
-from luggage_gazebo.operation_initialization import InitializationContext
-from luggage_gazebo.startup_view_inputs import UnsupportedPrediction
+from luggage_sim_runtime import startup_view_intent as intent
+from luggage_sim_runtime.operation_initialization import InitializationContext
+from luggage_sim_runtime.startup_view_inputs import UnsupportedPrediction
 
 
 @pytest.mark.parametrize('sensors,policy,context,reason', [
@@ -112,7 +112,7 @@ def test_prediction_exhaustion_cannot_start_another_refinement(monkeypatch):
 
 @pytest.mark.parametrize('native_ok,guard_ok', [(True,True),(False,True),(True,False)])
 def test_selected_intent_still_has_one_native_ik_and_existing_guard(tmp_path, monkeypatch, native_ok, guard_ok):
-    from luggage_gazebo import startup_observation
+    from luggage_sim_runtime import startup_observation
     from test_startup_joint_target import goal_host, JOINTS, SEED
     from test_startup_observation import APERTURE_VIEW
     module, host, goals, records, requests, response = goal_host(tmp_path, SEED, code=1 if guard_ok else -6)
@@ -151,7 +151,7 @@ def test_selected_intent_still_has_one_native_ik_and_existing_guard(tmp_path, mo
 
 def camera_boundary_host(tmp_path, monkeypatch, distortion):
     from moveit_msgs.msg import PlanningScene
-    from luggage_gazebo.startup_joint_target import StartupViewJointModel
+    from luggage_sim_runtime.startup_joint_target import StartupViewJointModel
     from test_startup_joint_target import goal_host, SEED
     from test_startup_view_inputs import input_fixture
 

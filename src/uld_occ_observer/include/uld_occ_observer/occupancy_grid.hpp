@@ -36,6 +36,7 @@ struct OccupancyScanOptions {
   double free_ray_pullback_m = 0.0;
   bool local_surface = false;
   RayPolicy ray_policy = RayPolicy::Recorded;
+  double lidar_floor_range_error_m = 0.;
 };
 
 struct OccupancyScan {
@@ -122,7 +123,7 @@ class OccupancyGrid {
   void castFreeRay(OccupancyScan& scan, OccupancyDiagnostic& diagnostic, const UldDomain& domain,
                    const octomap::point3d& origin, octomap::KeyRay& ray, const Vec3& endpoint_uld,
                    const octomap::point3d& endpoint_om, const octomap::OcTreeKey& endpoint_key,
-                   bool admit_occupied, double free_ray_pullback_m);
+                   bool admit_occupied, double free_ray_pullback_m, bool floor_return = false);
   void collectDiscretized(OccupancyScan& out, const Vec3& origin_uld,
                           const std::vector<Vec3>& endpoints_uld, const UldDomain& domain,
                           double free_ray_pullback_m, OccupancyDiagnostic& diagnostic);

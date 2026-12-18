@@ -37,6 +37,7 @@ class ObserverConfiguration:
     dimensions_xyz: tuple
     structure_model_sha256: str = ''
     measured_top: bool = False
+    lidar_floor_range_error_m: float = 0.
 
     @classmethod
     def load(cls, geometry_file, config_file):
@@ -52,7 +53,7 @@ class ObserverConfiguration:
         allowed = {'resolution_m', 'depth_z_min_m', 'depth_z_max_m', 'clock_domain',
                    'discretize_endpoints', 'structure_file', 'structure_sha256',
                    'scene_revision', 'calibration_sha256', 'verification_history_file',
-                   'cargo_support_z_max_m', 'prob_hit', 'prob_miss', 'occupancy_threshold',
+                   'cargo_support_z_max_m', 'lidar_floor_range_error_m', 'prob_hit', 'prob_miss', 'occupancy_threshold',
                    'occupancy_free_threshold', 'clamping_min', 'clamping_max', 'free_ray_pullback_m',
                    'lidar_free_ray_pullback_m', 'lidar_local_surface', 'lidar_ray_policy'}
         if type(config.get('lidar_local_surface', False)) is not bool:
@@ -69,6 +70,11 @@ class ObserverConfiguration:
         if type(margin) not in (float, int) or not math.isfinite(margin) or margin < 0:
             raise ValueError('INVALID_FREE_RAY_PULLBACK')
         resolution = float(config['resolution_m'])
+        floor_error = config.get('lidar_floor_range_error_m', 0.)
+        if 'lidar_floor_range_error_m' in config and (
+                type(floor_error) not in (float, int) or not 0. < floor_error < resolution
+                or policy != 'bounded_surface'):
+            raise ValueError('INVALID_LIDAR_FLOOR_RANGE_ERROR')
         if (set(config)-allowed or config['clock_domain'] != 'ros'
                 or not math.isfinite(resolution) or resolution <= 0):
             raise ValueError('OBSERVER_CONFIGURATION_INVALID')
@@ -129,7 +135,8 @@ class ObserverConfiguration:
                     or not isinstance(calibration, str) or len(calibration) != 64
                     or any(c not in '0123456789abcdef' for c in calibration)):
                 raise ValueError('VERIFICATION_DEPLOYMENT_CONTEXT_REQUIRED')
-        return cls(canonical, resolution, digest, dimensions, structure_model_sha256, policy == 'bounded_surface')
+        return cls(canonical, resolution, digest, dimensions, structure_model_sha256,
+                   policy == 'bounded_surface', floor_error)
 
     def descriptor(self):
         return json.loads(self.descriptor_json)
@@ -202,7 +209,8 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
             or any(v not in (0, 1, 2, 3) for v in states)):
         raise ValueError('OBSERVER_INCOMPLETE_GRID')
     if evidence_sources is None:
-        if config.structure_model_sha256 or identity.get('verified_empty_sha256'):
+        if (config.lidar_floor_range_error_m or config.structure_model_sha256
+                or identity.get('verified_empty_sha256')):
             raise ValueError('OBSERVER_EVIDENCE_SOURCES_REQUIRED')
         evidence_sources = bytes(1 if s in (1,2) else 0 for s in states)
     evidence_sources = bytes(evidence_sources)
@@ -270,6 +278,9 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
     content_data = dict(schema='observer_planning_content_v2',
         descriptor=config.descriptor(), config_digest=config.config_digest,
         surface={key:record[key] for key in content_fields})
+    if config.lidar_floor_range_error_m:
+        # Floor contact also depends on sensor provenance in the bottom layer.
+        content_data['floor_sources'] = list(evidence_sources[:nx*ny])
     if cargo_geometry_json:
         content_data['cargo_geometry'] = cargo_geometry_json
         content_data['evidence_sources'] = list(evidence_sources)
@@ -281,6 +292,8 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
     cdr = serialize_message(surface_to_message(record, context))
     metadata = dict(legacy, source='observer', acquisition_stamp_ns=source.last_integrated_stamp_ns,
                     observer_source=asdict(source))
+    if config.lidar_floor_range_error_m:
+        metadata['lidar_floor_range_error_m'] = config.lidar_floor_range_error_m
     if any(column.get('has_measured_top') for column in columns):
         measured = [[None]*ny for _ in range(nx)]
         for (x, y), column in by_index.items():

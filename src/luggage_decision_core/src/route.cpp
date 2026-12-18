@@ -1,5 +1,6 @@
 #include "luggage_decision_core/branch_graph.hpp"
 #include "luggage_decision_core/route.hpp"
+#include "luggage_decision_core/phase_scenes.hpp"
 #include <rclcpp/serialization.hpp>
 #include <fcntl.h>
 #include <unistd.h>
@@ -336,7 +337,25 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
   request.distance_stride=1U<<30;
   for (std::size_t i=0;i<6;++i) {
     if (!more()) {result.reason="ROUTE_DEADLINE";return result;}
-    const auto& scene=motion && i==0 ? motion->alignment_scene : *scenes[phases[i]];
+    std::unique_ptr<SceneOwner> lift;
+    luggage_msgs::msg::PickupDepartureV2 departure;
+    std::string payload;
+    const bool guarded=motion && motion->box && motion->box->guarded_pickup_departure;
+    if (i==2 && motion && (motion->contact.lower_margin_m>0. || guarded)) {
+      if (!motion->box || targets[1].size()!=1 || targets[2].size()!=1) {
+        result.reason="PICKUP_SUPPORT_BINDING_REQUIRED";return result;
+      }
+      const auto& box=*motion->box;
+      payload=box.pickup_object_id.empty()?box.id:box.pickup_object_id;
+      departure.support_object_id="pickup_platform";
+      std::copy_n(box.dimensions_wdh.data(),3,departure.nominal_dimensions_wdh.begin());
+      departure.tool_from_nominal_box=pose_message(binding.inverse());
+      departure.world_from_start_tool=pose_message(targets[1].front());
+      departure.world_from_finish_tool=pose_message(targets[2].front());
+      try {lift=scenes[1]->lift_phase(payload,departure);}
+      catch (const std::invalid_argument& error) {result.reason=error.what();return result;}
+    }
+    const auto& scene=lift ? *lift : motion && i==0 ? motion->alignment_scene : *scenes[phases[i]];
     auto& path=result.paths[i];
     const double began=DeadlineOwner::steady_seconds();
     const bool paired=motion && (i==0 || i==3);
@@ -352,7 +371,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       path=constrained_tool_path(scene,current,{*empty_exit,targets[i].front()},binding,false,more,margin);
       if(path.complete)path.reason="EMPTY_ALIGNMENT_VIA_OPENING";
     } else {
-      path=constrained_tool_path(scene,current,targets[i],binding,phases[i]==1,more,margin);
+      path=constrained_tool_path(scene,current,targets[i],binding,phases[i]==1,more,margin,guarded && i==1);
     }
     result.synthesis_s[i]=DeadlineOwner::steady_seconds()-began;
     auto validate=[&](MotionPath& proposal,double clearance=0.) {
@@ -403,6 +422,11 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-timing;
       const double sampling=DeadlineOwner::steady_seconds();
       const double previous_validation_s=result.sample_validation_s[i];
+      if (lift) {
+        leg.pickup_departure=departure;
+        leg.support_payload_id=payload;
+        leg.support_object_id=departure.support_object_id;
+      }
       double leg_minimum=INFINITY;
       const CheckBreakdown::Scope stage(&CheckBreakdown::timed);
       for (std::size_t sample=0;sample<leg.n_samples;++sample) {
@@ -412,6 +436,10 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
           result.failed_sample_index=sample;result.failed_timed_leg=std::move(leg);return false;
         }
         Joints q;std::copy_n(leg.sample_positions_flat.begin()+6*sample,6,q.begin());
+        if (lift && !lift->observe_lift(q,sample+1==leg.n_samples)) {
+          result.reason="PICKUP_SUPPORT_GEOMETRY";result.failed_leg_index=i;
+          result.failed_sample_index=sample;result.failed_timed_leg=std::move(leg);return false;
+        }
         const auto check=scene.check(q,margin,false);
         result.sample_validation_s[i]=previous_validation_s+DeadlineOwner::steady_seconds()-sampling;
         ++result.sampled_states[i];

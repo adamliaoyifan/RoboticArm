@@ -9,8 +9,8 @@ from geometry_msgs.msg import PoseStamped
 from scipy.spatial.transform import Rotation
 from sensor_msgs.msg import JointState
 
-from luggage_gazebo import startup_joint_target, startup_observation
-from luggage_gazebo.startup_joint_target import StartupViewJointModel
+from luggage_sim_runtime import startup_joint_target, startup_observation
+from luggage_sim_runtime.startup_joint_target import StartupViewJointModel
 from luggage_planning.motion.offline_ik import load_urdf
 from test_startup_joint_target import goal_host, JOINTS, SEED
 from test_startup_observation import setup_launch, APERTURE_VIEW

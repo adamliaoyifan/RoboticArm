@@ -11,6 +11,14 @@ def pose(x=0., y=0., z=0., yaw=0.):
     return dict(translation=[x,y,z],quaternion_xyzw=[0.,0.,math.sin(yaw/2),math.cos(yaw/2)])
 
 
+# Fixture direction evidence for scenes that stack on a raised measured
+# bearing: the patch carries the lower box's measured end direction (yaw 0)
+# and the incoming box carries its own (yaw pi), so yaw-0 candidates are the
+# measured anti-parallel alternation.
+PATCH_DIRECTION = dict(yaw_rad=0., kind='body_slope', uncertainty_rad=.01, confidence=.9)
+BOX_DIRECTION = dict(yaw_rad=math.pi, kind='body_slope', uncertainty_rad=.01, confidence=.9)
+
+
 def scene():
     return dict(identity='fixture-observed-001',frame='container_absolute',
         world_from_container=pose(2.,-1.,.3,math.pi/2),
@@ -19,12 +27,15 @@ def scene():
                        observed=True,authority='fixture-floor-observation')])
 
 
-def box(box_id='box', dimensions=(.4,.3,.2)):
-    return dict(id=box_id,dimensions_wdh=list(dimensions),world_from_pick_box=pose(-1.,0.,.8),
+def box(box_id='box', dimensions=(.4,.3,.2), bearing_direction=None):
+    item=dict(id=box_id,dimensions_wdh=list(dimensions),world_from_pick_box=pose(-1.,0.,.8),
         contacts=[dict(offset_box_m=[u,0.,dimensions[2]/2],
                        box_from_tool=pose(u,0.,dimensions[2]/2+.07),
                        contact_point_tool_m=[0.,0.,-.07],
                        observation_id='fixture-contact-'+str(u)) for u in [0.,.08,-.08]])
+    if bearing_direction is not None:
+        item['bearing_direction']=bearing_direction
+    return item
 
 
 @pytest.fixture
@@ -86,9 +97,10 @@ def test_m3_floor_upper_and_floor_rebind_independent_of_source(core):
     geometry=scene()
     geometry['placed']=[dict(id='old',lower=[0.,0.,.53],upper=[.6,.5,.73])]
     geometry['supports'].insert(0,dict(lower=[0.,0.,.73],upper=[.6,.5,.73],z_container=.73,
-                                      observed=True,authority='observed-upper'))
+                                      observed=True,authority='observed-upper',
+                                      measured_direction=dict(PATCH_DIRECTION)))
     before=copy.deepcopy(geometry)
-    result=placements(core,geometry)
+    result=placements(core,geometry,item=box(bearing_direction=dict(BOX_DIRECTION)))
     assert {round(p['lower'][2],6) for p in result['placements']}=={.53,.73}
     assert geometry==before
     assert any(p['support_authority']=='observed-upper;' for p in result['placements'])

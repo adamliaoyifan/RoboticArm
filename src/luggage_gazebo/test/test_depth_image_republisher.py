@@ -7,7 +7,7 @@ import unittest
 
 import numpy as np
 
-from luggage_gazebo.depth_image_adapter import convert_depth_metres_to_mm
+from luggage_sim_runtime.depth_image_adapter import convert_depth_metres_to_mm
 
 
 def _pack(metres, step=None):

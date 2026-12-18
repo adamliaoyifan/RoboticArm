@@ -8,11 +8,12 @@ from rclpy.node import Node
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image
-from luggage_gazebo.acquisition_capture import AcquisitionCapture, RGB_TOPIC
+from luggage_sim_runtime.acquisition_capture import AcquisitionCapture, RGB_TOPIC
 from test_operation_sim_driver import driver_module
 
 
-def test_selected_rgb_survives_unrelated_callback_blockage(tmp_path):
+@pytest.mark.parametrize("reliable", [False, True])
+def test_selected_rgb_survives_unrelated_callback_blockage(tmp_path, reliable):
     context = Context()
     rclpy.init(context=context)
     node = Node('selected_capture_control', context=context)
@@ -24,13 +25,13 @@ def test_selected_rgb_survives_unrelated_callback_blockage(tmp_path):
     node.pickup_capture_active = True
     driver = driver_module().OperationSimDriver
     node.capture_pickup_input = lambda *args: driver.capture_pickup_input(node, *args)
-    driver.subscribe_pickup_inputs(node, [(RGB_TOPIC, Image)])
+    driver.subscribe_pickup_inputs(node, [(RGB_TOPIC, Image)], reliable_color=reliable)
     def block_unrelated_callback():
         timer.cancel()
         entered.set()
         release.wait(5.)
     timer = node.create_timer(.05, block_unrelated_callback)
-    publisher = node.create_publisher(Image, RGB_TOPIC, qos_profile_sensor_data)
+    publisher = node.create_publisher(Image, RGB_TOPIC, 5 if reliable else qos_profile_sensor_data)
     thread = threading.Thread(target=executor.spin)
     thread.start()
     try:

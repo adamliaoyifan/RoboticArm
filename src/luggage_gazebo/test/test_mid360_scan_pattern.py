@@ -5,7 +5,7 @@ import time
 import unittest
 import numpy as np
 
-from luggage_gazebo.mid360_scan_pattern import Mid360ScanPatternSampler
+from luggage_sim_runtime.mid360_scan_pattern import Mid360ScanPatternSampler
 
 
 class TestMid360ScanPatternSampler(unittest.TestCase):

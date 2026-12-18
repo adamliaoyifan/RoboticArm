@@ -1,9 +1,9 @@
 """Actual ROS service readiness: client-only graphs must never pass."""
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
+import runpy
 import threading
 import time
 
@@ -14,11 +14,10 @@ from rclpy.executors import SingleThreadedExecutor
 from rclpy.serialization import serialize_message
 from controller_manager_msgs.srv import ListControllers
 
+from luggage_sim_runtime import controller_probe as WATCHDOG
 
-SCRIPT=Path(__file__).resolve().parents[1]/'scripts/wait_controller_manager.py'
-SPEC=importlib.util.spec_from_file_location('tested_controller_manager_watchdog',SCRIPT)
-WATCHDOG=importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(WATCHDOG)
+
+SCRIPT=Path(__file__).resolve().parents[1]/'scripts/controller_manager_probe.py'
 
 
 @pytest.mark.parametrize('case',['client_only','responding','unresponsive'])
@@ -81,3 +80,11 @@ def test_actual_response_required_and_bounded(case,tmp_path):
             records=records,worker_stopped=worker is None or not worker.is_alive(),
             scope='Real generated service conformance; no Gazebo, no reliability claim'),indent=2))
     assert worker is None or not worker.is_alive()
+
+
+def test_script_is_the_installed_shared_probe():
+    """The registered executable is the migrated shared CLI, not a Gazebo copy."""
+    assert SCRIPT.name=='controller_manager_probe.py'
+    assert SCRIPT.is_file()
+    namespace=runpy.run_path(str(SCRIPT))
+    assert callable(namespace['main'])

@@ -3,8 +3,8 @@ from types import SimpleNamespace as NS
 
 import pytest
 from luggage_msgs.action import RecoverOrSkipBoxV1
-from luggage_gazebo.operation_cycle import run_observed_cycle
-from luggage_gazebo.operation_skip import execution_budget,SkippedCycle
+from luggage_sim_runtime.operation_cycle import run_observed_cycle
+from luggage_sim_runtime.operation_skip import execution_budget,SkippedCycle
 from luggage_planning.joint_operation.box_ledger import BoxLedger
 from test_operation_sim_driver import measured_plan
 from test_operation_entry_survey import driver_fixture
@@ -12,7 +12,7 @@ from test_operation_entry_survey import driver_fixture
 
 def test_execution_retries_and_skip_share_one_absolute_allowance(monkeypatch):
     now=[10.]
-    monkeypatch.setattr('luggage_gazebo.operation_skip.time.monotonic',lambda:now[0])
+    monkeypatch.setattr('luggage_sim_runtime.operation_skip.time.monotonic',lambda:now[0])
     host=NS(launch={'resolved':{'operation_execution_budget_s':1200.}})
     assert execution_budget(host)==1200.
     now[0]=110.
@@ -26,7 +26,7 @@ def test_execution_retries_and_skip_share_one_absolute_allowance(monkeypatch):
 @pytest.mark.parametrize('failure',['prepare','held'])
 def test_cycle_uses_identical_explicit_skip_and_never_sends_feeder_geometry(mode,failure,monkeypatch):
     now=[1.]
-    monkeypatch.setattr('luggage_gazebo.operation_skip.time.monotonic',lambda:now[0])
+    monkeypatch.setattr('luggage_sim_runtime.operation_skip.time.monotonic',lambda:now[0])
     goals=[];capture_events=[]
     class FeederToken:
         id='opaque-model-token'

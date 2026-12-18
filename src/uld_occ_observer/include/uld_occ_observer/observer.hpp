@@ -65,7 +65,8 @@ class ObservationStore {
                    OccupancyModelConfig model = {},
                    std::optional<double> cargo_support_z_max_m = std::nullopt,
                    bool lidar_local_surface = false,
-                   RayPolicy lidar_ray_policy = RayPolicy::Recorded);
+                   RayPolicy lidar_ray_policy = RayPolicy::Recorded,
+                   double lidar_floor_range_error_m = 0.0);
   UpdateReceipt integrate(const OpticalObservation& observation,
                           ProfileMode profile_mode = ProfileMode::Off);
   // Configure once before the first observation; no dynamic observer policy.
@@ -123,6 +124,7 @@ class ObservationStore {
   // Opt-in lidar-only local anti-clearing; the depth path never retains.
   const bool lidar_local_surface_;
   const RayPolicy lidar_ray_policy_;
+  const double lidar_floor_range_error_m_;
   mutable std::mutex mutex_;
   OccupancyGrid grid_;
   std::set<CellIndex> evidence_cells_;

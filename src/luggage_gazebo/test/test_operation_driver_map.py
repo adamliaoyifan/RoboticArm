@@ -3,7 +3,7 @@ from concurrent.futures import Future
 import json
 from types import SimpleNamespace
 import pytest
-from luggage_gazebo.operation_driver_map import driver_map_parameters
+from luggage_sim_runtime.operation_driver_map import driver_map_parameters
 from luggage_planning.joint_operation.map_inputs import operation_map_port
 from test_joint_operation_observer import configuration, identity, columns_for
 from test_canonical_cargo_geometry import authority

@@ -124,6 +124,7 @@ class LatestMapFinalizer:
                 if getattr(inputs,'placement_admission',None) is not None:
                     from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
                     admission=BoundPlacementAdmission(fresh.surface,fresh.volume,snapshot.world_from_container,
+                        min_support_ratio=inputs.placement_admission.min_support_ratio,
                         release_gap_m=inputs.placement_admission.release_gap_m,
                         obstacle_margin_xyz=inputs.placement_admission.margin)
                     verdict=timing.call('bound_placement_proof',admission.check,plan.predicted_attachment,placed)

@@ -1,6 +1,6 @@
 """Same observed operation for single-cycle and persistent three-box diagnostics."""
 from dataclasses import asdict
-from luggage_msgs.srv import SpawnNextBox
+from luggage_sim_runtime.pickup_protocol import GAZEBO
 from luggage_planning.joint_operation import cycle
 import uuid
 
@@ -54,8 +54,12 @@ def execute_result_failure(response):
 
 def run_observed_cycle(driver, *, task_mode=None, prefix=''):
     def stage(name,call,**kwargs):return driver.stage(prefix+name,call,**kwargs)
-    spawned=stage('physics_spawn',lambda:driver.call(driver.spawn,SpawnNextBox.Request(),'physics_spawn',30.))
+    protocol = getattr(driver, "pickup_protocol", GAZEBO)
+    spawned=stage('physics_spawn',lambda:driver.call(driver.spawn,protocol.spawn.Request(),'physics_spawn',30.))
     if not spawned.success:raise RuntimeError('SPAWN_FAILED')
+    identity = protocol.receipt(spawned)
+    if identity:
+        driver.cycles[-1]["pickup_identity"] = identity
     # One task per externally authorized box cycle, including prepare retries.
     # A changed detector ID never allocates a fresh recovery budget.
     driver.pickup_task_id = 'pickup-'+uuid.uuid4().hex
@@ -104,7 +108,7 @@ def run_observed_cycle(driver, *, task_mode=None, prefix=''):
         if hasattr(driver, 'cycle_state') and driver.cycle_state.phase is cycle.Phase.STOPPED:
             raise
         if not getattr(driver.args,'safe_skip',False):raise
-        from luggage_gazebo.operation_skip import skip_failed_box
+        from luggage_sim_runtime.operation_skip import skip_failed_box
         # Preserve the original failed stage's bounded sensor window before
         # recovery can move the robot or age it out of the rolling terminal ring.
         if getattr(driver,'failure_capture',None) is not None:driver.trigger_operation_capture()

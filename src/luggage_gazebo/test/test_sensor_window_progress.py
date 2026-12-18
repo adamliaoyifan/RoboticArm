@@ -3,7 +3,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from luggage_gazebo.sensor_window_progress import (
+from luggage_sim_runtime.sensor_window_progress import (
     FAILURE_SENSOR_TOPICS, SensorWindowProgress, wait_for_window)
 from test_operation_sim_driver import driver_module
 

@@ -54,9 +54,10 @@ class OperationRuntimePorts:
         if not self.revision:raise ValueError('EXPLICIT_OPERATION_SCENE_REVISION_REQUIRED')
         self.container = Transform(param('container_translation',[float('nan')]*3),
                                    param('container_quaternion_xyzw',[float('nan')]*4))
-        self.release_observation_min_ratio=float(param('release_observation_min_ratio',1.))
-        if not math.isfinite(self.release_observation_min_ratio) or not 0<self.release_observation_min_ratio<=1:
-            raise ValueError('RELEASE_OBSERVATION_RATIO_REQUIRED')
+        from luggage_description.operation_ratios import checked_ratio
+        from rcl_interfaces.msg import ParameterDescriptor
+        self.release_observation_min_ratio = checked_ratio('post_place_min_coverage_ratio',
+            node.declare_parameter('release_observation_min_ratio', 1.0, ParameterDescriptor(read_only=True)).value)
         self.margin = float(param('collision_margin_m',0.))
         self.vertical_margin = float(param('vertical_collision_margin_m',self.margin))
         from luggage_planning.joint_operation.preparation_profile import (
@@ -562,9 +563,8 @@ class OperationRuntimePorts:
     def observed_target(self, captured):
         """Confirm measured released-top coverage, without filling missing cells.
 
-        The grouped profile shares its existing support-ratio policy as a minimum
-        observation fraction. This is neither identity proof nor stacking approval:
-        the next placement still checks the unchanged complete map hard gates.
+        The observation threshold is independent of placement support.
+        The next placement still checks the complete map hard gates.
         Unconfigured consumers retain historical full-rectangle coverage.
         """
         from luggage_planning.joint_operation.release_coverage import release_coverage

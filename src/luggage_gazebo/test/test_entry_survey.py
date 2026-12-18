@@ -5,7 +5,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from luggage_gazebo.entry_survey import (EntrySurveySettings, EntryViewEvidence,
+from luggage_sim_runtime.entry_survey import (EntrySurveySettings, EntryViewEvidence,
     NoRemainingEntryView, run_entry_survey)
 from luggage_mapping.snapshot import MapSnapshot, MapVolume
 from luggage_mapping.source import OperationMapSource
@@ -127,7 +127,7 @@ def test_explicit_ik_refusal_consumes_intent_without_hidden_motion_retry():
 
 
 def test_unexecuted_invalid_plan_skips_to_next_ranked_intent():
-    from luggage_gazebo.entry_survey import ObservationPlanInvalid
+    from luggage_sim_runtime.entry_survey import ObservationPlanInvalid
     ports = Ports([snapshot((0, 1)), snapshot((1,), revision=2), snapshot(revision=3), snapshot(revision=4)])
     original = ports.observe
     calls = []
@@ -147,7 +147,7 @@ def test_unexecuted_invalid_plan_skips_to_next_ranked_intent():
 
 
 def test_unexecuted_invalid_plans_stay_bounded_by_max_views():
-    from luggage_gazebo.entry_survey import ObservationPlanInvalid
+    from luggage_sim_runtime.entry_survey import ObservationPlanInvalid
     ports = Ports([snapshot((7,), revision=i+1) for i in range(6)])
     calls = []
     def observe(context, deadline):

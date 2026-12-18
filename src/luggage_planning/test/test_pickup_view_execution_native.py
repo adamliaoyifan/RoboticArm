@@ -194,7 +194,7 @@ def test_actual_selected_map_view_dispatch_settle_and_retry_count(runtime_view):
 
 def test_long_task_allowance_is_bounded_before_actual_view_action(runtime_view):
     """Actual runtime refuses the old wire budget; adapter sends a legal one."""
-    from luggage_gazebo.operation_pickup import ObservedPickupPreparation
+    from luggage_sim_runtime.operation_pickup import ObservedPickupPreparation
     f=runtime_view
     goal=copy.deepcopy(f.goal)
     goal.budget_s=1199.991877370514;goal.total_recovery_budget_s=1200.

@@ -21,6 +21,7 @@ def measured_plan(digest='fixture-plan',request_id='fixture-request'):
 def capture_host(module, probe):
     """Bind the capture boundary when the rest of the node is a test port."""
     probe.resource_records=[]
+    probe.bind_cycle_records=module.OperationSimDriver.bind_cycle_records.__get__(probe)
     if not hasattr(probe,'record'):
         probe.record=lambda *args:probe.resource_records.append(args)
     probe.close_captures=lambda:module.OperationSimDriver.close_captures(probe)
@@ -61,30 +62,52 @@ def test_ready_only_driver_never_accesses_map_initializer_or_motion():
     assert events==['ready',dict(outcome='READY_ONLY',capture_complete=True,replay_possible=True)]
 
 
-@pytest.mark.parametrize('active,model,artifact,expected',[
-    (True,'current','qualified','next-stage'),
-    (False,'current','qualified','ATLAS_REQUIRED_NOT_ACTIVE'),
-    (True,'old','qualified','ATLAS_ACTIVATION_IDENTITY_MISMATCH'),
-    (True,'current','unqualified','ATLAS_REQUIRED_NOT_ACTIVE'),
+def verified_startup_evidence(tmp_path):
+    """One fresh run root with a verified controller-probe receipt."""
+    import hashlib
+    from controller_manager_msgs.msg import ControllerState
+    from controller_manager_msgs.srv import ListControllers as ListSrv
+    from rclpy.serialization import serialize_message
+    from luggage_sim_runtime.controller_probe import write_result
+    root=tmp_path/'startup_run';folder=root/'startup'/'controller_manager'
+    folder.mkdir(parents=True)
+    response=ListSrv.Response()
+    for name in ('joint_state_broadcaster','elfin_arm_controller'):
+        controller=ControllerState();controller.name=name;controller.state='active'
+        response.controller.append(controller)
+    records=[]
+    for name,message in [('request.cdr',ListSrv.Request()),('response.cdr',response)]:
+        raw=serialize_message(message);(folder/name).write_bytes(raw)
+        records.append(dict(file=name,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()))
+    write_result(folder,dict(ok=True,reason='CONTROLLER_MANAGER_RESPONDED',
+        attempt_count=1,response_attempt=1),records,run_scope=str(root.resolve()))
+    return root
+
+
+@pytest.mark.parametrize("active,model,artifact", [
+    (True, "current", "qualified"), (False, "current", "qualified"),
+    (True, "old", "qualified"), (True, "current", "unqualified"),
 ])
-def test_required_readiness_reads_actual_prepare_activation_before_other_work(active,model,artifact,expected):
-    from rcl_interfaces.srv import GetParameters
-    from rcl_interfaces.msg import ParameterValue
-    module=driver_module();events=[]
-    status=dict(schema='luggage.operation_atlas_activation/1',mode='required',active=active,
-        runtime_model_sha256=model,artifact_sha256=artifact)
-    response=GetParameters.Response(values=[ParameterValue(type=4,string_value=json.dumps(status))])
-    def call(client,request,name,**kwargs):
-        events.append(name)
-        return response
-    class NextStage(Exception):pass
-    def wait(*args):raise NextStage()
-    probe=SimpleNamespace(launch=dict(model_sha256='current',operation_atlas=dict(mode='required',artifact_sha256='qualified')),
-        atlas_status_client=object(),call=call,wait=wait)
-    error=NextStage if expected=='next-stage' else ValueError
-    with pytest.raises(error,match=None if expected=='next-stage' else expected):
-        module.OperationSimDriver.readiness(probe)
-    assert events==['ready_atlas_activation']  # no Prepare, sensing or motion call
+def test_retired_atlas_refused_before_any_rpc_or_wait(active, model, artifact, tmp_path):
+    probe = SimpleNamespace(
+        args=SimpleNamespace(evidence=str(verified_startup_evidence(tmp_path)/'driver')),
+        launch=dict(model_sha256="current", operation_atlas=dict(
+            mode="required", artifact_sha256="qualified")),
+        call=lambda *args: pytest.fail("retired activation queried"),
+        wait=lambda *args: pytest.fail("advanced to sensors"),
+        atlas_status_client=dict(active=active, runtime_model_sha256=model, artifact_sha256=artifact))
+    with pytest.raises(ValueError, match="OPERATION_ATLAS_RETIRED"):
+        driver_module().OperationSimDriver.readiness(probe)
+
+
+def test_disabled_atlas_reaches_sensor_readiness(tmp_path):
+    def wait(predicate, timeout, reason):
+        assert reason == "SENSOR_OR_JOINTS_NOT_READY"
+        raise TimeoutError(reason)
+    probe = SimpleNamespace(args=SimpleNamespace(evidence=str(verified_startup_evidence(tmp_path)/'driver')),
+                            launch=dict(operation_atlas=dict(mode="disabled")), wait=wait)
+    with pytest.raises(TimeoutError, match="SENSOR_OR_JOINTS_NOT_READY"):
+        driver_module().OperationSimDriver.readiness(probe)
 
 
 def test_observed_only_runs_exact_requested_views_before_actual_cycle(tmp_path,monkeypatch):
@@ -119,9 +142,9 @@ def test_observed_only_runs_exact_requested_views_before_actual_cycle(tmp_path,m
 def driver_module():
     import os
     from ament_index_python.packages import get_package_prefix
-    path=(Path(get_package_prefix('luggage_gazebo'))/'lib/luggage_gazebo/joint_operation_sim_driver.py'
+    path=(Path(get_package_prefix('luggage_sim_runtime'))/'lib/luggage_sim_runtime/joint_operation_sim_driver.py'
         if os.environ.get('G_INGRESS_TEST_MODE')=='installed' else
-        Path(__file__).parents[1]/'scripts/joint_operation_sim_driver.py')
+        Path(__file__).parents[2]/'luggage_sim_runtime/scripts/joint_operation_sim_driver.py')
     spec=importlib.util.spec_from_file_location('operation_client_test',path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     return module
@@ -153,7 +176,7 @@ def test_prepare_binds_repository_identity_and_releases_lease_on_refusal(monkeyp
     module=driver_module()
     detection=DetectedLuggage(id='measured')
     domain=SuctionTopDomainV2(generation=3,domain_sha256='observed')
-    monkeypatch.setattr('luggage_gazebo.operation_pickup.wait_observed_detection',lambda *a,**k:(detection,domain))
+    monkeypatch.setattr('luggage_sim_runtime.operation_pickup.wait_observed_detection',lambda *a,**k:(detection,domain))
     lease=GetSnapshot.Response(status='OK',handle='2:7')
     lease.identity.epoch=2;lease.identity.map_revision=5;lease.identity.geometry_hash='current-geometry'
     lease.validity.epoch=2;lease.validity.generation=4;lease.validity.state='VALID'
@@ -335,7 +358,7 @@ def test_terminal_refusal_capture_runs_at_outer_operation_boundary(monkeypatch,r
 
 def test_observed_only_qualification_failure_holds_without_starting_cycle(tmp_path,monkeypatch):
     from test_operation_initialization import host
-    from luggage_gazebo.operation_initialization import InitializationContext
+    from luggage_sim_runtime.operation_initialization import InitializationContext
     module=driver_module()
     probe,_,events=host()
     probe.args.start=True
@@ -407,7 +430,7 @@ def test_explicit_budget_cannot_be_shorter_than_retained_motion(budget,admitted,
     from trajectory_msgs.msg import JointTrajectoryPoint
     from builtin_interfaces.msg import Duration
     module=driver_module();plan=JointOperationPlanV2();events=[]
-    monkeypatch.setattr('luggage_gazebo.operation_skip.time.monotonic',lambda:1.)
+    monkeypatch.setattr('luggage_sim_runtime.operation_skip.time.monotonic',lambda:1.)
     for seconds in (10,3,3,253,2,2):
         leg=JointOperationLegV2();leg.trajectory.trajectory.points=[
             JointTrajectoryPoint(time_from_start=Duration(sec=seconds))];plan.legs.append(leg)
@@ -503,7 +526,7 @@ def test_task_intent_uses_one_observation_and_server_placement_ownership(monkeyp
     domain=SuctionTopDomainV2(box_wdh=[.21,.11,.12]);detection=DetectedLuggage(id='measured')
     acquisitions=[]
     def observe(*a,**kw):acquisitions.append(1);return detection,domain
-    monkeypatch.setattr('luggage_gazebo.operation_pickup.wait_observed_detection',observe)
+    monkeypatch.setattr('luggage_sim_runtime.operation_pickup.wait_observed_detection',observe)
     lease=GetSnapshot.Response(status='OK',handle='pinned');lease.identity.epoch=2;lease.identity.map_revision=5
     lease.validity.epoch=2;lease.validity.generation=4;lease.validity.state='VALID'
     requests=[]
@@ -531,7 +554,7 @@ def test_task_intent_uses_one_observation_and_server_placement_ownership(monkeyp
 
 @pytest.mark.parametrize('motion_terminal,may_have_payload',[(False,False),(True,True)])
 def test_execute_stage_preserves_invalid_success_payload_for_cycle_owner(motion_terminal,may_have_payload):
-    from luggage_gazebo.operation_cycle import execute_result_failure
+    from luggage_sim_runtime.operation_cycle import execute_result_failure
     module=driver_module()
     response=SimpleNamespace(result=SimpleNamespace(success=True,
         motion_terminal=motion_terminal,may_have_payload=may_have_payload))

@@ -7,7 +7,7 @@ import pytest
 
 
 def test_driver_append_budget_refuses_before_partial_file(tmp_path):
-    path=Path(__file__).parents[1]/'scripts/joint_operation_sim_driver.py'
+    path=Path(__file__).parents[2]/'luggage_sim_runtime/scripts/joint_operation_sim_driver.py'
     spec=importlib.util.spec_from_file_location('capture_budget_driver',path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     owner=SimpleNamespace(folder=tmp_path,records=[],_record_bytes=0,

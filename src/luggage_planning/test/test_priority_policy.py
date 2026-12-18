@@ -81,7 +81,7 @@ def test_priority_cancel_never_returns_retained_certificate():
 
 
 def test_composition_switch_reaches_prepare_parameters():
-    from luggage_gazebo.operation_launch import operation_search_parameters
+    from luggage_sim_runtime.operation_launch import operation_search_parameters
     for policy in ('legacy','priority'):
         config=operation_search_parameters(dict(operation_search_mode='canonical',operation_placement_policy=policy))
         assert config['placement_policy']==policy

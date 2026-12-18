@@ -1,7 +1,7 @@
 """Replay retained blocks and exercise time/memory/disk bounds."""
 import gzip
 import json
-import luggage_gazebo.observer_failure_capture as module
+import luggage_sim_runtime.observer_failure_capture as module
 
 
 def test_pretrigger_window_static_transforms_and_live_replay(tmp_path):
@@ -55,7 +55,7 @@ def test_disk_and_index_exhaustion_have_named_gaps(tmp_path):
 
 
 def test_closed_untriggered_capture_cannot_restart_from_late_feedback(tmp_path):
-    from luggage_gazebo.observer_failure_capture import ObserverFailureCapture
+    from luggage_sim_runtime.observer_failure_capture import ObserverFailureCapture
     capture=ObserverFailureCapture(tmp_path/'closed')
     capture.close();capture.trigger()
     assert not (tmp_path/'closed').exists()

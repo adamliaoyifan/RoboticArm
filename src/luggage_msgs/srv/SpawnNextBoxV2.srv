@@ -1,0 +1,6 @@
+---
+DetectedLuggage box
+bool success
+string message
+string model_name
+uint64 generation

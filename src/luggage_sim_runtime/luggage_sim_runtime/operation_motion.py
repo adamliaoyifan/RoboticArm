@@ -10,7 +10,7 @@ import time
 from action_msgs.msg import GoalStatus
 from moveit_msgs.msg import MoveItErrorCodes
 
-from luggage_gazebo.entry_survey import ObservationPlanInvalid
+from luggage_sim_runtime.entry_survey import ObservationPlanInvalid
 
 
 def execute_observation_goal(host, goal, name, *, timeout, clock=time.monotonic):

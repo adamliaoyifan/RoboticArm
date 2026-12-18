@@ -2,6 +2,7 @@
 import json
 from dataclasses import asdict
 
+from luggage_description.operation_ratios import MIN_SUPPORT_RATIO, checked_ratio
 from luggage_packing.attachment_geometry_adapter import placement_geometry
 from luggage_packing.placement_volume_query import KnownFreeVolume, UnknownBlockerProbe, evidence_from_volume
 from luggage_packing.selected_pose_admission import SelectedPoseAdmission
@@ -10,8 +11,9 @@ from .admission_replay import AdmissionReplayStore, digest, geometry_record, pos
 
 
 class BoundPlacementAdmission:
-    def __init__(self, surface, volume, world_from_container, *, release_gap_m,
+    def __init__(self, surface, volume, world_from_container, *, release_gap_m, min_support_ratio=MIN_SUPPORT_RATIO,
                  obstacle_margin_xyz=(0.,0.,0.), replay_store=None, request_id='', observation_id=''):
+        self.min_support_ratio = checked_ratio('min_support_ratio', min_support_ratio)
         self.request_id, self.observation_id = request_id, observation_id
         self.observation_needs = []
         self.post_release_no_extra_views = bool(getattr(volume, 'cargo_geometry_json', ()))
@@ -56,7 +58,7 @@ class BoundPlacementAdmission:
             self._admission = SelectedPoseAdmission(self.surface,geometry.measured_dimensions_wdh,
                 volume_verifier=self.volume,geometry=placement_geometry(geometry),
                 release_gap_m=self.release_gap_m,obstacle_margin_xyz=self.margin,
-                support_model=support)
+                params={'min_support_ratio': self.min_support_ratio}, support_model=support)
             self._geometry_digest=geometry_digest
         detail = self._admission.pose_verdict(target.translation, target.quaternion_xyzw)
         # A first-failure unknown verdict alone cannot authorize observation:
@@ -69,7 +71,7 @@ class BoundPlacementAdmission:
             diagnostic = SelectedPoseAdmission(self.surface, geometry.measured_dimensions_wdh,
                 volume_verifier=probe, geometry=placement_geometry(geometry),
                 release_gap_m=self.release_gap_m, obstacle_margin_xyz=self.margin,
-                support_model=self._admission.support)
+                params={'min_support_ratio': self.min_support_ratio}, support_model=self._admission.support)
             after = diagnostic.pose_verdict(target.translation, target.quaternion_xyzw)
             if after.get('accepted') and probe.complete and probe.keys:
                 from .container_observation import ContainerObservationNeed

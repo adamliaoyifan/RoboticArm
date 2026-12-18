@@ -2,7 +2,7 @@
 from copy import deepcopy
 import pytest
 from luggage_msgs.msg import DetectedLuggage
-from luggage_gazebo.operation_container_observation import measured_pickup_guard
+from luggage_sim_runtime.operation_container_observation import measured_pickup_guard
 from test_observed_suction_domain import record
 from luggage_perception.ros_suction_domain import domain_to_message
 

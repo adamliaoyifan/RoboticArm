@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
-from luggage_gazebo.startup_observation import initial_view_names, unknown_interior_scene, APERTURE_VIEW, aperture_camera_pose
+from luggage_sim_runtime.startup_observation import initial_view_names, unknown_interior_scene, APERTURE_VIEW, aperture_camera_pose
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from test_joint_operation_observer import configuration
 from test_operation_sim_driver import driver_module
