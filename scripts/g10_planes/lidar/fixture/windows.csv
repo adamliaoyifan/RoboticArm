@@ -1,0 +1,7 @@
+phase,speed,lower_ns,upper_ns
+plate,slow,,
+plate,fast,,
+step,slow,,
+step,fast,,
+removed,slow,,
+removed,fast,,
