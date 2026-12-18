@@ -1,17 +1,12 @@
 # Architecture
 
-Normative architecture for this workspace. Unlike `plans/` (what we intend to
-build) and `status/` (what we measured), the documents here define **how code
-must be structured**. A change that contradicts them is a defect, not a style
-preference.
+Normative architecture for this workspace. These documents define how code
+must be structured. A change that contradicts them is a defect.
 
-Current product route orientation: [`docs/CONTEXT.md`](../CONTEXT.md).
-Completed calibration, YOLO, platform-free, migration, OCC, loading and
-packing-search plans are under [`docs/archive/plans/`](../archive/plans/README.md)
-and are not a current contract. Historical dual-machine hardware notes live in
-[`docs/archive/hardware/`](../archive/hardware/); current device references are
+Current device references are
 [`docs/hardware/README.md`](../hardware/README.md) and
-[eef_sensor_frames.md](eef_sensor_frames.md).
+[eef_sensor_frames.md](eef_sensor_frames.md). Height frames and the naming
+rule are in [frame_contracts.md](frame_contracts.md).
 
 - [Workspace layout](workspace_layout.md): source owners, generated outputs,
   third-party dependencies and historical installation boundaries.
@@ -30,9 +25,9 @@ and are not a current contract. Historical dual-machine hardware notes live in
   classes versus ROS nodes, state ownership, output contracts.
 - [Sensor data pipeline](sensor_data_pipeline.md): per-frame data structures,
   multi-rate alignment, buffering, the `SyncedObservation` snapshot.
-- [Pickup and recording](pickup_recording.md) defines request identity,
-  in-process delivery, continuous and emergency-stop bags, exact local records
-  and the boundary between Orin and the planning host.
+- [Pickup and recording](pickup_recording.md) defines the boundary between
+  Orin and the planning host, event requests, continuous and emergency-stop
+  bags, exact decision inputs and [measurement history for replay](pickup_recording.md#replaying-measurements-across-frames).
 - [EEF sensor frames](eef_sensor_frames.md): canonical D555 + Mid-360S TF
   tree, locked joints, and D555 167×42×48 mm housing.
 - [Motion compensation](motion_compensation.md): eye-in-hand 6DOF deskew for

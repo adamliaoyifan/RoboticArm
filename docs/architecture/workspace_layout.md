@@ -21,8 +21,9 @@ build/                       colcon/CMake intermediates, local and ignored
 install/                     colcon-installed runtime packages, local and ignored
 log/                         colcon build logs, local and ignored
 docs/                        documentation
-  diagrams/                  maintained explanatory graphics
-  status/evidence/            local immutable experiment evidence
+  architecture/              current product contract
+  hardware/                  physical source notes
+  status/evidence/           local experiment evidence
 ```
 
 Build/run commands remain `scripts/production/build.sh` and
@@ -67,7 +68,6 @@ No fallback to mutable user-site Python packages is introduced.
 cannot simply be moved outside colcon discovery without updating their build
 contracts. The separate deployment workspace remains independently buildable.
 
-Maintained HTML diagrams live in `docs/diagrams`. Raw plots and run-specific
-outputs stay with their evidence, not in a new top-level diagrams directory.
-Build logs belong to `log/`; experiment evidence still belongs to
+Run-specific plots stay with their evidence. There is no maintained diagram
+directory. Build logs belong to `log/`. Experiment evidence belongs to
 `docs/status/evidence`. Do not combine their retention or deletion policies.

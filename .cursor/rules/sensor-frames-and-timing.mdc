@@ -43,7 +43,7 @@ unchanged). Groove → Livox stays the CAD pocket plus handbook +47 mm.
   while labelling them with the optical frame; images and `camera_info` really
   are optical. The preprocessor takes the cloud's data frame from a parameter
   (`input_cloud_data_frame`), not the header, and publishes optical-frame
-  points. See `docs/status/m2_perception_occlusion_problem.md`.
+  points. See `docs/architecture/sensor_data_pipeline.md`.
 - Far-plane misses are `inf`, not NaN. `read_points(skip_nans=True)` keeps them
   and poisons RANSAC/PCA: filter with `np.isfinite(pts).all(axis=1)`.
 - Depth exists as 32FC1 metres and 16UC1 millimetres. State which one.

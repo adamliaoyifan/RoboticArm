@@ -23,11 +23,11 @@
 | P15 | P06 P13 P14 H3 | Newton 运行生产整机循环 | R/cell/、S/packing_cell.py、L/luggage_planning/deploy/newton_ports.py、独立启动文件 | 是 |
 | P16 | P08 P10 P11 P15 G1 H4 | 合并回归和现场留出核验 | R/evaluation/integration/、S/test_packing_policy_integration.py、S/POLICY.md | 是 |
 
-`L=src/luggage_planning`，`J=L/luggage_planning/joint_operation`，`G=src/luggage_gazebo`，`S=scripts/production`，`R=research/packing_newton`，`W=research/packing_learning`。每行可配套修改所列模块的测试、最近说明、安装清单和同一入口的参数透传。新增高度消费者先在 AGENTS.md 声明。W 是可独立安装的模型适配包，训练资产和原训练方法保留在同级训练仓。所有 PR 都在本工作区开发。没有跨仓写入或生产导入旧 ROS 包的要求。
+`L=src/luggage_planning`，`J=L/luggage_planning/joint_operation`，`G=src/luggage_gazebo`，`S=scripts/production`，`R=research/packing_newton`，`W=research/packing_learning`。每行可配套修改所列模块的测试、最近说明、安装清单和同一入口的参数透传。新增高度消费者先在 `docs/architecture/frame_contracts.md` 声明。W 是可独立安装的模型适配包，训练资产和原训练方法保留在同级训练仓。所有 PR 都在本工作区开发。没有跨仓写入或生产导入旧 ROS 包的要求。
 
 ## 主线、前置和并行工作
 
-- 计划编号 `PE-v1`，拟议任务 `PACKING-POLICY-20261212`，generation 1。每行拟任 `eng/codex/gpt-6`，P16 为 integration，其余为 subtask。所有行 `dispatch_ready=no`，当前只交付计划。精确计划版本以[评审记录](../../docs/agents/reviews/2026-12-12_2256_np-policy-plan.md)中的文件 SHA-256 为准。各行沿用基线、公共验证、样本、阈值、失败归档与本行条款。
+- 计划编号 `PE-v1`，拟议任务 `PACKING-POLICY-20261212`，generation 1。每行拟任 `eng/codex/gpt-6`，P16 为 integration，其余为 subtask。所有行 `dispatch_ready=no`，当前只交付计划。精确计划版本以本文件为准。各行沿用基线、公共验证、样本、阈值、失败归档与本行条款。
 - 编写基线 B0 是本机 `master d762121a8b20a5c5d948431dc9036a9e85a881cf`，含事件拾取、测量历史、独立地图归属和录制。查询时 GitHub 的 `origin/master abd4cfe8cd32b57dfe755983b7a1965cdbd83c9d` 落后 40 个提交。远端建 PR 前先确认目标含 B0，避免携带整批无关历史。未合入的轨迹或感知分支不作基线。后续若已合入，按最新 master 重新比较接线、时序和证据。
 - 旧试合并 `d776800993598e19de43bbd9009c250b26b5a449` 基于 `cf86dbb789ca6765d2ccd1426e1119bcc9a75d32`。禁止整支覆盖。三方试算在两个硬件启动文件有冲突，规划 README 也有交集。P07 只重放 H1 行为，保留新主线的 `map_owner`、拾取组合启动、原始时间戳和本地记录。旧 H1 关于 Prepare 的额外校验仍暂缓，H3 仍只共享已确认的 `advance(state,event)`。扩大现有模块重构范围先确认。
 - [NP-v1 原计划](PLAN.md) 摘要 `6954cb139a5b6f2cb019314327bcd86da735c42b9780a9029a2bbc24ed53c3a5`。按原 PR 分开迁入，不复制旧分支祖先。C1 `004d116c`、N1 `066eff03` 可独立回接。C2 离线 `4772309f` 等 C1，N3 `bd60fc79` 等 C2 离线与 N1，N4 `942373c1` 等 N3。N2 `92f37b89` 等 C1 与 N1。每个旧 PR 同样从最新 master 新开，按原 U/L/P/E、操作员复核和新安装重验。保留试合并版的多入口注册校验。`OFFLINE.md` 取上述试合并版本，允许合成对照。P07 接续 H1 的启动接线范围，未验条件不结项，P09 与 P10 合计覆盖 N5，P12 接续 N6。原有已认领任务沿原讨论串升代，避免重复派发。
@@ -99,7 +99,7 @@ export PYTHONPATH="$PWD/src/luggage_planning/test:$PWD/src/luggage_perception/te
 | D | P01 固定可控时钟，按原 position_batches 夹具构造 0、1、8、16、17 个有效位置，各有 2 个不同抓取和 1 条重复绑定。含平分、同位置相反工具航向、上下层、先让出再有候选、取消与超时。批大小 8。B 保存 batched 和 canonical 各配 legacy、priority 的原生窗口及派发，等于候选的比较在同配置内进行 |
 | X | 新主线索引的 [58256892 失败](../../docs/status/perception_recording_20261212.md)。从 `docs/status/evidence/orin_perception/20261212/integration/history/live/event` 的首证书关联 branches.jsonl、准入记录和执行回执。原判准入通过，复核 178/475，终态 INCOMPLETE。普通 trace 缺剩余位置，完整重排未评。另取同索引 physics5 的三次 Pick 成功与测量历史为对照 |
 | W | P04 用种子 17、29 训练两个小型单箱排序器 WA、WB。训练样本为 64 个规则生成的 8 位置合成窗口，使用 P04 冻结的公开特征布局和可变长掩码，按中心 x 严格升序和降序分别给标签。独立 16 个镜像与平移窗口验收，x 无并列，首选应相反。仅验证接线。另有同级训练仓已归档 H 模型原任务样本，按原清单锁定权重和预处理，单列兼容结论 |
-| F | 沿用 NP-v1 的 F0 空仓、F1 地面通道、F2 双箱平顶、F3 遮挡分叉、F4 失撑、F5 推挤。合成版和现场版身份分开。F3 的 [历史重判](../../docs/agents/eng/2026-12-12_2244_np-policy-and-failure-replay.md) 只证明固定目标结果 |
+| F | 沿用 NP-v1 的 F0 空仓、F1 地面通道、F2 双箱平顶、F3 遮挡分叉、F4 失撑、F5 推挤。合成版和现场版身份分开。F3 的历史重判只证明固定目标结果 |
 | Q | 沿用 NP-v1 的 F0 至 F3 × 正反三箱顺序 × 种子 0 至 31，共 256 对。正序 inch20、carryon、inch28。扰动表按 NP-v1 的布局、顺序、种子和箱序 SHA-256 生成。调参只用 32 至 35。各对固定初态、可见来箱、外生扰动、时间步、求解器与预算。不同动作后各自更新观测，禁止串用历史未来帧 |
 | H | 现场按 NP-v1 的 H-F 地面、H-S 双箱叠放、H-U 缺测。H2 前不假设现场已有数据。无实测物性时只交付明确标注假设的离线对照 |
 
@@ -289,6 +289,6 @@ Q 每一对报告学习减规则的稳定新增体积、连续箱数差、完整
 
 ## 依据
 
-- [架构与离线案例](../../docs/agents/eng/2026-12-12_2244_np-policy-and-failure-replay.md)、[旧分支实际覆盖](../../docs/agents/eng/2026-12-12_1801_np-offline-execution.md)、[已确认 H3 边界](../../docs/agents/eng/2026-12-12_1627_np-cycle-interface.md)
+- 架构与离线案例、旧分支实际覆盖、已确认 H3 边界。这些记录随邮箱删除，不再作为活入口。
 - [生产编排](../../docs/architecture/production_orchestration.md)、[放置约束](../../docs/architecture/placement.md)、[拾取和录制](../../docs/architecture/pickup_recording.md)、[验证规则](../../docs/architecture/validation.md)、[失败取证](../../.cursor/rules/debug-evidence.mdc)
 - [搜索配置](../../src/luggage_planning/luggage_planning/joint_operation/search_configuration.py)、[Gazebo 解析](../../src/luggage_gazebo/luggage_gazebo/operation_launch.py)、[实机入口](../../src/luggage_planning/launch/hardware_packing.launch.py)

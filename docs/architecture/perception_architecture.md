@@ -154,11 +154,12 @@ it is invisible while the arm is parked. Do not do it, even in a stub.
 
 ## ROS interface surface
 
-New topics, services, and actions go through `luggage_msgs`. The service versus
-action split, timeouts, cancel semantics, and idempotency are already fixed in
-[phase2_interfaces.md](../status/phase2_interfaces.md); this document does not
-restate them. Short queries stay services (`DetectLuggage`, `GetCurrentBox`),
-long motions are actions (`PlanMotion`, `GoToRobotPose`).
+New topics, services and actions go through `luggage_msgs`. Pickup exposes
+[DetectLuggage](../../src/luggage_msgs/srv/DetectLuggage.srv) for service queries
+and [ObservePickup](../../src/luggage_msgs/action/ObservePickup.action) for actions.
+See [request identity](pickup_recording.md#request-and-acquisition-identity)
+for retries and clock boundaries. The [archived interface plan](../archive/status/migration_gates/phase2_interfaces.md)
+records the earlier migration decisions.
 
 `SyncedObservation` is a private Python object owned by the preprocessor.
 Keep it out of `luggage_msgs` and downstream modules. Pass the selected
@@ -197,11 +198,9 @@ must not rebuild from `out.stats` plus stamp and frame_id.
 
 - Declare every parameter with `declare_parameter` and a default; read it once
   into a private field in `__init__`.
-- Anything that depends on the simulation backend behaving differently from
-  hardware must be a parameter, not a constant. The Gazebo point-cloud
-  `data_frame` (`camera_link` despite an optical header) is a preprocessor
-  parameter; evidence lives in
-  [m2_perception_occlusion_problem.md](../status/m2_perception_occlusion_problem.md).
+- Expose backend-dependent behavior as parameters. For Gazebo camera inputs,
+  use aligned depth and local deprojection. The [sensor registry](sensor_data_pipeline.md#sensor-registry)
+  explains the legacy camera cloud's frame mismatch.
 
 ## Source-bound cargo observation partitions
 

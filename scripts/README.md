@@ -1,8 +1,5 @@
 # Tools, not product algorithms
 
-The mailbox table escaping/parser contract belongs to `agent_mailbox.py`;
-`agent_scheduler.py` imports that parser instead of maintaining a second copy.
-
 Motion algorithms belong to [luggage_planning](../src/luggage_planning/README.md).
 This directory owns commands for building, running and validating them. Do not
 infer that a script is a live product entry because it is executable; the
@@ -21,7 +18,6 @@ historical regressions need their archived inputs. See
 | occ_structure | Structure-candidate comparison kept for `src/luggage_perception/test/test_occ_structure_oracle.py` |
 | ab | `metrics.py`: A/B contact-bridge metrics |
 | placement_prior | Placement-prior surface extraction, replays and probes; covered by `tests/` and package tests |
-| agent_contract | Agent-contract notes, control fixtures and migration checks |
 | joint_operation | Historical request and fixed-witness regression using current planning APIs |
 | joint_plan | Call-route and top-domain audits; `audit_baseline.py` records source/atlas identity and ST-0 results without launching ROS |
 | validation | Gate controls shared by production and the regression-closure skill |
@@ -36,8 +32,6 @@ stays under `docs/status/evidence`; the sources remain in git history
 
 | Purpose | Tools |
 |---|---|
-| Multi-agent workflow | `agent_start.sh`, `agent_register.sh`, `agent_complete.sh`, `agent_poll_self.py`, `agent_scheduler.py`, `agent_mailbox.py`, `agent_notify.sh`, `agent_flow_metrics.py`, `check_agent_contract.sh`, `eng_checkpoint_gates.json` |
-| Progress polling | `progress_poll.py`, `poll_eng_completed.py`, `install_progress_poll_timer.sh` |
 | Evidence retention | `evidence_inventory.py`, `evidence_retention.py` (policy in `evidence_retention.md`), `evidence_cold_archive.py` |
 | Simulation lifecycle | `stop_sim.sh`, `sim_startup_rehearsal.py`, `sim_startup_rehearsal.sh`, `check_gpu_renderer.sh` |
 | Diagnostics | `occ_motion_diagnostics.py`, `replay_collision_attribution.py`, `stage_perf_probe.py`, `occ_consumer_compat.py` |

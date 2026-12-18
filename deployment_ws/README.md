@@ -163,15 +163,19 @@ Do not pass `preprocessor_d555_replay.yaml` into a live pick graph
 
 ## Orin 感知与录制入口
 
-先按[版本和验证清单](../docs/status/perception_recording_20261212.md)核对当前检出的功能。
-默认的 Orin 相机配置使用原生图像。单次拾取的本地记录与录制菜单可以独立使用。
-录制已有传感器时，先核对深度和点云实际发布的类型，再选择 `native` 或 `raw`。
-要复核某一次拾取，按请求 ID 查[本地 Pick 记录](../docs/architecture/pickup_recording.md#local-pick-record)。
-常规录包、急停窗口和 Pick 选帧各有独立的触发条件。
+本地 `master` 已整合感知与录制。工作站验证和双机待测项见[验收进度](../docs/status/perception_recording_20261212.md#计划进度)。
+
+| 目标 | 入口 | 使用条件 |
+|---|---|---|
+| 持续录制已有传感器 | `./scripts/record.sh` 选择 Attach 和连续录制 | 仓内 Orin 默认原生流选 `native`，深度和点云都已发布 Zstd 时选 `raw` |
+| 保留急停现场 | `./scripts/record.sh event` | Attach 依赖已有的 `/elfin/robot_fault`，保留上升沿前 10 秒、后 2 秒 |
+| 复核一次吸附决策 | `pickup_mode:=event pickup_in_process:=true` | 模型在拾取请求窗口内推理，按请求 ID 和观测 ID 查[本地 Pick 记录](../docs/architecture/pickup_recording.md#local-pick-record) |
+
+急停录制与事件驱动推理分别触发。传感器持续采集，保存本地 Pick 无需开启连续录包。
 
 ## Site runtime setup
 
-No-GPU cell procedure: [`docs/status/site_no_gpu_verify.md`](../docs/status/site_no_gpu_verify.md).
+The [archived Jazzy procedure for a CPU-only cell](../docs/archive/status/migration_gates/site_no_gpu_verify.md) excludes placement.
 `hardware_pick.sh` defaults `semantic_device:=cpu` when `nvidia-smi` fails.
 Mid-360 overlay is required: `./scripts/setup_livox_driver.sh` then `source livox_ws/env.sh`
 (gitignored local build; `record_site.sh` / `hardware_pick.sh` refuse to start without it).

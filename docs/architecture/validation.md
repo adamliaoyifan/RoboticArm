@@ -106,16 +106,22 @@ such; it cannot stand in for the official entry.
 
 ## Preserve identity and limit retesting
 
-Selected-acquisition simulation evidence uses the user-authorized
-`rgb-nearest-15hz-v1` policy (2026-11-18): RGB context may associate the nearest
-frame already retained at freeze within inclusive67ms, one15Hz period rounded
-up to milliseconds. Earlier wins equal distance. Preserve original bytes,
-stamp, optical frame and signed association offset; do not label associated
-context as the actual segmentation input. Depth, masks, cloud and selected
-instance/generation identity remain exact. This is a passive evidence exception,
-not permission to change production perception joins or motion admission.
-Missing/ambiguous/out-of-window RGB still refuses. Old verdicts remain frozen;
-rejudging under this policy writes a separately identified new result.
+The frozen capture configuration determines which RGB evidence is required.
+See [pickup capture](pickup_recording.md#simulation-capture) for the identity
+and integrity checks.
+
+| Capture path | RGB required for the selected observation |
+|---|---|
+| In-process event pickup with `--capture-suction-inputs` | The local Pick must contain the exact RGB. If a passive copy exists at that stamp, it must agree. A missing passive RGB stays visible in the receipt. |
+| Passive capture with `rgb-nearest-15hz-v1` | Accept the nearest RGB already retained at freeze within 67 ms inclusive. Prefer the earlier frame on ties. This supplies context only. |
+| Passive capture with `--rgb-policy exact` | Require the RGB at the selected stamp. |
+
+The 2026-11-18 passive rule allows one 15 Hz period rounded up to milliseconds.
+Preserve bytes, acquisition stamp, optical frame and signed offset. Reject
+missing or ambiguous required records. An associated frame cannot replace
+a required local Pick. The depth, masks, cloud and selected instance and
+generation must still match. These audit policies do not change production
+pairing, perception joins or motion admission.
 
 Use the existing [production build/install checks](../../scripts/production/README.md)
 and [failure evidence rules](../../.cursor/rules/debug-evidence.mdc). Keep run,

@@ -350,6 +350,17 @@ table over message headers where the two disagree.
 | Lidar IMU | `/livox/imu` | `Imu` | `livox_frame` | sensor | 200 Hz | gyro rad/s, **accel in g** |
 | Joints | `/joint_states` | `JointState` | n/a | n/a | 50 Hz | rad |
 
+The D555 compressed rows describe the legacy JPEG/PNG profile. For recording
+on Orin, select one representation for the pair of depth and LiDAR streams.
+Both profiles record native RGB and the colour and aligned-depth CameraInfo
+messages. The [recording guide](../../deployment_ws/README.md#录制和回灌)
+lists the full topic sets.
+
+| Attach preset | Aligned depth | LiDAR |
+|---|---|---|
+| `native` | `/camera/d555/aligned_depth_to_color/image_raw` (Image) | `/livox/lidar` (PointCloud2) |
+| `raw` | `/camera/d555/aligned_depth_to_color/image_raw/zstd` (CompressedImage) | `/livox/lidar/zstd` (CompressedImage) |
+
 Four details affect how readers interpret the registry.
 
 1. **gz Fortress `rgbd_camera` is self-inconsistent.** Images and `camera_info`
@@ -358,9 +369,8 @@ Four details affect how readers interpret the registry.
    optical `frame_id`. `gz_frame_id` relabels every topic at once, so it cannot
    be "fixed" in the xacro without breaking the image labels. This is the
    historical reason the transported camera cloud was removed from the
-   pipeline (PF-R9 g2): the depth **image** streams are instead 100%
-   exactly co-stamped with colour, and consumers deproject locally. Evidence:
-   [m2_perception_occlusion_problem.md](../status/m2_perception_occlusion_problem.md).
+   pipeline. Gazebo provides co-stamped colour and depth images for local
+   deprojection. See the [RGB-D migration plan](../archive/plans/platform_free_perception/pf_r9_g2_payload_depth_primary_execution.md).
 2. **Far-plane misses arrive as `inf`, not NaN.** `read_points(skip_nans=True)`
    does not remove them and downstream RANSAC/PCA silently produces `nan`.
    Filter with `np.isfinite(pts).all(axis=1)`.
@@ -614,7 +624,7 @@ history access run in the serialized node executor.
 ## OCC source modes and depth cadence
 
 Complete-operation production supports `rgbd`, `lidar`, `rgbd_lidar` for either
-map owner. The default joint-operation profile selects `lidar`. The historical launch argument `operation_o_sources` and runner
+map owner. The default joint-operation profile selects `lidar`. A custom profile that omits `operation_o_sources` still hits the launch builtin `rgbd_lidar`. Hardware joint-operation packing uses LiDAR occupancy unless the caller passes another `map_sources` value. The historical launch argument `operation_o_sources` and runner
 `--observation-sources` select OCC inputs only; RGB-D grasp perception remains
 available in Livox-only mode. Unselected owner subscriptions are disabled.
 With `lidar` selected the depth adapter is not started: the map reads no depth
@@ -636,7 +646,9 @@ mean conversion failure; conversion, admission and integration rates are separat
 product retains its original acquisition stamp and frame. The segmenter,
 point filter and detector receive read-only message references via bounded
 KEEP_LAST mailboxes on their own callback groups. These links do not create
-DDS readers. Set `pickup_compatibility_outputs:=true` for a local recorder,
-RGB-D or fused mapping, or the simulation capture clients. This mirrors the
-same products onto the existing topics without feeding them back into pickup.
+DDS readers. Raw sensor recording and the detector's local Pick records
+work with mirrors disabled. Set `pickup_compatibility_outputs:=true` when
+a reader needs the intermediate topics, for example a recorder collecting
+masks, optical mapping or simulation capture. The mirrors do not feed back
+into pickup.
 The LiDAR map has a separate owner and does not depend on pickup requests.

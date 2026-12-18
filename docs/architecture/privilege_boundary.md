@@ -1,7 +1,6 @@
 # Privilege boundary: GT vs measured information
 
-Normative. Violations are defects. Established 2026-09-21 (PAYLOAD-GEOM;
-`docs/agents/discuss/2026-09-21_1830_payload-measured-geometry.md`).
+Normative. Violations are defects. Established 2026-09-21 (PAYLOAD-GEOM).
 
 ## Rule
 

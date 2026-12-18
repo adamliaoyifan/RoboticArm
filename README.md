@@ -49,14 +49,17 @@ shows where pairing, segmentation and map integration happen.
 |---|---|
 | Run the current cell | [Deployment guide](deployment_ws/README.md) and [project guide](docs/README.md) |
 | Recover the frame and contact poses used for a pick | [Local Pick record](docs/architecture/pickup_recording.md#local-pick-record) |
-| Choose a recording format or check what has passed | [Profiles, tests and open work](docs/status/perception_recording_20261212.md) |
+| Select recording modes and topics | [Recorder menu and replay](deployment_ws/README.md#录制和回灌) |
+| Check integration progress and field tests | [Perception and recording status](docs/status/perception_recording_20261212.md#计划进度) |
 
 Pickup defaults to continuous operation. For on-demand YOLO and exact local
 records on Orin, use `pickup_mode:=event pickup_in_process:=true`. Start
 `deployment_ws/scripts/record.sh` to record sensor streams independently.
 The recorder's Event option saves an emergency-stop window.
 
-Integration `58256892` passed the three-box Gazebo run and replay with
-measurement history in an explicit 5 ms world. Two runs at the default
-10 ms step stopped during post-placement checks. See the
-[results and limitations](docs/status/perception_recording_20261212.md).
+Local `master` includes the perception and recorder integration as of
+`d762121a`. The tested runtime `58256892` placed all three boxes in an
+explicit 5 ms Gazebo world. Replaying the full detections required measurement
+history. Two runs at the default 10 ms step stopped during post-placement
+checks. [Orin and planning-host tests](docs/status/perception_recording_20261212.md#后续验收)
+are pending. Performance tuning and code reduction follow those tests.

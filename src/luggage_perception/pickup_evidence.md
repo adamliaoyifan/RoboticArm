@@ -27,6 +27,8 @@ Orin 的这个组合默认启用 `pickup_evidence_dir:=auto`。每次启动新�
 
 位姿沿用 `pick.frame_id`，位置单位为米，四元数按 x、y、z、w 表示。候选排名由感知给出。
 规划器最终执行的目标需另查规划和执行记录。重新运行模型还需匹配的配置、权重、TF 和关节数据。
+复现完整箱体中心和尺寸还需[支撑面与箱体测量历史](../../docs/architecture/pickup_recording.md#replaying-measurements-across-frames)。
+本地 Pick 与[连续录制、急停窗口](../../deployment_ws/README.md#录制和回灌)可独立使用。
 失败请求保留前后窗口的传感器上下文，窗口不继承先前请求的位姿。每个目录的文件和请求数有上限，见下文。
 
 ## Collector contract

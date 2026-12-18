@@ -36,8 +36,8 @@ and evidence.
   It is not permission to run a parallel sim.
 - Release the slot as soon as the driver exits: run `scripts/stop_sim.sh`
   before writing notes or evidence, not after.
-- When several agents need sim time, serialize through the `discuss/` thread
-  that owns the run; do not race on `OPEN.md` rows.
+- When several agents need sim time, wait until the running stack exits.
+  Do not start a second world.
 
 ## Clean-room gate before every experiment
 

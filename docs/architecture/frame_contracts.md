@@ -551,3 +551,89 @@ gate on cargo mapper and its registered driver at both client and server.
 Placement is not a dependency of committing a physically verified obstacle.
 This does not bypass slot/frame/geometry/revision/verify validation inside the
 mapper transaction; next placement retains full-graph readiness.
+
+## ULD interior frames and height consumers (frozen map, 2026-11-10)
+
+**Revised 2026-12-10 (user ruling): the ceiling follows the container
+CAD.** `ceiling_z=2.117` is the roof underside of `airport_container_real`
+(all three STLs); the former `2.01`, in every scene file since the
+2026-09-04 baseline, is the door aperture top. Interior HEIGHT is now
+`ceiling - floor = 1.587`. `scene_tf_deploy_update.yaml` and the live
+`scene_tf_site_20261210.yaml` carry 2.117; archives judged before this
+date carry 1.48 / 2.01 and re-judge with their own recorded values. The
+deploy-update reachability atlases and receipts were sampled against the
+2.01 hull (`reachability_scene_hash` e57afbb5...): they are refused until
+resampled.
+
+Frozen scene values (deployment geometry, `scene_tf` config): inner
+`floor_z=0.53`, `ceiling_z=2.117`, `1.49 x 1.97` — so the interior HEIGHT
+is `ceiling - floor = 1.587`. `container_link` origin sits at the
+container's OUTER datum, NOT the inner floor; in `elfin_base_link` the
+container in the active `scene_tf_deploy_update.yaml` carries translation
+approximately `[0, -1.059, -0.86]` and yaw `-90 deg` in `elfin_base_link`.
+User reconfirmed the current deploy-update source geometry on 2026-11-11
+and raised its ceiling to the CAD roof on 2026-12-10; the
+older `[0, -1.5, -0.86]` entry does not describe this cell. The exact configured
+translation is `[-0.0000116698, -1.0589999999, -0.86]` (rounded RPY constants
+introduce the small X term). World/base transforms must come from the active
+scene; world and base do not coincide in this cell. `0.53` is container-frame ONLY.
+
+| Consumer | Frame | Height semantics | Range |
+|---|---|---|---|
+| solver `candidate_aabb` / constraint chain | container, FLOOR-relative | z=0 at inner floor | [0, 1.587] |
+| planner `_inner_dimensions` / `_placed_aabbs` output | container, floor-relative | inner_size[2] = HEIGHT 1.587 | [0, 1.587] |
+| planner `_placed_aabbs` INPUT (v1 wire) | elfin_base_link poses | converts via frozen scene | — |
+| v1 `surface_map_2d` (topic / bridge / view) | container, floor-relative (height arrays) | z=0 at inner floor | [0, 1.587] |
+| v2 surface contract `surface_z_container` | container, ABSOLUTE | floor .. ceiling | [0.53, 2.117] |
+| G `query_cells_v2` grid.origin | container, ABSOLUTE | cell iz spans [origin.z+iz*r, ...) | [0.53, 2.117] |
+| joint-operation O lease surface/volume | container, ABSOLUTE | voxel origin Z=floor; surface top=floor..ceiling; inner_size[2]=HEIGHT | [0.53, 2.117] / size 1.587 |
+| certified release hull-boundary ranking | container, ABSOLUTE | pinned grid origin/centres and configured fixed hull bounds; release envelope centres absolute, dimensions are sizes | active scene floor .. ceiling |
+| startup dual-sensor view lattice | container ABSOLUTE cell centres -> WORLD visibility | volume origin Z=floor; centre=origin+(iz+0.5)*resolution; dimensions are counts, not coordinates | active floor .. ceiling; source-bound scene transform |
+| oracle `verify_candidate` hull | container, ABSOLUTE | reads `hull.ceiling_z_container` | [0.53, 2.117] |
+| oracle `placed_clearance_leg` | container, floor-relative | scene-derived floor/height | [0, 1.587] |
+| K01 oracle payload hull (`_k01_hull`, schema v4) | BOTH, named | `inner_size[2]`=HEIGHT 1.587 + `ceiling_z_container`=2.117 | both |
+| planning aperture proposals/router | container ABSOLUTE input; opening-local internal | corner Z absolute; UV offsets from aperture centroid | configured aperture |
+| standalone O planning / shared place_targets | container ABSOLUTE settled centre; WORLD tool/box outputs | measured support at settled pose; full enclosure at release + configured gap; dimensions remain sizes | active scene floor .. ceiling |
+| P1 unknown-blocker ROI / P2 verified clear region / P3 structural projection | container, ABSOLUTE | coordinates use O grid origin at inner floor; sizes remain dimensions; structure is not cargo support | scene-derived floor .. ceiling |
+| observed-only startup observation guard / camera intent | container ABSOLUTE bounds/corners; WORLD collision/optical pose outputs | floor/ceiling bounds become a HEIGHT only for collision-box dimensions; optical targets use active-scene opening corners | scene-derived floor .. ceiling |
+| joint-operation bound placement frontier | container ABSOLUTE settled centre; observed native surface heights floor-relative | actual envelope at release erodes the observed hull; support uses measured settled pose; box dimensions remain sizes | active scene floor .. ceiling |
+| joint-operation priority placement | container ABSOLUTE settled centre; observed raster heights floor-relative | nominal footprint/depth preferences only; support height is centre minus measured half-height minus active floor | active scene floor .. ceiling |
+| canonical cargo authority / settled negative-space qualifier | container ABSOLUTE; native objects transformed to WORLD through active scene | nominal/collision poses and voxel origins are coordinates; all box fields remain dimensions; qualified free does not invent support | active floor .. ceiling; existing conservative bounds may cross the floor and remain blocked |
+| joint-search offline capacity scorer | container ABSOLUTE frozen hull bounds | hull volume uses ceiling minus floor and the configured chamfer; scoring-side artifact dimensions are sizes, never online observations | active scene floor .. ceiling; volume in m³ |
+| Newton packing case export and replay | container, ABSOLUTE | v2 surface heights and voxel origin use the archived absolute floor and ceiling. Native arrays are [z,y,x]. Only inner_size[2] is a height. World transforms come from the archived scene. | each captured hull, including historical cases |
+| Newton N2 placement comparison | container, ABSOLUTE | Synthetic settled centres and voxel origin use the case floor. The production surface adapter supplies floor-relative support heights. Integer XYZ bounds index the ZYX volume. | synthetic T hull floor .. ceiling |
+| occupancy hysteresis offline ablation | container ABSOLUTE sensor endpoints, origins and hull bounds | archived floor/ceiling remain absolute; length/width are sizes; native arrays are [z,y,x], indexed from the archived floor; diagnostic inputs grant no online authority | each recording’s frozen hull; cargo support below 2.00 m |
+| C2 offline reconstruction and F fixtures | container ABSOLUTE centres, top surfaces, tool paths and hull bounds, scene transforms via WORLD | dimensions are sizes, recorded grids index from their own origin, synthetic HorizontalContactSupport raster heights floor-relative | F uses active floor .. ceiling, R5/R6 retain the C1 archive datum |
+| Newton wrist sensor replay | sensor rays in the named optical frame, LiDAR origins and grid heights container ABSOLUTE, RGB-D surfaces and support in WORLD | joint-stamped FK and scene transforms set the optical poses. Dimensions remain lengths. | frozen scene floor .. ceiling for ULD observations |
+| Newton fork sensor reference | container ABSOLUTE synthetic XYZ return, LiDAR origin and observer grid bounds | frozen C2 hull, XYZ indices from lower corner and floor, distances and cell sizes in metres | active scene floor .. ceiling |
+
+**NAMING RULE (user ruling 2026-11-10)**: a coordinate/bound field
+carries a frame qualifier (`floor_z_container`, `ceiling_z_container` —
+container-ABSOLUTE); a size field NEVER carries one (`inner_size`,
+z = interior HEIGHT 1.587). A coordinate never rides inside a
+size-named field. Historical offenders, all retired or documented:
+payload `inner_size[2]` carried the absolute ceiling until schema v4
+(oracle keeps a legacy read shim so v3 archives re-judge
+byte-identically); scene config `inner.height` is HISTORICALLY the
+absolute upper-Z (see `container_inner_dimensions` docstring — use
+`container_inner_ceiling_z` / `container_usable_dimensions` instead);
+the map descriptor's `ceiling_z`/`floor_z` are absolute and correctly
+named. Any new consumer must state its frame here before reading a
+height datum.
+
+
+## Upper-layer research height consumer contract
+
+| Consumer | Frame | Height semantics | Range |
+|---|---|---|---|
+| upper-layer research ideal snapshot / physical support | container, ABSOLUTE | box-centre and support-face poses; active-scene floor/ceiling, fixture-only | scene-derived; ULD surfaces within floor .. ceiling |
+| G1 Gazebo initial world | container ABSOLUTE to WORLD via the active scene | C2 body centres and floor use the scene datum. Collision dimensions are lengths. Old poses stay in the environment and offline evidence. | active floor .. ceiling |
+| Newton N3 synthetic release and support | container, ABSOLUTE | C2 frozen scene floor, ceiling and chamfer, tool positions and body centres. Collision half-extents remain lengths. | fixture floor .. ceiling |
+| PE-v1 single-box ranker and W fixtures | container, ABSOLUTE | settled box-centre Z in metres, never a surface or size. Unknown and padded rows cannot propose placements | active scene floor .. ceiling |
+| packing ranking, Newton episodes and simulated sensing | container, ABSOLUTE | settled centre, support and points from the active scene. Rank features use XYZ in metres. Box sizes are lengths. Convert floor-relative heights once and transform tools through scene TF | active floor .. ceiling |
+| C++ joint decision shadow SceneGeometry / PlacementRegions | container, ABSOLUTE | support faces, nominal settled centres and hull bounds are coordinates; WDH/envelope dimensions remain sizes | pinned source floor .. ceiling; MVP archives use 0.53 .. 2.01 |
+
+Native world poses convert through the active scene transform; world/base do
+not coincide. Research fixtures use their declared scene, not a copied deploy
+translation. Size fields carry dimensions only; coordinate/bound fields name
+their frame. Tool contact-plane coordinates remain in their named tool frame.

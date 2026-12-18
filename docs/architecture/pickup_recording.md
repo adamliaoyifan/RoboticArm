@@ -1,9 +1,9 @@
 # Pickup and recording
 
 This contract covers RGB-D pickup, LiDAR occupancy and recording on the
-perception host. The [revision table](../status/perception_recording_20261212.md)
-identifies which optional features are available together. The deployment
-entry point alone does not determine the active profile.
+perception host. See the [deployment guide](../../deployment_ws/README.md#录制和回灌)
+for operator commands and [validation status](../status/perception_recording_20261212.md#计划进度)
+for the tested profiles and outstanding field work.
 
 ## Host responsibilities
 
@@ -136,11 +136,18 @@ container independently. Preserve both camera calibrations, joint and
 transform history, clock mapping and task context for the replay workload.
 Rerunning inference also requires matching model weights and configuration.
 
-Message counts provide a presence check. Use source sequence numbers or
-acquisition times to identify gaps. An accepted gap in a continuous bag
-does not make an absent decision frame reproducible.
+Use source sequence numbers or acquisition times to detect gaps. The operator
+accepts an occasional one-frame gap in a routine recording. This tolerance
+is assessed separately from the bag presence check.
+The exact images selected for a successful Pick must still be recoverable.
+A missing passive RGB sample can be recovered from the identified local
+record if its acquisition key and payload checks pass.
 
 ## Replaying measurements across frames
+
+Keep the original time difference between the joint sample and the image when
+remapping timestamps. Replay checks image bytes, masks, the cloud, the top
+pose and the ordered contact candidates separately from the full detection.
 
 A single acquisition identifies the top and the ranked contacts. Reproducing
 the full box also requires the preceding platform samples and stationary

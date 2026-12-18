@@ -21,12 +21,12 @@
 | G1 | C2,H3 | 独立 Gazebo 预摆回归，`G/luggage_gazebo/`、`G/scripts/`、`P/simulation.py`、`P/config/` | 是 |
 | I1 | N6,H4,G1 | 合并结果与现场核验，`R/evaluation/integration*.py`、`P/test_packing_integration*.py`、三端运行说明 | 是 |
 
-`R=research/packing_newton`，`P=scripts/production`，`L=src/luggage_planning`，`J=src/luggage_planning/luggage_planning/joint_operation`，`G=src/luggage_gazebo`。各行另含对应目录测试、最近说明、必要的包安装清单。C1 在 `AGENTS.md` 登记新高度消费者，后续模块接入前补登。跨包共享逻辑先在原所有者处拆小改动，超出表中范围时先更新计划。图中没有 Newton 与 Gazebo 相互导入的边。
+`R=research/packing_newton`，`P=scripts/production`，`L=src/luggage_planning`，`J=src/luggage_planning/luggage_planning/joint_operation`，`G=src/luggage_gazebo`。各行另含对应目录测试、最近说明、必要的包安装清单。C1 在 `docs/architecture/frame_contracts.md` 登记新高度消费者，后续模块接入前补登。跨包共享逻辑先在原所有者处拆小改动，超出表中范围时先更新计划。图中没有 Newton 与 Gazebo 相互导入的边。
 
 ## 交付与合并约定
 
 - `parent=NEWTON-PACKING-20261212`，`generation=1`，`plan_revision=NP-v1`，`dispatch_ready=no`。以上每行的拟任负责人均为 `eng/codex/gpt-6`，I1 为 integration，其余为 subtask。当前计划基线 `B0=cf86dbb789ca6765d2ccd1426e1119bcc9a75d32`。本文件是提案，未派发、未创建 PR、未授权运动。本文新增的数据规模、时限和容差是建议的工程验收值，不能放宽产品的碰撞、支撑或执行约束。
-- 以主工作区 `docs/agents/reviews/2026-12-12_1532_newton-policy-execution-plan.md` 登记的全文 SHA-256 固定 NP-v1。基线与计划同时归档。实际派发时逐行登记已合入前置的主线完整 SHA、计划摘要、代次、依赖通过提交与证据，禁止猜测未来 SHA。派发前确认 主工作区本地约束 `docs/plans/WORKTREE_OPTIMIZATION_CONSTRAINT_20261207.md` 的适用范围，本计划不授权重开旧优化叶节点或修改容量测试预算。仅在显式启动后按仓库协议用 `scripts/agent_start.sh` 认领、`scripts/agent_complete.sh` 关闭。已认领范围改变时另起更高代次。
+- 本文件是 NP-v1 提案。实际派发时逐行登记已合入前置的主线完整 SHA、计划摘要、代次、依赖通过提交与证据，禁止猜测未来 SHA。本计划不授权重开旧优化叶节点或修改容量测试预算。
 - 获准进入开发后，每个 PR 用单独短分支及 worktree，基于当时已含前置的主线。先测原主线 `B`，再测候选提交 `C`。合并前在最新主线的试合并结果 `M` 复验本行和受影响的前置。`git status --porcelain --untracked-files=all` 为空，源码、模型、profile、锁文件、输入与安装清单哈希运行前后一致。B、C、M、合并提交、命令、证据目录和操作员复核结果写入该 PR 的 Result。按依赖逆序逐个撤销，破坏兼容的格式升级另开 PR。
 - 验证框由执行人逐项打勾。U 是行为测试，L 必须驱动真实入口，P 是性能或资源门，E 是证据。四项齐全才能通过。表中“是”还要操作员看过交互和失败输出，记录同意后合入。实机动作另需现场授权。`not_evaluated` 表示缺少前置、有效样本或证据，不能当通过。
 - 共享规则以 `luggage_mapping`、`luggage_packing`、`luggage_planning` 原所有者为准。新 GPU 核只实现已冻结的计算，不复制整套策略。沿用 `MapSnapshot`、`MapVolume`、`AdmissionReplayStore` 和真实 Prepare 请求。Newton 不读 Gazebo 私有模块，不把相邻仓库放进 `PYTHONPATH`。依赖或移植需标明来源、确切版本、许可与替换边界。默认构建保留 `research/COLCON_IGNORE`。

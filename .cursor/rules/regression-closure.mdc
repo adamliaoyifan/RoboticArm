@@ -10,5 +10,4 @@ Follow `docs/architecture/validation.md` for recurring repair and acceptance-too
 work. It defines actual-consumer regressions, healthy/negative official-command
 controls, frozen identity and affected-scope retesting. Use existing build and
 capture tools; the control runner qualifies declared controls only, not robot
-behavior. Historical examples are in
-`docs/status/reviews/MONTHLY_REWORK_REVIEW_20261117.md`.
+behavior.

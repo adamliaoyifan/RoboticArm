@@ -63,6 +63,5 @@ Exception: a node that originates data with no upstream measurement (a
 synthesised `JointState`, for example) may stamp with the current clock.
 Republishers and derived outputs inherit the input stamp.
 
-New topics/services/actions go in `luggage_msgs` per
-`docs/status/phase2_interfaces.md`. Internal per-frame structs stay plain
-Python objects.
+New topics, services, and actions go in `luggage_msgs`. Internal per-frame
+structs stay plain Python objects.

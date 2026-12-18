@@ -146,6 +146,8 @@ missing acquisition-time TF and unresolved payload barriers when a point-cloud
 output disappears. Recorder ordering can suggest a TF arrival race; the actual
 node status is needed before attributing a missing output to that cause.
 
+## Recheck selected pickup inputs
+
 For a simulation diagnostic that needs exact suction-input replay, add
 `--capture-suction-inputs` to `simulation.py`. This enables the detector's existing
 bounded input capture under that run's `suction_inputs/`; it records the actual
@@ -156,25 +158,41 @@ inputs make the diagnostic capture incomplete; an operation's own Action result
 remains separately retained. Startup without a selected pickup is
 `NOT_EVALUATED`. This optional capture has overhead and is not a timing benchmark.
 
-The driver's selected-domain receipts define unique instance/generation/stamp
-identities for this audit. An incomplete acquisition contributes one failed
-selection, not another selected case; malformed, duplicate or orphan evidence
-still fails closed. The independent consumed-input case never replaces a missing
-raw acquisition. Receiver freeze/eviction counters and optional
-`post_freeze.jsonl` provide diagnostics. The receipt also lists all retained RGB
-timestamps, including future frames outside the allowed association window.
-Each acquisition stream has its own ordered callback group, so unrelated
-service/domain callbacks do not block its bounded sensor queue; this does not
-guarantee delivery by the best-effort transport. RGB context alone may use the nearest
-retained frame within inclusive67ms under `rgb-nearest-15hz-v1`; ties prefer the
-earlier frame. The audit verifies the saved RGB bytes, original timestamp and
-optical frame, and records its signed offset. Depth/mask/cloud acquisition and
-consumed depth parity remain exact. Associated RGB is not proof of the precise
-RGB consumed by segmentation. No timestamp is rewritten or callback awaited.
-Offline re-audit writes a new result and refuses an existing output:
-`scripts/production/run.sh python3 scripts/production/suction_input_evidence.py RUN --output NEW.json`.
-Use `--rgb-policy exact` to audit the former exact-RGB policy. A new-policy audit
-of an old run is a separate result; it never rewrites that run's frozen verdict.
+The driver identifies selected inputs by instance, generation and acquisition
+stamp. Count each selection once. Malformed, duplicate or orphan records fail
+the audit. The optional `post_freeze.jsonl` and receiver counters help diagnose
+late arrivals. They cannot repair a frozen selection.
+
+- **In-process event pickup.** With `--capture-suction-inputs`, the runner
+  requires an exact local decision record under `pickup_records/`. A missing
+  passive RGB remains in the driver manifest. The local RGB must agree with
+  any exact passive copy. Neither a nearby frame nor a later callback can
+  replace a missing local record.
+- **Passive-only capture.** The default `rgb-nearest-15hz-v1` policy accepts
+  the nearest retained RGB within 67 ms of the selected stamp, inclusive.
+  Ties use the earlier frame. This RGB is context. The audit records the
+  original stamp and signed offset. Use `--rgb-policy exact` to require
+  exact RGB in this path.
+
+Both paths require the selected depth, masks and cloud. See the
+[validation rules](../../docs/architecture/validation.md#preserve-identity-and-limit-retesting)
+and [history required for full detection replay](../../docs/architecture/pickup_recording.md#replaying-measurements-across-frames).
+
+Re-audit an existing local Pick run from the matching workspace root.
+`run.sh` loads that workspace's installed packages. A checkout alone does
+not update them. Set `RUN` to the archived run directory and `NEW_RESULT`
+to an unused JSON path. Keep the original verdict unchanged.
+
+```bash
+source scripts/setup/env.sh
+scripts/production/run.sh /usr/bin/python3 -c 'from luggage_perception.pickup_evidence import PickupEvidence; import luggage_perception.pickup_evidence_store' &&
+  scripts/production/run.sh /usr/bin/python3 scripts/production/suction_input_evidence.py "$RUN" --output "$NEW_RESULT"
+```
+
+If the import fails, restore the run's matching installation or build the
+matching source in a clean workspace and run `check_install.py` before retrying.
+A missing module prevents the audit from checking the archived frames.
+
 Exit 0 means COMPLETE or explicitly NOT_EVALUATED; exit 1 is INCOMPLETE, exit 2
 is an invocation/output error. Historical campaign verdicts remain unchanged.
 Exact input slots are selected when planning successfully retains a frozen

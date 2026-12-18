@@ -81,14 +81,19 @@ or overlay is needed. These simulator identities never feed planning geometry.
 
 ## Selected acquisition diagnostics
 
-`AcquisitionCapture` keeps geometry inputs at the exact selected stamp. RGB
-context uses `rgb-nearest-15hz-v1`: nearest already-retained color frame within
-inclusive67ms (one15Hz period rounded up to milliseconds), earlier on equal
-distance. It never waits, rewrites timestamps or claims that associated RGB was
-consumed by segmentation. `rgb_association` records the chosen file, actual stamp
-and signed offset. `missing_at_acquisition` still lists exact-stamp gaps;
-`missing_required_inputs` and completeness apply the RGB rule. Other inputs
-remain exact. Each manifest adds `capture_diagnostics`: frozen monotonic time and
+`AcquisitionCapture` records the passive view of the selected geometry inputs.
+It preserves exact-stamp gaps in `missing_at_acquisition` and records the chosen
+RGB file, original acquisition stamp and signed offset in `rgb_association`.
+For passive-only audits, `rgb-nearest-15hz-v1` allows a retained RGB within
+67 ms inclusive, preferring the earlier frame on equal distance.
+
+In-process event pickup with `--capture-suction-inputs` also requires the
+[local Pick record](../../docs/architecture/pickup_recording.md#simulation-capture).
+The offline audit takes the exact RGB consumed by segmentation from that
+record and checks any exact passive copy against it. The driver manifest
+alone cannot establish the final audit result.
+
+Each manifest adds `capture_diagnostics`: frozen monotonic time and
 receive sequence, at most 32 topic counter records, and the latest 64 eviction
 records with memory/time reasons. This identifies receiver-side observations,
 not publisher/transport causes. The retention and byte limits are unchanged.

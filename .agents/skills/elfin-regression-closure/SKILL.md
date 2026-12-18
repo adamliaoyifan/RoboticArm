@@ -6,9 +6,7 @@ description: Diagnose recurring failures or multi-round rework in the elfin work
 # Elfin regression closure
 
 Resolve the repository root with `git rev-parse --show-toplevel`. Read
-`docs/agents/INDEX.md` and `docs/architecture/validation.md`; follow their task
-lifecycle and evidence pointers. The historical case catalogue is
-`docs/status/reviews/MONTHLY_REWORK_REVIEW_20261117.md`.
+`docs/architecture/validation.md` and follow its evidence pointers.
 
 For a retrospective, freeze the requested time window, local-ref scope and dirty
 state before analysis. Index commit subjects and dated notes, then inspect
