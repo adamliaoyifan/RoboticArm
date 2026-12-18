@@ -13,7 +13,10 @@ class World:
 
         self._mj = mujoco
         spec = mujoco.MjSpec()
-        spec.option.timestep = info["dt"]
+        # Discrete impact at 10 ms can cross the floor before a contact exists.
+        self.substeps = round(info["dt"] / .0005)
+        spec.option.timestep = info["dt"] / self.substeps
+        spec.default.geom.solref = [2 * spec.option.timestep, 1.]
         spec.option.gravity = [0, 0, info["gravity_m_s2"]]
         spec.default.geom.friction = [info["mu"], 0, 0]
 
@@ -38,6 +41,10 @@ class World:
 
         self._model = spec.compile()
         self._data = mujoco.MjData(self._model)
+        self._floor = info["deck_index"]
+        # World geoms precede the free bodies in the compiled model.
+        if self._model.geom_bodyid[self._floor] != 0:
+            raise ValueError("missing static floor")
         for row, pose in enumerate(poses):
             self.set_state(row, pose, np.zeros(6))
 
@@ -57,9 +64,12 @@ class World:
         data.qacc_warmstart.reshape(-1, 6)[row].fill(0)
 
     def step(self, row=0):
-        self._mj.mj_step(self._model, self._data)
+        self._mj.mj_step(self._model, self._data, nstep=self.substeps)
         contact = self._data.contact
-        members = self._model.geom_bodyid[contact.geom] == row + 1
+        bodies = self._model.geom_bodyid[contact.geom]
+        members = bodies == row + 1
+        floor = (contact.efc_address >= 0) & (contact.geom == self._floor).any(axis=1)
+        self.floor_contacts = np.bincount(bodies[floor].max(axis=1), minlength=row + 2)[1:row + 2].tolist()
         return int(np.count_nonzero((contact.efc_address >= 0) & members.any(axis=1)))
 
     def state(self, row):

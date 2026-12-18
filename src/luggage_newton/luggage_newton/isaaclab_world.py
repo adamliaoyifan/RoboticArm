@@ -42,6 +42,9 @@ class World:
             physics_material=material))
         self._sim.carb_settings.set_bool("/physics/disableContactProcessing", False)
         stage = self._sim.stage
+        floor = info["deck_index"]
+        self._floor = f"/World/Static_{floor}"
+        self.substeps = 1
         for i, triangles in enumerate(static):
             _mesh(stage, f"/World/Static_{i}", triangles, "none")
         if floor := info.get("floor_box"):
@@ -54,7 +57,7 @@ class World:
         poses = info.get("poses", [info["release"]])
         paths = ["/World/Cargo" if i == 0 else f"/World/Cargo_{i}" for i in range(len(poses))]
         for path in paths:
-            prim = _mesh(stage, path, cargo, "convexHull")
+            prim = _mesh(stage, path, cargo, "convexDecomposition")
             UsdPhysics.RigidBodyAPI.Apply(prim)
             mass = UsdPhysics.MassAPI.Apply(prim)
             mass.CreateMassAttr(info["mass_kg"])
@@ -87,9 +90,17 @@ class World:
         self._physx.fetch_results()
         from pxr import PhysicsSchemaTools
         headers, _ = self._physx.get_contact_report()
-        return sum(int(h.num_contact_data) for h in headers
-                   if any(str(PhysicsSchemaTools.intToSdfPath(c)) == self._paths[row]
-                          for c in (h.collider0, h.collider1)))
+        self.floor_contacts = [0] * (row + 1)
+        count = 0
+        for h in headers:
+            pair = {str(PhysicsSchemaTools.intToSdfPath(c)) for c in (h.collider0, h.collider1)}
+            if self._paths[row] in pair:
+                count += int(h.num_contact_data)
+            if self._floor in pair:
+                for i, path in enumerate(self._paths[:row + 1]):
+                    if path in pair:
+                        self.floor_contacts[i] += int(h.num_contact_data)
+        return count
 
     def state(self, row):
         pose = self._bodies[row].get_transforms()[0].tolist()

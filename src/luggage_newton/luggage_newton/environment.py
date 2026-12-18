@@ -16,6 +16,7 @@ class CargoStepper:
         self.channel = channel
         self.release = info["release"]
         self.states = [[pose, [0.] * 6] for pose in info.get("poses", [self.release])]
+        self.floor_contacts = [0] * len(self.states)
         self.needs_reset = False
 
     def state(self, row):
@@ -24,9 +25,10 @@ class CargoStepper:
     def advance(self, active=1):
         reset = self.states[active - 1] if self.needs_reset else None
         send(self.channel, {"active": active, "reset": reset})
-        states, count = receive(self.channel)
-        if len(states) != active:
+        states, count, floor = receive(self.channel)
+        if len(states) != active or len(floor) != active:
             raise ValueError("missing free cargo state")
+        self.floor_contacts = floor + [0] * (len(self.states) - active)
         self.states[:active] = states
         self.needs_reset = False
         return count
@@ -53,6 +55,7 @@ class StagedCargo(Switches):
         self.body.needs_reset = False
         if self.index:
             self.body.advance(self.index)
+        self.body.floor_contacts[self.index] = 0
         self.body.states[self.index] = [sample["pose"], sample["twist"]]
         self.body.needs_reset = True
         return 0  # The held body is outside the solver.

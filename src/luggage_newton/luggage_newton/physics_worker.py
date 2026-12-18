@@ -36,9 +36,10 @@ def run(channel, engine):
     poses = info.get("poses", [info["release"]])
     if not 1 <= len(poses) <= 6 or poses[0] != info["release"]:
         raise ValueError("invalid staged scene")
-    world = World(info, cargo, static)
+    floor, = (p for p in info["uld"] if Path(p).name == "floor_box.stl")
+    world = World(dict(info, deck_index=info["uld"].index(floor)), cargo, static)
     try:
-        send(channel, dict(solver=engine, version=version, loaded=loaded))
+        send(channel, dict(solver=engine, version=version, loaded=loaded, cargo_substeps=world.substeps))
         while True:
             command = receive(channel)
             if command == {"stop": True}:
@@ -58,7 +59,7 @@ def run(channel, engine):
                 if (len(pose) != 7 or len(twist) != 6 or not np.isfinite([*pose, *twist]).all()
                         or abs(np.linalg.norm(pose[3:]) - 1) > 1e-5):
                     raise ValueError(f"invalid {engine} state")
-            send(channel, [states, count])
+            send(channel, [states, count, world.floor_contacts])
     finally:
         world.close()
 

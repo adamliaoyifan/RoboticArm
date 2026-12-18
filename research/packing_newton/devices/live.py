@@ -144,6 +144,8 @@ def drive(channel, session, ms, stepper, arm, constraint, island=None, reference
         pose, twist = stepper.state(row)
         state = dict(session.packet("state", session.seq), contacts=count,
                      pose=pose, twist=twist, **joints)
+        if hasattr(stepper, "floor_contacts"):
+            state["floor_contacts"] = stepper.floor_contacts
         if constraint is not None and constraint.bodies > 1:
             state["bodies"] = [pose + twist for pose, twist in
                                (stepper.state(i) for i in range(constraint.bodies))]
