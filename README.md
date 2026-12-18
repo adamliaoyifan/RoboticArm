@@ -2,7 +2,9 @@
 
 ## G7 测试分支
 
-本分支整理自 `g7-preflight` 的 `6eb1597d`。测试入口使用 G10 只读选面流程。R1948 回灌可独立运行，生成 P3 对照图和逐窗结果。两条路径均不签发运动计划。
+本分支基于 `g7-preflight` 的 `6eb1597d`，已集成 PR1 四姿态手选、离线高程初版和纯 LiDAR 诊断。测试入口使用 G10 只读选面流程。R1948 回灌可独立运行，生成 P3 对照图和逐窗结果。两条路径均不签发运动计划。
+
+[P3 感知与实机闭环进展](scripts/g10_planes/P3_PROGRESS.md) · [708 帧雷达复核](scripts/g10_planes/lidar/README.md) · [U1 夹具采集](scripts/g10_planes/lidar/fixture/README.md)
 
 [构建和回灌指南](scripts/g10_planes/README.md) · [现场只读复核](scripts/g10_planes/f06g/README.md) · [Web Lite 操作](deployment_ws/scripts/orin_web_lite/README.md)
 
@@ -12,7 +14,7 @@
 ./scripts/g10_planes/replay_r1948.sh
 ```
 
-打开输出目录里的 `p3.html` 查看候选，用 `candidate/comparison.csv` 核对计数。原图 P3 的 A、B 箱分别有 6、42 个几何候选，均未通过生产准入。
+打开输出目录里的 `p3.html` 查看候选，用 `candidate/comparison.csv` 核对计数。原图 P3 的 A、B 箱分别有 6、42 个直立几何候选，均未通过生产准入。
 
 ![G7 离线回灌与现场只读复核架构](docs/diagrams/g7-r1948.svg)
 

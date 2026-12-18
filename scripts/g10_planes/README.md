@@ -1,5 +1,9 @@
 # G7 放置回灌
 
+[感知与实机闭环进展](P3_PROGRESS.md) · [四姿态交互](four_poses/README.md) · [高程初版](elevation/README.md) · [纯 LiDAR 诊断](lidar/README.md) · [夹具准备](lidar/fixture/README.md)
+
+下文的 R1948 报告沿用直立候选基线。四姿态目录和纯雷达回放有各自的输入与独立入口。
+
 用 [replay_r1948.sh](replay_r1948.sh) 比较同一份 R1948 预扫描下两箱的放置候选。脚本恢复原生地图，读取两份检测帧，在内存中比较 P3 的两种修订，并保留 P1 对照。全程离线，无需启动 ROS 节点、Gazebo 或机械臂。
 
 [架构图](../../docs/diagrams/g7-r1948.svg) · [只读选面流程](f06g/README.md) · [算法与评分](f06a/README.md)
