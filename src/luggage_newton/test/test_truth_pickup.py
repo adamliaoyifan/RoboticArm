@@ -1,0 +1,47 @@
+import time
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from luggage_newton.entity import Arrival
+from luggage_newton.truth_pickup import sample, top_grid
+
+
+def test_active_mesh_pose_and_whole_cell_support():
+    from luggage_description.suction_contact_model import load_suction_contact_model
+    from luggage_perception.ros_suction_domain import domain_to_message, domain_from_message
+    from scipy.spatial.transform import Rotation
+
+    config = Path(__file__).resolve().parents[2]/'luggage_description/config/suction_contact_model.yaml'
+    model = load_suction_contact_model(config)
+    points = np.array([[-.2,-.2,.1],[.2,-.2,.1],[.2,.2,.1],
+                       [-.2,-.2,.1],[.2,.2,.1],[-.2,.2,.1],
+                       [-.25,-.2,-.1],[.25,-.2,-.1],[.25,.2,-.1]])
+    grid = top_grid(points, model.cell_size_m)
+    arrival = Arrival('carryon_123_3', 3)
+    state = dict(arrival=vars(arrival), phase='PICKUP', sim_ns=2340000000,
+                 pose=[1., 2., .5, 0., 0., 0., 1.])
+    world = np.eye(4)
+    world[:3,:3] = Rotation.from_euler('z', 90, degrees=True).as_matrix()
+    box, context = sample(state, arrival, world, grid, model)
+    domain = context.domain
+    assert box.id == domain.instance_id == arrival.model_name
+    assert (domain.generation, domain.stamp_ns) == (3, state['sim_ns'])
+    assert domain.box_xyz_world == pytest.approx((-2.,1.,.5))
+    assert domain.u_axis_world == pytest.approx((0.,1.,0.))
+    assert domain.box_wdh == pytest.approx((.5,.4,.2))
+    assert box.top_surface_pose.position.z == pytest.approx(.6)
+    assert domain_from_message(domain_to_message(domain)).digest() == domain.digest()
+    assert domain.cells()[50,40] and not domain.cells()[0,40]
+    for uv, valid in [((1.,2.), True), ((1.2,2.),False)]:
+        result = context.evaluate(uv, 0., deadline=time.monotonic()+2., max_refinements=3)
+        assert result.accepted == valid
+    for changed in [dict(phase='HELD'), dict(arrival=dict(vars(arrival),generation=1))]:
+        with pytest.raises(ValueError, match='INACTIVE'):
+            sample(dict(state, **changed),arrival,world,grid,model)
+
+
+def test_no_top_no_support():
+    with pytest.raises(ValueError,match='NO_FLAT_TOP'):
+        top_grid(np.array([[0.,0.,0.],[1.,0.,.5],[1.,1.,.1]]),.005)

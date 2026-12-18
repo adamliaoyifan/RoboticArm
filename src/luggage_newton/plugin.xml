@@ -1,0 +1,3 @@
+<library path="newton_arm">
+  <class name="luggage_newton/Arm" type="luggage_newton::Arm" base_class_type="hardware_interface::SystemInterface"/>
+</library>
