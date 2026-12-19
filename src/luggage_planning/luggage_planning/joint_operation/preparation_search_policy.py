@@ -1,5 +1,5 @@
 """Preparation/search boundary selected once by the configuration factory."""
-from luggage_planning.joint_operation.orientations import horizontal_orientation
+from luggage_planning.joint_operation.orientations import placement_orientation
 from luggage_planning.joint_operation.search_configuration import SearchConfiguration
 from luggage_planning.joint_operation.search_types import SearchContext
 
@@ -39,7 +39,7 @@ class LegacyPreparationSearch:
         return compact_placements(*args, nominal_anchors=self.configuration.placement_policy=='priority', **kwargs)
 
     def allows(self, placement):
-        return horizontal_orientation(placement.container_from_box) in self.configuration.allowed_orientation_ids
+        return placement_orientation(placement.container_from_box) in self.configuration.allowed_orientation_ids
 
     def candidate_deadline(self, schedule, planning_deadline):
         return min(schedule.current_candidate_deadline, schedule.improvement_deadline, planning_deadline)

@@ -85,15 +85,11 @@ def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=N
 
 def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.05,
                          ranking_geometry=None, release_gap_m=0., vertical_margin=None,
-                         approach_clearance_m=0., scene_bounds=(), proposal_pool=False):
-    from luggage_packing.placement_query import placement_query
+                         approach_clearance_m=0., scene_bounds=(), proposal_pool=False, grids=None):
     from luggage_packing.placement_solver import retain_directed_candidates
-    from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
+    from .placement_grids import grid_candidates, grid_rotation
     surface, descriptor = _placement_surface(confirmed)
-    params = {'top_n':len(surface['state'])*len(surface['state'][0])*4} if proposal_pool else None
-    result = placement_query(surface, box_wdh,params=params,
-        volume_verifier=KnownFreeVolume(evidence_from_volume(volume)))
-    candidates = [candidate for candidate in result['candidates'] if candidate['feasible']]
+    candidates, _ = grid_candidates(surface, box_wdh, volume, grids, full_pool=proposal_pool)
     clearance_hints = {}
     def remember_clearance(identity,outside_hull,blocked):
         clearance_hints[identity] = (outside_hull,blocked)
@@ -114,9 +110,8 @@ def enumerate_placements(confirmed, box_wdh, max_slots, *, volume=None, margin=.
     for candidate in candidates:
         if not candidate['feasible']:
             continue
-        yaw=float(candidate['heading_theta'])
         result.append(PlacementCandidate(str(candidate['candidate_id']),
-            Transform(candidate['center_container'],(0,0,math.sin(yaw/2),math.cos(yaw/2)))))
+            Transform(candidate['center_container'], grid_rotation(candidate).quaternion())))
         if not proposal_pool and len(result)>=max_slots:
             break
     return tuple(result)

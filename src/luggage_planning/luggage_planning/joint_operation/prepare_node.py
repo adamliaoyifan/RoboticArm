@@ -188,6 +188,7 @@ class JointOperationPrepareNode(Node):
             prune_certified_layout_ties=param('prune_certified_layout_ties',False),
             candidate_group_capacity=param('candidate_group_capacity',4096),
             contact_quality_cache_capacity=param('contact_quality_cache_capacity',4096))
+        self.allowed_orientation_ids = search_configuration.allowed_orientation_ids
         planner, search_policy = create_search(search_configuration,endpoints,connections,certifier,
             phase_factory=lambda:NativeOperationPhasePort(self,recorder=recorder('local_phase')),
             velocity_scale=velocity,
@@ -216,6 +217,8 @@ class JointOperationPrepareNode(Node):
         self.vertical_policy = node_policy(param, self.margin, self.vertical_margin)
         self.cpp_decision = None
         if param('simulation_cpp_decision', False):
+            from .orientations import check_orientation_backend
+            check_orientation_backend(self.allowed_orientation_ids, cpp_decision=True)
             if (not self.get_parameter('use_sim_time').value or not self._evidence
                     or search_mode != 'canonical' or ranker_identity or self.postprocess_backend != 'off'
                     or self.vertical_policy is None):
@@ -481,13 +484,16 @@ class JointOperationPrepareNode(Node):
     def _placements(self,request,confirmed,volume,*,ranking_geometry=None,ranking_snapshot=None):
         from luggage_planning.planning_contract.attachment_geometry import freeze_geometry
         dimensions=(request.detection.width,request.detection.depth,request.detection.height)
+        from .orientations import HORIZONTAL_ORIENTATIONS, placement_grids
+        grids = placement_grids(getattr(self, 'allowed_orientation_ids', HORIZONTAL_ORIENTATIONS))
         mode=getattr(request,'placement_task_mode','')
         if mode not in ('','floor','stack') or (mode and request.slots):
             raise ValueError('AMBIGUOUS_OR_UNKNOWN_PLACEMENT_TASK')
         if mode:
             from luggage_planning.placement_prior.task_slots import observed_placement_slots
             slots,report=observed_placement_slots(confirmed,volume,dimensions,mode,
-                limits=self.limits,margin=self.margin,vertical_margin=self.vertical_margin,proposal_pool=True)
+                limits=self.limits,margin=self.margin,vertical_margin=self.vertical_margin,proposal_pool=True,
+                grids=grids)
             self._record('placement_task_candidates.json',json.dumps(report,sort_keys=True).encode())
             if not slots:raise ValueError('NO_OBSERVED_'+mode.upper()+'_PLACEMENT')
             return tuple(PlacementCandidate('observed-'+str(index),slot) for index,slot in enumerate(slots))
@@ -515,7 +521,7 @@ class JointOperationPrepareNode(Node):
         pool = enumerate_placements(confirmed,dimensions,min(self.slot_limit,request.candidate_limit),volume=volume,margin=self.margin,
             ranking_geometry=ranking_geometry,release_gap_m=PLACE_RELEASE_GAP_M,
             vertical_margin=self.vertical_margin,approach_clearance_m=DEFAULT_PLACE_CLEARANCE_Z,
-            scene_bounds=scene_bounds,proposal_pool=True)
+            scene_bounds=scene_bounds,proposal_pool=True,grids=grids)
         # Diversity selects membership; execution retains floor/depth priority.
         # The preparation cursor continues batches under the same request caps.
         return pool

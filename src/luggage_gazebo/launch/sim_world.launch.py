@@ -1384,7 +1384,7 @@ def generate_launch_description():
             profile_arg('operation_settled_geometry_policy_file', 'Shared explicit engineering spatial-error policy; canonical mode only.'),
             profile_arg('operation_settled_geometry_calibration_file', 'Legacy calibrated spatial-error evidence; mutually exclusive with policy.'),
             profile_arg('operation_vertical_policy_file', 'C++ decision policy YAML. Empty selects builtin_adaptive for C++ only.'),
-            profile_arg('operation_search_allowed_orientations', 'Comma-separated supported horizontal subset: wdh,dwh.'),
+            profile_arg('operation_search_allowed_orientations', 'Comma-separated placement subset of wdh,dwh,whd,hwd.'),
             profile_arg('operation_search_session_max_bytes', 'Request result storage limit; resource exhaustion never means infeasible.'),
             profile_arg('operation_max_native_candidates', 'Bound placement/contact native budget (1..64); normal default 16.'),
             profile_arg('operation_prepare_budget_s', 'Diagnostic complete-preparation watchdog, not a production latency target.'),

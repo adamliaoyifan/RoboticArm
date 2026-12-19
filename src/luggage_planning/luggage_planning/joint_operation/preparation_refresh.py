@@ -113,13 +113,15 @@ class LatestMapFinalizer:
                         or snapshot.surface_content_hash != hashlib.sha256(fresh.surface.record_json).hexdigest()):
                     return finish('REFRESH_CAPTURE_IDENTITY_MISMATCH')
                 placed = snapshot.world_from_container.inverse().compose(plan.world_from_settled_box)
-                qx, qy, qz, qw = placed.quaternion_xyzw
-                if abs(qx) > 1e-6 or abs(qy) > 1e-6:
+                from luggage_description.placement_rotation import placement_rotation
+                try:
+                    rotation = placement_rotation(placed.quaternion_xyzw)
+                except ValueError:
                     return finish('REFRESH_PLACEMENT_GEOMETRY_INVALID')
                 reason = timing.call('placement_proof', recheck_placement, self.surface.record(), record,
                     fresh.volume, center_container=placed.translation,
-                    box_size=plan.predicted_attachment.measured_dimensions_wdh,
-                    yaw_rad=2 * math.atan2(qz, qw))
+                    box_size=rotation.base_size(plan.predicted_attachment.measured_dimensions_wdh),
+                    yaw_rad=rotation.yaw)
                 if reason:return finish(reason)
                 if getattr(inputs,'placement_admission',None) is not None:
                     from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission

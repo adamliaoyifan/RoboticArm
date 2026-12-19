@@ -4,11 +4,9 @@ No requested pose comes from a catalog, prior placed list or simulator truth.
 Filter the full finite query before retaining32 proposals so floor-first output
 caps cannot accidentally hide sensor-observed stacking support.
 """
-import math
 import json
 from luggage_description.container_geometry import normalize_descriptor
-from luggage_packing.placement_query import placement_query,DIRECTED_PLACEMENT_YAWS
-from luggage_packing.placement_volume_query import KnownFreeVolume,evidence_from_volume
+from .placement_grids import grid_candidates, grid_rotation
 from luggage_packing.placement_solver import retain_directed_candidates
 from luggage_planning.placement_prior.requests import _placement_surface
 from luggage_planning.placement_prior.ranking import rank_payload_clearance
@@ -17,17 +15,14 @@ from luggage_planning.planning_contract.attachment_geometry import freeze_geomet
 from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M,DEFAULT_PLACE_CLEARANCE_Z
 
 
-def observed_placement_slots(confirmed,volume,dimensions,mode,*,limits,margin,vertical_margin,proposal_pool=False):
+def observed_placement_slots(confirmed,volume,dimensions,mode,*,limits,margin,vertical_margin,proposal_pool=False,grids=None):
     if mode not in ('floor','stack'):raise ValueError('EXPLICIT_PLACEMENT_TASK_REQUIRED')
     surface,descriptor=_placement_surface(confirmed)
-    capacity=len(surface['state'])*len(surface['state'][0])*len(DIRECTED_PLACEMENT_YAWS)
-    queried=placement_query(surface,dimensions,params={'top_n':capacity,'keep_rejected':0},
-        volume_verifier=KnownFreeVolume(evidence_from_volume(volume)))
+    candidates, capacity = grid_candidates(surface, dimensions, volume, grids, full_pool=True)
     floor=float(descriptor['floor_z']);resolution=float(confirmed.record()['resolution_m'])
-    candidates=[row for row in queried['candidates'] if row['feasible']]
     count=len(candidates)
     def requested_layer(row):
-        bottom=row['center_container'][2]-dimensions[2]/2
+        bottom=row['center_container'][2]-row['size'][2]/2
         return abs(bottom-floor)<=resolution+1e-9 if mode=='floor' else bottom>floor+resolution+1e-9
     candidates=[row for row in candidates if requested_layer(row)]
     matching=len(candidates)
@@ -39,8 +34,7 @@ def observed_placement_slots(confirmed,volume,dimensions,mode,*,limits,margin,ve
     if proposal_pool:
         preferred={row['candidate_id'] for row in retained}
         retained+= [row for row in candidates if row['candidate_id'] not in preferred]
-    slots=tuple(Transform(row['center_container'],(0.,0.,math.sin(row['heading_theta']/2),
-        math.cos(row['heading_theta']/2))) for row in retained)
+    slots=tuple(Transform(row['center_container'], grid_rotation(row).quaternion()) for row in retained)
     metadata=json.loads(confirmed.confirmation_json)
     source=metadata.get("observer_source") or {key:confirmed.record()[key] for key in
         ("geometry_hash","map_revision","scene_revision","stamp_ns")}

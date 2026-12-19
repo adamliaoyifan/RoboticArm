@@ -15,6 +15,7 @@ import math
 import numpy as np
 
 from luggage_description.container_geometry import normalize_descriptor, y_max_at_z
+from luggage_description.placement_rotation import PlacementRotation, placement_rotation
 from luggage_packing.attachment_geometry_adapter import placement_geometry
 from luggage_packing.placement_geometry import box_corners, rotation
 from luggage_packing.surface_grid import surface_origin_xy_container
@@ -43,7 +44,9 @@ def _surface(value):
 
 def is_floor_placement(placement, measured_dimensions, surface):
     surface, hull = _surface(surface)
-    bottom = placement.container_from_box.translation[2]-measured_dimensions[2]/2
+    pose = placement.container_from_box
+    height = placement_rotation(pose.quaternion_xyzw).base_size(measured_dimensions)[2]
+    bottom = pose.translation[2]-height/2
     return abs(bottom-hull.floor_z) <= 1e-8
 
 
@@ -57,7 +60,7 @@ def common_region_width(measured_dimensions):
 
 @reuse_bounds
 def eroded_xy_bounds(descriptor, geometry, yaw, settled_z_container, release_gap_m,
-                     *, nominal_hull_margin_m=0.):
+                     *, nominal_hull_margin_m=0., depth_up=False):
     """Exact XY translation interval for this hull and fixed directed pose.
 
     This hull's only sloped face is +Y/Z, so intersecting all corner halfspaces
@@ -68,7 +71,7 @@ def eroded_xy_bounds(descriptor, geometry, yaw, settled_z_container, release_gap
         raise ValueError('OBSERVED_HULL_REQUIRED')
     hull = normalize_descriptor(descriptor)
     bound = placement_geometry(geometry)
-    quaternion = (0., 0., math.sin(yaw/2), math.cos(yaw/2))
+    quaternion = PlacementRotation(yaw, depth_up).quaternion()
     center, axes = bound.at_release((0., 0., settled_z_container), quaternion, release_gap_m)
     released = box_corners(center, bound.conservative_dimensions_wdh, axes)
     nominal = box_corners((0., 0., settled_z_container), bound.measured_dimensions_wdh,
@@ -161,9 +164,10 @@ class FrontierRanking:
         key = self.key(placement, 0)
         x, y, z = placement.container_from_box.translation
         q = placement.container_from_box.quaternion_xyzw
-        yaw = 2 * math.atan2(q[2], q[3])
+        orientation = placement_rotation(q)
+        yaw = orientation.yaw
         c, s = abs(math.cos(yaw)), abs(math.sin(yaw))
-        w, d, h = self.dimensions
+        w, d, h = orientation.base_size(self.dimensions)
         half = np.array((c*w+s*d, s*w+c*d))/2
         low, high = np.array((x, y))-half, np.array((x, y))+half
         first = np.clip(np.floor((low-self.origin)/self.resolution+1e-9).astype(int), 0, self.heights.shape)
@@ -183,8 +187,9 @@ class FrontierRanking:
         from .compact_layout import MeasuredBoundaries, SideGap
         pose = placement.container_from_box
         x, y, z = pose.translation
-        yaw = 2*math.atan2(pose.quaternion_xyzw[2], pose.quaternion_xyzw[3])
-        w, d, h = self.dimensions
+        orientation = placement_rotation(pose.quaternion_xyzw)
+        yaw = orientation.yaw
+        w, d, h = orientation.base_size(self.dimensions)
         half = np.array((abs(math.cos(yaw))*w+abs(math.sin(yaw))*d,
                          abs(math.sin(yaw))*w+abs(math.cos(yaw))*d))/2
         low, high = np.array((x, y))-half, np.array((x, y))+half
@@ -218,16 +223,18 @@ class FrontierRanking:
         depend on orientation, remaining-space components or side-gap scores.
         """
         x, _, z = placement.container_from_box.translation
-        bottom = z-self.dimensions[2]/2-self.hull.floor_z
+        height = placement_rotation(placement.container_from_box.quaternion_xyzw).base_size(self.dimensions)[2]
+        bottom = z-height/2-self.hull.floor_z
         return (abs(bottom) > 1e-8, round(bottom, 9),
                 math.floor((self.hull.half_x-x)/self.region_width+1e-9))
 
     def key(self, placement, index):
         pose = placement.container_from_box
         x, y, z = pose.translation
-        yaw = 2*math.atan2(pose.quaternion_xyzw[2], pose.quaternion_xyzw[3])
+        orientation = placement_rotation(pose.quaternion_xyzw)
+        yaw = orientation.yaw
         c, s = abs(math.cos(yaw)), abs(math.sin(yaw))
-        w, d, h = self.dimensions
+        w, d, h = orientation.base_size(self.dimensions)
         half = np.array((c*w+s*d, s*w+c*d))/2
         low, high = np.array((x, y))-half, np.array((x, y))+half
         first = np.clip(np.floor((low-self.origin)/self.resolution+1e-9).astype(int), 0, self.heights.shape)
@@ -374,8 +381,9 @@ class FrontierCursor:
                 id(admission.volume), admission.container, admission.release_gap_m,
                 tuple(admission.margin), id(self.geometry), self.geometry), protocol=5)
 
-    def _priority(self, z, x):
-        return (round(z-self.dimensions[2]/2-self.hull.floor_z, 9),
+    def _priority(self, z, x, quaternion):
+        height = placement_rotation(quaternion).base_size(self.dimensions)[2]
+        return (round(z-height/2-self.hull.floor_z, 9),
                 math.floor((self.hull.half_x-x)/self.ranking.region_width+1e-9), -x)
 
     def _events(self):
@@ -393,9 +401,11 @@ class FrontierCursor:
         bound = placement_geometry(self.geometry)
         axes, total = [], 0
         for (z, quaternion), old_xy in sorted(slices.items()):
-            yaw = 2*math.atan2(quaternion[2], quaternion[3])
+            orientation = placement_rotation(quaternion)
+            yaw = orientation.yaw
             bounds = eroded_xy_bounds(self.surface['geometry_descriptor'], self.geometry, yaw, z,
-                self.admission.release_gap_m, nominal_hull_margin_m=self.ranking.resolution)
+                self.admission.release_gap_m, nominal_hull_margin_m=self.ranking.resolution,
+                depth_up=orientation.depth_up)
             yield 'work', None
             if bounds is None:
                 continue
@@ -416,7 +426,7 @@ class FrontierCursor:
             # occupied cell; the frozen slice constants need only be read once.
             heights, origin = self.ranking.heights, self.ranking.origin
             resolution, floor_z = self.ranking.resolution, self.hull.floor_z
-            support_limit = z-self.dimensions[2]/2+1e-9
+            support_limit = z-orientation.base_size(self.dimensions)[2]/2+1e-9
             margin_x, margin_y = self.admission.margin[:2]
             for ix, iy in occupied:
                 if heights[ix,iy]+floor_z > support_limit:
@@ -431,7 +441,7 @@ class FrontierCursor:
             xs = sorted(x for x in xs if not (x < low[0]-1e-9 or x > high[0]+1e-9))
             ys = sorted(y for y in ys if not (y < low[1]-1e-9 or y > high[1]+1e-9))
             if self.region is not None:
-                xs = [x for x in xs if self._priority(z, x)[1] == self.region]
+                xs = [x for x in xs if self._priority(z, x, quaternion)[1] == self.region]
             x_members, y_members = set(xs), set(ys)
             removed = 0
             for x, y in old_xy:
@@ -443,7 +453,7 @@ class FrontierCursor:
         self._total_proposals = total
         heap = []
         for index, (z, quaternion, xs, ys) in enumerate(axes):
-            heapq.heappush(heap, (self._priority(z, xs[0]), index, 0))
+            heapq.heappush(heap, (self._priority(z, xs[0], quaternion), index, 0))
         while heap:
             priority = heap[0][0]
             row = []
@@ -460,7 +470,7 @@ class FrontierCursor:
                         row.append(candidate)
                     yield 'raw', candidate
                 if column+1 < len(xs):
-                    heapq.heappush(heap, (self._priority(z, xs[column+1]), index, column+1))
+                    heapq.heappush(heap, (self._priority(z, xs[column+1], quaternion), index, column+1))
             # Python's stable hash tie sorting is the old raw dictionary order:
             # equal-priority slices were inserted in sorted (z, quaternion) order.
             row.sort(key=lambda p: p.slot_id)
@@ -603,12 +613,14 @@ def pair_boundary_groups(new_placements, old_placements, geometry, admission,
         if pose in seen: continue
         groups.append([boundary]); seen.add(pose)
         z = pose.translation[2]
-        yaw = 2*math.atan2(pose.quaternion_xyzw[2], pose.quaternion_xyzw[3])
+        orientation = placement_rotation(pose.quaternion_xyzw)
+        yaw = orientation.yaw
         region = math.floor((hull.half_x-pose.translation[0])/region_width+1e-9)
         slice_key = (z, pose.quaternion_xyzw)
         if slice_key not in eligible_slices:
             bounds = eroded_xy_bounds(surface['geometry_descriptor'], geometry, yaw, z,
-                                      admission.release_gap_m, nominal_hull_margin_m=margin)
+                                      admission.release_gap_m, nominal_hull_margin_m=margin,
+                                      depth_up=orientation.depth_up)
             eligible = []
             if bounds is not None:
                 low, high = bounds
@@ -616,10 +628,9 @@ def pair_boundary_groups(new_placements, old_placements, geometry, admission,
                     if stop_requested(): break
                     candidate_pose = candidate.container_from_box
                     x, y, candidate_z = candidate_pose.translation
-                    candidate_yaw = 2*math.atan2(candidate_pose.quaternion_xyzw[2],
-                                               candidate_pose.quaternion_xyzw[3])
-                    if (abs(candidate_z-z) > 1e-9
-                            or abs(math.remainder(candidate_yaw-yaw, 2*math.pi)) > 1e-9):
+                    other = placement_rotation(candidate_pose.quaternion_xyzw)
+                    if (abs(candidate_z-z) > 1e-9 or other.depth_up != orientation.depth_up
+                            or abs(math.remainder(other.yaw-yaw, 2*math.pi)) > 1e-9):
                         continue
                     # Strict interior on BOTH axes prevents substituting a
                     # side-wall tangent for the rejected back-wall tangent.
@@ -670,12 +681,14 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
         support = ProposalSupport(ranking.surface, geometry.measured_dimensions_wdh)
     z = pose.translation[2]
     q = pose.quaternion_xyzw
-    yaw = 2*math.atan2(q[2], q[3])
+    orientation = placement_rotation(q)
+    yaw = orientation.yaw
     bounds = eroded_xy_bounds(ranking.surface['geometry_descriptor'], geometry, yaw, z,
-        admission.release_gap_m, nominal_hull_margin_m=ranking.resolution)
+        admission.release_gap_m, nominal_hull_margin_m=ranking.resolution, depth_up=orientation.depth_up)
     if bounds is None:
         return
-    bottom = z-ranking.dimensions[2]/2-ranking.hull.floor_z
+    w, d, h = orientation.base_size(ranking.dimensions)
+    bottom = z-h/2-ranking.hull.floor_z
     # Membership uses only the three existing region fields, not topology.
     source_region = ranking.region_key(placement)
     region = source_region[2]
@@ -686,8 +699,8 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
     center, axes = bound.at_release((0., 0., z), q, admission.release_gap_m)
     corners = box_corners(center, bound.conservative_dimensions_wdh, axes)
     extent_low, extent_high = corners.min(axis=0)[:2], corners.max(axis=0)[:2]
-    nominal_half = np.array((abs(math.cos(yaw))*ranking.dimensions[0]+abs(math.sin(yaw))*ranking.dimensions[1],
-                             abs(math.sin(yaw))*ranking.dimensions[0]+abs(math.cos(yaw))*ranking.dimensions[1]))/2
+    nominal_half = np.array((abs(math.cos(yaw))*w+abs(math.sin(yaw))*d,
+                             abs(math.sin(yaw))*w+abs(math.cos(yaw))*d))/2
     proposals = {}
     for rectangle in ranking.free_rectangles(bottom, stop_requested):
         if stop_requested():
@@ -718,7 +731,7 @@ def compact_placements(placement, geometry, admission, ranking, *, stop_requeste
                         continue
                     rebound_bounds = eroded_xy_bounds(ranking.surface['geometry_descriptor'],
                         geometry, yaw, target.translation[2], admission.release_gap_m,
-                        nominal_hull_margin_m=ranking.resolution)
+                        nominal_hull_margin_m=ranking.resolution, depth_up=orientation.depth_up)
                     if rebound_bounds is None or any(not rebound_bounds[0][i]-1e-9 <= target.translation[i]
                                                       <= rebound_bounds[1][i]+1e-9 for i in range(2)):
                         continue

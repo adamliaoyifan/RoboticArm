@@ -134,10 +134,16 @@ def _scan_contact(domain, model, *, query_id, world_from_place_box,
     predicted_pick_tool = world_pick_box.compose(world_from_place_box.inverse()).compose(desired_world_from_tool)
     basis = np.asarray((domain.u_axis_world,domain.v_axis_world))
     desired_uv = basis @ predicted_pick_tool.translation
-    direction = basis @ np.asarray(_rotation_x(predicted_pick_tool))
+    q = predicted_pick_tool.quaternion_xyzw
+    direction = basis @ rotate_vector(q, (1., 0., 0.))
     if np.linalg.norm(direction) <= 1e-12:
-        yield ContactProposal(query_id,(),0.,0,'TOOL_HINT_DIRECTION_DEGENERATE')
-        return
+        # A side target can map the hint X axis onto the pick normal. Its Y
+        # axis is then tangent. In contact_matrix, Y = -normal cross X.
+        tangent_y = rotate_vector(q, (0., 1., 0.))
+        direction = basis @ np.cross(domain.normal_world, tangent_y)
+        if np.linalg.norm(direction) <= 1e-12:
+            yield ContactProposal(query_id,(),0.,0,'TOOL_HINT_DIRECTION_DEGENERATE')
+            return
     yaw = math.atan2(direction[1],direction[0])
     while stop_requested is not None and stop_requested():
         yield ContactProposal(query_id,(),yaw,0,'CONTACT_SEARCH_INTERRUPTED')
@@ -200,11 +206,6 @@ def _scan_contact(domain, model, *, query_id, world_from_place_box,
     probe = (unresolved_probe(domain,model,query_id,best[1],yaw,vertices+best[1])
              if best is not None else None)
     yield ContactProposal(query_id,(),yaw,checked-reported,'CONTACT_CENTRE_SEARCH_INCOMPLETE',probe)
-
-
-def _rotation_x(transform):
-    from luggage_description.frame_transforms import rotate_vector
-    return rotate_vector(transform.quaternion_xyzw,(1.,0.,0.))
 
 
 def admit_pickup_association(snapshot, domain, pickup_object_id):
@@ -344,9 +345,12 @@ def _bind_contact_geometry(snapshot, domain, contact, placement, prepared, *, ve
         pickup_object_id, corridor_surface_max, pick_entry_seeds, place_entry_seeds):
     grasp, geometry, pick_box = prepared.grasp, prepared.geometry, prepared.pick_box
     from luggage_planning.joint_operation.place_targets import placement_waypoints
+    from luggage_description.placement_rotation import placement_rotation
+    rotation = placement_rotation(placement.container_from_box.quaternion_xyzw)
     settled,released,release_tool,entry,retreat = placement_waypoints(
         snapshot.world_from_container,placement.container_from_box,grasp.box_from_tcp,
-        measured_height=domain.box_wdh[2],corridor_surface_max=corridor_surface_max,vertical=vertical)
+        measured_height=rotation.base_size(domain.box_wdh)[2], depth_up=rotation.depth_up,
+        corridor_surface_max=corridor_surface_max, vertical=vertical)
     material = (snapshot.identity,placement,contact.quality.evidence_sha256,prepared.geometry_digest,
                 grasp.pick_references,entry,retreat,pickup_object_id)
     if vertical is not None:

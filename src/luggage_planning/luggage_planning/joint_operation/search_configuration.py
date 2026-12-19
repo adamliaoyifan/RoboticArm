@@ -2,7 +2,7 @@
 from dataclasses import dataclass, field
 import hashlib
 
-from luggage_planning.joint_operation.orientations import allowed_orientations
+from luggage_planning.joint_operation.orientations import allowed_orientations, check_orientation_backend
 
 
 @dataclass(frozen=True)
@@ -41,6 +41,7 @@ class SearchConfiguration:
         if self.mode not in ('legacy', 'shared', 'joint', 'batched', 'canonical'):
             raise ValueError('UNKNOWN_OPERATION_SEARCH_MODE')
         object.__setattr__(self, 'allowed_orientation_ids', allowed_orientations(self.allowed_orientation_ids))
+        check_orientation_backend(self.allowed_orientation_ids, native_ranker=not self.ranker_identity)
         if type(self.session_max_bytes) is not int or self.session_max_bytes < 1:
             raise ValueError('POSITIVE_SESSION_RESOURCE_LIMIT_REQUIRED')
 

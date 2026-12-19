@@ -12,7 +12,7 @@ from luggage_planning.joint_operation.connection import GeometricConnection
 from luggage_planning.joint_operation.ik import SnapshotIKResult
 from luggage_planning.joint_operation.joint_candidate_work import CandidateCursor, CandidateWorkflow
 from luggage_planning.joint_operation.native_work import SearchPause
-from luggage_planning.joint_operation.orientations import horizontal_orientation
+from luggage_planning.joint_operation.orientations import placement_orientation
 from luggage_planning.joint_operation.planner import JointOperationPlanner, PreparationResult
 from luggage_planning.joint_operation.preparation_profile import StageTimings
 from luggage_planning.joint_operation.search_keys import input_key
@@ -179,7 +179,7 @@ class JointSearchPlanner(SharedOperationPlanner):
                 return True
             candidate = intern_candidate(session, candidate)
             pose = context.snapshot.world_from_container.inverse().compose(candidate.world_from_settled_box)
-            orientation = horizontal_orientation(pose)
+            orientation = placement_orientation(pose)
             if orientation not in context.allowed_orientation_ids:
                 trace.append((candidate.candidate_id, 'ORIENTATION_NOT_ALLOWED', orientation.value))
                 return True

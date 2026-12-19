@@ -15,13 +15,18 @@ def release_coverage(surface,container_from_box,dimensions,*,min_observed_ratio=
     if not np.isfinite(min_observed_ratio) or not 0<min_observed_ratio<=1:
         raise ValueError("RELEASE_OBSERVATION_RATIO_REQUIRED")
     rotation=Rotation.from_quat(container_from_box.quaternion_xyzw).as_matrix()
+    width, depth, height = dimensions
+    # Express the same measured solid in a top-face basis. Only +D and +H
+    # are supported, and the existing tilt gate applies to the chosen face.
+    if rotation[2, 1] > rotation[2, 2]:
+        rotation = np.column_stack((rotation[:, 0], -rotation[:, 2], rotation[:, 1]))
+        depth, height = height, depth
     normal = rotation[:, 2]
     tilt_rad = math.atan2(float(np.linalg.norm(normal[:2])), float(normal[2]))
     # Reject the boundary conservatively despite quaternion round-off.
     if tilt_rad >= MAX_RELEASE_TOP_TILT_RAD or math.isclose(
             tilt_rad, MAX_RELEASE_TOP_TILT_RAD, rel_tol=0., abs_tol=1e-12):
         raise ValueError('OBSERVED_RELEASE_TARGET_MUST_BE_UPRIGHT_IN_CONTAINER')
-    width,depth,height=dimensions
     centre = np.asarray(container_from_box.translation)
     top = float(centre[2] + height / 2 * normal[2])
     resolution=surface['resolution_m']

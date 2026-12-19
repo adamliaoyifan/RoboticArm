@@ -541,12 +541,25 @@ The iterator owns no time budget; SearchSchedule controls joint dispatch.
 
 ### Request search modes
 
-`search_mode` selects `legacy` (default), `shared`, `joint`, or `batched` only at the
-preparation composition root. Simulation configuration uses
-`operation_search_mode`; all modes keep the same executor and safety checks.
-`search_allowed_orientations` allows a subset of `wdh,dwh`; other stable
-cuboid orientation IDs are represented but their operation is explicitly
-unsupported. `search_session_max_bytes` defaults to 256 MiB.
+`search_mode` selects `legacy`, `shared`, `joint`, `batched` or `canonical` at the
+preparation node. Launch profiles select the mode with `operation_search_mode`.
+All modes keep the same executor and safety checks.
+
+The default placement orientations are `wdh,dwh` (+H up). To include both wrist
+rotations with +D up, pass `operation_search_allowed_orientations:=wdh,dwh,whd,hwd`
+to `sim_world.launch.py` or `hardware_packing.launch.py`. Pass
+`operation_search_allowed_orientations:=whd,hwd` to search only the two side
+placements. The prepare node accepts the corresponding string array in
+`search_allowed_orientations`. Use the native position ranker with Python
+decision search. The optional simulation C++ decision backend requires the
+default pair. Width-up `dhw,hdw` remains unsupported.
+
+For `whd` the footprint is W × H, for `hwd` it is H × W, and both stand D high.
+Each permits two opposite headings. The measured pickup box and grip stay
+fixed relative to one another as the wrist rotates. The tool withdraws sideways
+after release. Each trajectory still needs a complete motion certificate.
+Offline preparation tests cover both poses on a synthetic model. They do
+not establish hardware performance.
 
 `batched` keeps EMS/EP and the existing finite-set layout comparator. It forms
 at most eight exact position/orientation/support entries from a visit of at most

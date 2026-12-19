@@ -2,6 +2,7 @@
 import math
 import numpy as np
 from luggage_planning.placement_prior.clearance_geometry import projected_half_extents
+from luggage_description.placement_rotation import PlacementRotation
 
 
 def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
@@ -32,10 +33,11 @@ def rank_payload_clearance(candidates, box_wdh, volume, margin, *, hull=None,
         yaw = float(candidate['heading_theta'])
         c, s = abs(math.cos(yaw)), abs(math.sin(yaw))
         center = np.asarray(candidate['center_container'])
-        dimensions = box_wdh
+        rotation = PlacementRotation(yaw, candidate.get('depth_up', False))
+        dimensions = rotation.base_size(box_wdh)
         projected_half = None
         if geometry is not None:
-            quat=(0.,0.,math.sin(yaw/2),math.cos(yaw/2))
+            quat = rotation.quaternion()
             center,envelope_quat=geometry.conservative_pose_at_box(center,quat)
             center=np.asarray(center)
             dimensions=geometry.conservative.dimensions_wdh

@@ -54,7 +54,9 @@ def prepare_stack(native_stack,request):
     from types import SimpleNamespace
 
     stack = native_stack
-    backend = getattr(request,'param','grid_g')
+    setting = getattr(request, 'param', 'grid_g')
+    overrides = setting if isinstance(setting, dict) else {'map_backend': setting}
+    backend = overrides.get('map_backend', 'grid_g')
     observer = request.getfixturevalue('observer_owner') if backend == 'observer' else None
     directory = stack.directory/'preparation'
     directory.mkdir()
@@ -129,6 +131,7 @@ def prepare_stack(native_stack,request):
         geometric_slot_limit=2048,evidence_dir=str(directory/'boundaries'))
     if observer is None:params.update(map_backend='grid_g',cargo_map_resolution_m='0.05')
     else:params.update(observer_geometry_file=str(observer.geometry),observer_config_file=str(observer.config))
+    params.update(overrides)
     root=JointOperationPrepareNode(context=owner.context,
         parameter_overrides=[Parameter(k,value=v) for k,v in params.items()])
     # Synthetic acquisitions/joints in this native-only fixture are at12s.
@@ -171,8 +174,8 @@ def prepare_stack(native_stack,request):
     (directory/'original_detection.cdr').write_bytes(serialize_message(request.detection))
     if g_map is not None:g_map.snapshot_receipt()
     (directory/'original_scene.cdr').write_bytes(serialize_message(scene))
-    def call(current):
-        future=client.call_async(current);limit=time.monotonic()+15.
+    def call(current, *, timeout_s=15.):
+        future=client.call_async(current);limit=time.monotonic()+timeout_s
         while not future.done() and time.monotonic()<limit: time.sleep(.01)
         assert future.done(),'prepare callback did not return within bounded gate'
         return future.result()

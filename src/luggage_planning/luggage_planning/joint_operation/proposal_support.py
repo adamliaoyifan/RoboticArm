@@ -8,6 +8,7 @@ import math
 import numpy as np
 
 from luggage_description.container_geometry import normalize_descriptor
+from luggage_description.placement_rotation import placement_rotation
 from luggage_packing.horizontal_contact_support import HorizontalContactSupport
 from luggage_packing.placement_solver import _default_params
 from luggage_planning.placement_prior.contracts import Transform
@@ -23,11 +24,11 @@ class ProposalSupport:
                           if min_support_ratio is None else min_support_ratio)
 
     def rebind(self, pose):
-        x, y, z, w = pose.quaternion_xyzw
-        yaw = 2 * math.atan2(z, w)
-        if abs(x) > 1e-8 or abs(y) > 1e-8 or abs(math.remainder(yaw, math.pi/2)) > 1e-6:
+        try:
+            extents = placement_rotation(pose.quaternion_xyzw).extents(self.dimensions)
+        except ValueError:
             return None
-        footprint = self.dimensions[:2][::-1] if round(yaw/(math.pi/2)) % 2 else self.dimensions[:2]
+        footprint = extents[:2]
         center = pose.translation[:2]
         origin, resolution = self.model.origin_xy_container, self.model.resolution
         first = [math.floor((center[a]-footprint[a]/2-origin[a])/resolution+1e-9) for a in range(2)]
@@ -43,5 +44,5 @@ class ProposalSupport:
             return None
         if self.model.evaluate(center, footprint, bottom, self.min_ratio)['reason']:
             return None
-        return Transform((*center, self.floor_z_container+bottom+self.dimensions[2]/2),
+        return Transform((*center, self.floor_z_container+bottom+extents[2]/2),
                          pose.quaternion_xyzw)

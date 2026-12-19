@@ -30,7 +30,7 @@ from luggage_planning.joint_operation.candidates import propose_contacts
 from luggage_planning.joint_operation.placement_batches import placement_stream, interleave_candidate_streams
 from luggage_planning.joint_operation.candidate_geometry import materialize_candidate
 from luggage_planning.joint_operation.placement_coverage import group_placements_by_region
-from luggage_planning.joint_operation.orientations import horizontal_orientation
+from luggage_planning.joint_operation.orientations import placement_orientation
 from luggage_planning.joint_operation.search_schedule import pose_key, diverse_members
 from luggage_planning.joint_operation.placement_frontier import FrontierCursor, rank_placements, is_floor_placement, pair_boundary_groups
 from luggage_planning.joint_operation.contracts import DIRECTED_CONTACT_REVERSALS
@@ -510,7 +510,7 @@ class PreparationCandidateSource:
         self.selected = candidate
         self.accounting.branch(candidate, target, status='native_candidate')
         self.owner.search_policy.native_opportunity(self.schedule, self.region(target))
-        self.schedule.candidate_groups[candidate.candidate_id] = (*self.region(target), horizontal_orientation(target.container_from_box).value)
+        self.schedule.candidate_groups[candidate.candidate_id] = (*self.region(target), placement_orientation(target.container_from_box).value)
         self.search_evidence.candidate_yielded()
         self.trace.append(('candidate_scheduled', candidate.candidate_id,
             'floor' if self.floor(target) else 'upper',

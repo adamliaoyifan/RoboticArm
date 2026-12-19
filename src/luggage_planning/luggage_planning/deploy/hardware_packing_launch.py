@@ -22,6 +22,7 @@ from luggage_planning.deploy.ranker_launch import launch_ranker, ranker_binding
 def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
                   observer_config, vacuum_backend, collision_margin_m, vertical_collision_margin_m,
                   search_mode='legacy',pipeline_mode='reference',placement_policy='legacy',settled_geometry_policy_file='',settled_geometry_calibration_file='',
+                  search_allowed_orientations='wdh,dwh',
                   map_sources='lidar', lidar_topic='/livox/lidar', lidar_frame='livox_frame',
                   require_settled=False, deskew_enabled=True, self_mask_padding_m=None,
                   external_map=False, resolution_override='', position_ranker='native', policy_weights=''):
@@ -32,7 +33,11 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
     from luggage_planning.joint_operation.pipeline_configuration import PipelineConfiguration
     PipelineConfiguration(pipeline_mode)
     from luggage_planning.joint_operation.search_configuration import SearchConfiguration
-    SearchConfiguration(mode=search_mode,placement_policy=placement_policy)
+    from luggage_planning.joint_operation.orientations import check_orientation_backend
+    search = SearchConfiguration(mode=search_mode, placement_policy=placement_policy,
+        allowed_orientation_ids=tuple(v.strip() for v in search_allowed_orientations.split(',')))
+    check_orientation_backend(search.allowed_orientation_ids, native_ranker=position_ranker == 'native')
+    orientations = [v.value for v in search.allowed_orientation_ids]
     binding = ranker_binding(launch_ranker(dict(scene_tf_config=scene, operation_search_mode=search_mode,
         operation_position_ranker=position_ranker, operation_policy_weights=policy_weights)))
     from luggage_planning.joint_operation.spatial_error_policy import phase_geometry_parameters
@@ -60,6 +65,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         atlas_enabled=False,atlas_mode='disabled',
         enable_legacy_interfaces=False)
     receipt = dict(pipeline='joint_operation',entry='hardware_packing',scene_revision=revision,
+        search_allowed_orientations=orientations,
         phase_geometry=phase_parameters,search_mode=search_mode,pipeline_mode=pipeline_mode,placement_policy=placement_policy,
         model_sha256=model.model_sha256,scene_config=str(Path(scene).resolve()),
         map_owner=dict(backend='observer',resolution_m=owner.resolution_m,
@@ -89,6 +95,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
                 operation_state_file=str(folder/'operation_state.json'),operation_evidence_dir=str(folder/'execution'))]),
         Node(package='luggage_planning',executable='joint_operation_prepare_node.py',name='joint_operation_prepare',
             output='screen',parameters=[common,kinematics,dict(evidence_dir=str(folder/'prepare'),
+                search_allowed_orientations=orientations,
                 **{key: ParameterValue(value, value_type=str) for key, value in binding.items()})])]
     for executable,name in (('grasp_local_check_node','grasp_local_check'),
                             ('snapshot_joint_path_node','snapshot_joint_path'),

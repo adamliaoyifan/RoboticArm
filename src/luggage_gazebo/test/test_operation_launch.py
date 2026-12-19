@@ -367,7 +367,17 @@ def test_unknown_o_input_selection_refuses_before_launch():
         operation_o_sources({'operation_o_sources':'disabled'})
 
 
-@pytest.mark.parametrize('mode',['legacy','shared','joint','batched'])
+@pytest.mark.parametrize('setting,reason', [
+    (dict(operation_cpp_decision=True), 'CPP_DECISION_REQUIRES_WDH_DWH'),
+    (dict(operation_position_ranker='hybrid'), 'DEPTH_UP_REQUIRES_NATIVE_POSITION_RANKER'),
+])
+def test_depth_up_rejects_incompatible_search_backends(setting, reason):
+    from luggage_gazebo.operation_launch import operation_search_parameters
+    with pytest.raises(ValueError, match=reason):
+        operation_search_parameters(dict(setting, operation_search_allowed_orientations='whd,hwd'))
+
+
+@pytest.mark.parametrize('mode',['legacy','shared','joint','batched','canonical'])
 def test_search_mode_and_orientation_subset_reach_composition(mode):
     from luggage_gazebo.operation_launch import operation_search_parameters
     selected=operation_search_parameters(dict(operation_search_mode=mode,
@@ -376,7 +386,10 @@ def test_search_mode_and_orientation_subset_reach_composition(mode):
                           pipeline_mode='reference',placement_policy='legacy')
     assert operation_search_parameters({})['search_mode']=='legacy'
     with pytest.raises(ValueError,match='UNSUPPORTED_OPERATION_ORIENTATION'):
-        operation_search_parameters(dict(operation_search_allowed_orientations='wdh,whd'))
+        operation_search_parameters(dict(operation_search_allowed_orientations='wdh,dhw'))
+    four = operation_search_parameters(dict(operation_search_mode=mode,
+        operation_search_allowed_orientations='wdh,dwh,whd,hwd'))
+    assert four['search_allowed_orientations'] == ['wdh','dwh','whd','hwd']
 
 
 def test_capacity_runs_have_separate_proposal_caches_and_legacy_default(tmp_path):

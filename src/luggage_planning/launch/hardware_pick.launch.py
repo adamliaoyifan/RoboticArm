@@ -202,6 +202,8 @@ def _frame_nodes(context, *args, **kwargs):
             position_ranker=LaunchConfiguration('operation_position_ranker', default='native').perform(context),
             policy_weights=LaunchConfiguration('operation_policy_weights', default='').perform(context),
             search_mode=LaunchConfiguration('operation_search_mode',default='legacy').perform(context),
+            search_allowed_orientations=LaunchConfiguration(
+                'operation_search_allowed_orientations',default='wdh,dwh').perform(context),
             settled_geometry_policy_file=LaunchConfiguration('operation_settled_geometry_policy_file',default='').perform(context),
             settled_geometry_calibration_file=LaunchConfiguration('operation_settled_geometry_calibration_file',default='').perform(context),
             collision_margin_m=float(LaunchConfiguration('collision_margin_m').perform(context)),
@@ -580,6 +582,7 @@ def _launch_description():
             DeclareLaunchArgument('operation_placement_policy',default_value='legacy',choices=['legacy','priority']),
         DeclareLaunchArgument('operation_pipeline_mode',default_value='reference',choices=['reference','deduplicated','prefetched']),
             DeclareLaunchArgument('operation_search_mode',default_value='legacy'),
+            DeclareLaunchArgument('operation_search_allowed_orientations',default_value='wdh,dwh'),
             DeclareLaunchArgument('operation_position_ranker', default_value='native'),
             DeclareLaunchArgument('operation_policy_weights', default_value=''),
             DeclareLaunchArgument('operation_settled_geometry_policy_file',default_value=''),

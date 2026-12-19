@@ -73,3 +73,17 @@ def test_two_mm_growth_crossing_real_boundary_refuses(defect):
     for size,expected in (((.12,.10,.1),True),((.124,.10,.1),False)):
         gate=SelectedPoseAdmission(surface,size,volume_verifier=KnownFreeVolume(evidence),params={'hull_margin':0.})
         assert (gate(gate.candidate(target,0.)) is None)==expected
+
+
+@pytest.mark.parametrize('quaternion,span_x', [
+    ((math.sqrt(.5), 0., 0., math.sqrt(.5)), .12),  # WHD
+    ((.5, .5, .5, .5), .08),                       # HWD
+])
+@pytest.mark.parametrize('gap,reason', [(.049, 'same_layer_clearance'), (.050, None)])
+def test_side_footprint_preserves_requested_layout_gap(quaternion, span_x, gap, reason):
+    surface, evidence = observed_map()
+    neighbor = dict(center_xy=(span_x/2 + gap + .02, 0.), size_lw=(.04, .10),
+                    z_bottom=.53, z_top=.63)
+    gate = SelectedPoseAdmission(surface, (.12, .10, .08), volume_verifier=KnownFreeVolume(evidence),
+        placed_aabbs=[neighbor], params={'same_layer_clearance_m': .05})
+    assert gate.pose_verdict((0., 0., .58), quaternion)['reason'] == reason

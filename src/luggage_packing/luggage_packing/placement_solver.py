@@ -356,7 +356,9 @@ def _same_layer_reason(candidate, placed_aabbs, floor_z, clearance_m,
             other["cx"], other["cy"], other["yaw"],
             other["length"] + float(clearance_m),
             other["width"] + float(clearance_m))
-        if _polygon_overlaps(grown, other_grown):
+        # These rectangles include the requested layout gap. Only allow
+        # roundoff here. Physical overlap retains the shared contact tolerance.
+        if _polygon_overlaps(grown, other_grown, tolerance=PENETRATION_EPS_M):
             return REASON_SAME_LAYER_CLEARANCE
     return None
 
@@ -814,7 +816,7 @@ def retain_directed_candidates(candidates, limit, *, clearance_hints=None):
     groups = {}
     for candidate in candidates:
         heading = round(float(candidate['heading_theta']) % (2 * math.pi), 8)
-        groups.setdefault(heading, []).append(candidate)
+        groups.setdefault((candidate.get('depth_up', False), heading), []).append(candidate)
     selected, identities = [], set()
 
     def retain(candidate):
