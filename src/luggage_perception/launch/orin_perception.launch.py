@@ -167,6 +167,9 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("pickup_in_process", default_value="false"),
+            DeclareLaunchArgument("publish_box_top", default_value="false"),
+            DeclareLaunchArgument("async_suction", default_value="false"),
+            DeclareLaunchArgument("publish_plane_trace", default_value="false"),
             DeclareLaunchArgument("publish_suction_top_domain", default_value="false"),
             DeclareLaunchArgument("pickup_compatibility_outputs", default_value="false"),
             DeclareLaunchArgument("pickup_evidence_dir", default_value="auto",
@@ -237,7 +240,8 @@ def generate_launch_description():
                     **{name: LaunchConfiguration(name) for name in (
                         "scene_tf_config", "preprocessor_config", "pickup_mode",
                         "pickup_in_process", "pickup_compatibility_outputs", "pickup_evidence_dir", "semantic_device",
-                        "publish_overlay", "publish_suction_top_domain")},
+                        "publish_overlay", "publish_suction_top_domain",
+                        "publish_box_top", "async_suction", "publish_plane_trace")},
                 }.items(),
                 condition=start_perception,
             ),

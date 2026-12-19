@@ -189,14 +189,14 @@ def test_capture_failure_does_not_change_successful_view_wire(adopted,failure,ca
     elif failure=='callback':assert 'optional callback failed' in caplog.text
 
 
-def test_detector_constructor_wires_successful_named_reads_to_capture(adopted,monkeypatch):
+def test_detector_constructor_wires_successful_named_reads_to_capture(adopted):
     import rclpy
     f=adopted
     request,context,_,_=f.stage(12_000_000_000)
     # No sensor stream or estimator work is needed to exercise actual port wiring.
-    monkeypatch.setattr(f.detector.LuggageDetector,'_estimate_worker',lambda self:None)
     node=None
-    rclpy.init(domain_id=175,args=['--ros-args','-p','use_semantic:=true',
+    import os
+    rclpy.init(domain_id=int(os.environ.get("ROS_DOMAIN_ID", 175)),args=['--ros-args','-p','use_semantic:=true',
         '-p','top_surface_mode:=dynamic','-p','publish_suction_top_domain:=true'])
     try:
         node=f.detector.LuggageDetector()
@@ -207,6 +207,5 @@ def test_detector_constructor_wires_successful_named_reads_to_capture(adopted,mo
         assert len(list((f.root/'inputs').glob('case-*')))==1
     finally:
         if node is not None:
-            node._estimate_thread.join(timeout=1.)
             node.destroy_node()
         rclpy.shutdown()

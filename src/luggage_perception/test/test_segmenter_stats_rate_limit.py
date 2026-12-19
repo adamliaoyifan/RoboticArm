@@ -92,6 +92,25 @@ class TestSegmenterStatsRateLimit(unittest.TestCase):
         self.assertEqual(len(node._stats_pub.messages), 1)
         return json.loads(node._stats_pub.messages[0].data)
 
+    def test_overlay_has_independent_bgr_payloads(self):
+        import numpy as np
+        from builtin_interfaces.msg import Time
+
+        node = self._node(0.0)
+        node._overlay_ok = True
+        node._overlay_pub = _Pub()
+        rgb = np.zeros((180, 320, 3), dtype=np.uint8)
+        for sec in (1, 2):
+            rgb[:, :, 0] = sec
+            node._publish_overlay(rgb, _Output(), Time(sec=sec))
+        self.assertEqual(len(node._overlay_pub.messages), 2)
+        for sec, msg in enumerate(node._overlay_pub.messages, 1):
+            self.assertEqual(msg.header.stamp.sec, sec)
+            self.assertEqual(msg.encoding, "bgr8")
+            self.assertEqual(msg.step, 320 * 3)
+            self.assertEqual(len(msg.data), 180 * msg.step)
+            self.assertEqual(list(msg.data[:3]), [0, 0, sec])
+
     def test_immediate_path_carries_spawn_identity(self):
         node = self._node(0.0)
         node._publish_stats(_Output())

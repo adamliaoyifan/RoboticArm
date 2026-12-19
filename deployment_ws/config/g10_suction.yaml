@@ -1,0 +1,4 @@
+# G10 本机预扫描推演。null 仅记录峰谷差，恢复筛选时填写正数，单位 mm。
+max_peak_to_valley_mm: null
+# 仅在同时加载只读相机预览时启用。false 恢复原吸取域算法。
+measured_foam: true

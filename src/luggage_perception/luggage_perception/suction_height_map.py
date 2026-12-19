@@ -203,15 +203,12 @@ def build_height_map(depth_mm, intrinsics, optical_to_world, top,
             valid_grid.astype(np.int64), axis=0), axis=1)
 
         def _win_sum(s):
-            ii = np.arange(2, nu - 2)[:, None]
-            jj = np.arange(2, nv - 2)[None, :]
             acc = np.zeros((nu - 4, nv - 4), dtype=np.float64)
-            for dr in (-2, -1, 0, 1, 2):
-                for dc in (-2, -1, 0, 1, 2):
-                    acc += (s[ii + dr + 1, jj + dc + 1]
-                            - s[ii + dr, jj + dc + 1]
-                            - s[ii + dr + 1, jj + dc]
-                            + s[ii + dr, jj + dc])
+            for i in range(5):
+                for j in range(5):
+                    tile = s[i:i+nu-3, j:j+nv-3]
+                    acc += (tile[1:, 1:] - tile[:-1, 1:]
+                            - tile[1:, :-1] + tile[:-1, :-1])
             return acc
 
         cnt = np.zeros((nu, nv), dtype=np.float64)

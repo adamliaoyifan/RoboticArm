@@ -24,7 +24,7 @@ from __future__ import division
 import math
 import time
 from dataclasses import dataclass, field
-from typing import Optional, Sequence
+from typing import Optional
 
 import numpy as np
 
@@ -264,7 +264,7 @@ class PlatformFreeDetector:
                source="measure", geometry_ok=True,
                raw_same_stamp=True, platform_z=None, stamp_sec=0.0,
                cargo_segmented=True, geometry_gate_reason=None,
-               top_surface=None):
+               top_surface=None, pickup_support=None):
         """Run one acquisition through the gate.
 
         ``raw_points_world`` is the preprocessed raw depth cloud decoded
@@ -329,7 +329,7 @@ class PlatformFreeDetector:
         _t0 = time.monotonic()
         support, gate, admitted = self._fit_support(
             top, raw_points_world, source, geometry_ok, raw_same_stamp,
-            stamp_sec, geometry_gate_reason, timing=timing)
+            stamp_sec, geometry_gate_reason, timing=timing, pickup_support=pickup_support)
         timing["support_gate_total_ms"] = (
             time.monotonic() - _t0) * 1000.0
         result.support = support
@@ -353,7 +353,7 @@ class PlatformFreeDetector:
 
     def _fit_support(self, top, raw_points_world, source, geometry_ok,
                      raw_same_stamp, stamp_sec, geometry_gate_reason=None,
-                     timing=None):
+                     timing=None, pickup_support=None):
         """Gate + fit the local support plane. Returns (support, gate, admitted).
 
         Stability-window policy (PF-R5 field evidence): only *positive
@@ -393,6 +393,12 @@ class PlatformFreeDetector:
                     stamp=float(stamp_sec),
                     reason=DETECT_SUPPORT_STAMP_MISMATCH),
                 "raw_stamp_mismatch", False)
+        if pickup_support is not None:
+            try:
+                return pickup_support(raw_points_world, top, self.config), "", True
+            except ValueError as error:
+                return (SupportPlaneEstimate(support_z=float("nan"), stamp=float(stamp_sec),
+                                             reason=str(error)), str(error), False)
         support = estimate_local_support(
             np.asarray(raw_points_world, dtype=np.float64).reshape(-1, 3),
             top, _workspace_pair(self.config), self.config,

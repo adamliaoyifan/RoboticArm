@@ -170,7 +170,8 @@ def test_rollback_is_per_stream_and_disarms_unfinished_joins():
     assert not timeline.observe("mask", BASE - 249_999_999)
     assert timeline.observe("mask", BASE - 250_000_000)
     cls = node_type('semantic_point_filter', 'SemanticPointFilterNode')
-    node = cls.__new__(cls)
+    from detector_fixture import detector_stub
+    node = detector_stub(cls)
     node._camera = CameraTimeline()
     node._counts = {}
     node._tracker = SimpleNamespace(reset=lambda: None)
@@ -182,16 +183,18 @@ def test_rollback_is_per_stream_and_disarms_unfinished_joins():
 
 def test_detector_discards_a_join_from_a_previous_box():
     cls = node_type('luggage_detector', 'LuggageDetector')
-    node = cls.__new__(cls)
+    from detector_fixture import detector_stub
+    node = detector_stub(cls)
     node._use_semantic = node._box_epoch_seen = True
     node._box_id, node._box_generation = "next", 2
     node._camera = CameraTimeline()
     old = SimpleNamespace(generation=1, instance_id="previous")
-    node._emit_joined(old, None)
+    cloud = SimpleNamespace(header=SimpleNamespace(stamp=(1,0)))
+    node._emit_joined(node._snapshot(old, cloud))
     assert not node._current_instance(SimpleNamespace(generation=2, instance_id="previous"))
     current = SimpleNamespace(generation=2, instance_id="next")
     def switch_during_fit(*args, **kwargs):
         node._box_generation += 1
         return {}, None, {}
-    node._pca_from_cloud_msg = switch_during_fit
-    node._emit_joined(current, None)
+    node._measure = switch_during_fit
+    node._emit_joined(node._snapshot(current, cloud))

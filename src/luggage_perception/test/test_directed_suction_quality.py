@@ -251,3 +251,23 @@ def test_evaluator_factory_binds_actual_depth_acquisition_and_rejects_stale_repl
     # A pinned context remains internally coherent; caller freshness admission
     # still decides whether it can be used for a new operation.
     assert context.evaluate(uv, .37, deadline=1., max_refinements=3, clock=lambda:0.) == result
+
+
+def test_preview_records_span_without_disabling_other_gates(query, tmp_path):
+    from luggage_perception.pickup_region import preview_peak_to_valley_m
+    domain, grid, model = context_inputs()
+    config = tmp_path/'preview.yaml'
+    # Gentle repeated curvature within the other plane and step limits.
+    grid.smooth_h[:] = .001 * np.cos(np.arange(grid.shape[0])[:, None] * .25)
+    config.write_text('max_peak_to_valley_mm: 1')
+    model.max_peak_to_valley_m = preview_peak_to_valley_m(config)
+    assert model.max_peak_to_valley_m == .001
+    blocked = query(domain, grid, model)
+    assert blocked.reason == 'SUCTION_REJECT_PEAK_TO_VALLEY'
+    config.write_text('max_peak_to_valley_mm: null')
+    model.max_peak_to_valley_m = preview_peak_to_valley_m(config)
+    observed = query(domain, grid, model)
+    assert observed.accepted and dict(observed.metrics)['peak_to_valley'] > .001
+    assert observed.quality_policy_sha256 != blocked.quality_policy_sha256
+    model.max_rms_residual_m = .0001
+    assert query(domain, grid, model).reason == 'SUCTION_REJECT_RMS'

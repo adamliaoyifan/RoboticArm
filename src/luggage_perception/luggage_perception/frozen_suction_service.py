@@ -4,7 +4,7 @@ import logging
 import math
 import time
 
-from luggage_perception.directed_suction_quality import _digest
+from luggage_description.suction_contact_model import contact_policy_hash
 from luggage_perception.frozen_suction_observation import FrozenObservationBinding, FrozenSuctionObservations
 from luggage_perception.ros_suction_domain import require_matching_detection
 
@@ -64,7 +64,7 @@ class FrozenSuctionService:
                     'requested='+request.domain_sha256+':current='+current)
             require_matching_detection(context.domain,request.detection,generation=int(request.generation),
                 contact_model_hash=context.domain.contact_model_hash)
-            if (_digest(self.model_provider().as_dict()) != context.policy_sha256
+            if (contact_policy_hash(self.model_provider()) != context.policy_sha256
                     or (request.expected_quality_policy_sha256
                         and request.expected_quality_policy_sha256 != context.policy_sha256)):
                 raise ValueError('CURRENT_CONTACT_POLICY_MISMATCH')
@@ -76,7 +76,7 @@ class FrozenSuctionService:
                 binding = self.store.retain(request.request_id,request.observation_id,context,expected_epoch=epoch)
             # Model can change during copying; never publish a stale policy pin.
             if (self.store.lookup(binding) is None
-                    or _digest(self.model_provider().as_dict()) != binding.quality_policy_sha256):
+                    or contact_policy_hash(self.model_provider()) != binding.quality_policy_sha256):
                 self.store.revoke(binding.request_id,binding.observation_id)
                 raise ValueError('CURRENT_CONTACT_POLICY_CHANGED')
             camera = self.pickup_context(binding)
@@ -100,7 +100,7 @@ class FrozenSuctionService:
     def pickup_context(self, binding):
         """Read optional task-owned images under the current contact policy."""
         camera = self.store.pickup_context(binding)
-        if camera is None or _digest(self.model_provider().as_dict()) != binding.quality_policy_sha256:
+        if camera is None or contact_policy_hash(self.model_provider()) != binding.quality_policy_sha256:
             return None
         return camera
 
@@ -120,7 +120,7 @@ class FrozenSuctionService:
             deadline = started+request.budget_s
             binding = binding_from_message(request.binding)
             context = self.store.lookup(binding)
-            if context is None or _digest(self.model_provider().as_dict()) != binding.quality_policy_sha256:
+            if context is None or contact_policy_hash(self.model_provider()) != binding.quality_policy_sha256:
                 raise ValueError('FROZEN_QUALITY_SOURCE_NOT_CURRENT')
             forwarded = EvaluateDirectedSuctionV2.Request(domain_sha256=binding.domain_sha256,
                 detection=request.detection,generation=binding.generation,
@@ -131,7 +131,7 @@ class FrozenSuctionService:
             worker.replace_context(context)
             worker.handle(forwarded,response)
             if (self.clock() >= deadline or self.store.lookup(binding) is not context
-                    or _digest(self.model_provider().as_dict()) != binding.quality_policy_sha256):
+                    or contact_policy_hash(self.model_provider()) != binding.quality_policy_sha256):
                 raise ValueError('FROZEN_QUALITY_SOURCE_CHANGED_OR_DEADLINE')
             response.elapsed_s = max(0.,self.clock()-started)
         except Exception as error:
@@ -158,7 +158,7 @@ class FrozenSuctionService:
                 box_from_contact_frame=request.box_from_contact_frame,
                 current_model=self.model_provider(),deadline=deadline)
             if (self.clock() >= deadline or self.store.lookup(binding) is None
-                    or _digest(self.model_provider().as_dict()) != binding.quality_policy_sha256):
+                    or contact_policy_hash(self.model_provider()) != binding.quality_policy_sha256):
                 raise ValueError('FROZEN_ACTUAL_CONTACT_SOURCE_CHANGED_OR_DEADLINE')
             response.binding = binding_to_message(binding)
             response.attachment_geometry_sha256 = result.attachment_geometry_sha256

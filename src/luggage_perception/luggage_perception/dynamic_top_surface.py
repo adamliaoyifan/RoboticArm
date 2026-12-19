@@ -27,7 +27,7 @@ Key properties fixed by the approved plan
   (never stabilized by scene_tf or a catalog prior);
 - scene_tf / workspace / catalog values are never inputs to this module.
 
-Plane generation is fully deterministic (z-cluster seeds + fixed-iteration
+Plane generation is fully deterministic (z-cluster seeds + iteration-limited
 least-squares refinement; no RNG anywhere), so identical inputs produce
 byte-identical outputs. The module performs no I/O and imports nothing from
 ROS; the node layer looks up TF at the acquisition stamp and passes the
@@ -38,8 +38,7 @@ from __future__ import division
 
 import math
 import time
-from dataclasses import dataclass, field
-from typing import Optional, Sequence
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -176,17 +175,31 @@ def _world_points(depth_mm, component_mask, intrinsics, mat4):
 def _fit_plane_lsq(points):
     """Least-squares plane through points -> (unit normal (+Z-ish), d).
 
-    Returns ``(None, None)`` for degenerate input.
+    Use the smallest eigenvector of the 3x3 scatter matrix. Fall back
+    to the original SVD when that direction is poorly constrained.
     """
     if len(points) < 3:
         return None, None
+    points = np.asarray(points, dtype=np.float64)
     centroid = points.mean(axis=0)
     centered = points - centroid
-    try:
-        _, _, vt = np.linalg.svd(centered, full_matrices=False)
-    except np.linalg.LinAlgError:
+    scatter = centered.T @ centered
+    if not np.isfinite(scatter).all():
         return None, None
-    normal = vt[-1]
+
+    normal = None
+    try:
+        values, vectors = np.linalg.eigh(scatter)
+        if values[2] > 0 and values[1] - values[0] > values[2] * 1e-10:
+            normal = vectors[:, 0]
+    except np.linalg.LinAlgError:
+        pass
+    if normal is None:
+        try:
+            _, _, vt = np.linalg.svd(centered, full_matrices=False)
+        except np.linalg.LinAlgError:
+            return None, None
+        normal = vt[-1]
     norm = float(np.linalg.norm(normal))
     if norm < 1e-12:
         return None, None
@@ -201,9 +214,9 @@ def _plane_candidates(points, cfg):
     """All gravity-consistent planes; deterministic z-cluster + LSQ refits.
 
     Seeds come from z-bins of the grouping tolerance (each needing the
-    min inlier count); every seed is refined by a fixed number of
-    least-squares refits with inliers re-selected inside the grouping
-    tolerance. Duplicated refinements of one physical surface collapse.
+    min inlier count). Least-squares refinement stops at the configured
+    limit or when the inlier set stops changing. Duplicate refinements of
+    one physical surface collapse.
     """
     n = len(points)
     min_inliers = max(int(cfg.min_plane_inliers),
@@ -230,7 +243,11 @@ def _plane_candidates(points, cfg):
         inlier_idx = None
         for _ in range(max(1, int(cfg.refit_iterations))):
             dist = points @ normal + d
-            inlier_idx = np.abs(dist) <= bw
+            selected = np.abs(dist) <= bw
+            # The same ordered points give the same least-squares fit.
+            if inlier_idx is not None and np.array_equal(selected, inlier_idx):
+                break
+            inlier_idx = selected
             if int(inlier_idx.sum()) < min_inliers:
                 break
             fitted = _fit_plane_lsq(points[inlier_idx])
@@ -364,8 +381,29 @@ def _plane_basis(normal):
 
 
 def _convex_hull(points_2d):
-    """Monotone-chain hull; returns (m, 2) vertices CCW (m >= 3)."""
+    """Return CCW hull vertices, or sorted unique points for a line."""
     pts = np.asarray(points_2d, dtype=np.float64)
+    # Akl–Toussaint reduction. Only points strictly inside the polygon
+    # of directional extrema can be discarded. Keep near-edge points
+    # so the final chain still decides collinearity and edge order.
+    if len(pts) >= 256:
+        x, y = pts.T
+        indices = []
+        for projection in (x, y, x + y, x - y):
+            indices.extend((projection.argmin(), projection.argmax()))
+        inner = _monotone_chain(pts[indices])
+        if len(inner) >= 3:
+            span = max(float(np.ptp(x)), float(np.ptp(y)))
+            tolerance = 16 * np.finfo(np.float64).eps * span * span
+            inside = np.ones(len(pts), dtype=bool)
+            for a, b in zip(inner, np.roll(inner, -1, axis=0)):
+                dx, dy = b - a
+                inside &= dx * (y - a[1]) - dy * (x - a[0]) > tolerance
+            pts = pts[~inside]
+    return _monotone_chain(pts)
+
+
+def _monotone_chain(pts):
     order = np.lexsort((pts[:, 1], pts[:, 0]))
     pts = pts[order]
     # Drop duplicates for a strictly monotone chain.
@@ -379,13 +417,15 @@ def _convex_hull(points_2d):
         return ((a[0] - o[0]) * (b[1] - o[1])
                 - (a[1] - o[1]) * (b[0] - o[0]))
 
+    # Use native doubles in the scalar cross products of both hull passes.
+    vertices = pts.tolist()
     lower = []
-    for p in pts:
+    for p in vertices:
         while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
             lower.pop()
         lower.append(p)
     upper = []
-    for p in pts[::-1]:
+    for p in reversed(vertices):
         while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
             upper.pop()
         upper.append(p)

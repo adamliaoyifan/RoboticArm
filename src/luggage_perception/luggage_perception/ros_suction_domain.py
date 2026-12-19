@@ -83,6 +83,9 @@ def require_matching_detection(record, detection, *, generation, contact_model_h
             or detection.height_source != detection.HEIGHT_SOURCE_MEASURED_SUPPORT
             or (record.box_id,record.generation,record.stamp_ns,record.frame_id,record.contact_model_hash) !=
                (detection.id,generation,stamp_ns,detection.header.frame_id,contact_model_hash)
+            or any((candidate.model_hash, candidate.model_version) !=
+                   (contact_model_hash, record.contact_model_version)
+                   for candidate in getattr(detection, 'suction_candidates', ()))
             or record.box_xyz_world != (p.x,p.y,p.z)
             or record.box_quaternion_xyzw != (q.x,q.y,q.z,q.w)
             or record.box_wdh != (detection.width,detection.depth,detection.height)):

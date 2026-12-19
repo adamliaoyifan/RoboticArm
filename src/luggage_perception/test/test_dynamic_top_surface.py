@@ -21,6 +21,7 @@ from luggage_perception.dynamic_top_surface import (
     DETECT_DYNAMIC_TOP_NO_PLANE,
     DETECT_DYNAMIC_TOP_TOO_FEW_POINTS,
     DynamicTopConfig,
+    _convex_hull,
     estimate_dynamic_top_surface,
 )
 from luggage_perception.instance_depth_component import (
@@ -194,6 +195,28 @@ class TestErodeMask(unittest.TestCase):
 
 
 class TestLabelComponents(unittest.TestCase):
+
+    def test_runs_bridge_diagonals_but_not_empty_rows(self):
+        mask = np.array([[1, 0, 1, 0, 1, 0, 0, 1],
+                         [0, 1, 1, 1, 0, 0, 0, 1],
+                         [0, 0, 0, 0, 0, 0, 0, 0],
+                         [1, 1, 1, 1, 1, 1, 1, 1]], dtype=bool)
+        expected = np.array([[1, 0, 1, 0, 1, 0, 0, 2],
+                             [0, 1, 1, 1, 0, 0, 0, 2],
+                             [0, 0, 0, 0, 0, 0, 0, 0],
+                             [3, 3, 3, 3, 3, 3, 3, 3]])
+        for pad in (0, 3):
+            labels, count = label_components_8(np.pad(mask, pad))
+            self.assertEqual(count, 3)
+            np.testing.assert_array_equal(labels, np.pad(expected, pad))
+
+    def test_merged_labels_leave_no_gap(self):
+        mask = np.array([[1, 0, 1, 0, 0, 1],
+                         [0, 1, 0, 0, 0, 1]], dtype=bool)
+        labels, count = label_components_8(mask)
+        self.assertEqual(count, 2)
+        np.testing.assert_array_equal(labels, [[1, 0, 1, 0, 0, 2],
+                                               [0, 1, 0, 0, 0, 2]])
 
     def test_two_blobs_deterministic(self):
         mask = np.zeros((10, 12), dtype=bool)
@@ -448,6 +471,19 @@ class TestRectangleRecovery(unittest.TestCase):
                 instance_region=region)
             return result, comp
         return run_dynamic(depth, bbox)
+
+    def test_dense_patch_preserves_shallow_edge_and_vertex_order(self):
+        x, y = np.meshgrid(np.arange(31), np.arange(21))
+        points = np.column_stack((x.ravel(), y.ravel()))
+        # The shallow vertex is not extreme on any axis or diagonal.
+        points = np.vstack((points, [20, 20 + 1e-9], [30, 20], [0, 0]))
+        expected = [[0, 0], [30, 0], [30, 20], [20, 20 + 1e-9], [0, 20]]
+        np.testing.assert_array_equal(_convex_hull(points[::-1]), expected)
+
+    def test_collinear_patch_keeps_sorted_unique_points(self):
+        x = np.arange(300)
+        points = np.column_stack((x, 2 * x))
+        np.testing.assert_array_equal(_convex_hull(points[::-1]), points)
 
     def test_yawed_box_recovered(self):
         result, comp = self._run_box((0.55, 0.40), 30.0)

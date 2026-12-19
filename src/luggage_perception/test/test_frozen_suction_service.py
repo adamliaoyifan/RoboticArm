@@ -153,10 +153,10 @@ def test_real_detector_identity_callback_revokes_old_frozen_evidence(handler_cas
     path=Path(__file__).parents[1]/'scripts/luggage_detector_node.py'
     spec=importlib.util.spec_from_file_location('detector_frozen_epoch',path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    fake=SimpleNamespace(_box_generation=f.context.domain.generation,_box_id=f.context.domain.instance_id,
+    from detector_fixture import detector_stub
+    fake=detector_stub(module.LuggageDetector,_box_generation=f.context.domain.generation,_box_id=f.context.domain.instance_id,
         _box_epoch_seen=True,_gc_on_epoch=None,_directed_suction_service=directed,
-        _frozen_suction_service=f.handler,_join=SimpleNamespace(clear=lambda:None),
-        _frame_window=[],_raw_lock=threading.Lock(),_raw_buffer=[],_instance_mask_buffer=[],
+        _frozen_suction_service=f.handler,_frame_window=[],
         _pipeline=SimpleNamespace(epoch_carry=lambda:None),_view_lock=threading.Lock(),
         _latest_rgb=None,_view_wait=SimpleNamespace(note_box_id=lambda *args:False))
     assert module.LuggageDetector._current_directed_suction_context(fake) is f.context

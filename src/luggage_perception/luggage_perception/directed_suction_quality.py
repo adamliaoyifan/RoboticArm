@@ -14,6 +14,7 @@ import time
 
 import numpy as np
 
+from luggage_description.suction_contact_model import contact_policy_hash
 from luggage_perception.observed_contact_footprint import (
     check_observed_contact_footprint, project_contact_footprint,
 )
@@ -68,9 +69,8 @@ class DirectedSuctionContext:
     """Owned immutable sampling snapshot plus the actual effective policy.
 
     Construct through the evaluator's directed_quality_context(detection) so
-    the observed support and samples come from the same acquisition. The file
-    model hash alone does not cover runtime quality overrides; policy_sha256
-    deliberately covers every effective model field as well.
+    the observed support and samples come from the same acquisition. Rehash the
+    effective policy to detect stale or changed fields on retained snapshots.
     """
 
     domain: object
@@ -106,7 +106,7 @@ class DirectedSuctionContext:
         object.__setattr__(self,'pickup_view_reason',
             'PICKUP_VIEW_AVAILABLE' if pickup_view is not None else pickup_view_reason)
         object.__setattr__(self, '_model', copy.deepcopy(contact_model))
-        object.__setattr__(self, 'policy_sha256', _digest(self._model.as_dict()))
+        object.__setattr__(self, 'policy_sha256', contact_policy_hash(self._model))
         object.__setattr__(self, '_height_map', copy.copy(height_map))
         samples_hash = hashlib.sha256(b'directed-suction-samples-v1\0')
         for field in fields(height_map):

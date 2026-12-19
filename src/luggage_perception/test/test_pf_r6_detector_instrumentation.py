@@ -41,28 +41,18 @@ class TestPfR6LazyRawLookup(unittest.TestCase):
 
     def setUp(self):
         self.mod = _load_detector_module()
-        self.node = object.__new__(self.mod.LuggageDetector)
-        self.node._raw_buffer = OrderedDict()
-        self.node._raw_buffer_maxlen = 4
-        self.node._raw_lock = threading.Lock()
-        self.node._raw_counts = {
-            "raw_received": 0,
-            "raw_evicted": 0,
-            "raw_lookup_hit": 0,
-            "raw_lookup_miss": 0,
-            "raw_lookup_empty": 0,
-            "raw_lookup_decode_fail": 0,
-            "raw_lookup_tf_fail": 0,
-        }
+        from detector_fixture import detector_stub
+        from luggage_perception import ros_detector_measurement as measurement
+        self.measurement = measurement
+        self.node = detector_stub(self.mod.LuggageDetector)
         self.node._last_raw_lookup = {}
         self.node._cloud_data_frame = ""
         self.node._world_frame = "world"
         self.node._tf_buffer = object()
         # PF-R9 g2: the lazy lookup deprojects aligned depth locally.
         self.node._support_stride = 1
-        self.node._support_info_lock = threading.Lock()
         from luggage_perception.semantic_point_filter import CameraIntrinsics
-        self.node._support_intrinsics = CameraIntrinsics(
+        self.node._inputs.intrinsics = CameraIntrinsics(
             fx=1.0, fy=1.0, cx=0.0, cy=0.0, width=2, height=2)
         self.node._scratch_lock = threading.Lock()
         self.node._scratch_buffers = {}
@@ -71,19 +61,21 @@ class TestPfR6LazyRawLookup(unittest.TestCase):
         self.node._warn_throttled = self.warnings.append
 
     def test_raw_lookup_rejects_neighbor_stamp(self):
-        self.node._raw_buffer[(10, 0)] = _cloud(10, 0)
+        self.node._inputs.add_image((10, 0), _cloud(10, 0))
 
-        result = self.node._pop_raw_world_with_retry(
-            (10, 1), attempts=1, period_sec=0.0)
-
+        result = self.node._support_points(self._snapshot((10, 1)))
         self.assertIsNone(result)
-        self.assertEqual(self.node._raw_counts["raw_lookup_miss"], 1)
+        self.assertEqual(self.node._inputs.counts["raw_lookup_miss"], 1)
         self.assertEqual(
             self.node._last_raw_lookup["raw_lookup_status"], "miss")
         self.assertEqual(
             self.node._last_raw_lookup["raw_lookup_key"], [10, 1])
 
-    def test_raw_lookup_retries_same_stamp_before_miss(self):
+    def _snapshot(self, key):
+        return self.node._inputs.snapshot(key, SimpleNamespace(instance_id="b", generation=1),
+                                          _cloud(*key), 1, 1, "fixture")
+
+    def test_late_depth_releases_parked_pair_without_changing_existing_snapshot(self):
         key = (11, 123)
         depth = np.array([[1000, 1000], [1000, 1000]], dtype=np.uint16)
         # stride 1, fx=fy=1, c=0: deprojection of z=1 m pixels (0,0)/(1,1)
@@ -97,43 +89,39 @@ class TestPfR6LazyRawLookup(unittest.TestCase):
             self.assertEqual((source, target), ("camera", "world"))
             return pts + 1.0, None
 
-        def sleep(_period):
-            self.node._raw_buffer[key] = _cloud(*key)
-
-        with mock.patch.object(self.mod.adapters, "depth_array_from_msg",
-                               side_effect=decode):
-            with mock.patch.object(self.mod, "_transform_points_to_world",
-                                   side_effect=transform):
-                with mock.patch.object(self.mod.time, "sleep",
-                                       side_effect=sleep):
-                    result = self.node._pop_raw_world_with_retry(
-                        key, attempts=2, period_sec=0.0)
+        before = self._snapshot(key)
+        pair = (before.yolo, before.cloud)
+        self.assertIsNone(self.node._inputs.park(key, pair))
+        self.node._inputs.add_image(key, _cloud(*key))
+        self.assertIsNone(self.node._support_points(before))
+        self.assertEqual(self.node._inputs.ready(), pair)
+        with mock.patch.object(self.mod.adapters, "depth_array_from_msg", side_effect=decode):
+            with mock.patch.object(self.measurement, "_transform_points_to_world", side_effect=transform):
+                result = self.node._support_points(self._snapshot(key))
 
         expected = np.array(
             [[0.0, 0.0, 1.0], [1.0, 0.0, 1.0],
              [0.0, 1.0, 1.0], [1.0, 1.0, 1.0]],
             dtype=np.float32) + 1.0
         self.assertTrue(np.allclose(result, expected))
-        self.assertEqual(self.node._raw_counts["raw_lookup_hit"], 1)
+        self.assertEqual(self.node._inputs.counts["raw_lookup_hit"], 1)
         self.assertEqual(
-            self.node._last_raw_lookup["raw_lookup_attempts"], 2)
+            self.node._last_raw_lookup["raw_lookup_attempts"], 1)
         self.assertEqual(
             self.node._last_raw_lookup["raw_lookup_status"], "hit")
 
     def test_raw_lookup_records_tf_failure(self):
         key = (12, 0)
-        self.node._raw_buffer[key] = _cloud(*key)
+        self.node._inputs.add_image(key, _cloud(*key))
         with mock.patch.object(
                 self.mod.adapters, "depth_array_from_msg",
                 return_value=np.array(
                     [[1000, 1000], [1000, 1000]], dtype=np.uint16)):
-            with mock.patch.object(self.mod, "_transform_points_to_world",
+            with mock.patch.object(self.measurement, "_transform_points_to_world",
                                    return_value=(None, "missing tf")):
-                result = self.node._pop_raw_world_with_retry(
-                    key, attempts=1, period_sec=0.0)
-
+                result = self.node._support_points(self._snapshot(key))
         self.assertIsNone(result)
-        self.assertEqual(self.node._raw_counts["raw_lookup_tf_fail"], 1)
+        self.assertEqual(self.node._inputs.counts["raw_lookup_tf_fail"], 1)
         self.assertEqual(
             self.node._last_raw_lookup["raw_lookup_status"], "tf_fail")
         self.assertEqual(self.node._last_raw_lookup["tf_error"], "missing tf")
@@ -203,6 +191,11 @@ class TestUnsettledGeometryRejectsDetect(unittest.TestCase):
         self.assertIn("extrapolation", text)
 
 
+def _job(yolo, cloud):
+    stamp = cloud.header.stamp
+    return SimpleNamespace(key=(stamp.sec, stamp.nanosec), yolo=yolo, cloud=cloud)
+
+
 class TestLatestEstimateQueue(unittest.TestCase):
 
     def setUp(self):
@@ -210,28 +203,28 @@ class TestLatestEstimateQueue(unittest.TestCase):
 
     def test_newer_replaces_waiting_pair(self):
         queue = self.mod.LatestEstimateQueue()
-        queue.submit("y1", _cloud(1, 0))
-        queue.submit("y2", _cloud(2, 0))
-        yolo, cloud = queue.take()
-        self.assertEqual(yolo, "y2")
-        self.assertEqual(cloud.header.stamp.sec, 2)
+        queue.submit(_job("y1", _cloud(1, 0)))
+        queue.submit(_job("y2", _cloud(2, 0)))
+        inputs = queue.take()
+        self.assertEqual(inputs.yolo, "y2")
+        self.assertEqual(inputs.cloud.header.stamp.sec, 2)
         self.assertEqual(queue.coalesced, 1)
 
     def test_older_does_not_replace_newer(self):
         queue = self.mod.LatestEstimateQueue()
-        queue.submit("y2", _cloud(2, 0))
-        queue.submit("y1", _cloud(1, 0))
-        yolo, cloud = queue.take()
-        self.assertEqual(yolo, "y2")
-        self.assertEqual(cloud.header.stamp.sec, 2)
+        queue.submit(_job("y2", _cloud(2, 0)))
+        queue.submit(_job("y1", _cloud(1, 0)))
+        inputs = queue.take()
+        self.assertEqual(inputs.yolo, "y2")
+        self.assertEqual(inputs.cloud.header.stamp.sec, 2)
         self.assertEqual(queue.coalesced, 1)
 
     def test_bounded_trace_preserves_latest_only_behavior(self):
         queue = self.mod.LatestEstimateQueue(trace_enabled=True)
         for stamp in range(300):
-            queue.submit(str(stamp), _cloud(stamp, 0))
-        queue.submit("old", _cloud(1, 0))
-        self.assertEqual(queue.take()[0], "299")
+            queue.submit(_job(str(stamp), _cloud(stamp, 0)))
+        queue.submit(_job("old", _cloud(1, 0)))
+        self.assertEqual(queue.take().yolo, "299")
         trace = queue.trace_snapshot()
         self.assertEqual(len(trace), 256)
         self.assertEqual([r["event"] for r in trace[-2:]], ["discard_older", "take"])
@@ -255,19 +248,19 @@ class TestLatestEstimateQueue(unittest.TestCase):
                 Time(sec=1,nanosec=nsec), "world", source=source)
         queue = self.mod.LatestEstimateQueue(trace_enabled=True,
             retain_pending=lambda old,new:self.mod.LuggageDetector._retain_measured_estimate(node,old,new))
-        queue.submit(measured,cloud(0,"measure"))
-        queue.submit(held,cloud(100_000_000,"hold_track"))
-        self.assertIs(queue.take()[0],measured)
+        queue.submit(_job(measured,cloud(0,"measure")))
+        queue.submit(_job(held,cloud(100_000_000,"hold_track")))
+        self.assertIs(queue.take().yolo,measured)
         self.assertEqual(queue.trace_snapshot()[-2]["event"],"retain_measure")
-        queue.submit(measured,cloud(0,"measure"))
+        queue.submit(_job(measured,cloud(0,"measure")))
         now[0]=2_100_000_000
-        queue.submit(held,cloud(100_000_000,"hold_track"))
-        self.assertIs(queue.take()[0],held)
+        queue.submit(_job(held,cloud(100_000_000,"hold_track")))
+        self.assertIs(queue.take().yolo,held)
         now[0]=1_200_000_000
-        queue.submit(measured,cloud(0,"measure"))
+        queue.submit(_job(measured,cloud(0,"measure")))
         node._box_generation=3
-        queue.submit(held,cloud(100_000_000,"hold_track"))
-        self.assertIs(queue.take()[0],held)
+        queue.submit(_job(held,cloud(100_000_000,"hold_track")))
+        self.assertIs(queue.take().yolo,held)
 
     def test_close_unblocks_take(self):
         queue = self.mod.LatestEstimateQueue()

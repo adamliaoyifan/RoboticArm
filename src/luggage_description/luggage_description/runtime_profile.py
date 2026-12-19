@@ -8,6 +8,8 @@ import hashlib
 import json
 from pathlib import Path
 
+import yaml
+
 from .frame_contracts import ContractError
 
 PROFILE_SENTINEL = "__profile__"
@@ -51,12 +53,38 @@ def flatten_profile(data):
     return result
 
 
+class StrictLoader(yaml.SafeLoader):
+    """SafeLoader that rejects duplicate mapping keys."""
+
+
+def _no_duplicate_keys(loader, node, deep=False):
+    mapping = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        try:
+            duplicate = key in mapping
+        except TypeError:
+            raise yaml.constructor.ConstructorError(
+                None, None, "unhashable key %r" % (key,), key_node.start_mark)
+        if duplicate:
+            raise yaml.constructor.ConstructorError(
+                None, None, "duplicate key %r" % (key,), key_node.start_mark)
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+StrictLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _no_duplicate_keys)
+
+
 def load_profile(path):
     if not path:
         return {}
-    import yaml
-    with open(path, encoding="utf-8") as stream:
-        value = yaml.safe_load(stream)
+    try:
+        with open(path, encoding="utf-8") as stream:
+            value = yaml.load(stream, Loader=StrictLoader)
+    except yaml.YAMLError as error:
+        raise ValueError(f"INVALID_PROFILE: {error}") from error
     return flatten_profile({} if value is None else value)
 
 

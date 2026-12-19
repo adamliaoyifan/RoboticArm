@@ -374,6 +374,9 @@ class SemanticPointFilterNode(Node):
             self._store(
                 self._instances, _stamp_key(msg), msg,
                 "instance_buffer_evicted")
+            joined = self._take_newest_join()
+        if joined is not None:
+            self._process_joined(*joined)
 
     def _clear_joins(self):
         self._depths.clear()
