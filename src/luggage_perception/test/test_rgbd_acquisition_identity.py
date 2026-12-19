@@ -65,6 +65,21 @@ def pair(core, base=BASE, delta=0):
     return core.update_rgb(rgb)
 
 
+def published_products(obs):
+    cls = node_type('sensor_preprocessor', 'SensorPreprocessorNode')
+    sent = {}
+    def publisher(name):
+        return SimpleNamespace(publish=lambda msg: sent.update({name: msg}),
+                               get_subscription_count=lambda: 1)
+    node = SimpleNamespace(
+        _pub_color=publisher("color"), _pub_depth=publisher("depth"),
+        _pub_color_info=publisher("color_info"), _pub_depth_info=publisher("depth_info"),
+        _d1_bytes={"color": 0, "depth": 0}, _frame_scene_revision="",
+        _d1_note=lambda *args: None)
+    cls._publish_observation(node, obs)
+    return sent
+
+
 @pytest.mark.parametrize('delta', [
     0, 1, -1, 4_999_999, 5_000_000, 5_000_001, 49_999_999, 50_000_000, 50_000_001,
 ])
@@ -79,17 +94,7 @@ def test_publication_uses_each_exposure_and_current_pair_limits(delta):
     assert obs.depth_dt == abs(delta) / 1e9
     assert obs.color_info.stamp_key == adapters.stamp_key(stamp(BASE))
     assert obs.depth_info.stamp_key == adapters.stamp_key(stamp(BASE + delta))
-    cls = node_type('sensor_preprocessor', 'SensorPreprocessorNode')
-    sent = {}
-    def publisher(name):
-        return SimpleNamespace(publish=lambda msg: sent.update({name: msg}),
-                               get_subscription_count=lambda: 1)
-    node = SimpleNamespace(
-        _pub_color=publisher("color"), _pub_depth=publisher("depth"),
-        _pub_color_info=publisher("color_info"), _pub_depth_info=publisher("depth_info"),
-        _d1_bytes={"color": 0, "depth": 0}, _frame_scene_revision="",
-        _d1_note=lambda *args: None)
-    cls._publish_observation(node, obs)
+    sent = published_products(obs)
     for name in ("color", "depth", "color_info", "depth_info"):
         header = sent[name].header
         assert header.frame_id == FRAME

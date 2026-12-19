@@ -1,4 +1,4 @@
-"""Static composition checks that do not require D555 hardware."""
+"""Composition and wire checks that do not require D555 hardware."""
 
 from pathlib import Path
 
@@ -108,13 +108,16 @@ def test_layered_site_profiles_stay_self_consistent():
 
 
 def test_preprocessor_node_publishes_each_product_with_its_own_stamp():
-    source = (
-        PACKAGE / "scripts" / "sensor_preprocessor_node.py").read_text()
-    # A blanket rewrite to primary_stamp would make a tolerance pair look
-    # like one exposure to every exact-stamp consumer.
-    assert "color_stamp = adapters.sec_to_stamp(obs.rgb_stamp)" in source
-    assert "depth_stamp = adapters.sec_to_stamp(obs.depth_stamp)" in source
-    assert "adapters.sec_to_stamp(obs.primary_stamp)" not in source
+    from test_rgbd_acquisition_identity import pair, preprocessor, published_products, stamp
+
+    last_ns = 1_797_038_500_999_999_999
+    for offset in (0, 1):
+        observation = pair(preprocessor(), base=last_ns, delta=offset)
+        products = published_products(observation)
+        for channel in ("color", "color_info"):
+            assert products[channel].header.stamp == stamp(last_ns)
+        for channel in ("depth", "depth_info"):
+            assert products[channel].header.stamp == stamp(last_ns + offset)
 
 
 def test_preprocessor_node_declares_camera_info_provenance():
