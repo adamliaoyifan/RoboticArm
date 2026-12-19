@@ -30,7 +30,10 @@ def settlement(states, floor_contacts, geometry, tail):
     points, deck = geometry
     rotation = Rotation.from_quat(values[:, 3:7])
     axes = rotation.as_matrix()
-    gaps = values[:, 2] - deck[:, 2].max() + (axes[:, 2] @ points.T).min(axis=1)
+    # Bound temporary storage even for the first box of a long multi-box run.
+    bottom = np.concatenate([(axes[i:i+256, 2] @ points.T).min(axis=1)
+                             for i in range(0, len(values), 256)])
+    gaps = values[:, 2] - deck[:, 2].max() + bottom
     if gaps.min() < -PENETRATION_TOLERANCE_M:
         raise ValueError(f'FLOOR_PENETRATION at sample {gaps.argmin()} gap={gaps.min()}')
     for i in (0, 1):

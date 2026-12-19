@@ -220,6 +220,16 @@ def evaluate(root, manifest, expected=None, assets=None):
             stage = 'audit'
             if cycle:
                 check_cycle(root, manifest, mode, assets, checks)
+                if mode == 'environment_pickup_truth':
+                    from chain_execution import check_scans, checked_paths
+                    from chain_timing import checked_boxes
+                    stage = 'perception'
+                    checks[stage]['lidar'] = check_scans(root, manifest, read(root/'hello.json')['epoch'])
+                    stage = 'execution'
+                    checks[stage]["uld"] = checked_paths(root, manifest, checks["decision"])
+                    checks[stage]['evidence'].extend(['steps.jsonl','vacuum.jsonl','hello.json'])
+                    checks[stage]['boxes'] = checked_boxes(root, manifest, checks['decision'])
+                    stage = 'audit'
             elif mode in ('camera', 'lidar'):
                 stage = 'perception'
                 checks[stage] = check_stream(root, mode, manifest)

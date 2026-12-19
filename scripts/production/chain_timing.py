@@ -79,12 +79,69 @@ def decision(world, cycle, frame, audit):
         raise ValueError('map or truth binding')
     return dict(occ=snapshot(world, source, geometry), planes=support(geometry, placement, source['content_sha256']),
                 request=request, map_revision=operation['map_revision'],
-                attempts=len(search['attempts']), support_ratio=placement['support_ratio'],
+                attempts=len(search['attempts']), attempt_reasons=[a['reason'] for a in search['attempts']],
+                placed_ids=[obj['id'] for obj in geometry['placed']],
+                support_ratio=placement['support_ratio'],
+                world_from_pick_tool=selected["world_from_pick_tool"],
+                world_from_release_tool=selected["world_from_release_tool"],
                 target_container_m=placement['container_from_box']['translation'],
                 yaw_deg=placement['directed_yaw_deg'],
                 release_gap_m=selected['chosen_vertical']['release_gap_m'],
                 plan=audit['plan'], certificate=audit['certificate'], legs=audit['legs'],
                 certified_samples=audit['certified_samples'], post_place_top_ratio=audit['top_ratio'])
+
+
+def checked_boxes(world, manifest, audit):
+    from chain_execution import execution
+    from math import dist
+    physical = execution(world, manifest)
+    driver = read(world/'operation/driver/manifest.json')
+    boxes = audit.get('boxes', [dict(audit, index=1)])
+    events = list(stream(world/'vacuum.jsonl'))
+    frames = list(stream(world/'truth_pickup.jsonl'))
+    by_seq = {f['seq']: f for f in frames}
+    for step in stream(world/'steps.jsonl'):
+        if step['seq'] in by_seq:
+            frame = by_seq[step['seq']]
+            if step['phase'] != 'PICKUP' or any(step[k] != frame[k] for k in ('arrival','pose','sim_ns','epoch')):
+                raise ValueError('truth sample mismatch')
+            frame.update(exposure_ns=frame['sim_ns'], published_ns=step['received_ns'])
+    result = []
+    previous = set()
+    for i, (cycle, box, motion, done) in enumerate(zip(
+            driver['cycles'], boxes, physical, driver['completed_boxes'], strict=True), 1):
+        request = cycle['request_id']
+        meta = read(world/'operation/prepare/cpp'/sha256(request.encode()).hexdigest()/'identity.json')
+        frame = only((f for f in frames if f['domain']==meta['operation']['observation_id']), 'truth')
+        timing = measure(cycle, frame, events, driver['stages'])
+        plan = decision(world, cycle, frame, box)
+        if (not i == cycle['index'] == box['index'] == done['index']
+                or done['plan_digest'] != plan['plan'] or not done['success']
+                or frame['arrival']['generation'] != 2*i-1
+                or set(plan['placed_ids']) != previous or plan['planes']['prior_boxes'] != i-1
+                or (i > 1 and plan['occ']['integrated_ns'] <= events[2*i-3]['switch']['sim_ns'])):
+            raise ValueError(f'PLACED_MAP_BINDING:{i}')
+        error = dist(motion['final_pose_container_xyz_xyzw'][:3], plan['target_container_m'])
+        if error > .02:
+            raise ValueError(f'PLACEMENT_ERROR:{i}')
+        result.append(dict(timing, **motion, target_error_m=error, decision=plan))
+        previous.add('joint-operation-placed:'+plan['plan'])
+    return result
+
+
+def completed_prefix(world, result):
+    """Expose driver-confirmed prefix without conferring acceptance on failed runs."""
+    path = world/'operation/driver/manifest.json'
+    if path.exists():
+        driver = read(path)
+        for i, (cycle, done) in enumerate(zip(driver.get('cycles', []), driver.get('completed_boxes', [])), 1):
+            if (cycle.get('status') != 'complete' or not done.get('success')
+                    or not cycle.get('placed') or done.get('index') != i or cycle.get('index') != i
+                    or not done.get('plan_digest') or cycle.get('plan_digest') != done['plan_digest']):
+                break
+            result['boxes'].append(dict(index=i, qualified=False, plan=done['plan_digest'],
+                                        cycle_wall_s=cycle['end']-cycle['begin']))
+    return result
 
 
 def report(folder, *, recheck=False):
@@ -112,9 +169,14 @@ def report(folder, *, recheck=False):
         from accept_simulation import evaluate
         acceptance = evaluate(world, manifest, expected=pin)
         result['recheck'] = dict(verdict=acceptance['verdict'], first_failure=acceptance['first_failure'])
-        if acceptance['exit_code']:
-            return result
-    elif process['exit']:
+    if acceptance['exit_code'] or process['exit']:
+        return completed_prefix(world, result)
+    if acceptance['mode'] == 'environment_pickup_truth':
+        from chain_execution import check_scans
+        result['lidar'] = check_scans(world, manifest, read(world/'hello.json')['epoch'])
+        result['boxes'] = checked_boxes(world, manifest, acceptance['checks']['decision'])
+        if result['boxes'] != acceptance['checks']['execution']['boxes']:
+            raise ValueError('execution audit mismatch')
         return result
     truth = acceptance['mode'] in ('newton_pickup_truth', 'environment_pickup_truth')
     if not truth and acceptance['mode'] not in ('production', 'environment_execution'):

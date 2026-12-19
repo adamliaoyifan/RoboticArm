@@ -98,6 +98,9 @@ def supervise_operation(launch, folder, args, env, budget, survey, manifest, rec
 
 
 def finish_run(folder, manifest, complete, limit, pidfile):
+    if (folder/'lidar_frames.jsonl').exists():
+        from chain_execution import lidar_profile
+        manifest.update(lidar_profile(folder))
     failure = folder/'failure.json'
     if failure.exists():
         try:

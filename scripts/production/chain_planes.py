@@ -91,7 +91,7 @@ def snapshot(world, source, geometry):
     from rclpy.serialization import deserialize_message
     from uld_occ_observer.srv import ReadSurface
     root = world / 'operation/prepare'
-    cursor, known, cells, complete = 0, 0, [], False
+    cursor, known, unknown, cells, complete = 0, 0, 0, [], False
     if source['producer'] != 'observer' or source['last_integrated_stamp_ns'] <= 0:
         raise ValueError('missing live OCC source')
     with (root/'boundaries.jsonl').open() as stream:
@@ -111,14 +111,18 @@ def snapshot(world, source, geometry):
                            ('geometry_hash','observed_revision','last_integrated_stamp_ns','config_digest'))
                     or page.next_cursor != cursor+len(page.x)):
                 raise ValueError('map page binding')
-            for x,y,count,occupied,z in zip(page.x, page.y, page.sensor_known_count,
+            for x,y,count,active,total,occupied,z in zip(page.x, page.y, page.sensor_known_count,
+                                             page.active_count, page.known_count,
                                              page.has_occupied, page.top_z, strict=True):
+                if not count <= total <= active:
+                    raise ValueError('invalid OCC counts')
+                unknown += active - total
                 known += count
                 if occupied and count:
                     cells.append((x,y,z))
             complete, cursor = page.done, page.next_cursor
     if not complete or not known:
         raise ValueError('incomplete OCC surface')
-    return dict(columns=cursor, known_voxels=known, occupied_columns=len(cells),
+    return dict(columns=cursor, known_voxels=known, unknown_voxels=unknown, occupied_columns=len(cells),
                 **region_summary(cells, geometry),
                 integrated_ns=source['last_integrated_stamp_ns'], digest=source['content_sha256'])
