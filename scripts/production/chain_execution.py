@@ -21,18 +21,33 @@ def check_scans(world, manifest, epoch):
     if (any(manifest.get(k) != v for k, v in required.items())
             or lidar_profile(world) != required):
         raise ValueError('LIDAR_PROFILE')
-    previous = count = 0
+    previous = count = empty = 0
     for r in stream(world/'lidar_frames.jsonl'):
         if r['kind'] != 'frame':
             continue
-        if (r['epoch'] != epoch or r['frame_seq'] != count or r['header_ns'] <= previous
-                or not r['t0_ns'] <= r['stamp_min_ns'] < r['stamp_max_ns'] <= r['header_ns']
+        # The publisher computes stamp extrema on finite returns only. During
+        # a return motion a complete scan can miss the entire scene.
+        hits, dense, misses = r['n_hits'], r['n_dense'], r['n_inf']
+        low, high = r['stamp_min_ns'], r['stamp_max_ns']
+        start, end = r['t0_ns'], r['header_ns']
+        if (r['epoch'] != epoch or r['frame_seq'] != count or start >= end
+                or (count and start != previous) or end <= previous
                 or r['motion']['gap_ns'] or r['motion']['casts_clamped']
-                or not 0 < r['n_hits'] <= r['n_dense'] or not r['wire_sha256']):
+                or not all(type(x) is int and x >= 0 for x in (hits, dense, misses))
+                or not dense or hits + misses != dense or not r['wire_sha256']):
             raise ValueError(f'LIDAR_FRAME:{count}')
-        previous = r['header_ns']
+        if hits == 0:
+            if low is not None or high is not None:
+                raise ValueError(f'LIDAR_EMPTY_STAMPS:{count}')
+            empty += 1
+        elif (low is None or high is None or not start <= low <= high <= end
+              or (hits == 1) != (low == high)):
+            raise ValueError(f'LIDAR_STAMPS:{count}')
+        previous = end
         count += 1
-    return dict(**required, frames=count)
+    if empty == count:
+        raise ValueError('LIDAR_NO_RETURNS')
+    return dict(**required, frames=count, empty_frames=empty, frames_with_returns=count-empty)
 
 
 def check_switch(row, event, held, base):

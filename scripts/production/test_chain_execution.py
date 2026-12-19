@@ -11,7 +11,7 @@ def test_scan_mode_is_measured_and_not_just_a_requested_setting(tmp_path):
     profile = dict(ray_timing='per_ray', geometry_precision='double')
     row = dict(profile, kind='frame', frame_seq=0, epoch=1, t0_ns=0, stamp_min_ns=2,
                stamp_max_ns=9, header_ns=10, motion=dict(gap_ns=0, casts_clamped=0),
-               n_dense=10, n_hits=5, wire_sha256='a'*64)
+               n_dense=10, n_hits=5, n_inf=5, wire_sha256='a'*64)
     file.write_text(json.dumps(row))
     assert check_scans(tmp_path, profile, 1)['frames'] == 1
     with pytest.raises(ValueError, match='PROFILE'):
@@ -21,6 +21,31 @@ def test_scan_mode_is_measured_and_not_just_a_requested_setting(tmp_path):
         file.write_text(json.dumps(dict(row, **delta)))
         with pytest.raises(ValueError, match='LIDAR'):
             check_scans(tmp_path, profile, 1)
+
+
+def test_empty_scan_during_return_requires_complete_ray_accounting(tmp_path):
+    profile = dict(ray_timing='per_ray', geometry_precision='double')
+    first = dict(profile, kind='frame', frame_seq=0, epoch=1, t0_ns=0, header_ns=10,
+                 motion=dict(gap_ns=0, casts_clamped=0), wire_sha256='a'*64,
+                 n_dense=92160, n_hits=0, n_inf=92160, stamp_min_ns=None, stamp_max_ns=None)
+    last = dict(first, frame_seq=1, t0_ns=10, header_ns=20, n_hits=1, n_inf=92159,
+                stamp_min_ns=14, stamp_max_ns=14)
+
+    def check(*frames):
+        (tmp_path/'lidar_frames.jsonl').write_text('\n'.join(map(json.dumps, frames)))
+        return check_scans(tmp_path, profile, 1)
+
+    result = check(first, last)
+    assert (result['frames'], result['empty_frames'], result['frames_with_returns']) == (2, 1, 1)
+    with pytest.raises(ValueError, match='LIDAR_NO_RETURNS'):
+        check(first)
+    for broken in (dict(stamp_min_ns=1), dict(n_inf=0), dict(n_dense=0, n_inf=0),
+                   dict(motion=dict(gap_ns=1, casts_clamped=0)), dict(wire_sha256='')):
+        with pytest.raises(ValueError, match='LIDAR'):
+            check(dict(first, **broken), last)
+    for broken in (dict(stamp_max_ns=None), dict(stamp_min_ns=None), dict(t0_ns=11)):
+        with pytest.raises(ValueError, match='LIDAR'):
+            check(first, dict(last, **broken))
 
 
 def sequence():

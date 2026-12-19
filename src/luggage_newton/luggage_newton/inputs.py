@@ -150,4 +150,6 @@ def runner_hashes(root):
         'production/workspace_layout.py', 'production/simulation_receipt.py',
         'production/simulation_causes.py', 'production/simulation_verdict.py',
         'production/accept_simulation.py', 'production/verify_live_decision.py',
+        'production/chain_execution.py', 'production/chain_planes.py', 'production/chain_timing.py',
+        'production/check_drop.py', 'production/resource_probe.py',
         'production/newton_cycle_physics.py', 'production/newton_v1_check.py')}
