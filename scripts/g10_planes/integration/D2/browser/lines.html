@@ -1,0 +1,96 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>F06F 隔离夹具 · 轨迹回放</title>
+<style>body{margin:0;color:white;background:#102137;font:15px system-ui}
+header{padding:12px}iframe{border:0;width:100%;height:calc(100dvh - 50px);display:block}</style>
+<header>F06F 隔离夹具　·　合成输入　·　原生复验记录回放　·　不可执行</header>
+<script>
+let draws=0,hold, arrived, received, expected, release, request, strokes=[], projected, expired=false;
+const tick=()=>new Promise(r=>requestAnimationFrame(r));
+const el=s=>document.querySelector('iframe').contentDocument.querySelector(s);
+const first=()=>el('.choice')?.dataset.id;
+const state=()=>el('#selection').dataset.state;
+async function waitFor(predicate) {
+    const end=performance.now()+4000;
+    while(!predicate()){
+        if(performance.now()>end) throw Error(predicate+' '+state()+' '+el('#selection').textContent);
+        await tick();
+    }
+}
+async function call(op, fields) {
+    if(op==='catalog'){
+        if(expired) throw Error('目录已过期');
+        return (await fetch('/catalog?'+new URLSearchParams(fields))).json();
+    }
+    if(op==='choose'){
+        request=fields;
+        return {...fields,state:'QUEUED'};
+    }
+    if(op!=='progress' || request.request_id!==fields.request_id)throw Error('Unexpected request');
+    const response=await fetch('/reply?'+new URLSearchParams(request));
+    const row=await response.json();
+    if(row.catalog_id!==fields.catalog_id || row.placement_id!==request.placement_id)throw Error('Stale payload');
+    if(hold){arrived();await hold}
+    received=performance.now(); expected=row.path;
+    return {...row,request_id:fields.request_id};
+}
+window.bindPlacement=view=>{window.controller=view;view.open(call)};
+function setup(){
+    const canvas=el('#world'), ctx=canvas.getContext('2d');
+    const draw=canvas.drawPlacements, start=ctx.beginPath, line=ctx.lineTo, stroke=ctx.stroke;
+    let points=[];
+    ctx.beginPath=function(){points=[];return start.call(this)};
+    ctx.lineTo=function(...xy){points.push(xy);return line.apply(this,xy)};
+    ctx.stroke=function(...args){
+        if(this.strokeStyle==='#66ffd6' && this.lineWidth===3)strokes.push(points);
+        return stroke.apply(this,args);
+    };
+    canvas.drawPlacements=function(project){draws++;strokes=[];projected=project;return draw(project)};
+    el('#focus').click();
+}
+async function filterPose(pose){
+    el('[data-pose-id="'+pose+'"]').click();
+    await waitFor(()=>el('.choice')?.dataset.poseId===pose);
+}
+async function measure(){
+    await tick();
+    const before=draws, started=performance.now();
+    el('.choice').click();
+    await waitFor(()=>draws>before && strokes.length===0 && state()==='QUEUED');
+    const clear_ms=performance.now()-started;
+    const cleared=!strokes.length && first()===el('.choice[aria-pressed=true]')?.dataset.id;
+    await waitFor(()=>state()==='VERIFIED' && strokes.length===6);
+    const paint_ms=performance.now()-received;
+    const correct=expected.every((leg,i)=>leg.points.length===strokes[i].length &&
+        leg.points.every((p,j)=>projected('world',p).every((v,k)=>Math.abs(strokes[i][j][k]-v)<1e-6)));
+    return {strokes:strokes.length,correct,cleared,clear_ms,paint_ms};
+}
+async function delayed(){
+    hold=new Promise(r=>release=r);
+    const pending=new Promise(r=>arrived=r);
+    el('.choice').click();
+    await pending;
+    await filterPose('WHD');
+    const now=first();
+    el('.choice').click();
+    hold=null;release();
+    await waitFor(()=>state()==='FAILED');
+    await tick();await tick();
+    if(strokes.length || el('.choice[aria-pressed=true]')?.dataset.id!==now) throw Error('Late reply');
+}
+async function disconnect(){
+    await filterPose('WDH');
+    await measure();
+    const frame=el('#world').ownerDocument.defaultView, fetch=frame.fetch;
+    frame.fetch=async()=>new Response('',{status:503});
+    await waitFor(()=>el('#connection').innerText.includes('中断') && !strokes.length);
+    frame.fetch=fetch;
+    await waitFor(()=>!el('#connection').innerText.includes('中断'));
+    if(strokes.length || el('.choice[aria-pressed=true]'))throw Error('Restored stale path');
+}
+async function expire(){
+    await measure();
+    expired=true;
+    await waitFor(()=>!first() && !strokes.length && state()==='FAILED');
+}
+</script>
+<iframe src="/world" title="已复验静态路径"></iframe></html>
