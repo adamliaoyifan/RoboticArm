@@ -77,3 +77,23 @@ def test_peak_replacement_counts_frames_once_across_bins():
     assert evidence['first_ns'][98, 74] == 3
     assert evidence['last_ns'][98, 74] == 5
     assert np.isclose(layer.snapshot()[2, 98, 74], .76)
+
+
+@pytest.mark.parametrize('read_early', [True, False])
+def test_single_frame_peak_cannot_inherit_previous_evidence(read_early):
+    layer = surface()
+    add(layer, 1, 2)
+    add(layer, 2, 2)
+    if read_early:
+        assert layer.evidence()['frame_count'][98, 74] == 2
+    add(layer, 3, 5, .75)
+    assert np.isnan(layer.snapshot()[2, 98, 74])
+    missing = layer.evidence()
+    for field in ('frame_count', 'first_ns', 'last_ns'):
+        assert missing[field][98, 74] == 0
+    add(layer, 4, 2, .75)
+    assert np.isclose(layer.snapshot()[2, 98, 74], .75)
+    fresh = layer.evidence()
+    assert fresh['frame_count'][98, 74] == 2
+    assert fresh['first_ns'][98, 74] == 3
+    assert fresh['last_ns'][98, 74] == 4

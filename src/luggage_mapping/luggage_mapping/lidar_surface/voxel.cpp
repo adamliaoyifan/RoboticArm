@@ -47,6 +47,7 @@ struct Column {
     void refresh(std::array<double, 8>& estimate) {
         if (!dirty) return;
         dirty = false;
+        peak_level = -1;
         estimate.fill(std::numeric_limits<double>::quiet_NaN());
         estimate[4] = estimate[5] = estimate[6] = estimate[7] = 0;
         if (bins.empty()) return;
