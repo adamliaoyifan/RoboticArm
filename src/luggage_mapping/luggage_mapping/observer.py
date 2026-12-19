@@ -193,6 +193,15 @@ def _owner_bridge():
 
 def assemble_snapshot(config, identity, generation, columns, states, *, scene_revision, request_id,
                       evidence_sources=None, cargo_geometry_json=(), cargo_sensor_free_indices=()):
+    """Assemble a snapshot without retaining a second copy of the projection."""
+    snapshot, _ = _assemble_with_record(config, identity, generation, columns, states,
+        scene_revision=scene_revision, request_id=request_id, evidence_sources=evidence_sources,
+        cargo_geometry_json=cargo_geometry_json, cargo_sensor_free_indices=cargo_sensor_free_indices)
+    return snapshot
+
+
+def _assemble_with_record(config, identity, generation, columns, states, *, scene_revision, request_id,
+                          evidence_sources=None, cargo_geometry_json=(), cargo_sensor_free_indices=()):
     """Convert only complete identity-admitted pages, preserving owner semantics."""
     from rclpy.serialization import serialize_message
     from luggage_description.frame_diagnostics import BoundaryContext
@@ -296,7 +305,7 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
     volume = ObserverVolume(source, config.resolution_m,
         (*record['origin_xy_container'], record['floor_z_container']), config.dimensions_xyz,
         bytes(0 if v == 3 else v for v in states), tuple(v != 3 for v in states), evidence_sources, cargo_geometry_json, cargo_sensor_free_indices)
-    return ObserverSnapshot(source, surface, volume)
+    return ObserverSnapshot(source, surface, volume), record
 
 
 class ObserverSnapshotPort:
@@ -479,6 +488,29 @@ class ObserverSnapshotPort:
 
     def capture(self, *, scene_revision, request_id, expected_epoch, expected_revision, deadline,
                 require_latest=True):
+        snapshot, _ = self._capture_with_record(scene_revision=scene_revision, request_id=request_id,
+            expected_epoch=expected_epoch, expected_revision=expected_revision, deadline=deadline,
+            require_latest=require_latest)
+        return snapshot
+
+    def capture_placement_surface(self, *, scene_revision, request_id, expected_epoch,
+                                  expected_revision, deadline, require_latest=True):
+        """Return the admitted volume and its derived layer after scheduling lease release.
+
+        The projection is the very record just checked against every native column,
+        hashed and serialized by _assemble_with_record. Never join a second request.
+        """
+        from luggage_mapping.placement_surface import _from_observer_record
+        snapshot, record = self._capture_with_record(scene_revision=scene_revision, request_id=request_id,
+            expected_epoch=expected_epoch, expected_revision=expected_revision, deadline=deadline,
+            require_latest=require_latest)
+        layer = _from_observer_record(snapshot, record)
+        if time.monotonic() > deadline:
+            raise TimeoutError('PLACEMENT_SURFACE_DEADLINE')
+        return snapshot, layer
+
+    def _capture_with_record(self, *, scene_revision, request_id, expected_epoch,
+                             expected_revision, deadline, require_latest):
         epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
         if not epoch or epoch == '0':
             raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
@@ -528,7 +560,7 @@ class ObserverSnapshotPort:
                 for column in columns:
                     present, z = tops[column['y']*nx+column['x']]
                     column.update(has_measured_top=present, measured_top_z=z)
-            snapshot = assemble_snapshot(self.config,identity,generation,columns,states,
+            snapshot, record = _assemble_with_record(self.config,identity,generation,columns,states,
                 scene_revision=scene_revision,request_id=request_id,evidence_sources=evidence,
                 cargo_geometry_json=cargo, cargo_sensor_free_indices=cargo_sensor_free)
             if self.content_reuse:
@@ -536,7 +568,7 @@ class ObserverSnapshotPort:
                                     bytes(states), bytes(evidence))
             if require_latest and not self.current(snapshot.source,deadline=deadline):
                 raise ValueError('OBSERVER_SOURCE_CHANGED_DURING_CAPTURE')
-            return snapshot
+            return snapshot, record
         finally:
             self._release(lease)
 

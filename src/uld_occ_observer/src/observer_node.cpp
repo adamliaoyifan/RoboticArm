@@ -9,6 +9,7 @@
 #include "uld_occ_observer/interface_trace.hpp"
 #include "uld_occ_observer/observation_evidence.hpp"
 #include <cstdlib>
+#include <fstream>
 #include "uld_occ_observer/snapshot_wait_board.hpp"
 #include "uld_occ_observer/srv/integrate_observation.hpp"
 #include "uld_occ_observer/srv/get_snapshot.hpp"
@@ -160,6 +161,35 @@ class ObserverNode : public rclcpp::Node {
     verification_history_ = std::make_unique<VerificationHistoryFile>(config_.verification_history_file);
     store_->bind_verification_history(verification_history_->read(),
         [this](const auto& records) { verification_history_->write(records); });
+    // A prescan is a starting map only. Restore before workers or subscriptions
+    // exist, then require a new, fresh integration for BUILDING -> VALID.
+    rcl_interfaces::msg::ParameterDescriptor immutable;
+    immutable.read_only = true;
+    const auto initial = declare_parameter<std::string>("initial_checkpoint", "", immutable);
+    const auto digest = declare_parameter<std::string>("initial_checkpoint_sha256", "", immutable);
+    const auto interval = declare_parameter<std::int64_t>("prescan_interval_ms", 0, immutable);
+    if (interval < 0 || interval > 86400000 ||
+        (interval && (initial.empty() || mode_ != "subscription" || lidar_topic.empty() || !optical_frame_.empty())))
+      throw Error("PRESCAN_INTERVAL_REQUIRES_RESTORED_LIDAR_ONLY");
+    prescan_interval_ns_ = interval * 1000000LL;
+    if (!initial.empty() || !digest.empty()) {
+      std::ifstream input(initial, std::ios::binary);
+      if (!input || digest.empty()) throw Error("PRESCAN_INPUT_REQUIRED");
+      std::ostringstream raw;
+      raw << input.rdbuf();
+      if (sha256(raw.str()) != digest) throw Error("PRESCAN_DIGEST_MISMATCH");
+      const auto checkpoint = parse_checkpoint(raw.str());
+      const auto& id = checkpoint.identity;
+      if (!id.initialization_id.empty() || !id.observed_revision || id.last_integrated_stamp_ns <= 0 ||
+          id.last_integrated_stamp_ns > now().nanoseconds()) throw Error("OBSERVED_PRESCAN_REQUIRED");
+      const auto epoch = store_->restore(checkpoint, store_->published_epoch());
+      prescan_epoch_ = epoch;
+      prescan_stamp_ns_ = id.last_integrated_stamp_ns;
+      validity_.commit_reset(epoch, "initial_checkpoint", digest);
+      validity_.begin_building(epoch);
+      RCLCPP_INFO(get_logger(), "Prescan restored E%lu R%lu, awaiting fresh integration",
+          static_cast<unsigned long>(epoch), static_cast<unsigned long>(id.map_revision));
+    }
     repository_ = std::make_unique<SnapshotRepository>(*store_);
     receipt_pub_ = create_publisher<msg::UpdateReceipt>(
         "receipts", rclcpp::QoS(rclcpp::KeepLast(1024)).reliable());
@@ -377,6 +407,9 @@ class ObserverNode : public rclcpp::Node {
     const auto stamp = rclcpp::Time(cloud.header.stamp).nanoseconds();
     const auto id = std::to_string(stamp);
     const auto epoch = store_->published_epoch();
+    // Optional preview sampling at ingress. Never queue a delayed observation,
+    // refresh a stored stamp, or apply this cadence after an owner reset.
+    if (prescan_interval_ns_ && epoch == prescan_epoch_ && enter_ns < next_prescan_ns_) return;
     const auto now = std::chrono::steady_clock::now();
     const auto admitted = ledger_.admit(epoch, sensor, id, now, enter_ns);
     if (!admitted.accepted) {
@@ -394,6 +427,8 @@ class ObserverNode : public rclcpp::Node {
       reject_subscribed(epoch, id, queued.status, stamp, true, enter_ns, sensor);
       return;
     }
+    if (prescan_interval_ns_ && epoch == prescan_epoch_)
+      next_prescan_ns_ = enter_ns + prescan_interval_ns_;
     adapter_cv_.notify_one();
   }
   void adapt_loop() {
@@ -598,6 +633,7 @@ class ObserverNode : public rclcpp::Node {
     if (!snapshot) return;
     const auto& identity = snapshot->identity();
     if (identity.epoch != epoch) return;
+    if (epoch == prescan_epoch_ && identity.last_integrated_stamp_ns <= prescan_stamp_ns_) return;
     const auto diagnostics = store_->diagnostics();
     // Age is judged in the snapshot's own clock domain (ROS): the identity
     // stamp is the observation's input stamp, so the node clock -- not the
@@ -1451,6 +1487,10 @@ class ObserverNode : public rclcpp::Node {
   std::atomic<bool> hold_integrate_{false};
   bool behavior_hooks_{false};
   ValidityBoard validity_;
+  std::uint64_t prescan_epoch_{0};
+  std::int64_t prescan_stamp_ns_{0};
+  // next_prescan_ns_ belongs to the mutually exclusive cloud callback.
+  std::int64_t prescan_interval_ns_{0}, next_prescan_ns_{0};
   std::int64_t validity_max_age_ns_{1000000000};
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr validity_pub_;
   std::mutex adapter_mu_;

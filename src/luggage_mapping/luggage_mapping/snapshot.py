@@ -42,6 +42,10 @@ class SnapshotPort(Protocol):
 
 
 def require_surface_volume_binding(surface: ConfirmedSurface, volume: MapVolume):
+    bound_surface_record(surface, volume)
+
+
+def bound_surface_record(surface: ConfirmedSurface, volume: MapVolume):
     """Admit source coherence without exposing O/G wire details downstream.
 
     O's content digest is its planning-content hash. G's full query digest also
@@ -70,6 +74,7 @@ def require_surface_volume_binding(surface: ConfirmedSurface, volume: MapVolume)
         matched = False
     if not matched:
         raise ValueError('MAP_SURFACE_VOLUME_SOURCE_MISMATCH')
+    return record
 
 
 def same_native_collision_content(left, right):

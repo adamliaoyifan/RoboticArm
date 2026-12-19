@@ -64,3 +64,48 @@ def owner_configuration(*, backend, scene, resolution_override='',
     if admitted.resolution_m != resolution:
         raise ValueError('MAP_OWNER_RESOLUTION_MISMATCH')
     return MapOwnerConfiguration(backend, resolution, str(geometry_path), str(config_path))
+
+
+def lidar_dependencies(owner, urdf, profile=None, *, self_mask=None):
+    """Fingerprint the physical Livox chain and its admission path, excluding D555 corrections."""
+    from luggage_description.deploy_manifest import fixed_link_transform
+    from luggage_description.runtime_profile import canonical_hash, sha256_file
+    from luggage_description.sensor_extrinsics import EOF, LIDAR
+    from luggage_mapping.composition import self_mask_node_kwargs
+
+    if owner.backend != 'observer':
+        raise ValueError('PRESCAN_REQUIRES_OBSERVER')
+    config = ObserverConfiguration.load(owner.geometry_file, owner.observer_config_file)
+    calibration = hashlib.sha256(urdf.encode()).hexdigest()
+    pose = fixed_link_transform(urdf, EOF, LIDAR)
+    if profile is not None:
+        import numpy as np
+        from scipy.spatial.transform import Rotation
+
+        physical = np.eye(4)
+        physical[:3, :3] = Rotation.from_quat(pose['quaternion_xyzw']).as_matrix()
+        physical[:3, 3] = pose['translation']
+        if not np.allclose(profile.transform('lidar'), physical, rtol=0, atol=1e-12):
+            raise ValueError('LIDAR_EXTRINSICS_CHANGED_REBUILD_FROM_SCANS')
+        if profile.model_sha256 != calibration:
+            raise ValueError('SENSOR_MOUNT_MODEL_MISMATCH')
+
+    geometry = config.descriptor()['geometry_hash']
+    if self_mask is None:
+        self_mask = self_mask_node_kwargs(use_sim_time=False, robot_description=urdf,
+            robot_description_semantic='', structure_geometry_hash=geometry)['parameters'][0]
+    mask = dict(self_mask)
+    if (mask.pop('robot_description') != urdf or mask['lidar_frame'] != LIDAR
+            or mask['structure_geometry_hash'] != geometry or not mask['direct_lidar_admission']):
+        raise ValueError('LIDAR_SELF_MASK_MISMATCH')
+    mask.pop('robot_description_semantic')  # Bound separately by the combined model digest.
+    path = mask.pop('structure_calibration_file')
+    if bool(path) != bool(mask['structure_sensor_mount_id']):
+        raise ValueError('STRUCTURE_MOUNT_MISMATCH')
+    mask['structure_calibration_sha256'] = sha256_file(path) if path else ''
+    return dict(parent_frame=EOF, frame_id=LIDAR, xyz_m=pose['translation'],
+                quaternion_xyzw=pose['quaternion_xyzw'], calibration_sha256=calibration,
+                geometry_hash=geometry, config_digest=config.config_digest,
+                geometry_sha256=sha256_file(owner.geometry_file),
+                observer_sha256=sha256_file(owner.observer_config_file),
+                self_mask_sha256=canonical_hash(mask))
