@@ -83,3 +83,22 @@ def test_invalid_clearance_authority_fails_closed(client, case):
     else:
         del data['cargo_scene_sha256']
     assert placements(client, data)['status'] == 'INPUT_INVALID'
+
+
+def test_settled_top_only_relaxes_its_own_projection(client):
+    data = stacked()
+    old = data['placed'][0]
+    old.update(lower=[0., 0., .79], upper=[.4, .3, 1.04])
+    old['collision'].update(pose=pose(.2, .15, .915), dimensions=[.4, .3, .25])
+    top = data['supports'][0]
+    top['lower'][2] = top['upper'][2] = top['z_container'] = 1.03
+    column = data['clearance_columns'][0]
+    column['lower'][2] = column['upper'][2] = 1.05
+    rows = placements(client, data)['placements']
+    assert rows and all(row['stack_alternated'] and row['directed_yaw_deg'] == 0
+                        and row['support_ratio'] == pytest.approx(.6) for row in rows)
+    column['lower'][0] += .02
+    assert not placements(client, data)['placements']
+    column['lower'][0] -= .02
+    data['blocked'] = [dict(lower=[.25, .1, 1.03], upper=[.26, .2, 1.05])]
+    assert not placements(client, data)['placements']

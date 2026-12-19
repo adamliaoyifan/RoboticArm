@@ -183,12 +183,35 @@ bool PlacementRegions::admit(const SceneGeometry& scene, const Box& box, Placeme
     if (plane.first.dot(center)+plane.first.cwiseAbs().dot(half) >
         plane.second-scene.hull_margin_m*plane.first.norm()+1e-12) return false;
   }
+  // Only a measured top directly under the footprint can reconcile a
+  // settled surface with its nominal box. Keep the release envelope exact.
+  std::vector<const PlacedBox*> settled;
+  for (const auto& old : scene.placed) {
+    if (!old.overlaps(b)) continue;
+    const auto& prior=old.bounds;
+    const double bottom=b.lower.z();
+    if (bottom<=scene.hull.lower.z()+contact_epsilon_m || prior.lower.z()>=bottom ||
+        prior.upper.z()<=bottom || prior.upper.z()-bottom>scene.surface_pitch_m+1e-12) return false;
+    const auto solid=old.collision ? oriented_bounds(old.collision->pose,old.collision->dimensions) : prior;
+    if (solid.upper.z()-bottom>scene.surface_pitch_m+1e-12) return false;
+    const bool bearing=std::any_of(scene.supports.begin(),scene.supports.end(),[&](const auto& patch) {
+      if (!patch.observed || patch.authority.empty() || patch.floor_only || patch.non_bearing ||
+          !patch.measured_direction || std::abs(patch.z_container-bottom)>contact_epsilon_m) return false;
+      for (int k : {0,1}) {
+        if (patch.bounds.lower[k]<prior.lower[k] || patch.bounds.upper[k]>prior.upper[k] ||
+            patch.bounds.lower[k]>=b.upper[k] || patch.bounds.upper[k]<=b.lower[k]) return false;
+      }
+      return true;
+    });
+    if (!bearing) return false;
+    settled.push_back(&old);
+  }
   // Frozen admission checks nominal settling AND the conservative release
   // envelope. Unknown volume in the bottom 50 mm must not disappear at lift.
   if (placement.admissible_gaps_m.empty()) {
     Bounds release=b;release.lower.z()+=.05;release.upper.z()+=.05;
     for (const auto& old : scene.placed)
-      if (old.overlaps(b) || old.overlaps(release)) return false;
+      if (old.overlaps(release)) return false;
     for (const auto& blocker : scene.blocked) if (blocker.overlaps(b) || blocker.overlaps(release)) return false;
   } else {
     // Each candidate gap must clear the occupied volume at its own release
@@ -198,7 +221,7 @@ bool PlacementRegions::admit(const SceneGeometry& scene, const Box& box, Placeme
       Bounds release=b;release.lower.z()+=gap;release.upper.z()+=gap;
       bool blocked=false;
       for (const auto& old : scene.placed)
-        if (old.overlaps(b) || old.overlaps(release)) {blocked=true;break;}
+        if (old.overlaps(release)) {blocked=true;break;}
       for (const auto& blocker : scene.blocked)
         if (!blocked && (blocker.overlaps(b) || blocker.overlaps(release))) {blocked=true;break;}
       if (!blocked) clear.push_back(gap);
@@ -248,7 +271,22 @@ bool PlacementRegions::admit(const SceneGeometry& scene, const Box& box, Placeme
   }
   if (placement.support_ratio<scene.min_support_ratio-1e-9) return false;
   for (const auto& patch : scene.clearance_columns) {
-    if (patch.lower.z()>b.lower.z()+1e-12) continue;
+    if (patch.lower.z()>b.lower.z()+1e-12) {
+      // A projected top voxel rounds up to the next grid edge. Recheck
+      // its provenance against the actual supports, cell by cell.
+      const double pitch=scene.surface_pitch_m;
+      if (settled.empty() || pitch<=0. || patch.lower.z()-b.lower.z()>pitch+1e-12) continue;
+      for (double x=patch.lower.x();x<patch.upper.x()-1e-12;x+=pitch)
+        for (double y=patch.lower.y();y<patch.upper.y()-1e-12;y+=pitch) {
+          Bounds cell{{x,y,patch.lower.z()-pitch},{x+pitch,y+pitch,patch.lower.z()}};
+          if (!cell.overlaps(b)) continue;
+          if (std::any_of(settled.begin(),settled.end(),[&](const auto* old) {
+                return old->collision && old->overlaps(cell);
+              }))
+            known.push_back({cell.lower.cwiseMax(b.lower),cell.upper.cwiseMin(b.upper)});
+        }
+      continue;
+    }
     Bounds clipped{patch.lower.cwiseMax(b.lower),patch.upper.cwiseMin(b.upper)};
     if (clipped.lower.x()<clipped.upper.x() && clipped.lower.y()<clipped.upper.y())
       known.push_back(clipped);

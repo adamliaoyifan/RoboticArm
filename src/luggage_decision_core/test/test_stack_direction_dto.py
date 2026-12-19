@@ -143,3 +143,24 @@ def test_merged_strip_preserves_area_without_adding_edge_support():
     assert all(p['non_bearing'] and 'measured_direction' not in p for p in supports[1:])
     assert sum(np.prod(np.subtract(p['upper'], p['lower'])[:2])
                for p in supports) == pytest.approx(.12)
+
+
+def test_settled_top_keeps_low_end_samples_without_relaxing_axis_gate():
+    from types import SimpleNamespace
+    from luggage_decision_tools.input_geometry import placed_directions
+    geom = SimpleNamespace(object_id='lower', nominal_dimensions_wdh=(.5, .4, .25))
+    lower = SimpleNamespace(geometry=geom, nominal_translation=(.25, .2, .915),
+                            nominal_quaternion_xyzw=(0., 0., 0., 1.))
+    x, y = np.indices((25, 20))
+    surface = dict(resolution_m=.02, origin_xy_container=(0., 0.),
+                   state=np.full(x.shape, 'occupied'), confidence=np.full(x.shape, 'sensor'))
+    x, y = (x-12)*.02, (y-9.5)*.02
+    # Clipping below 1.020 m removes 30 low corner samples. Coverage still
+    # passes, but the fitted downhill axis moves from 2.4 to 42.3 degrees.
+    z = 1.024 + .0055*x + .005*y - .010*((x < -.18) & (y > 0))
+    clipped = np.where(z >= 1.020, z, np.nan)
+    assert not placed_directions([lower], surface, dict(measured_top_z_container=clipped), .6)
+    measured = placed_directions([lower], surface, dict(measured_top_z_container=z), .6)
+    assert measured['lower']['yaw_rad'] == pytest.approx(math.pi)
+    cross = 1.024 + .008*y
+    assert not placed_directions([lower], surface, dict(measured_top_z_container=cross), .6)

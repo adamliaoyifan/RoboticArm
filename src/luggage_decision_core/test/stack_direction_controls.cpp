@@ -258,6 +258,30 @@ void check_json_adapter() {
           "unknown carried kind refuses");
 }
 
+void check_settled_top() {
+  auto scene=stack_scene();
+  auto box=carrying_box();
+  box.bearing_direction=direction(core::pi);
+  auto p=raised_placement();
+  p.admissible_gaps_m={.005,.015,.05};
+  scene.placed.front().bounds.upper.z()=.79;
+  auto& top=add_bearing(scene,{{-.65,-.75,.78},{-.15,-.35,.78}});
+  auto admits=[&] {return core::PlacementRegions().admit(scene,box,p);};
+  require(!admits(),"settled top needs direction");
+  top.measured_direction=direction(core::pi);
+  require(!admits(),"settled parallel top");
+  top.measured_direction=direction(0.);
+  require(admits() && p.stack_alternated,"10 mm settled contact");
+  require(p.admissible_gaps_m==std::vector<double>{.015,.05},"release must clear nominal top");
+  scene.placed.front().bounds.upper.z()=.805;
+  require(!admits(),"25 mm penetration");
+  scene.placed.front().bounds.upper.z()=.79;
+  scene.placed.push_back({"side",{{-.16,-.75,.53},{-.05,-.35,.79}},std::nullopt});
+  require(!admits(),"adjacent overlap without its own contact");
+  scene.placed.back().bounds.upper.z()=1.;
+  require(!admits(),"lateral collision");
+}
+
 int main() {
   try {
     check_unmeasured_raised_stacking_refused();
@@ -272,6 +296,7 @@ int main() {
     check_floor_unaffected_by_raised_evidence();
     check_forecast_stamps_carried_direction();
     check_json_adapter();
+    check_settled_top();
     std::cout<<"stack direction controls passed"<<std::endl;
     return 0;
   } catch (const std::exception& error) {

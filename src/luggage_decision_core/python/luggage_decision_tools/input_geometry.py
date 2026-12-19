@@ -220,7 +220,9 @@ def placed_directions(records, surface, confirmation, min_support_ratio):
         local = (points - record.nominal_translation) @ rotation
         inset = np.abs(rotation[:2, :2]).sum(axis=0) * pitch / 2.
         inside = (np.abs(local[:, :2]) <= np.array([width, depth])/2. - inset).all(axis=1)
-        top = points[inside & (np.abs(local[:, 2] - height/2.) <= pitch)]
+        # A nominal-centred one-cell cut censors the low end of settled tops.
+        # Segment endpoints with the same settling band used to attribute patches.
+        top = points[inside & (np.abs(local[:, 2] - height/2.) <= DIRECTION_ATTRIBUTION_Z_SLACK_M)]
         if len(top) * pitch**2 < min_support_ratio * width * depth:
             continue
         direction = bearing_from_top_samples(top, rotation[:, 0], pitch)
