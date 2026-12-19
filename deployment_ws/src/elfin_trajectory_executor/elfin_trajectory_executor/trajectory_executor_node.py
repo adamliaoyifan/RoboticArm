@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import math
+import time
 import uuid
 from typing import List, Optional
 
@@ -409,6 +410,13 @@ class TrajectoryExecutorNode(Node):
             if self._iface.motion_blocked or (ret == RESULT_PREEMPTED and (
                     not receipt or receipt.goal_id != goal_id or not receipt.stop_confirmed)):
                 ret = RESULT_ERROR
+
+        if cancel_flag.is_set() and hasattr(goal_handle, "is_cancel_requested"):
+            # Let rclpy finish transitioning EXECUTING -> CANCELING after
+            # _cancel_callback returns ACCEPT before terminating the goal.
+            wait_until = time.monotonic() + 0.2
+            while not goal_handle.is_cancel_requested and time.monotonic() < wait_until:
+                time.sleep(0.001)
 
         result = FollowJointTrajectory.Result()
         try:
