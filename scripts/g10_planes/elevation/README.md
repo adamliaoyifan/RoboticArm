@@ -1,10 +1,10 @@
 # P3 局部概率高程图 v0
 
-读取单次预扫描的运动补偿缓存，输出候选高度及不确定性，供离线检查。主工作区的执行计划为 `docs/plans/2026-12-17_g7-prescan/ELEVATION.md`。不启动 ROS 节点，不训练模型，不写 OCC，不签发位置。
+读取单次预扫描的运动补偿缓存，输出候选高度及不确定性，供离线检查。与[雷达射线](../lidar/README.md)和[未知列](../prescan_rebuild/README.md)诊断共用本机归档。不启动 ROS 节点，不训练模型，不写 OCC，不签发位置。
 
 ## 复跑
 
-在 G7 工作树根目录执行。archive 指向主树下的现场证据，输出必须为新目录。依赖系统 Python 3.10、NumPy、SciPy、Matplotlib、fontconfig 和 Noto Sans CJK。
+在仓库根目录执行。archive 指向主树下的现场证据，输出必须为新目录。依赖系统 Python 3.10、NumPy、SciPy、Matplotlib、fontconfig 和 Noto Sans CJK。
 
 ```bash
 source scripts/setup/env.sh

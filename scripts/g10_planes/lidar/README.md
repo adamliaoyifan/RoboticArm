@@ -4,7 +4,7 @@
 
 ## 输入和命令
 
-先按[构建指南](../README.md)构建当前分支。额外依赖 ROS Humble MCAP 插件、rosbag2_py、Matplotlib 和 Noto Sans CJK。与 R1948 纯几何回放相比，这里还需要原始录包、固定输入和上次清空事件索引。Git 只带脚本和 SHA256 清单。
+在未加载其他工作区的终端，从仓库根目录构建当前分支的观察器。使用 Ubuntu 22.04、ROS 2 Humble、系统 Python 3.10、g++、OctoMap、OpenSSL、yaml-cpp、NumPy 和 SciPy。回放还依赖 ROS Humble MCAP 插件、rosbag2_py、Matplotlib 和 Noto Sans CJK。与 R1948 纯几何回放相比，这里还需要原始录包、固定输入和上次清空事件索引。Git 只带脚本和 SHA256 清单。
 
 - [现场归档清单](archive.sha256)相对第一个参数。需要 G6 逐帧 TF、端点与掩码，纯雷达格高、射线与原判定，以及 D47 固定位置。
 - [录包清单](bags.sha256)相对第二个参数。包含 12 月 15 日 MCAP、元数据及观察器原始 YAML。只在回放进程内覆盖分辨率和策略。
@@ -12,6 +12,10 @@
 
 ```bash
 source scripts/setup/env.sh
+export CMAKE_BUILD_PARALLEL_LEVEL=5
+colcon build --base-paths src --packages-up-to uld_occ_observer \
+  --parallel-workers 2 --cmake-args -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
+source install/local_setup.bash
 archive="$HOME/RoboticArm-master/docs/status/evidence"
 out="$archive/g7-prescan/u0-$(date +%Y%m%d-%H%M%S)"
 bash scripts/g10_planes/lidar/run.sh "$archive" "$HOME/robotarm_bags" "$out"
