@@ -128,6 +128,24 @@ class StrictOperationMotionPort:
             self._controller_active = any(item.status in (1, 2, 3) for item in message.status_list)
             self._controller_status_stamp_ns = self.node.get_clock().now().nanoseconds
 
+    def confirm_stationary(self, read_joints, deadline, cancelled):
+        """Acquire a new standstill interval after a verified hardware terminal."""
+        from .stop_confirmation import StopConfirmation
+        check = StopConfirmation(self.node.get_clock().now().nanoseconds)
+        while time.monotonic() < deadline and not cancelled():
+            sample = read_joints()
+            with self._lock:
+                inactive = (self._active is None and not self._controller_active
+                            and self._controller_status_stamp_ns >= self.hardware.last_grant.authorized_ns)
+            if check.observe(sample, now_ns=self.node.get_clock().now().nanoseconds,
+                             max_age_ns=self.max_joint_age_ns, controller_inactive=inactive):
+                self._record('recovery_stationary.json', json.dumps(dict(
+                    first_ns=check.first_still_ns, last_ns=sample.stamp_ns,
+                    positions=sample.positions)).encode())
+                return
+            time.sleep(.01)
+        raise ValueError('RECOVERY_STANDSTILL_UNCONFIRMED')
+
     def _record(self, kind, raw):
         if self.recorder is not None:
             self.recorder(kind, raw)

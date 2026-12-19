@@ -31,6 +31,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "action/ObservePickup.action"
   "action/ExecutePickupViewV2.action"
   "action/RecoverOrSkipBoxV1.action"
+  "action/RecoverHeldPayloadV2.action"
   "srv/RemovePickupBoxV1.srv"
   "msg/CargoMapQueryIdentityV2.msg"
   "msg/CargoMapQueryGridV2.msg"

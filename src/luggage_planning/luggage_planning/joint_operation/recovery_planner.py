@@ -47,9 +47,10 @@ def admit_return_plan(plan):
 
 
 class HeldReturnPlanner:
-    def __init__(self,model,phases,connections,certifier,*,velocity_scale,acceleration_scale,clock=time.monotonic):
+    def __init__(self,model,phases,connections,certifier,*,velocity_scale,acceleration_scale,clock=time.monotonic,hardware=False):
         self.model,self.phases,self.connections,self.certifier=model,phases,connections,certifier
         self.velocity_scale,self.acceleration_scale=velocity_scale,acceleration_scale
+        self.hardware = hardware
         self.clock=clock
 
     def prepare(self,failed_plan,snapshot,geometry,start_joints,*,request_id,robot_state_stamp_ns,
@@ -76,11 +77,22 @@ class HeldReturnPlanner:
                 request_id=request_id+':carry-'+str(index),deadline=deadline,cancelled=cancelled)
             rows=_connection_rows(connection,start,branch.incoming[0])
             if rows is None:continue
-            legs=tuple(timed_operation_leg(name,phase,path,identity,self.velocity_scale,self.acceleration_scale)
-                for name,phase,path in (('return_carry','carry',rows),('return_lower','carry',branch.incoming),
-                                       ('return_retreat','retreat',branch.outgoing)))
+            legs = []
+            for name, phase, path in (('return_carry', 'carry', rows),
+                                      ('return_lower', 'carry', branch.incoming),
+                                      ('return_retreat', 'retreat', branch.outgoing)):
+                if cancelled() or self.clock() >= deadline:
+                    raise ValueError('CANCELLED_OR_DEADLINE')
+                legs.append(timed_operation_leg(name, phase, path, identity,
+                                                self.velocity_scale, self.acceleration_scale,
+                                                use_sim_time=not self.hardware))
+                # NumPy spline extrema can monopolize the Python callback
+                # threads. Yield between legs for the independent IO watchdog.
+                if self.hardware:
+                    time.sleep(.001)
+            legs = tuple(legs)
             # Motion, release and independent current-state checks must fit the
-            # retained original execution allowance; no timeout restart.
+            # single deadline supplied by the owning recovery action.
             duration=sum(leg.knots[-1].time_from_start_ns for leg in legs)/1e9
             if duration>=deadline-self.clock():continue
             digest=return_digest(request_id,failed_plan.plan_digest,identity,snapshot,geometry,candidate,target,legs,deadline)

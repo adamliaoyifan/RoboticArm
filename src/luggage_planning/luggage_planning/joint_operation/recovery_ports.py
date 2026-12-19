@@ -27,9 +27,25 @@ class HeldRecoveryPorts:
             self.parent.record('recovery_connection_'+name,value if isinstance(value,bytes) else serialize_message(value)))
         self.planner=HeldReturnPlanner(self.base.model,self.phases,self.connections,self.certifier,
             velocity_scale=float(skip.node.get_parameter('velocity_scale').value),
-            acceleration_scale=float(skip.node.get_parameter('acceleration_scale').value))
+            acceleration_scale=float(skip.node.get_parameter('acceleration_scale').value),
+            hardware=self.base.hardware is not None)
 
     def record(self,name,value):self.parent.record(name,json.dumps(value,sort_keys=True).encode())
+
+    def capture(self):
+        self.base.capture()
+
+    def gate(self, stage):
+        # V1 has no independent area authorization. Keep its simulation
+        # path, but never allow it to bypass hardware clearance.
+        if self.base.hardware is not None:
+            from .recovery_clearance import UNAVAILABLE
+            raise ValueError(UNAVAILABLE)
+
+    def dispatch(self, index):
+        self.skip.checkpoint('RECOVERY_DISPATCH_'+str(index))
+        if index == 1:
+            self.gate('return_lower')
 
     def geometry_current(self):
         base=self.base
@@ -49,7 +65,7 @@ class HeldRecoveryPorts:
         from moveit_msgs.msg import PlanningScene
         from rclpy.serialization import deserialize_message
         from luggage_planning.joint_operation.scenes import same_payload_object
-        self.base.capture()
+        self.capture()
         snapshot=self.base.snapshot
         scene=deserialize_message(snapshot.scene_cdr,PlanningScene)
         target=pickup_return_target(scene,plan.geometry,self.base.plan.world_from_pick_box,
@@ -76,6 +92,9 @@ class HeldRecoveryPorts:
             deadline=self.skip.deadline,cancelled=self.skip.cancelled)
         return snapshot,request,response
 
+    def release_command(self):
+        return self.base.release_vacuum(self.skip.deadline, 'recovery_confirm_release')
+
     def release(self,plan):
         from moveit_msgs.msg import PlanningScene
         from rclpy.serialization import deserialize_message
@@ -89,13 +108,13 @@ class HeldRecoveryPorts:
             raise ValueError('RECOVERY_RELEASE_ACTUAL_TOOL_MISMATCH')
         if self.source_current(base.snapshot,plan.geometry) is not True:raise ValueError('RECOVERY_RELEASE_SOURCE_CHANGED')
         self.skip.checkpoint('RECOVERY_RELEASE_PENDING')
-        result=base.release_vacuum(self.skip.deadline, 'recovery_confirm_release')
+        result=self.release_command()
         if result.success is not True:raise ValueError('RECOVERY_RELEASE_REFUSED')
-        self.skip.wait_vacuum((False,False),after=time.monotonic())
+        empty_stamp = self.skip.wait_vacuum((False,False),after=time.monotonic())
         base.released=True
         base.recovery_release=True
         base.released_target=plan.target.world_from_settled_box
-        base.release_stamp_ns=self.skip.node.get_clock().now().nanoseconds
+        base.release_stamp_ns = empty_stamp if empty_stamp is not None else self.skip.node.get_clock().now().nanoseconds
         self.parent.machine.may_have_payload=False
         desired=deserialize_message(scene.scene_cdr,PlanningScene)
         live=base.scene()
@@ -113,11 +132,12 @@ class HeldRecoveryPorts:
         if base.vertical_policy is not None and (base.vertical is None or not base.check_issued(base.plan)):
             raise ValueError('RECOVERY_VERTICAL_CONTEXT_REQUIRED')
         self.skip.checkpoint('RECOVERY_CAPTURE_CURRENT_INPUTS')
-        base.capture()
+        self.capture()
         sample=base.joints()
         now_ns=self.skip.node.get_clock().now().nanoseconds
         if not sample.stamp_valid or not 0<=now_ns-sample.stamp_ns<=self.parent.motion.max_joint_age_ns:
             raise ValueError('RECOVERY_FRESH_RAW_JOINTS_REQUIRED')
+        self.gate('plan')
         plan=self.planner.prepare(base.plan,base.snapshot,geometry,sample.positions,
             request_id=self.skip.handle.request.request_id,robot_state_stamp_ns=sample.stamp_ns,
             pickup_object_id=base.pickup_id,deadline=self.skip.deadline,cancelled=self.skip.cancelled,
@@ -133,10 +153,47 @@ class HeldRecoveryPorts:
             result=execute_return_leg(self.parent.motion,plan,index,validate_current=self.validate,
                 source_current=lambda:self.source_current(base.snapshot,geometry),read_joints=base.joints,
                 deadline=self.skip.deadline,cancelled=self.skip.cancelled,
-                on_dispatch=lambda i:self.skip.checkpoint('RECOVERY_DISPATCH_'+str(i)))
+                on_dispatch=self.dispatch)
             self.record('held_return_motion.json',dict(index=index,**asdict(result)))
             if not result.success or not result.terminal:raise ValueError('RECOVERY_MOTION:'+result.reason)
         self.skip.wait_vacuum((False,False),after=time.monotonic())
         self.skip.checkpoint('RECOVERY_RETIRED_EMPTY')
         return RecoveryReceipt(True,plan.route_digest,plan.failed_plan_digest,safety.owner_token,True,True,True,
                                'CURRENT_SCENE_RETURN_RELEASE_AND_RETREAT_CONFIRMED')
+
+
+class IndependentRecoveryPorts(HeldRecoveryPorts):
+    """V2 retains the fixed grasp but acquires new map and scene authority."""
+
+    def capture(self):
+        self.base.require_recovery_calibration()
+        self.base.capture(require_latest=True)
+
+    def geometry_current(self):
+        return self.skip.held_geometry()
+
+    def source_current(self, snapshot, geometry):
+        self.base.require_recovery_calibration()
+        if not self.base.released:
+            if self.geometry_current() != geometry:
+                return False
+        elif not self.base.recovery_release or self.skip.fresh_vacuum() != (False, False):
+            return False
+        return self.base.map_and_world_current(snapshot, require_fresh=True)
+
+    def release(self, plan):
+        self.parent.motion.confirm_stationary(self.base.joints, self.skip.deadline, self.skip.cancelled)
+        super().release(plan)
+        # The owned detach deliberately changed the collision world. Bind
+        # the retreat's initial source check to that verified new world.
+        self.current_scene(plan, 2)
+
+    def release_command(self):
+        self.gate('release')
+        return self.base.release_vacuum(self.skip.deadline, 'recovery_confirm_release',
+                                        before_send=self.skip.before_release)
+
+    def gate(self, stage):
+        self.base.require_recovery_calibration()
+        self.geometry_current()
+        self.skip.authorize_clearance(stage)

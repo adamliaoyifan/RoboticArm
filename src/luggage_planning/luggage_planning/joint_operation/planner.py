@@ -141,14 +141,14 @@ class PreparationResult:
 
 
 def timed_operation_leg(name, phase, positions, identity, velocity_scale, acceleration_scale,
-                        *, required_positions=()):
+                        *, required_positions=(), use_sim_time=True):
     rows = geometric_rows(positions)
     if name in ('align','carry'):
         from luggage_planning.joint_operation.polyline_timing import time_parameterize_joint_polyline
         rows,timing = time_parameterize_joint_polyline(rows,velocity_scale,acceleration_scale,
                                                       required_positions=required_positions)
     else:
-        timing = time_parameterize_cartesian(rows, velocity_scale, acceleration_scale)
+        timing = time_parameterize_cartesian(rows, velocity_scale, acceleration_scale, use_sim_time=use_sim_time)
     knots = tuple(JointKnot(q, tuple(v), tuple(a), (), round(t*1e9))
                   for q, v, a, t in zip(rows, timing.velocities_rad,
                                        timing.accelerations_rad, timing.times_s))

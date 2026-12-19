@@ -14,13 +14,15 @@ class OperationRpc:
     def unresolved(self):
         return bool(self.transport_uncertain) or any(not event.is_set() for event in self.consumed.values())
 
-    def call(self, client, request, deadline, name, *, late_response=None):
+    def call(self, client, request, deadline, name, *, late_response=None, before_send=None):
         if self.cancelled() or time.monotonic() >= deadline:
             raise TimeoutError('OPERATION_CANCELLED_OR_DEADLINE')
         if client in self.transport_uncertain or (client in self.consumed and not self.consumed[client].is_set()):
             raise RuntimeError(name+'_BACKEND_BUSY')
         if not client.service_is_ready():raise RuntimeError(name+'_BACKEND_UNAVAILABLE')
         self.record(name+'_request', request)
+        if before_send is not None:
+            before_send()
         self.transport_uncertain.add(client)
         future = self.pending[client] = client.call_async(request)
         event, consumed, lock = threading.Event(), threading.Event(), threading.Lock()

@@ -93,7 +93,7 @@ class OperationJournal:
 
 
 class JointOperationRuntime:
-    def __init__(self,node):
+    def __init__(self,node, *, pickup_clearance=None):
         from rclpy.action import ActionServer,GoalResponse,CancelResponse
         from luggage_msgs.action import ExecuteJointOperationV2
         self.node,self.owner=node,node._motion_owner
@@ -172,6 +172,8 @@ class JointOperationRuntime:
         self.pickup_view=PickupViewExecution(self)
         from luggage_planning.joint_operation.skip_execution import SkipBoxExecution
         self.skip_box=SkipBoxExecution(self)
+        from .held_recovery_v2 import HeldRecoveryV2Execution
+        self.held_recovery = HeldRecoveryV2Execution(self, pickup_clearance)
         from std_srvs.srv import Trigger
         from .cargo_reconciliation import reconcile_runtime
         self.cargo_reconcile_service=node.create_service(Trigger,'/joint_operation/reconcile_cargo_state',
@@ -401,9 +403,19 @@ class JointOperationRuntime:
                         result.success=False;result.reason+=';CLEANUP_UNRESOLVED:'+str(error)
                         self._uncertain=True
                 if self.session is not None:
-                    self.journal.write(dict(plan_digest=handle.request.plan.plan_digest,
+                    failure = dict(plan_digest=handle.request.plan.plan_digest,
                         stage=result.outcome,may_have_payload=result.may_have_payload,
-                        motion_owned=self.owner.motion_lock.locked(),reason=result.reason))
+                        motion_owned=self.owner.motion_lock.locked(),reason=result.reason)
+                    if plan is not None and result.may_have_payload and getattr(self.ports, 'hardware', None):
+                        from .held_recovery_v2 import original_owner_token
+                        arrival = self.ports.observation.domain.instance_id
+                        failure.update(owner_token=original_owner_token(self.session, plan, arrival),
+                            request_id=plan.identity.request_id, arrival_id=arrival,
+                            evidence_directory=str(self.directory))
+                    self.journal.write(failure)
+                    if 'owner_token' in failure:
+                        self.record('failed_hold_io.json', json.dumps(dict(
+                            failure=failure, samples=[vars(row) for row in self.watchdog.history()])).encode())
             if result.success and plan is not None and self.path_cache is not None:
                 try:
                     promoted=self.path_cache.remember(plan,success=result.success,
@@ -441,6 +453,12 @@ class JointOperationRuntime:
         try:
             if (self.session is None or not self._uncertain
                     or self._restored_unresolved):return
+            if getattr(self, 'held_recovery', None) and self.held_recovery.active:
+                # Even after release, a late terminal cannot remove a returned box.
+                terminal = self.motion.poll_terminal()
+                if terminal is not None:
+                    self.record('recovery_late_terminal.json', json.dumps(vars(terminal)).encode())
+                return
             if getattr(self,'skip_box',None) and self.skip_box.owns_session:
                 self.skip_box.poll_terminal();return
             if getattr(self,'pickup_view',None) and self.pickup_view.owns_session:
@@ -471,6 +489,9 @@ class JointOperationRuntime:
 
     def shutdown(self):
         self.motion.cancel()
+        if getattr(self, 'held_recovery', None) and self.held_recovery.active:
+            # Keep the durable stage (including RETURNED_AWAITING_REMOVAL).
+            return
         if getattr(self,'skip_box',None) and self.skip_box.owns_session:
             self.skip_box.checkpoint('SHUTDOWN_SKIP_UNRESOLVED',feedback=False)
             return

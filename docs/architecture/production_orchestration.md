@@ -977,15 +977,48 @@ and confirmed pickup clearance; it contributes neither count nor volume. Duplica
 receipts are inert and conflicting terminal receipts refuse. Loaded arrival indices
 may be noncontinuous; reports must retain all intervening skips and faults.
 
-Held recovery must bind the original failed operation and retained motion owner.
-It uses current measured attachment, raw joints, current complete collision scenes,
-independently certified return paths, support and release conditions. Recovery is
-a separate action, never an ordinary six-leg packing plan or a journal reset.
-Its deadline is the original box execution deadline, including failed attempts.
-Unresolved controller state, attachment, return, release or evidence capture leaves
-a safe blocked/fault state; it never authorizes the next box. Old paths may propose
-seeds only. Actual held-return support remains unqualified until a native/live
-positive control exists; pure coordinator tests establish ordering only.
+Held recovery binds the failed operation and retained motion session. Old paths
+can supply seeds only. Neither action can renew an acquisition timestamp, clear
+a payload fault, reconcile a restart or authorize an ordinary packing plan.
+
+`RecoverOrSkipBoxV1` on `/joint_operation/recover_or_skip_box` retains its
+original ownership and deadline contract. Held V1 attempts use the earlier of
+their own deadline and the original execution deadline. The V1 simulation path
+remains available. V1 has no authority to clear a physical pickup area.
+
+`RecoverHeldPayloadV2` on `/joint_operation/recover_held_payload_v2` requires
+a separate operator request. The failed operation journal records the request,
+plan digest, arrival and original owner token. The arrival and feeder identity
+are the hardware pickup epoch's instance ID. The token binds the retained session
+sequence, arrival and digest. The receipt binds the full V2 goal, including the
+pickup task, clearance authorization and reason. Replaying the same request
+returns its receipt without effects. Rebinding the ID refuses.
+
+V2 can outlive the business deadline. Its monotonic deadline is bounded by the
+requested budget, 60 seconds, and the remaining physical hold qualification
+(`recovery_hold_limit_s`, at most 60 seconds from the earlier of continuous seal
+and measured TCP confirmation). The original box acquisition, measured grasp,
+association, failure reason, IO history and controller identity remain evidence.
+A fresh DI0 sample cannot repair a broken seal history. Require the matching
+verified executor stop, a new stationary joint interval, unchanged calibration
+and arrival, and fresh complete map and collision scene captures. A newer map
+in the same valid epoch requires independent timed native certification of
+`return_carry`, `return_lower` and `return_retreat`. Recheck each leg before
+dispatch, obtain one hardware grant per leg and validate retreat before release.
+
+A qualified `PickupClearancePort` must cover the full `pickup_platform` region
+under a continuous feeder hold through release. Check positive CLEAR evidence
+at most 250 ms old before planning, immediately before lowering and before
+release. Empty YOLO detections confer no clearance. Without an independent
+provider or an enabled, scene-verified support, refuse with
+`RECOVERY_PICKUP_CLEARANCE_UNAVAILABLE`. This is the current site default.
+
+`HOLD_REQUIRED` and `FAULT` retain responsibility. A verified return, empty
+tool and completed retreat without `/loading_cell/remove_pickup_box` yield
+`RETURNED_AWAITING_REMOVAL` with success and pickup clearance both false.
+Keep the returned object in MoveIt and block the next arrival. Only a matching
+removal receipt with confirmed clearance permits scene cleanup and `SKIPPED`.
+An unresolved journal after restart requires reconciliation.
 
 The current installed recovery gate demonstrates native local solving, three
 independent route certificates and exact ROS action dispatch with a synthetic

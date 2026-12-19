@@ -1,5 +1,6 @@
 """Physical payload interlock. The action owner alone performs transitions."""
 
+from collections import deque
 from dataclasses import dataclass
 import threading
 import time
@@ -29,6 +30,7 @@ class PayloadWatchdog:
         self._lock = threading.Lock()
         self._cancel = cancel
         self._epoch = None
+        self._history = deque(maxlen=64)
         self.operation = self.leg = self.source_instance = ''
         self.sequence = self.acquisition_ns = self.receipt_ns = 0
         self.phase = 'EMPTY'
@@ -52,6 +54,7 @@ class PayloadWatchdog:
         with self._lock:
             update_vacuum_samples(self._samples, message)
             reading = self._samples.read()
+            self._history.append(reading)
             if reading.bits is not None and reading.sequence > self.sequence:
                 self.source_instance = reading.source_instance
                 self.sequence, self.acquisition_ns = reading.sequence, reading.stamp_ns
@@ -59,6 +62,20 @@ class PayloadWatchdog:
             notify = self._evaluate(reading)
         if notify:
             self._cancel()
+
+    def history(self):
+        with self._lock:
+            return tuple(self._history)
+
+    def reading(self, operation, *, releasing=False):
+        """Use the same acquisition, epoch and silence checks as the carry latch."""
+        with self._lock:
+            reading = self._samples.read()
+            phase = 'RELEASING' if releasing else 'CARRY'
+            expected = (phase, operation) if operation else ('EMPTY', '')
+            if self.fault or (self.phase, self.operation) != expected:
+                raise ValueError('RECOVERY_PAYLOAD_PHASE_MISMATCH')
+            return reading
 
     def check(self):
         with self._lock:

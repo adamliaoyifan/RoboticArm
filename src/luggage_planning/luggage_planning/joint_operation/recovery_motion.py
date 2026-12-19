@@ -32,7 +32,9 @@ def execute_return_leg(motion,plan,index,*,validate_current,source_current,read_
         snapshot,request,response=validate_current(plan,index)
         wire=_wire_leg(leg);wire.load_state_index=0
         expected=deserialize_message(snapshot.scene_cdr,PlanningScene)
-        if (len(request.legs)!=1 or request.legs[0]!=wire or len(request.load_state_scenes)!=1
+        if (request.request_id != plan.request_id or leg.trajectory_request_id != plan.request_id
+                or leg.trajectory_scene_revision != plan.identity.scene_revision
+                or len(request.legs)!=1 or request.legs[0]!=wire or len(request.load_state_scenes)!=1
                 or exact_value(request.load_state_scenes[0])!=exact_value(expected)
                 or snapshot.model_hash!=plan.identity.model_sha256
                 or request.scene_digest!=hashlib.sha256(snapshot.scene_cdr).hexdigest()

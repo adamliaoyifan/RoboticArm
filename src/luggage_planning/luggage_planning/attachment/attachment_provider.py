@@ -155,6 +155,27 @@ class MeasuredAttachmentProvider:
                     record.invalidation_reason or "invalidated"))
         return record
 
+    def retains_stationary_attachment(self, original, evidence):
+        """Check immutable provenance only. V2 separately checks physical expiry.
+
+        Only the business acquisition window may have elapsed. A missing,
+        superseded or otherwise invalidated record cannot support recovery.
+        """
+        key = original.request_id
+        record = self.record_for(key)
+        if (record is None or self._active_request != key
+                or self._stationary_evidence.get(key) != evidence
+                or self.generation_for(key) != evidence.generation):
+            return False
+        if record == original:
+            return record.validity is AttachmentValidity.VALID
+        return (record.invalidation_reason == Reason.ATTACHMENT_EXPIRED.value
+                and record.attachment_incarnation == original.attachment_incarnation
+                and record.evidence_digest == original.evidence_digest
+                and bool(self._invalidations)
+                and self._invalidations[-1].record_digest == original.digest()
+                and self._invalidations[-1].reason == Reason.ATTACHMENT_EXPIRED)
+
     def expire_stale(self, request_id: str, now_ns: int) -> None:
         """Apply this run's acquisition->use window.
 

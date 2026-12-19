@@ -20,6 +20,7 @@ class HardwareTicket:
     stop: object = None
     status: object = None
     verified: bool = False
+    authorized_ns: int = 0
 
 
 class HardwareDispatch:
@@ -31,6 +32,7 @@ class HardwareDispatch:
         self.client = node.create_client(AuthorizeHardwareLegV1, '/trajectory_executor/authorize_hardware_leg_v1')
         self.record = record
         self.profile = None
+        self.last_grant = None
         self._lock = threading.Lock()
         self._receipt = None
         self._subscription = node.create_subscription(
@@ -89,9 +91,11 @@ class HardwareDispatch:
 
     def authorize(self, ticket, deadline):
         req = ticket.request
+        ticket.authorized_ns = time.time_ns()
         response = self._call(req, deadline)
         if (not self._matches(req, response) or time.monotonic_ns() >= req.expires_monotonic_ns):
             raise ValueError('HARDWARE_PROFILE_CHANGED_OR_EXPIRED')
+        self.last_grant = ticket
 
     @staticmethod
     def _matches(req, response):
@@ -145,3 +149,31 @@ class HardwareDispatch:
         self.record('executor_stop_confirmed', serialize_message(receipt))
         ticket.verified = True
         return True
+
+    def recovery_stop(self, plan, controller_session, deadline, cancelled):
+        """Fence the last grant even for a timeout between successful legs.
+
+        A stopped leg already has a verified receipt. STOP is idempotent for
+        the same grant. Recheck the executor's current binding and receipt
+        before permitting the owner to continue.
+        """
+        ticket = self.last_grant
+        if (ticket is None or ticket.request.controller_session != controller_session
+                or ticket.request.request_id != plan.identity.request_id
+                or ticket.request.plan_digest != plan.plan_digest):
+            raise ValueError('RECOVERY_STOP_GRANT_MISMATCH')
+        self.stop(ticket)
+        while time.monotonic() < deadline and not cancelled():
+            if self.stopped(ticket, ticket.authorized_ns, time.time_ns()):
+                status = self._call(self.request(command=self.request.STATUS,
+                    authorization_id=ticket.request.authorization_id,
+                    controller_session=controller_session), deadline)
+                with self._lock:
+                    receipt = self._receipt
+                if (not self._matches(ticket.request, status)
+                        or not verified_executor_stop(receipt, controller_session,
+                            status.goal_id, ticket.authorized_ns, time.time_ns())):
+                    break
+                return receipt
+            time.sleep(.01)
+        raise ValueError('RECOVERY_CONTROLLER_STOP_UNCONFIRMED')

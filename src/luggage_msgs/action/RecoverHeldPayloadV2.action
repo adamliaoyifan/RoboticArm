@@ -1,0 +1,27 @@
+# Independent authorization for a specific retained, failed operation.
+string request_id
+string arrival_id
+string pickup_task_id
+string failed_request_id
+string failed_plan_digest
+string original_owner_token
+float64 recovery_budget_s
+string pickup_clear_authorization_id
+string reason
+---
+# Only SKIPPED releases responsibility for the arrival.
+bool success
+# RETURNED_AWAITING_REMOVAL | SKIPPED | HOLD_REQUIRED | FAULT
+string disposition
+string reason
+bool retained_responsibility
+bool motion_terminal
+bool empty_confirmed
+bool pickup_clear_confirmed
+string recovery_receipt_id
+string removal_receipt_id
+string receipt_id
+---
+string stage
+string payload_state
+string detail

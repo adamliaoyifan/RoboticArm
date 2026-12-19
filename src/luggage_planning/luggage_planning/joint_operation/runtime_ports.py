@@ -80,6 +80,11 @@ class OperationRuntimePorts:
             mesh_path=str(param('container_collision_mesh','')))
         self.map_port = operation_map_port(node, backend=self.map_backend,
             scene_config=scene_config, param=param, call=self.rpc.call, recorder=record)
+        self.map_age_limit_ms = self.map_port.max_age_ms
+        from .recovery_hold import MAX_RECOVERY_S
+        self.hold_limit_s = float(param('recovery_hold_limit_s', MAX_RECOVERY_S))
+        if not 0 < self.hold_limit_s <= MAX_RECOVERY_S:
+            raise ValueError('INVALID_RECOVERY_HOLD_LIMIT')
         from .spatial_error_policy import load_spatial_sources
         self.settled_spatial_policy,self.settled_spatial_model = load_spatial_sources(
             policy_file=str(param('settled_geometry_policy_file','')),
@@ -131,6 +136,7 @@ class OperationRuntimePorts:
         self.plan = self.message = self.observation = self.original_source = None
         self.vertical = None
         self.provider = self.attachment = self.detection = None
+        self.actual = self.physical_hold = None
         self.snapshot = self.refresh = self.released_target = None
         self.backup_owned_objects = []
         self.geometry = self.last_map = self.validated = self._last_scene = None
@@ -293,11 +299,11 @@ class OperationRuntimePorts:
         if scene.is_diff or scene.robot_state.is_diff:raise ValueError('FULL_OPERATION_SCENE_REQUIRED')
         return self.static_world.admit(scene)
 
-    def capture(self):
+    def capture(self, *, require_latest=False):
         started = time.monotonic()
         current = self.map_port.capture(scene_revision=self.revision,request_id=self.plan.identity.request_id,
             expected_epoch=self.original_source.epoch,expected_revision=None,
-            deadline=self.deadline,require_latest=False)
+            deadline=self.deadline,require_latest=require_latest)
         map_done = time.monotonic()
         baseline = self.scene()
         world_done = time.monotonic()
@@ -346,11 +352,15 @@ class OperationRuntimePorts:
         if geometry is not None and not self.released:
             self.provider.expire_stale(self.plan.identity.request_id,self.node.get_clock().now().nanoseconds)
             if self.provider.latest_record(self.plan.identity.request_id).evidence_digest!=self.actual.evidence.digest():return False
+        return self.map_and_world_current(snapshot)
+
+    def map_and_world_current(self, snapshot, *, require_fresh=False):
         checked = self.last_map
         lifecycle_check = getattr(self.map_port, 'check_source_lifecycle', None)
         if callable(lifecycle_check):
             current_source = lifecycle_check(scene_revision=self.revision,
-                expected_epoch=self.original_source.epoch, deadline=self.deadline)
+                expected_epoch=self.original_source.epoch, deadline=self.deadline,
+                **({'require_fresh': True} if require_fresh else {}))
             surface_hash = (snapshot.surface_content_hash
                             or hashlib.sha256(checked.surface.record_json).hexdigest())
         else:
@@ -503,12 +513,40 @@ class OperationRuntimePorts:
         self.actual = self.attachment.qualify(self.plan,self.observation,self.detection,request,result,
                                             deadline=self.deadline,cancelled=self.cancelled)
         self.geometry=self.actual.geometry
+        if self.watchdog:
+            from .recovery_hold import PhysicalHold
+            try:
+                self.physical_hold = PhysicalHold.freeze(self.plan, self.actual,
+                    self.hardware.profile.controller_session,
+                    self.watchdog.reading(self.plan.identity.request_id),
+                    self.node.get_clock().now().nanoseconds, self.hold_limit_s)
+            except ValueError as error:
+                # Lack of V2 qualification grants no new authority and does
+                # not change the existing operation or V1 acquisition window.
+                self.record('recovery_unqualified', str(error).encode())
+            else:
+                self.record('recovery_hold.json', json.dumps(asdict(self.physical_hold)).encode())
         self.apply_phase('carry',self.geometry)
         return self.actual
 
-    def release_vacuum(self, deadline, name):
+    def require_recovery_calibration(self):
+        from luggage_description.scene_tf_config_utils import resolve_scene_tf_config_path
+        from luggage_description.runtime_identity import scene_revision_from_path
+        path = resolve_scene_tf_config_path(self.node.get_parameter('scene_tf_config').value or None)
+        identity = self.plan.identity
+        epoch = self.node.hardware_epoch.current
+        if (epoch is None or epoch.identity != (self.observation.domain.instance_id, identity.generation)
+                or epoch.scene_revision != self.revision or identity.scene_revision != self.revision
+                or self.node.get_parameter('frame_scene_revision').value != self.revision
+                or scene_revision_from_path(path) != self.revision
+                or self.model.model_sha256 != identity.model_sha256):
+            raise ValueError('RECOVERY_CALIBRATION_OR_ARRIVAL_CHANGED')
+
+    def release_vacuum(self, deadline, name, *, before_send=None):
         request = self.vacuum_request(False)
         def command():
+            if before_send is not None:
+                return self.rpc.call(self.vacuum_client, request, deadline, name, before_send=before_send)
             return self.rpc.call(self.vacuum_client, request, deadline, name)
         if getattr(self, 'watchdog', None):
             if not self.controller_terminal():

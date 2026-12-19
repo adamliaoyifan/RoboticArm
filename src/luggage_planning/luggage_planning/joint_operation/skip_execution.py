@@ -8,6 +8,28 @@ import time
 from luggage_planning.joint_operation.safe_skip import SafeSkip,SkipRequest,SkipSafety,RemovalReceipt
 
 
+def clear_pickup_scene(base, deadline, *, verify_return=False):
+    from moveit_msgs.msg import PlanningScene,CollisionObject
+    live=base.scene(deadline=deadline)
+    if live.robot_state.attached_collision_objects:raise ValueError('SKIP_ATTACHED_SCENE_NOT_EMPTY')
+    owned = [obj for obj in live.world.collision_objects if obj.id == base.pickup_id]
+    if owned:
+        if verify_return:
+            from .scenes import same_payload_object
+            if (len(owned) != 1 or len(base.last_owned_world) != 1
+                    or not same_payload_object(owned[0], base.last_owned_world[0])):
+                raise ValueError('RECOVERY_RETURNED_BOX_REPLACED')
+        diff=PlanningScene(is_diff=True);diff.robot_state.is_diff=True
+        diff.world.collision_objects=[CollisionObject(id=base.pickup_id,operation=CollisionObject.REMOVE)]
+        from luggage_planning.motion.scene_write_scope import require_scene_scope
+        require_scene_scope(diff,allowed_world={base.pickup_id},allowed_attached={base.pickup_id},allow_acm=True)
+        result=base.rpc.call(base.apply_client,base.apply_type.Request(scene=diff),deadline,'skip_clear_pickup_scene')
+        if result.success is not True:raise ValueError('SKIP_SCENE_CLEAR_REFUSED')
+        if any(obj.id==base.pickup_id for obj in base.scene(deadline=deadline).world.collision_objects):
+            raise ValueError('SKIP_SCENE_CLEAR_NOT_CONFIRMED')
+    base.finalized=True;base.owned_payload=False
+
+
 class SkipBoxExecution:
     def __init__(self,parent):
         from luggage_msgs.action import RecoverOrSkipBoxV1
@@ -98,20 +120,7 @@ class SkipBoxExecution:
         return self.recovery.recover(request,safety)
 
     def clear_pickup_scene(self):
-        from moveit_msgs.msg import PlanningScene,CollisionObject
-        base=self.parent.ports
-        live=base.scene(deadline=self.deadline)
-        if live.robot_state.attached_collision_objects:raise ValueError('SKIP_ATTACHED_SCENE_NOT_EMPTY')
-        if any(obj.id==base.pickup_id for obj in live.world.collision_objects):
-            diff=PlanningScene(is_diff=True);diff.robot_state.is_diff=True
-            diff.world.collision_objects=[CollisionObject(id=base.pickup_id,operation=CollisionObject.REMOVE)]
-            from luggage_planning.motion.scene_write_scope import require_scene_scope
-            require_scene_scope(diff,allowed_world={base.pickup_id},allowed_attached={base.pickup_id},allow_acm=True)
-            result=base.rpc.call(base.apply_client,base.apply_type.Request(scene=diff),self.deadline,'skip_clear_pickup_scene')
-            if result.success is not True:raise ValueError('SKIP_SCENE_CLEAR_REFUSED')
-            if any(obj.id==base.pickup_id for obj in base.scene(deadline=self.deadline).world.collision_objects):
-                raise ValueError('SKIP_SCENE_CLEAR_NOT_CONFIRMED')
-        base.finalized=True;base.owned_payload=False
+        clear_pickup_scene(self.parent.ports, self.deadline)
 
     def remove_and_confirm(self,request,safety):
         self.wait_vacuum((False,False),after=time.monotonic())
@@ -148,6 +157,8 @@ class SkipBoxExecution:
                 for name,value in prior['result'].items():setattr(result,name,value)
                 handle.succeed() if result.success else handle.abort()
                 return result
+            if getattr(parent, 'held_recovery', None) and parent.held_recovery.active:
+                raise ValueError('HELD_RECOVERY_REQUIRES_RECONCILIATION')
             self.handle=handle;self.began=time.monotonic();self.failed_handle=parent.handle
             self.failed_plan=parent.machine.plan if goal.failed_plan_digest else None
             if goal.failed_plan_digest and (self.failed_plan is None or
