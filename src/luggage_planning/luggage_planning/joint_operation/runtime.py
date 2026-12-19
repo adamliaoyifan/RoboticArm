@@ -130,6 +130,8 @@ class JointOperationRuntime:
             start_tolerance_rad=self.ports.start_tolerance,
             end_tolerance_rad=float(param('operation_endpoint_joint_tolerance_rad',.01)),
             max_joint_age_ns=int(param('operation_joint_max_age_ns',1_000_000_000)),recorder=self.record)
+        self.watchdog = self.ports.watchdog = self.motion.watchdog
+        self.ports.hardware = self.motion.hardware
         max_views=int(param('operation_post_place_views',0))
         if not 0<=max_views<=3:raise ValueError('BOUNDED_POST_PLACE_VIEW_COUNT_REQUIRED')
         self.explorer=None
@@ -263,17 +265,24 @@ class JointOperationRuntime:
             self.checkpoint('ADMITTING_PREPARED_PLAN')
             deadline=time.monotonic()+handle.request.budget_s
             self.operation_deadline=deadline
-            cancelled=lambda:handle.is_cancel_requested
+            def cancelled():
+                return self.interlocked() or handle.is_cancel_requested
             plan=self.ports.open(handle.request,deadline=deadline,cancelled=cancelled)
             command=self.machine.start(plan,plan.identity,plan.plan_digest)
             while command is not None:
                 self.checkpoint(command.kind)
+                if self.interlocked():
+                    self.machine.carry_fault(self.watchdog.fault)
+                    break
                 if cancelled() and command.kind!='cancel_motion':
                     command=self.machine.cancel()
                     continue
                 kind=command.kind
                 if kind.startswith('validate_'):
                     checked=self.validate_with_refresh(command.leg_index,deadline=deadline,cancelled=cancelled)
+                    if self.interlocked():
+                        self.machine.carry_fault(self.watchdog.fault)
+                        break
                     command=self.machine.validation_finished(command.token,checked.receipt)
                 elif kind=='execute_leg':
                     # Every leg gets an actual fresh-scene suffix check inside
@@ -302,6 +311,9 @@ class JointOperationRuntime:
                         self._uncertain=True
                         result.motion_terminal=False
                         break
+                    if self.interlocked():
+                        self.machine.carry_fault(self.watchdog.fault)
+                        break
                     command=self.machine.motion_finished(command.token,success=motion.success)
                     if not motion.success:self.machine.reason=motion.reason
                 elif kind=='confirm_attachment':
@@ -317,6 +329,9 @@ class JointOperationRuntime:
                 elif kind=='apply_release_and_validate_retreat':
                     self.ports.apply_phase('retreat',self.ports.geometry)
                     checked=self.validate_with_refresh(command.leg_index,deadline=deadline,cancelled=cancelled)
+                    if self.interlocked():
+                        self.machine.carry_fault(self.watchdog.fault)
+                        break
                     command=self.machine.validation_finished(command.token,checked.receipt)
                 elif kind=='cancel_motion':
                     self.motion.cancel()
@@ -349,6 +364,10 @@ class JointOperationRuntime:
             self.finish_action(handle,result,plan)
         return result
 
+    def interlocked(self):
+        watchdog = getattr(self, 'watchdog', None)
+        return watchdog is not None and watchdog.check()
+
     def finish_action(self,handle,result,plan):
         """Report terminal status even when cleanup or evidence storage fails.
 
@@ -357,6 +376,12 @@ class JointOperationRuntime:
         polling remain possible; it does not discharge motion ownership.
         """
         try:
+            if self.interlocked():
+                self.machine.carry_fault(self.watchdog.fault)
+                result.success = False
+                result.outcome, result.reason = self.machine.state, self.machine.reason
+                result.motion_terminal = not self.owner.motion_lock.locked()
+                self._uncertain = self._uncertain or not result.motion_terminal
             result.may_have_payload=self.machine.may_have_payload
             self._uncertain = self._uncertain or self.ports.readonly_unresolved()
             if self.session is not None:
@@ -388,7 +413,10 @@ class JointOperationRuntime:
                 except (OSError,ValueError) as error:
                     # Persistence is optional; it cannot undo completed motion.
                     self.node.get_logger().warning('PATH_CACHE_WRITE_FAILED:'+str(error))
-            if self.directory is not None:self.record('execute_result',result)
+            if self.directory is not None:
+                if self.interlocked():
+                    self.record('carry_fault.json', json.dumps(vars(self.watchdog.fault)).encode())
+                self.record('execute_result',result)
         except Exception as error:
             self._uncertain=True
             result.success=False

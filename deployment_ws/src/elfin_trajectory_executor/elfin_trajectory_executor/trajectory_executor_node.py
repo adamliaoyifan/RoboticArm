@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import math
+import time
 import uuid
 from typing import List, Optional
 
@@ -30,6 +31,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from builtin_interfaces.msg import Duration
 from control_msgs.action import FollowJointTrajectory
 from luggage_msgs.msg import ExecutorStopStateV1
+from luggage_msgs.srv import AuthorizeHardwareLegV1
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Header, String
 from std_srvs.srv import SetBool
@@ -123,12 +125,13 @@ class TrajectoryExecutorNode(Node):
         self._execution_backend = (
             self.get_parameter(
                 'execution_backend').get_parameter_value().string_value
-            or 'waypoint'
         )
         self._servo_j_servo_time = self.get_parameter(
             'servo_j_servo_time').get_parameter_value().double_value
         self._servo_j_lookahead_time = self.get_parameter(
             'servo_j_lookahead_time').get_parameter_value().double_value
+        if mode == 'real' and self._execution_backend != 'waypoint':
+            raise ValueError('Certified hardware requires WayPoint')
         if self._execution_backend == 'servo_esj':
             self.get_logger().error(
                 "[executor] execution_backend=servo_esj rejected on this S20; "
@@ -156,7 +159,6 @@ class TrajectoryExecutorNode(Node):
         if mode == 'real':
             if tuple(self._joint_names) != HuayanInterface.JOINT_NAMES:
                 raise ValueError("Hardware requires canonical S20 joint order")
-            self._source_instance = uuid.uuid4().hex
             self._stop_pub = self.create_publisher(
                 ExecutorStopStateV1, "/trajectory_executor/stop_state_v1", _LATCHED)
             self._iface = HuayanInterface(
@@ -226,6 +228,9 @@ class TrajectoryExecutorNode(Node):
             callback_group=self._cb_group,
         )
         if isinstance(self._iface, HuayanInterface):
+            self._authorization_service = self.create_service(
+                AuthorizeHardwareLegV1, "/trajectory_executor/authorize_hardware_leg_v1",
+                self._iface.authorization.handle, callback_group=self._cb_group)
             self.create_service(
                 SetBool, "/elfin/vacuum/set_do0",
                 lambda req, res: self._handle_set_do(0, req, res),
@@ -274,10 +279,12 @@ class TrajectoryExecutorNode(Node):
 
         accepted = False
         try:
-            if (
-                isinstance(self._iface, HuayanInterface)
-                and not self._iface.is_ready
-            ):
+            if hardware and self._iface.authorization is not None:
+                if (not self._iface.is_ready or self._execution_backend != 'waypoint'
+                        or not self._iface.authorization.reserve(traj)):
+                    self._publish_event(EVENT_REJECTED, error_string="Missing or mismatched hardware grant")
+                    return GoalResponse.REJECT
+            elif hardware and not self._iface.is_ready:
                 self.get_logger().warn(
                     '[executor] Robot not ready; retrying connect before reject')
                 if not self._iface.connect():
@@ -289,6 +296,8 @@ class TrajectoryExecutorNode(Node):
 
             if hardware and (self._iface.validate_trajectory(traj)
                              or not self._iface.check_motion_ready()):
+                if self._iface.authorization is not None:
+                    self._iface.authorization.finish(False)
                 self._publish_event(EVENT_REJECTED, error_string="S20 preflight failed")
                 return GoalResponse.REJECT
             accepted = True
@@ -320,12 +329,12 @@ class TrajectoryExecutorNode(Node):
     def _cancel_callback(self, goal_handle) -> CancelResponse:
         """Accept cancellation only for the goal that owns the executor."""
         goal_id = _uuid_hex(goal_handle.goal_id)
+        self.get_logger().info(
+            '[executor] Cancel request received for goal %s.' % goal_id)
         if not self._goal_owner.cancel(goal_id):
             self.get_logger().warn(
                 '[executor] Cancel rejected for non-owning goal %s' % goal_id)
             return CancelResponse.REJECT
-        self.get_logger().info(
-            '[executor] Cancel request received for goal %s.' % goal_id)
         return CancelResponse.ACCEPT
 
     def _execute_callback(self, goal_handle) -> FollowJointTrajectory.Result:
@@ -371,10 +380,9 @@ class TrajectoryExecutorNode(Node):
                 goal_handle.publish_feedback(fb)
 
         try:
-            if (
-                self._execution_backend == 'servo_j'
-                and isinstance(self._iface, HuayanInterface)
-            ):
+            if hardware and self._iface.authorization is not None and self._execution_backend != 'waypoint':
+                ret = RESULT_INVALID_GOAL
+            elif hardware and self._execution_backend == 'servo_j':
                 servo_path = self._servo_j_path_from_trajectory(
                     ordered_traj, self._servo_j_servo_time)
                 if isinstance(servo_path, str):
@@ -403,12 +411,23 @@ class TrajectoryExecutorNode(Node):
             ret = RESULT_ERROR
 
         if hardware:
+            if self._iface.authorization is not None:
+                completed = self._iface.authorization.finish(ret == RESULT_SUCCESSFUL)
+                if not completed and ret == RESULT_SUCCESSFUL:
+                    cancel_flag.set()
             if ret == RESULT_SUCCESSFUL and cancel_flag.is_set():
                 ret = self._iface._cancel_motion(goal_id)
             receipt = self._iface.last_stop
             if self._iface.motion_blocked or (ret == RESULT_PREEMPTED and (
                     not receipt or receipt.goal_id != goal_id or not receipt.stop_confirmed)):
                 ret = RESULT_ERROR
+
+        if cancel_flag.is_set() and hasattr(goal_handle, "is_cancel_requested"):
+            # Let rclpy finish transitioning EXECUTING -> CANCELING after
+            # _cancel_callback returns ACCEPT before terminating the goal.
+            wait_until = time.monotonic() + 0.2
+            while not goal_handle.is_cancel_requested and time.monotonic() < wait_until:
+                time.sleep(0.001)
 
         result = FollowJointTrajectory.Result()
         try:
@@ -425,7 +444,10 @@ class TrajectoryExecutorNode(Node):
             elif ret == RESULT_PREEMPTED:
                 result.error_code = FollowJointTrajectory.Result.SUCCESSFUL
                 result.error_string = 'Preempted by cancel request.'
-                goal_handle.canceled()
+                if goal_handle.is_cancel_requested:
+                    goal_handle.canceled()
+                else:
+                    goal_handle.abort()  # independent hardware STOP
                 self._publish_status('stopped' if hardware else 'idle')
                 self._publish_event(
                     EVENT_CANCELED, goal_id=goal_id,
@@ -474,7 +496,7 @@ class TrajectoryExecutorNode(Node):
     def _publish_stop_state(self, receipt: StopReceipt) -> None:
         state = receipt.robot_state
         msg = ExecutorStopStateV1(
-            source_instance=self._source_instance, goal_id=receipt.goal_id,
+            source_instance=self._iface.vacuum_sample.source_instance, goal_id=receipt.goal_id,
             request_sequence=receipt.request_sequence,
             stop_return_code=receipt.stop_return_code,
             robot_state_valid=state is not None,
@@ -724,7 +746,7 @@ def main(args=None) -> None:
 
 def _uuid_hex(goal_id) -> str:
     try:
-        return bytes(goal_id.uuid).hex()
+        return uuid.UUID(bytes=bytes(goal_id.uuid)).hex
     except Exception:
         return ""
 

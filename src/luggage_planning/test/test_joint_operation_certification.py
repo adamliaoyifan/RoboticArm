@@ -13,6 +13,7 @@ from test_snapshot_joint_path_native import robot_fixture
 
 def fixture():
     request=NS(request_id='req',route_digest='route',scene_digest='scene',
+               joint_velocity_limits=[.314]*6, joint_acceleration_limits=[.314]*6,
                legs=[RouteLegV2(edge_id='carry',n_samples=3)])
     response=NS(request_id='req',route_digest='route',scene_digest='scene',model_sha256='model',
         result=0,all_valid=True,detail='',leg_results=[NS(edge_id='carry',valid=True,reason='',

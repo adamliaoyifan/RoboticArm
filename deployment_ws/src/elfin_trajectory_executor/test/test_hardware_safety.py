@@ -44,7 +44,7 @@ class _Node:
 
 
 def _polling_interface(cps):
-    iface = HuayanInterface(_Node())
+    iface = HuayanInterface(_Node(), strict_hardware=False)
     iface._cps = cps
     iface._limits = ControllerLimits([100.] * 6, [80.] * 6)
     iface._read_joint_sample = lambda: (0, [0.] * 6)
@@ -163,7 +163,7 @@ class HardwareSafetyTest(unittest.TestCase):
                 result.extend([80.0] * 6)
                 return 0
 
-        iface = HuayanInterface(_Node())
+        iface = HuayanInterface(_Node(), strict_hardware=False)
         iface._node = _Node()
         iface._cps = _Cps()
         iface._controller_limit_fraction = 0.8

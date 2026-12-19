@@ -287,7 +287,7 @@ class CpsParseTest(unittest.TestCase):
                     _Point([0, 6, 0, 0, 0, 0], 0.4),
                 ]
 
-        iface = HuayanInterface(_Node())
+        iface = HuayanInterface(_Node(), strict_hardware=False)
         iface._monitor_only = False
         iface._node = _Node()
         iface._cps = _Cps()

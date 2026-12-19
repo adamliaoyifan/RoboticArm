@@ -170,7 +170,8 @@ class JointOperationPrepareNode(Node):
             max_seeds=param('aperture_max_ik_seeds',3),connection_repair=connection_repair)
         velocity,acceleration = float(param('velocity_scale',.2)),float(param('acceleration_scale',.1))
         self._postprocess_record = recorder('postprocess')
-        vmax,amax = cartesian_joint_limits(velocity,acceleration)
+        vmax,amax = cartesian_joint_limits(velocity, acceleration,
+            use_sim_time=self.get_parameter('use_sim_time').value)
         certifier = NativeOperationCertificationPort(self,self.model,velocity_limits=(vmax,)*6,
             acceleration_limits=(amax,)*6,release_drop_m=PLACE_RELEASE_GAP_M,recorder=recorder('certification'),
             aperture_router=aperture_router)

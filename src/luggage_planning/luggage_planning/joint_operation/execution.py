@@ -176,6 +176,11 @@ class JointOperationExecution:
             return self.cancel()
         return self._fault(reason)
 
+    def carry_fault(self, fault):
+        """Location remains unknown even when the vacuum input reads low."""
+        self.may_have_payload = True
+        return self._fault(f'CARRY_FAULT {fault.operation} {fault.leg} {fault.stamp_ns} {fault.reason}')
+
     def cancel(self):
         if self.state == "EXECUTING":
             # Keep the motion token: terminal controller result discharges it.

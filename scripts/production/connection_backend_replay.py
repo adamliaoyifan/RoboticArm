@@ -227,7 +227,7 @@ def main():
     transport = Service if args.session_mode=='v2' else PlanSnapshotJointPathV3
     client = node.create_client(transport, '/joint_operation/plan_connection'+
                               ('' if args.session_mode=='v2' else '_v3'))
-    checker = node.create_client(ValidateRouteV2, '/validate_route_v2')
+    checker = node.create_client(ValidateRouteV2, '/validate_geometric_route_v2')
 
     def call(port, request, allowance):
         start = time.monotonic()

@@ -180,13 +180,15 @@ class PostPlaceExplorer:
         scene=deserialize_message(snapshot.scene_cdr,PlanningScene)
         if not ports.released or scene.robot_state.attached_collision_objects:
             raise ValueError('POST_PLACE_EXPLORATION_REQUIRES_EMPTY_TOOL')
+        from .certification import execution_limits
+        velocity, acceleration = execution_limits(ports.native.velocity_limits, ports.native.acceleration_limits)
         request=ports.native.service.Request(request_id=leg.trajectory_request_id,
             scene_revision=ports.revision,
             route_digest=hashlib.sha256(json.dumps(leg.trajectory_record(),sort_keys=True).encode()).hexdigest(),
             scene_digest=hashlib.sha256(serialize_message(scene)).hexdigest(),load_state_scenes=[scene],
             max_sample_dt_ns=float(MAX_CERT_SAMPLE_DT_NS),max_sample_step_m=.01,
-            joint_velocity_limits=list(ports.native.velocity_limits),
-            joint_acceleration_limits=list(ports.native.acceleration_limits),distance_stride=2**30,
+            joint_velocity_limits=list(velocity),
+            joint_acceleration_limits=list(acceleration),distance_stride=2**30,
             budget_s=min(30.,max(0.,deadline-time.monotonic())))
         wire=_wire_leg(leg);wire.load_state_index=0;wire.carrying=False
         if wire.n_samples>ports.native.max_samples:raise ValueError('EXPLORATION_SAMPLE_CAP')

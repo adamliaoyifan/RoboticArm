@@ -19,18 +19,21 @@ pytestmark = pytest.mark.skipif(not EXECUTABLE, reason='explicit native operatio
 
 
 @pytest.fixture(scope='module')
-def native_gate():
+def native_gate(request):
     import rclpy
     import yaml
     from luggage_msgs.srv import ValidateRouteV2
     from test_snapshot_joint_path_native import robot_fixture
     from luggage_planning.joint_operation.certification import EndpointModel, NativeOperationCertificationPort
     directory = Path(os.environ['JOINT_CERTIFICATION_EVIDENCE_DIR'])
+    simulation = getattr(request, 'param', False)
+    if simulation:
+        directory = directory.with_name(directory.name+'_sim_clock')
     directory.mkdir(parents=True, exist_ok=False)
     xml, srdf = robot_fixture()
     params = directory/'parameters.yaml'
     params.write_text(yaml.safe_dump({'validate_route_v2': {'ros__parameters': {
-        'robot_description': xml, 'robot_description_semantic': srdf}}}))
+        'robot_description': xml, 'robot_description_semantic': srdf, 'use_sim_time': simulation}}}))
     log = (directory/'node.log').open('wb')
     process = subprocess.Popen([EXECUTABLE, '--ros-args', '--params-file', str(params)],
         env=dict(os.environ, ROS_DOMAIN_ID='174', ROS_LOCALHOST_ONLY='1'),

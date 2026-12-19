@@ -14,15 +14,8 @@ from luggage_planning.attachment.attachment_frame_contracts import (
     admit_release,
     compose_box_world,
 )
-from luggage_planning.attachment.vacuum_backend import HardwareVacuumBackend
+from luggage_planning.attachment.vacuum_backend import HardwareVacuumBackend, update_vacuum_samples
 from luggage_planning.pick.pick_authorization import HEIGHT_SOURCE_MEASURED_SUPPORT
-
-
-def update_vacuum_samples(samples, message):
-    stamp_ns = message.stamp.sec * 10**9 + message.stamp.nanosec
-    samples.update(message.source_instance, message.sequence, stamp_ns,
-                   message.valid and message.stamp.nanosec < 10**9,
-                   (message.di0, message.do0, message.do1), message.reason)
 
 
 def measured_dict(box, box_id):

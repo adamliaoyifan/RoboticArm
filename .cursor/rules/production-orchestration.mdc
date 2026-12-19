@@ -30,3 +30,7 @@ Full contract: `docs/architecture/production_orchestration.md`.
   call production services must not branch on `sim_mode`, consume GT
   (`GetCurrentBox`, catalog AABB, unverified planned pose), or use fake
   success paths. See `docs/architecture/real_scenario.md`.
+- Dispatch S20 motion only with a timed native certificate and one matching
+  hardware grant. Preserve all knots and zero blend. A physical seal or IO
+  fault during carry latches payload ownership. Release motion ownership after
+  cancellation only with a matching verified executor stop and action terminal.

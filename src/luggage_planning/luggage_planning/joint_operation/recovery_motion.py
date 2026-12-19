@@ -28,6 +28,7 @@ def execute_return_leg(motion,plan,index,*,validate_current,source_current,read_
         leg=plan.legs[index]
         validate_joint_trajectory(leg.trajectory_record(),leg.trajectory_scene_revision)
         if source_current() is not True:raise ValueError('RECOVERY_CURRENT_SOURCE_REFUSED')
+        motion._begin_leg(leg, deadline)
         snapshot,request,response=validate_current(plan,index)
         wire=_wire_leg(leg);wire.load_state_index=0
         expected=deserialize_message(snapshot.scene_cdr,PlanningScene)
@@ -49,9 +50,11 @@ def execute_return_leg(motion,plan,index,*,validate_current,source_current,read_
         motion._record('recovery_motion_admission.json',json.dumps(dict(index=index,
             route_digest=plan.route_digest,failed_plan_digest=plan.failed_plan_digest,
             native_validation_id=hashlib.sha256(serialize_message(response)).hexdigest())).encode())
+        ticket = motion._ticket(goal, leg, request.request_id, plan.route_digest, index,
+            (request.joint_velocity_limits, request.joint_acceleration_limits), deadline)
         on_dispatch(index)
         submitted=True
-        return motion._send_checked_goal(goal,leg,read_joints,deadline,cancelled)
+        return motion._send_checked_goal(goal,leg,read_joints,deadline,cancelled,ticket=ticket)
     except Exception as error:
         return MotionOutcome(False,not submitted,submitted,str(error) or type(error).__name__)
     finally:

@@ -145,7 +145,6 @@ def test_backends_publish_one_correlated_receipt_and_map_action_result(backend, 
     node._execution_backend = backend
     node._servo_j_servo_time = .02
     node._servo_j_lookahead_time = .1
-    node._source_instance = "session-a"
     node._goal_owner = SingleGoalOwner()
     node._servo_j_path_from_trajectory.return_value = [_q(0.)]
     iface, cps, _ = _iface(
@@ -180,7 +179,7 @@ def test_backends_publish_one_correlated_receipt_and_map_action_result(backend, 
     msg = node._stop_pub.publish.call_args.args[0]
     # Exercise the compiled Humble C type support and the IDL wire format.
     msg = deserialize_message(serialize_message(msg), ExecutorStopStateV1)
-    assert (msg.source_instance, msg.goal_id, msg.request_sequence) == ("session-a", goal_id, 1)
+    assert (msg.source_instance, msg.goal_id, msg.request_sequence) == (iface.vacuum_sample.source_instance, goal_id, 1)
     assert msg.stamp.sec * 10**9 + msg.stamp.nanosec == iface.last_stop.stamp_ns
     assert msg.stop_return_code == 0 and msg.robot_state_valid and msg.reason
     assert msg.estop == (outcome == "unconfirmed")
@@ -303,7 +302,22 @@ def test_humble_cancel_result_and_stop_receipt_over_dds(monkeypatch, stop_code):
     thread.start()
     try:
         assert client.wait_for_server(timeout_sec=5.)
-        goal = _wait(client.send_goal_async(_goal(.1, 1.)))
+        from luggage_msgs.srv import AuthorizeHardwareLegV1
+        from elfin_trajectory_executor.hardware_authorization import trajectory_digest
+        auth = listener.create_client(AuthorizeHardwareLegV1, "/trajectory_executor/authorize_hardware_leg_v1")
+        assert auth.wait_for_service(timeout_sec=5.)
+        request = AuthorizeHardwareLegV1.Request
+        profile = _wait(auth.call_async(request(command=request.PROFILE)))
+        assert profile.accepted
+        action = _goal(.1, 1.)
+        assert not _wait(client.send_goal_async(action)).accepted
+        grant = request(command=request.AUTHORIZE, authorization_id="stop-test", request_id="req",
+                        plan_digest="a"*64, leg_name="align", expected_backend="waypoint",
+                        trajectory_digest=trajectory_digest(action.trajectory),
+                        profile_digest=profile.profile_digest, controller_session=profile.controller_session,
+                        expires_monotonic_ns=time.monotonic_ns()+2_000_000_000)
+        assert _wait(auth.call_async(grant)).accepted
+        goal = _wait(client.send_goal_async(action))
         assert goal.accepted and polling.wait(5.)
         assert _wait(goal.cancel_goal_async()).goals_canceling
         terminal = _wait(goal.get_result_async())

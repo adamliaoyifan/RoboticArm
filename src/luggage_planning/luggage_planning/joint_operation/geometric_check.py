@@ -67,7 +67,7 @@ def geometric_check_response(response, request, model_hash):
     """Only a fully bound terminal COLLISION provides a certified prefix."""
     def refused(reason): return GeometricCheck(False, False, reason)
     if ((response.request_id, response.route_digest, response.scene_digest,
-         response.model_sha256) != (request.request_id, request.route_digest,
+         response.model_sha256) != (request.request_id, 'GEOMETRIC_ONLY/'+request.route_digest,
                                    request.scene_digest, model_hash)):
         return refused('GEOMETRIC_CHECK_IDENTITY_MISMATCH')
     if response.result != 0:
@@ -103,7 +103,7 @@ class NativeGeometricPathCheck:
         from luggage_msgs.srv import ValidateRouteV2
         if not math.isfinite(max_query_s) or not 0 < max_query_s <= 10:
             raise ValueError('max_query_s must be in (0,10]')
-        self.client = node.create_client(ValidateRouteV2, '/validate_route_v2')
+        self.client = node.create_client(ValidateRouteV2, '/validate_geometric_route_v2')
         self.recorder, self.max_query_s = recorder, float(max_query_s)
         self.inflight, self.logger = None, node.get_logger()
         self.submitted_calls, self.last_request_id = 0, ''

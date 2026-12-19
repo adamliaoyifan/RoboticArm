@@ -1038,3 +1038,30 @@ goal and requires the action terminal, fresh inactive controller status and
 measured speed <=0.01 rad/s for 100 ms. If these are absent after five seconds,
 it records unresolved stop and retains ownership. This is measured standstill,
 not a claim about hardware emergency-stop performance.
+
+### S20 certified dispatch and physical payload ownership
+
+On the Humble planning host, `/validate_route_v2` requires six positive
+finite velocity and acceleration bounds. The hardware server enforces the
+18 deg/s and 20 deg/s² ceilings. The launch-time simulation clock selects
+the simulation envelope. Only `/validate_geometric_route_v2` permits disabled
+derivative checks. Its prefixed route digest has no execution authority.
+
+Before submitting each hardware leg to MoveIt, the owner registers a short-lived
+one-use grant with `/trajectory_executor/authorize_hardware_leg_v1`. The trusted
+planning host owns this service boundary. The executor binds the grant to the
+actual FollowJointTrajectory UUID, controller session, limits, fixed WayPoint
+parameters and every ordered knot field. All knots go to WayPoint with zero
+blend. WayPoint accepts scalar speed and acceleration parameters. Physical
+timing and tracking still require site qualification.
+
+Hardware stop confirmation requires the terminal action and the executor's
+matching `ExecutorStopStateV1` evidence of inactive, measured standstill.
+A hardware stop before FJT admission revokes the pending grant and uses the
+grant ID to correlate its stop receipt. A delayed terminal or unverified stop
+retains the motion owner. During carry, physical `/vacuum/io_v2` loss,
+contradictory outputs or a freshness gap latch `CARRY_FAULT` and request stop
+even when terminal success arrives concurrently. Only the owning stationary
+release transaction can permit seal break. Faults retain payload responsibility
+because the payload location is unknown. The telemetry callback never consumes
+the terminal action or initiates release or recovery.

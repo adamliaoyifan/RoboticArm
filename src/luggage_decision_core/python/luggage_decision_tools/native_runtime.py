@@ -67,7 +67,7 @@ class NativeCertificateRuntime:
         params = self.folder / 'parameters.yaml'
         params.write_text(yaml.safe_dump({'validate_route_v2': {'ros__parameters': {
             'robot_description': self.urdf, 'robot_description_semantic': self.srdf,
-            'use_sim_time': False}}}))
+            'use_sim_time': True}}}))
         self.log = CapturedLog(self.folder / 'native.log')
         rclpy.init()
         self.node = rclpy.create_node('cpp_shadow_certificate_client')

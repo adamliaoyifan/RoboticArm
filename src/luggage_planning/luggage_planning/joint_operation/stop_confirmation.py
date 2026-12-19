@@ -41,3 +41,16 @@ class StopConfirmation:
         if self.first_still_ns is None:
             self.first_still_ns = stamp
         return stamp-self.first_still_ns >= self.hold_ns
+
+
+def verified_executor_stop(receipt, source_instance, goal_id, dispatch_stamp_ns, now_ns):
+    """A controller fault can trigger GrpStop before MoveIt reports its abort."""
+    if not receipt or not goal_id or not source_instance:
+        return False
+    stamp = receipt.stamp.sec * 10**9 + receipt.stamp.nanosec
+    return (receipt.source_instance == source_instance and receipt.goal_id == goal_id
+            and receipt.request_sequence > 0 and 0 <= receipt.stamp.nanosec < 10**9
+            and dispatch_stamp_ns <= stamp <= now_ns and receipt.stop_return_code == 0
+            and receipt.robot_state_valid and not receipt.moving and not receipt.estop
+            and not receipt.safety_guard and receipt.standstill_confirmed
+            and receipt.stop_confirmed and not receipt.fault_latched)

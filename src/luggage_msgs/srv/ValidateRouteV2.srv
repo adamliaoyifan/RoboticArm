@@ -5,8 +5,8 @@
 # never runs IK, and never mutates the live planning scene.
 string request_id
 string scene_revision
-# Caller-side digests; the service echoes them verbatim so the caller
-# can prove the verdicts belong to exactly the frozen inputs.
+# The timed service echoes both caller digests. The geometric service
+# tags route_digest as described below.
 string route_digest
 string scene_digest
 # Frozen FULL scenes (is_diff=false), one per DISTINCT load state of
@@ -18,9 +18,10 @@ moveit_msgs/PlanningScene[] load_state_scenes
 # Frozen sampling discipline (verified, not assumed):
 float64 max_sample_dt_ns
 float64 max_sample_step_m
-# Per-joint knot velocity/acceleration bounds aligned with the legs'
-# shared joint_names (0 disables the check); position limits come from
-# the robot model itself.
+# /validate_route_v2 requires six finite positive bounds per array, aligned
+# with joint_names. Hardware enforces the S20 caps. Only the proposal service
+# /validate_geometric_route_v2 permits disabled (zero or omitted) bounds.
+# Its response route_digest has a GEOMETRIC_ONLY/ prefix.
 float64[] joint_velocity_limits
 float64[] joint_acceleration_limits
 # Distance measurement cadence: distances are measured every

@@ -18,7 +18,7 @@ def fixture(tmp_path,monkeypatch,held=False):
     monkeypatch.setattr('luggage_planning.joint_operation.skip_execution.time.monotonic',lambda:1.)
     owner=MotionOwnership();failed_handle=object();failed=seal_operation_plan(example_plan()) if held else None
     records=[];removals=[]
-    parent=SimpleNamespace(owner=owner,_active=threading.Lock(),_uncertain=False,_restored_unresolved=False,
+    parent=SimpleNamespace(interlocked=lambda:False, owner=owner,_active=threading.Lock(),_uncertain=False,_restored_unresolved=False,
         pending_motion_command=None,handle=failed_handle,operation_deadline=10.,
         session=owner.begin('failed-operation',request_key=failed_handle) if held else None,
         machine=SimpleNamespace(plan=failed,may_have_payload=held),

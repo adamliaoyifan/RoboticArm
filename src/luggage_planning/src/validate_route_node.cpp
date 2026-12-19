@@ -126,11 +126,20 @@ public:
     // A/B sets it false to separate distanceRobot from collision cost.
     // It is not a second certification budget.
     measure_distance_ = declare_parameter<bool>("measure_distance", true);
+    // Freeze the launch policy. Neither edge labels nor a later parameter
+    // update can turn a hardware server into a simulation server.
+    simulation_ = get_parameter("use_sim_time").as_bool();
+    geometric_service_ = create_service<ValidateRouteV2>(
+        "/validate_geometric_route_v2",
+        [this](const std::shared_ptr<ValidateRouteV2::Request> request,
+               std::shared_ptr<ValidateRouteV2::Response> response) {
+          handle(request, response, true);
+        });
     service_ = create_service<ValidateRouteV2>(
         "/validate_route_v2",
         [this](const std::shared_ptr<ValidateRouteV2::Request> request,
                std::shared_ptr<ValidateRouteV2::Response> response) {
-          handle(request, response);
+          handle(request, response, false);
         });
     RCLCPP_INFO(get_logger(),
                 "validate_route_v2 ready (model root %s, %zu variables)",
@@ -139,10 +148,11 @@ public:
 
 private:
   void handle(const std::shared_ptr<ValidateRouteV2::Request> &request,
-              std::shared_ptr<ValidateRouteV2::Response> response) {
+              std::shared_ptr<ValidateRouteV2::Response> response, bool geometric) {
     const auto start = std::chrono::steady_clock::now();
     response->request_id = request->request_id;
-    response->route_digest = request->route_digest;
+    response->route_digest = geometric ? "GEOMETRIC_ONLY/" + request->route_digest
+                                       : request->route_digest;
     response->scene_digest = request->scene_digest;
     response->model_sha256 = model_sha256_;
     response->result = 0;  // OK until proven otherwise
@@ -152,7 +162,7 @@ private:
 
     // ---- request shape validation -------------------------------
     std::string detail;
-    if (!validate_request_shape(request, detail)) {
+    if (!validate_request_shape(request, detail, geometric)) {
       response->result = 1;  // INVALID_REQUEST
       response->detail = detail;
       finish(response, start);
@@ -203,10 +213,15 @@ private:
     }
     const size_t n_variables = model_->getVariableCount();
     std::vector<double> scratch(n_variables, 0.0);
-    const auto velocity_limits = limit_vector(request->joint_velocity_limits,
-                                              n_joints);
-    const auto acceleration_limits =
-        limit_vector(request->joint_acceleration_limits, n_joints);
+    // Only geometry has optional dynamic checks. Timed requests already
+    // passed the six-axis checks before constructing any planning scene.
+    const std::vector<double> disabled(n_joints, 0.);
+    const auto &velocity_limits =
+        geometric && request->joint_velocity_limits.size() != n_joints
+            ? disabled : request->joint_velocity_limits;
+    const auto &acceleration_limits =
+        geometric && request->joint_acceleration_limits.size() != n_joints
+            ? disabled : request->joint_acceleration_limits;
 
     bool budget_exceeded = false;
     for (size_t leg_index = 0; leg_index < request->legs.size();
@@ -244,17 +259,22 @@ private:
     finish(response, start);
   }
 
-  static std::vector<double> limit_vector(
-      const std::vector<double> &values, size_t n_joints) {
-    if (values.size() == n_joints) {
-      return values;
-    }
-    return std::vector<double>(n_joints, 0.0);  // 0 = no limit
-  }
-
   bool validate_request_shape(
       const std::shared_ptr<ValidateRouteV2::Request> &request,
-      std::string &detail) const {
+      std::string &detail, bool geometric) const {
+    if (!geometric) {
+      const auto valid = [this](const auto &limits, double cap) {
+        return limits.size() == 6 &&
+            std::all_of(limits.begin(), limits.end(), [&](double x) {
+              return std::isfinite(x) && x > 0. && (simulation_ || x <= cap);
+            });
+      };
+      if (!valid(request->joint_velocity_limits, 18. * M_PI / 180.) ||
+          !valid(request->joint_acceleration_limits, 20. * M_PI / 180.)) {
+        detail = "six positive finite limits required within execution caps";
+        return false;
+      }
+    }
     if (request->legs.empty()) {
       detail = "no legs";
       return false;
@@ -274,7 +294,39 @@ private:
       detail = "empty joint_names";
       return false;
     }
+    static const std::vector<std::string> canonical = {
+        "elfin_joint1", "elfin_joint2", "elfin_joint3",
+        "elfin_joint4", "elfin_joint5", "elfin_joint6"};
+    if (!geometric && names != canonical) {
+      detail = "canonical six-axis execution order required";
+      return false;
+    }
+    const auto finite = [](const auto &values) {
+      return std::all_of(values.begin(), values.end(), [](double x) { return std::isfinite(x); });
+    };
     for (const auto &leg : request->legs) {
+      if (!geometric && (leg.knots.joint_names != names || leg.knots.points.empty() ||
+                         !leg.n_samples || !finite(leg.sample_positions_flat) ||
+                         !finite(leg.sample_times_ns))) {
+        detail = "invalid execution samples or knots";
+        return false;
+      }
+      if (!geometric) {
+        const auto &first = leg.knots.points.front();
+        for (const auto &point : leg.knots.points) {
+          if (point.positions.size() != 6 || !finite(point.positions) ||
+              point.velocities.size() != first.velocities.size() ||
+              point.accelerations.size() != first.accelerations.size() ||
+              (!point.velocities.empty() && point.velocities.size() != 6) ||
+              (!point.accelerations.empty() &&
+               (point.velocities.empty() || point.accelerations.size() != 6)) ||
+              !finite(point.velocities) || !finite(point.accelerations) ||
+              point.time_from_start.sec < 0 || point.time_from_start.nanosec >= 1000000000) {
+            detail = "invalid execution knot fields";
+            return false;
+          }
+        }
+      }
       if (leg.joint_names != names) {
         detail = "joint order differs across legs";
         return false;
@@ -759,7 +811,8 @@ private:
   moveit::core::RobotModelPtr model_;
   std::string model_sha256_;
   bool measure_distance_{true};
-  rclcpp::Service<ValidateRouteV2>::SharedPtr service_;
+  bool simulation_{false};
+  rclcpp::Service<ValidateRouteV2>::SharedPtr service_, geometric_service_;
 };
 
 }  // namespace

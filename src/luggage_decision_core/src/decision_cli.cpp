@@ -7,6 +7,8 @@
 #include "luggage_decision_core/joint_planner.hpp"
 #include "luggage_decision_core/certification_adapter.hpp"
 #include "luggage_decision_core/runtime_limits.hpp"
+#include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 #include <optional>
@@ -126,6 +128,9 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       if(core::sha256(raw)!=request["request_sha256"].asString())throw std::invalid_argument("RETIME_REQUEST_SHA_MISMATCH");
       auto route=core::deserialize_route(raw);
       if(route.legs.size()!=6)throw std::invalid_argument("SIX_LEGS_REQUIRED");
+      // Offline/simulation only. Keep the six reported bounds tied to the
+      // exact parameters used to produce the splines.
+      const core::TimingLimits limits{};
       result["n_samples"]=Json::arrayValue;
       for(std::size_t i=0;i<route.legs.size();++i) {
         core::MotionPath path;
@@ -133,9 +138,10 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
           if(point.positions.size()!=6)throw std::invalid_argument("SIX_RAW_JOINTS_REQUIRED");
           core::Joints q;std::copy_n(point.positions.begin(),6,q.begin());path.knots.push_back(q);
         }
-        route.legs[i]=core::time_parameterize(path,i);result["n_samples"].append(route.legs[i].n_samples);
+        route.legs[i]=core::time_parameterize(path,i,{},limits);result["n_samples"].append(route.legs[i].n_samples);
       }
-      route.joint_velocity_limits.assign(6,.3);route.joint_acceleration_limits.assign(6,.5);
+      route.joint_velocity_limits.assign(6,limits.velocity);
+      route.joint_acceleration_limits.assign(6,limits.acceleration);
       route.max_sample_dt_ns=1e7;route.route_digest=core::sha256(core::serialize_route(route));
       const auto retimed=core::serialize_route(route);core::write_new_file(request["draft_path"].asString(),retimed);
       result["draft_sha256"]=core::sha256(retimed);result["complete"]=true;
@@ -144,6 +150,11 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       const auto raw=core::read_file(request["request_path"].asString());
       if(core::sha256(raw)!=request["request_sha256"].asString())throw std::invalid_argument("CERTIFICATE_REQUEST_SHA_MISMATCH");
       auto route=core::deserialize_route(raw);
+      for(const auto* row : {&route.joint_velocity_limits, &route.joint_acceleration_limits}) {
+        if(row->size()!=6 || !std::all_of(row->begin(),row->end(),
+            [](double v){return std::isfinite(v) && v>0.;}))
+          throw std::invalid_argument("INVALID_TIMING_LIMIT");
+      }
       result["certificate"]=write_certificate(certification->certify(route,deadline,request["capture_folder"].asString(),scene->model_sha()));
     } else if (operation=="decide" || operation=="replay_first_attempt") {
       if (request["geometry"].isMember("cargo_scene_sha256") &&
@@ -164,7 +175,8 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       if (request.isMember("timing_limits")) {
         const auto& limits=request["timing_limits"];
         auto tighten=[&](const char* key,double& value) {
-          if (!limits[key].isNumeric() || !(limits[key].asDouble()>0.))
+          if (!limits[key].isNumeric() || !std::isfinite(limits[key].asDouble()) ||
+              !(limits[key].asDouble()>0.))
             throw std::invalid_argument("INVALID_TIMING_LIMIT");
           value=std::min(value,limits[key].asDouble());
         };

@@ -192,7 +192,7 @@ def response(req, *, collision=None):
     if collision is not None:
         leg.reason='COLLISION'
         leg.contacts=[RouteContact()]
-    return ValidateRouteV2.Response(request_id=req.request_id,route_digest=req.route_digest,
+    return ValidateRouteV2.Response(request_id=req.request_id,route_digest='GEOMETRIC_ONLY/'+req.route_digest,
         scene_digest=req.scene_digest,model_sha256='model',result=0,
         all_valid=collision is None,leg_results=[leg])
 
