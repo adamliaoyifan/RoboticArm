@@ -61,3 +61,32 @@ def test_second_arrival_cannot_reuse_first_support_or_a_tipping_pose():
     assert not step(24, 3, contacts=0)
     assert not step(25, 3)
     assert not step(45, 3)
+
+
+def test_register_forwards_operation_evidence_lifetime(tmp_path):
+    from types import SimpleNamespace
+    from luggage_description.suction_contact_model import load_suction_contact_model
+    from luggage_newton.truth_pickup import register
+
+    declared = {}
+
+    class DummyNode:
+        def declare_parameter(self, name, value):
+            declared[name] = value
+            return SimpleNamespace(value=value)
+
+        def create_publisher(self, *_args, **_kwargs):
+            return SimpleNamespace(publish=lambda _msg: None)
+
+        def create_service(self, *_args, **_kwargs):
+            return object()
+
+    config = Path(__file__).resolve().parents[2]/'luggage_description/config/suction_contact_model.yaml'
+    points = np.array([[-.2,-.2,.1],[.2,-.2,.1],[.2,.2,.1],
+                       [-.2,-.2,.1],[.2,.2,.1],[-.2,.2,.1]])
+    cycle = SimpleNamespace(contact_model=load_suction_contact_model(config),
+                            surface=SimpleNamespace(points=points),
+                            state=None, pickup=None, scene=None)
+    handler = register(DummyNode(), cycle, tmp_path, lifetime_s=2430.)
+    assert declared['frozen_suction_lifetime_s'] == 2430.
+    assert handler.store.lifetime_s == 2430.

@@ -17,6 +17,7 @@ from .sensors import stop
 def camera_command(output, config):
     scene = Path(config['scene_tf_config'])
     from luggage_perception.pickup_parameters import detector_parameters
+    from luggage_sim_runtime.operation_launch import operation_perception_parameters
     from luggage_sim_runtime.simulation_pickup_workspace import segmenter_parameters
 
     package = "luggage_perception"
@@ -42,6 +43,7 @@ def camera_command(output, config):
         **detector_parameters(scene=str(scene), sim_time=True, semantic=config["use_semantic"] == "true",
                               mode=config["pickup_mode"], top_surface_mode=config["top_surface_mode"],
                               publish_domain=True, cloud_max_age_sec=2.5),
+        **operation_perception_parameters(config),
         "eval_declared_size": config["eval_declared_size"] == "true",
         "pickup_evidence_dir": str(output / "pickup"),
     })

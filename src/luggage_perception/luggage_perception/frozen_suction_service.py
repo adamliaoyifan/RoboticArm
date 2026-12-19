@@ -175,13 +175,14 @@ class FrozenSuctionService:
 
 
 def register_frozen_suction_services(node, *, context_provider, model_provider, context_lookup=None,
-                                    on_retained=None):
+                                    on_retained=None, lifetime_s=None):
     """Same registration used by the detector and isolated behavioral tests."""
     from luggage_msgs.srv import RetainSuctionObservationV2, CheckFrozenSuctionContactV2, EvaluateFrozenSuctionV2
+    default_lifetime = 300. if lifetime_s is None else float(lifetime_s)
     store = FrozenSuctionObservations(
         max_records=node.declare_parameter('frozen_suction_record_limit',16).value,
         max_bytes=node.declare_parameter('frozen_suction_byte_limit',64*1024*1024).value,
-        lifetime_s=node.declare_parameter('frozen_suction_lifetime_s',300.).value)
+        lifetime_s=node.declare_parameter('frozen_suction_lifetime_s',default_lifetime).value)
     handler = FrozenSuctionService(store,context_provider=context_provider,
         model_provider=model_provider,context_lookup=context_lookup,on_retained=on_retained)
     # Keep service objects with their owner. These callbacks never execute motion.

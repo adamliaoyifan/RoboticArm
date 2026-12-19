@@ -232,8 +232,9 @@ def run(node, root, output, assets, python, ms, limit, mode, record, sensor_mode
                     if truth:
                         if sensor_mode != 'both' or action != 'start' or size_eval:
                             raise ValueError('INVALID_TRUTH_MODE')
+                        from luggage_sim_runtime.operation_launch import operation_evidence_lifetime_s
                         from .truth_pickup import register
-                        register(node, cycle, output)
+                        register(node, cycle, output, lifetime_s=operation_evidence_lifetime_s(config))
                     sense = stack.enter_context(sensors(node, output, assets, hello, sensor_mode))
                     if not truth and sensor_mode in ("camera", "both"):
                         from .camera_pipeline import open_camera

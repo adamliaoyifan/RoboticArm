@@ -88,7 +88,7 @@ class PickupWindow:
         return state['sim_ns'] - self.since >= 100_000_000
 
 
-def register(node, cycle, output):
+def register(node, cycle, output, *, lifetime_s=None):
     from luggage_msgs.msg import SuctionTopDomainV2
     from luggage_msgs.srv import DetectLuggage, EvaluateDirectedSuctionV2
     from luggage_perception.directed_suction_service import DirectedSuctionService
@@ -122,8 +122,8 @@ def register(node, cycle, output):
 
     node.create_service(DetectLuggage, '/luggage_detector/detect_luggage', detect)
     node.create_service(EvaluateDirectedSuctionV2, '/luggage/evaluate_directed_suction_v2', quality.handle)
-    register_frozen_suction_services(node, context_provider=quality.context_snapshot,
-                                     model_provider=lambda: model)
+    return register_frozen_suction_services(node, context_provider=quality.context_snapshot,
+                                            model_provider=lambda: model, lifetime_s=lifetime_s)
 
 
 def verify_sample(world, request, domain, arrival, hello):

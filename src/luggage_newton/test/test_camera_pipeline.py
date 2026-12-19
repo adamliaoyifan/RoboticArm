@@ -51,4 +51,6 @@ def test_production_command(tmp_path):
     assert params['model_name'] in pins and params['require_backend'] == 'bbox_fill'
     assert params['pickup_mode'] == 'event' and params['top_surface_mode'] == 'dynamic'
     assert params['camera_info_shared'] is False and not params['eval_declared_size']
+    from luggage_sim_runtime.operation_launch import operation_evidence_lifetime_s
+    assert params['frozen_suction_lifetime_s'] == pytest.approx(operation_evidence_lifetime_s(config))
     assert env['PYTHONNOUSERSITE'] == '1' and '--mirror' in cmd
