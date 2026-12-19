@@ -1,0 +1,7 @@
+string session_id
+uint64 version
+string confirmation_id
+string request_id
+---
+string diagnostic
+luggage_msgs/StudyResult result
