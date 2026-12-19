@@ -485,3 +485,24 @@ def test_pickup_truth_only_on_explicit_started_stepped_cycles(engine, monkeypatc
             runner.main()
         assert error.value.code == 2
     assert not (tmp_path / "world").exists()
+
+
+@pytest.mark.parametrize('flag,expected', [(None, []), ('0', []), ('1', [dict(settle_timeout=120.)])])
+def test_motion_wait_bound_requires_explicit_simulation_truth(monkeypatch, flag, expected):
+    from types import SimpleNamespace
+    from luggage_sim_runtime import newton_operation_launch as launch
+
+    if flag is None:
+        monkeypatch.delenv('ELFIN_SIM_PICKUP_TRUTH', raising=False)
+    else:
+        monkeypatch.setenv('ELFIN_SIM_PICKUP_TRUTH', flag)
+    nodes = launch.production_nodes
+    monkeypatch.setattr(launch, 'Node', lambda **settings: settings)
+    monkeypatch.setattr(nodes, 'moveit_config', lambda robot: SimpleNamespace(to_dict=dict,
+        planning_pipelines={'ompl': {'elfin_arm': {'longest_valid_segment_fraction': .01}}}))
+    monkeypatch.setattr(nodes, 'move_group', lambda *args, **kwargs: {})
+    monkeypatch.setattr(nodes, 'validate_route', lambda *args: {})
+    monkeypatch.setattr(nodes, 'simulation_motion_nodes', lambda *args: ({}, {'parameters': []}))
+    _, _, motion, _ = launch._motion_nodes({}, dict(robot_description='', robot_description_semantic='',
+                                                   frame_scene_revision=0))
+    assert motion['parameters'] == expected

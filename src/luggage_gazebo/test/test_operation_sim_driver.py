@@ -323,7 +323,7 @@ def test_pickup_view_does_not_require_an_unrelated_uld_hit(tmp_path,monkeypatch,
     monkeypatch.setattr(module.time,'sleep',lambda _:None)
     terminal=module.MoveGroup.Impl.GetResultService.Response(status=4)
     terminal.result.error_code.val=1
-    probe=SimpleNamespace(launch={'resolved':{'robot_poses_config':str(poses)}},extra_views={},
+    probe=SimpleNamespace(uld_guard=None,launch={'resolved':{'robot_poses_config':str(poses)}},extra_views={},
         move='move',validity='validity',images={},joint=JointState(),
         read_scene=lambda _:None,record=lambda *a:None,
         action=lambda *a,**kw:terminal,
@@ -434,7 +434,7 @@ def test_explicit_budget_cannot_be_shorter_than_retained_motion(budget,admitted,
     for seconds in (10,3,3,253,2,2):
         leg=JointOperationLegV2();leg.trajectory.trajectory.points=[
             JointTrajectoryPoint(time_from_start=Duration(sec=seconds))];plan.legs.append(leg)
-    owner=SimpleNamespace(launch={'resolved':{'operation_execution_budget_s':budget}},
+    owner=SimpleNamespace(uld_guard=None,launch={'resolved':{'operation_execution_budget_s':budget}},
         record=lambda *args:events.append(('evidence',args)),execute='execute',
         action=lambda client,goal,name,timeout,**kw:events.append(('motion',goal,timeout,kw)))
     args=(owner,plan,DetectedLuggage(),SuctionTopDomainV2(),'execute')

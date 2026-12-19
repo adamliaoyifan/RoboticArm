@@ -212,7 +212,7 @@ def test_guarded_entry_action_cannot_retry_the_same_target(tmp_path,monkeypatch)
     goals=[]
     result=module.MoveGroup.Impl.GetResultService.Response(status=6)
     result.result.error_code.val=-2  # INVALID_MOTION_PLAN used to retry this target
-    host=NS(launch=setup_launch(tmp_path),extra_views={},images={},joint=None,move='move',
+    host=NS(uld_guard=None,launch=setup_launch(tmp_path),extra_views={},images={},joint=None,move='move',
         read_scene=lambda *a,**kw:None,record=lambda *a:None,
         action=lambda client,goal,*a,**kw:(goals.append(goal) or result),
         map_session=NS(validity=lambda **kw:NS(last_integrated_stamp_ns=1)))
