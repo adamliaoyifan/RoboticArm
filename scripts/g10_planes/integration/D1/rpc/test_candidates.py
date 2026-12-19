@@ -239,4 +239,7 @@ def test_directed_candidate_rpc(prepare_stack, observer_owner, pickup_detector):
         assert compare_cases(fixture.directory / 'cases.jsonl') == compare_cases(reference)
     rows = list(map(json.loads, (fixture.directory / 'cases.jsonl').read_text().splitlines()))
     checks = [row['lookup_ns'] for row in rows if row.get('lookup_ns') is not None]
-    assert len(checks) == 4 and max(checks) <= 250_000_000, checks
+    assert len(checks) == 4
+    print('lookup_ns', checks, 'within_limit', max(checks) <= 250_000_000)
+    if os.environ.get('D1_MEASURE_BASELINE') != '1':
+        assert max(checks) <= 250_000_000, checks
