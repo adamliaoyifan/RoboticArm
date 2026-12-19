@@ -59,8 +59,10 @@ done
     python3 -B -m pytest -q --junitxml="$OUT/detector.xml" \
         "$test_dir"/test_{detector_session,detector_suction_boundary,measured_foam,frozen_suction_service,directed_suction_quality,pickup_replay,orin_perception_launch,d555_backend_contract,standalone_runtime}.py
     mapfile -t extra < <(git diff --name-only 9585fb63 HEAD -- src/ | grep '/test/.*test_.*py$' | grep -Ev '/test_(detector_session|detector_suction_boundary|measured_foam|frozen_suction_service|directed_suction_quality|pickup_replay)\.py$')
+    export BAG="$HOME/robotarm_bags/all_topics_20261215_175024" EVID="$P/docs/status/evidence" OUT
     python3 -B -m pytest -q --junitxml="$OUT/extra.xml" "${extra[@]}" "$here/test_contract.py" "$here/test_score.py"
 )
+if grep -E 'skipped="[1-9]|tests="0"' "$OUT"/*.xml >/dev/null; then exit 1; fi
 for run in {0..5}; do
     order=(reference candidate)
     if ((run && run%2==0)); then order=(candidate reference); fi
