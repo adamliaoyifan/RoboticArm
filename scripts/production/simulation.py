@@ -454,7 +454,7 @@ def main():
                     if args.eval_declared_size and args.box_count != 1:
                         parser.error('Newton declared-size evaluation is single-box only')
                     if args.box_count != 1:
-                        if not 2 <= args.box_count <= 6:
+                        if args.box_count < 2 or (args.sim_engine != 'mujoco' and args.box_count > 6):
                             parser.error('The staged world supports 1 to 6 registered bodies')
                         allowed.add('box_count')
                 if args.start and args.entry_survey_config:

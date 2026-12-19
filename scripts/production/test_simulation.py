@@ -423,7 +423,14 @@ def test_environment_uses_measured_cycle_without_kamino_reference(engine, monkey
     for count in (2, 6):
         monkeypatch.setattr(sys, "argv", argv + ["--start", "--box-count", str(count)])
         assert runner.main().box_count == count
-    for option in (["--newton-reference"], ["--box-count", "7"], ["--eval-declared-size"]):
+    if engine == "mujoco":
+        for count in (7, 30, 100):
+            monkeypatch.setattr(sys, "argv", argv + ["--start", "--box-count", str(count)])
+            assert runner.main().box_count == count
+    bad = (["--newton-reference"], ["--eval-declared-size"])
+    if engine != "mujoco":
+        bad = (*bad, ["--box-count", "7"])
+    for option in bad:
         monkeypatch.setattr(sys, "argv", argv + ["--start", *option])
         with pytest.raises(SystemExit) as error:
             runner.main()

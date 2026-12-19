@@ -124,7 +124,8 @@ def run(node, root, output, assets, python, ms, limit, mode, record, sensor_mode
             cmd.append(engine)
         if mode in ("entities", "cycle"):
             from research.newton_scene.pickup_support import prepare
-            platform, _ = prepare(assets, output, ms, bodies=boxes if mode == "cycle" else 1)
+            platform, _ = prepare(assets, output, ms, bodies=boxes if mode == "cycle" else 1,
+                                  allow_unregistered=engine == "mujoco")
             cmd.append(json.dumps(platform))
             if mode == "cycle":
                 cmd.append("cycle")

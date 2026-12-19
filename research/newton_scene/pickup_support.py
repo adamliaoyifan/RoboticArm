@@ -40,7 +40,7 @@ def platform_stl(triangles):
     return bytes(80) + len(records).to_bytes(4, "little") + records.tobytes()
 
 
-def prepare(assets, out, ms, bodies=1):
+def prepare(assets, out, ms, bodies=1, *, allow_unregistered=False):
     info, kernels = fixture(assets, ms)
     platform, bag, frame = read_platform(assets)
     points = bag.reshape(-1, 3)
@@ -59,15 +59,17 @@ def prepare(assets, out, ms, bodies=1):
     pins = {**info["sha256"], str(path): sha256(deck).hexdigest()}
     if bodies > 1:
         from .candidate_inputs import registration, registered_kernels
-        require(1 < bodies <= 6, "staged solver capacity is six registered bodies")
+        if not allow_unregistered:
+            require(1 < bodies <= 6, "staged solver capacity is six registered bodies")
         spec.update(registration({"uld": [*info["uld"], str(path)]}, bodies, False))
         spec["poses"] = [pose] + [[pose[0], pose[1], pose[2] - 50. - .3 * i, *pose[3:]]
                                   for i in range(bodies - 1)]
-        spec["staged_kernels"] = registered_kernels(spec)
-        pin = sha256(json.dumps({**pins, "instances": spec["instances"],
-                                 "cargo_shapes": spec["cargo_shapes"],
-                                 "kernels": spec["staged_kernels"]},
-                                sort_keys=True).encode()).hexdigest()
+        pin_payload = {**pins, "instances": spec["instances"],
+                       "cargo_shapes": spec["cargo_shapes"]}
+        if not allow_unregistered or bodies <= 6:
+            spec["staged_kernels"] = registered_kernels(spec)
+            pin_payload["kernels"] = spec["staged_kernels"]
+        pin = sha256(json.dumps(pin_payload, sort_keys=True).encode()).hexdigest()
     else:
         pin = sha256(json.dumps(pins, sort_keys=True).encode()).hexdigest()
     spec.update(world_from_container=np.linalg.inv(frame).tolist(),

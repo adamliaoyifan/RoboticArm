@@ -92,7 +92,8 @@ def check_recording(root, manifest, mode):
     boxes = 1
     if manifest.get('engine') in CARGO_ENGINES:
         boxes = manifest['box_count']
-        require(type(boxes) is int and 1 <= boxes <= 6 and hello.get('bodies', 1) == boxes
+        box_ok = boxes >= 1 if manifest.get('engine') == 'mujoco' else 1 <= boxes <= 6
+        require(type(boxes) is int and box_ok and hello.get('bodies', 1) == boxes
                 and (boxes == 1 or mode in ('environment_execution','environment_pickup_truth')), 'ENVIRONMENT_BODIES')
         require(hello['solver'] == manifest['engine'] and hello['version']
                 and manifest.get('reference') is None
@@ -200,7 +201,8 @@ def evaluate(root, manifest, expected=None, assets=None):
                             'NEWTON_ASSET_IDENTITY')
                 require(manifest.get('sensors') in (None, '', 'camera', 'lidar', 'both'), 'SENSOR_MODE')
                 declared = manifest.get('box_count', 1)
-                require(type(declared) is int and 1 <= declared <= 6,
+                declared_ok = declared >= 1 if manifest.get('engine') == 'mujoco' else 1 <= declared <= 6
+                require(type(declared) is int and declared_ok,
                         'NEWTON_OPERATION')
                 if manifest['start_authorized']:
                     require(manifest.get('sensors') == 'both', 'NEWTON_OPERATION')

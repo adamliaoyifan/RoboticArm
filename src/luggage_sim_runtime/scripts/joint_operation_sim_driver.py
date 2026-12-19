@@ -553,7 +553,7 @@ class OperationSimDriver(Node):
         else:
             target = site_view(self.launch, self.extra_views, name)
             before = self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
-        if self.uld_guard is not None:
+        if getattr(self, 'uld_guard', None) is not None:
             self.static_world.admit(before.scene)
         goal = MoveGroup.Goal()
         from luggage_sim_runtime.entry_survey import EntryViewContext
@@ -572,7 +572,8 @@ class OperationSimDriver(Node):
             diff = goal.planning_options.planning_scene_diff
             diff.is_diff = True; diff.robot_state.is_diff = True
             diff.world.collision_objects.extend(copy.deepcopy(extra_collision_objects))
-        execute_observation_goal(self,goal,'observe_'+name,timeout=90. if deadline is None else max(0., min(90., deadline-time.monotonic())))
+        observe_timeout_s = 300. if os.environ.get('ELFIN_SIM_PICKUP_TRUTH') == '1' else 90.
+        execute_observation_goal(self,goal,'observe_'+name,timeout=observe_timeout_s if deadline is None else max(0., min(observe_timeout_s, deadline-time.monotonic())))
         self.read_scene('after_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
         # Wait for the existing stationary-depth adapter and O receipt, no guessed free-space.
         if deadline is not None and deadline-time.monotonic() < 1.:
@@ -790,7 +791,7 @@ def main():
     parser.add_argument('--safe-skip-control',choices=('prepick','held-return','held-binding-refusal'),help='Explicit non-scored skip control; never enables automatic retries.')
     parser.add_argument('--safe-skip',action='store_true',help='Use the shared terminal/empty/recovery/feeder skip protocol on failure.')
     parser.add_argument('--box-count',type=int,default=1,
-        help='Autonomous cycles in one map epoch (1..64), finalizing each placed body before the next spawn.')
+        help='Autonomous cycles in one map epoch (>= 1), finalizing each placed body before the next spawn.')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous placements in one map epoch; requires failure capture')
     parser.add_argument('--first-placement-task', choices=('floor', 'stack'),
                         help='First observed placement layer for the two-box G1 survey workload')
@@ -818,7 +819,7 @@ def main():
     if not 0 <= args.failure_hold_s <= 60:parser.error('failure hold must be within 0..60 seconds')
     if not 0 <= args.prepick_replans <= 2:parser.error('prepick replans must be within 0..2')
     if args.capture_operation and args.failure_hold_s<=0:parser.error('operation capture requires failure hold')
-    if not 1 <= args.box_count <= 64:parser.error('box count must be 1..64')
+    if args.box_count < 1:parser.error('box count must be >= 1')
     if args.eval_declared_size and not args.start:parser.error('declared-size fixture requires start')
     if args.box_count>2 and args.failure_hold_s<=0:parser.error('capacity workload requires failure capture')
     if args.three_box and args.box_count!=1:parser.error('three-box sets its own placement count')

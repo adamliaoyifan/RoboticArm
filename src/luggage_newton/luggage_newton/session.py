@@ -21,7 +21,7 @@ def send(channel, packet):
 
 
 def receive(channel):
-    data, _, flags, _ = channel.recvmsg(65536)
+    data, _, flags, _ = channel.recvmsg(262144)
     if not data or flags & socket.MSG_TRUNC:
         raise ConnectionError("missing or truncated receipt")
     return json.loads(data)

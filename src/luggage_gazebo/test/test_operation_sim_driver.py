@@ -596,3 +596,21 @@ def test_failed_collector_close_closes_other_owner_and_preserves_product_error()
     assert not outputs[-1]['capture_complete']
     assert any('observer_close_error:OSError:controlled terminal summary failure' in reason
                for reason in outputs[-1]['latest_boundary_capture_errors'])
+
+
+@pytest.mark.parametrize('truth,expected', [('0', 90.), ('1', 300.)])
+def test_observe_pose_timeout_scales_only_under_sim_pickup_truth(monkeypatch, truth, expected):
+    module = driver_module()
+    seen = []
+    monkeypatch.setenv('ELFIN_SIM_PICKUP_TRUTH', truth)
+    monkeypatch.setattr(module, 'site_view', lambda launch, extra, name: {'values': [0.] * 6})
+    monkeypatch.setattr(module, 'execute_observation_goal',
+                        lambda host, goal, name, *, timeout: seen.append(timeout))
+    monkeypatch.setattr(module.time, 'sleep', lambda _: None)
+    host = SimpleNamespace(
+        launch={'resolved': {'observe_pose_name': 'pickup'}}, extra_views={},
+        read_scene=lambda *a, **k: SimpleNamespace(scene=SimpleNamespace()),
+        map_session=SimpleNamespace(validity=lambda **k: SimpleNamespace(last_integrated_stamp_ns=1)),
+        images={}, joint=None, record=lambda *a, **k: None)
+    module.OperationSimDriver.observe_pose(host, 'pickup', require_uld_observation=False)
+    assert seen == [expected]

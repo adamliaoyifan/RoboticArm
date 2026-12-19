@@ -34,7 +34,8 @@ def run(channel, engine):
     cargo, *static = [triangles(path, info["sha256"][path], loaded)
                       for path in (info["cargo"], *info["uld"])]
     poses = info.get("poses", [info["release"]])
-    if not 1 <= len(poses) <= 6 or poses[0] != info["release"]:
+    limit = None if engine == "mujoco" else 6
+    if len(poses) < 1 or (limit is not None and len(poses) > limit) or poses[0] != info["release"]:
         raise ValueError("invalid staged scene")
     floor, = (p for p in info["uld"] if Path(p).name == "floor_box.stl")
     world = World(dict(info, deck_index=info["uld"].index(floor)), cargo, static)

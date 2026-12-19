@@ -26,12 +26,14 @@ class World:
             parent.add_geom(type=mujoco.mjtGeom.mjGEOM_MESH, meshname=name)
 
         poses = info.get("poses", [info["release"]])
-        for row in range(len(poses)):
+        cargo_vertices = np.unique(cargo.reshape(-1, 3), axis=0)
+        spec.add_mesh(name="cargo", uservert=cargo_vertices.ravel())
+        for _ in range(len(poses)):
             body = spec.worldbody.add_body(
                 mass=info["mass_kg"], inertia=info["inertia_kg_m2"],
                 ipos=[0, 0, 0], explicitinertial=True)
             body.add_freejoint()
-            add_hull(body, f"cargo_{row}", cargo)
+            body.add_geom(type=mujoco.mjtGeom.mjGEOM_MESH, meshname="cargo")
         for i, triangles in enumerate(static):
             add_hull(spec.worldbody, f"static_{i}", triangles)
         if floor := info.get("floor_box"):

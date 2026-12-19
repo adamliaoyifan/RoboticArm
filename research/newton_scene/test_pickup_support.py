@@ -87,3 +87,12 @@ def test_staged_deck_addition_differs_from_frozen_static_first():
 def test_staged_prepare_rejects_beyond_registered_capacity(package, tmp_path):
     with pytest.raises(ValueError, match='six registered bodies'):
         prepare(package, tmp_path, 10, bodies=7)
+
+
+def test_staged_prepare_allows_unregistered_mujoco_capacity(package, tmp_path):
+    spec, _ = prepare(package, tmp_path, 10, bodies=12, allow_unregistered=True)
+    assert len(spec['instances']) == 12
+    assert len(spec['poses']) == 12
+    assert spec['poses'][0] == spec['release']
+    assert all(pose[2] < -49. for pose in spec['poses'][1:])
+    assert 'staged_kernels' not in spec
