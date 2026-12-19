@@ -29,3 +29,41 @@ def test_reuse_matches_rebuild_and_keeps_current_state_and_acquisition():
     changed=snapshot(unknown=True)
     cache.build(changed,scene,'model',container,world_hash=proposal_scene_hash(scene),**options)
     assert cache.hits==1
+
+
+def test_study_cache_pins_height_policy_and_observation():
+    import json
+    import pytest
+    from dataclasses import asdict
+
+    cache = PrivateSceneReuse()
+    scene = PlanningScene()
+    current = snapshot(occupied=True)
+    container = Transform((0., 0., 0.), (0., 0., 0., 1.))
+
+    def build(frame, height, pose=container):
+        return cache.build(frame, scene, 'model', pose, world_hash=proposal_scene_hash(scene),
+            collision_margin_m=.02, vertical_collision_margin_m=0., active_cargo_alias=None,
+            envelope_height_m=height)
+
+    first = build(current, .1)
+    assert build(current, .1).scene_content_hash == first.scene_content_hash
+    assert cache.hits == 1
+    build(current, .2)
+    build(current, None)
+    build(current, .2)
+    build(current, .2, replace(container, translation=(.1, 0., 0.)))
+    build(current, .2)
+    source = replace(current.source, epoch='2')
+    confirmation = json.loads(current.surface.confirmation_json)
+    confirmation['observer_source'] = asdict(source)
+    changed = replace(current, source=source, volume=replace(current.volume, source=source),
+        surface=replace(current.surface, confirmation_json=json.dumps(confirmation).encode()))
+    build(changed, .2)
+    build(snapshot(occupied=True, observed=5), .2)
+    build(current, 1.)
+    with pytest.raises(ValueError):
+        build(current, True)
+    with pytest.raises(ValueError):
+        build(replace(current, source=source), 1.)
+    assert cache.hits == 1

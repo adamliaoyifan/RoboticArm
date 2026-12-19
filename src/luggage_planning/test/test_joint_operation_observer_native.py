@@ -26,7 +26,9 @@ pytestmark=pytest.mark.skipif(not os.environ.get('JOINT_NATIVE_ENDPOINT_EXECUTAB
 
 
 @pytest.fixture(scope='module')
-def observer_owner(native_stack):
+def observer_owner(native_stack, request):
+    renderer = getattr(request, 'param', None)
+    domain = native_stack.node.context.get_domain_id()
     import numpy as np
     from builtin_interfaces.msg import Time
     from rosgraph_msgs.msg import Clock
@@ -36,14 +38,14 @@ def observer_owner(native_stack):
     from uld_occ_observer.srv import IntegrateObservation,GetSnapshot,ReleaseSnapshot,GetValidity,ResetObservation
     from ament_index_python.packages import get_package_prefix
     stack=native_stack;directory=stack.directory/'observer';directory.mkdir()
-    config,geometry,config_file=configuration(directory,size=(1.6,1.6,1.),floor=.6,resolution=.1)
+    config,geometry,config_file=configuration(directory,size=(1.6,1.6,1.),floor=.6,resolution=.01 if renderer else .1)
     executable=Path(get_package_prefix('uld_occ_observer'))/'lib/uld_occ_observer/observer_node'
     args=[str(executable),'--ros-args','-p','geometry_file:='+str(geometry),'-p',
         'config_file:='+str(config_file),'-p','use_sim_time:=true']
     (directory/'launch.json').write_text(json.dumps(dict(args=args,sha256=hashlib.sha256(executable.read_bytes()).hexdigest(),
-        domain=175,scope='synthetic empty-volume depth rays, actual O owner; frozen ROS clock12s'),indent=2))
+        domain=domain,scope='synthetic empty-volume depth rays, actual O owner; frozen ROS clock12s'),indent=2))
     log=(directory/'observer.log').open('wb')
-    process=subprocess.Popen(args,env=dict(os.environ,ROS_DOMAIN_ID='175',ROS_LOCALHOST_ONLY='1'),stdout=log,stderr=subprocess.STDOUT)
+    process=subprocess.Popen(args,env=dict(os.environ,ROS_DOMAIN_ID=str(domain),ROS_LOCALHOST_ONLY='1'),stdout=log,stderr=subprocess.STDOUT)
     clock_pub=stack.node.create_publisher(Clock,'/clock',10)
     clients={name:stack.node.create_client(service,'/uld_occ_observer/'+name) for name,service in
         [('integrate_observation',IntegrateObservation),('get_snapshot',GetSnapshot),('release_snapshot',ReleaseSnapshot),
@@ -64,14 +66,17 @@ def observer_owner(native_stack):
         # A downward optical view of an empty measured volume: every ray ends
         # outside the hull below its floor. Dense end rays cover all active
         # cells; the native observer decides free/unknown without a floor prior.
-        xy=np.arange(-4.,4.001,.04,dtype=np.float32)
-        points=np.array([(x,-y,1.8) for x in xy for y in xy],dtype=np.float32)
+        if renderer:
+            points = renderer(directory)
+        else:
+            xy=np.arange(-4.,4.001,.04,dtype=np.float32)
+            points=np.array([(x,-y,1.8) for x in xy for y in xy],dtype=np.float32)
         cloud=create_cloud_xyz32(Header(stamp=Time(sec=12),frame_id='optical'),points)
         request=IntegrateObservation.Request(sensor_id='fixture_depth',observation_id='empty-view',clock_domain='ros',
             geometry_hash=config.descriptor()['geometry_hash'],epoch=1,cloud=cloud)
         request.uld_from_optical.header=Header(stamp=Time(sec=12),frame_id='container_link')
         request.uld_from_optical.child_frame_id='optical'
-        request.uld_from_optical.transform.translation.z=2.
+        request.uld_from_optical.transform.translation.z=5. if renderer else 2.
         request.uld_from_optical.transform.rotation.x=1.
         request.uld_from_optical.transform.rotation.w=0.
         integrated=call('integrate_observation',request)
@@ -87,12 +92,13 @@ def observer_owner(native_stack):
             assert call('release_snapshot',ReleaseSnapshot.Request(handle=latest.handle)).status=='OK'
             state.lease=latest
             return latest
-        def observe(*,partial=False,hit_container=None):
+        def observe(*,partial=False,hit_container=None,cloud_points=None):
             advance_clock(state.stamp+1)
             state.sequence+=1
             current=copy.deepcopy(request)
             current.observation_id='observed-'+str(state.sequence)
             current.epoch=state.epoch
+            if cloud_points is not None:current.cloud=create_cloud_xyz32(current.cloud.header,cloud_points)
             if partial:current.cloud=create_cloud_xyz32(current.cloud.header,points[len(points)//2:len(points)//2+1])
             if hit_container is not None:
                 # Declared synthetic endpoint through the same optical transform;

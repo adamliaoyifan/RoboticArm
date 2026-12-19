@@ -1,5 +1,8 @@
 """Preparation/search boundary selected once by the configuration factory."""
-from luggage_planning.joint_operation.orientations import placement_orientation
+from dataclasses import replace
+
+from luggage_planning.joint_operation.contracts import _same_pose
+from luggage_planning.joint_operation.orientations import check_orientation_backend, placement_orientation
 from luggage_planning.joint_operation.search_configuration import SearchConfiguration
 from luggage_planning.joint_operation.search_types import SearchContext
 
@@ -7,6 +10,16 @@ from luggage_planning.joint_operation.search_types import SearchContext
 class LegacyPreparationSearch:
     def __init__(self, configuration=None):
         self.configuration = configuration or SearchConfiguration()
+        self._directed_target = None
+
+    def for_target(self, target, *, native_ranker=True):
+        """Pin this request to one catalog entry without changing automatic search."""
+        orientations = (placement_orientation(target.container_from_box),)
+        check_orientation_backend(orientations, native_ranker=native_ranker)
+        configuration = replace(self.configuration, allowed_orientation_ids=orientations)
+        policy = type(self)(configuration)
+        policy._directed_target = target
+        return policy
 
     def make_schedule(self, **kwargs):
         from luggage_planning.joint_operation.search_schedule import SearchSchedule
@@ -39,6 +52,12 @@ class LegacyPreparationSearch:
         return compact_placements(*args, nominal_anchors=self.configuration.placement_policy=='priority', **kwargs)
 
     def allows(self, placement):
+        target = self._directed_target
+        if target is not None:
+            if (target.slot_id != placement.slot_id or target.critical_box_poses != placement.critical_box_poses
+                    or not _same_pose(target.container_from_box, placement.container_from_box)):
+                raise ValueError('STUDY_TARGET_MISMATCH')
+            return True
         return placement_orientation(placement.container_from_box) in self.configuration.allowed_orientation_ids
 
     def candidate_deadline(self, schedule, planning_deadline):

@@ -51,7 +51,8 @@ def native_stack(request):
     from luggage_planning.joint_operation.connection import NativeSnapshotConnectionPort
     from luggage_planning.joint_operation.certification import EndpointModel,NativeOperationCertificationPort
     directory = Path(os.environ['JOINT_ENDPOINT_EVIDENCE_DIR'])
-    directory.mkdir(parents=True,exist_ok=False)
+    directory.mkdir(parents=True,exist_ok=True)
+    assert not any(directory.iterdir()), 'native evidence directory must be empty'
     xml,srdf = getattr(request,'param',None) or robot_fixture()
     model_parameters = {'robot_description':xml,'robot_description_semantic':srdf}
     kinematics = {'elfin_arm':{'kinematics_solver':'kdl_kinematics_plugin/KDLKinematicsPlugin',

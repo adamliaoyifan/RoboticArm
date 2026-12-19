@@ -22,6 +22,7 @@ import os
 import yaml
 
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
+from luggage_description.pickup_profile import launch_pickup, pickup_parameters
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
@@ -71,6 +72,10 @@ def _pipeline_gate(context, *args, **kwargs):
     """Reject mixed owners before any hardware/camera launch action executes."""
     import math
     from pathlib import Path
+    pickup = launch_pickup(context.launch_configurations)
+    if pickup.scene in ("g4", "g10") and not _plan_only(context):
+        raise ValueError("PREVIEW_REQUIRES_PLAN_ONLY")
+    context.launch_configurations.update(pickup_parameters(pickup))
     pipeline = LaunchConfiguration('planning_pipeline', default='isolated_pick').perform(context)
     if pipeline not in ('isolated_pick','joint_operation'):
         raise ValueError('planning_pipeline must be isolated_pick or joint_operation')
@@ -190,12 +195,13 @@ def _frame_nodes(context, *args, **kwargs):
             'urdf','elfin_s20_with_camera.urdf.xacro'),config_path=scene,xacro_args=[])
         with open(os.path.join(get_package_share_directory('elfin_moveit_config'),'config','kinematics.yaml')) as stream:
             kinematics = dict(robot_description_kinematics=yaml.safe_load(stream))
-        return packing_nodes(scene=scene,robot_xml=xml,semantic_xml=_semantic_srdf()['robot_description_semantic'],
+        return packing_nodes(pickup=launch_pickup(context.launch_configurations), scene=scene,robot_xml=xml,semantic_xml=_semantic_srdf()['robot_description_semantic'],
             kinematics=kinematics,run_dir=LaunchConfiguration('operation_run_dir').perform(context),
             observer_config=(LaunchConfiguration('observer_config_file',default='').perform(context)
                 or os.path.join(get_package_share_directory('uld_occ_observer'),'config','observer.yaml')),
             vacuum_backend='stub' if _plan_only(context) else 'hardware',
             external_map=_external_map(context),
+            preview_profile_sha256=LaunchConfiguration('preview_profile_sha256', default='').perform(context),
             resolution_override=LaunchConfiguration('cargo_map_resolution_m', default='').perform(context),
             pipeline_mode=LaunchConfiguration('operation_pipeline_mode',default='reference').perform(context),
             placement_policy=LaunchConfiguration('operation_placement_policy',default='legacy').perform(context),
@@ -532,6 +538,11 @@ def _launch_description():
 
     return LaunchDescription(
         [
+            DeclareLaunchArgument("pickup_policy", default_value="dynamic"),
+            DeclareLaunchArgument("suction_contact_model_config", default_value=""),
+            DeclareLaunchArgument("preview_suction_file", default_value=""),
+            DeclareLaunchArgument("pickup_peak", default_value=""),
+            DeclareLaunchArgument("pickup_contact_hash", default_value=""),
             DeclareLaunchArgument("pickup_in_process", default_value="false"),
             DeclareLaunchArgument("pickup_compatibility_outputs", default_value="false"),
             DeclareLaunchArgument("pickup_evidence_dir", default_value=""),

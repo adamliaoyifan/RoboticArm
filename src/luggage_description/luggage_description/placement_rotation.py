@@ -32,12 +32,16 @@ class PlacementRotation(NamedTuple):
     def swapped(self):
         return bool(round(self.yaw / (math.pi/2)) % 2)
 
+    @property
+    def pose_id(self):
+        return ''.join(self.extents('WDH'))
+
     def extents(self, measured_wdh):
         x, y, height = self.base_size(measured_wdh)
         return (y, x, height) if self.swapped else (x, y, height)
 
 
-def placement_rotation(quaternion_xyzw):
+def placement_rotation(quaternion_xyzw, *, allow_depth_up=True):
     """Decode a directed grid pose. Quaternion negation preserves its rotation."""
     x, y, z, w = map(float, quaternion_xyzw)
     if not abs(x*x + y*y + z*z + w*w - 1.) <= 1e-6:
@@ -45,7 +49,7 @@ def placement_rotation(quaternion_xyzw):
     # Preserve the settled-pose tolerance independently of yaw quantization.
     if max(abs(x), abs(y)) <= 1e-8:
         depth_up = False
-    elif max(abs(x-w), abs(y-z)) <= 1e-8:
+    elif allow_depth_up and max(abs(x-w), abs(y-z)) <= 1e-8:
         depth_up = True
     else:
         raise UnsupportedPlacementFace('unsupported placement face')

@@ -20,7 +20,10 @@ from counterfactual import revise
 
 
 def encode(proposal):
-    return dict(asdict(proposal), id=proposal.window.key, headings_deg=proposal.headings_deg)
+    data = asdict(proposal)
+    if not proposal.window.depth_up:
+        data['window'].pop('depth_up')
+    return dict(data, id=proposal.window.key, headings_deg=proposal.headings_deg)
 
 
 def run(base, executable, padding):

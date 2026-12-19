@@ -1,4 +1,5 @@
 """Admit exact owner volume and preserve every unknown/occupied active voxel."""
+import hashlib
 import json
 import math
 import numpy as np
@@ -81,7 +82,8 @@ def _rectangles(rows):
 
 
 def blocked_volume_runs(response, confirmed_surface, *, exact_cargo_present=False,
-                        max_conservative_z_slit_m=DEFAULT_CONSERVATIVE_Z_SLIT_M):
+                        max_conservative_z_slit_m=DEFAULT_CONSERVATIVE_Z_SLIT_M,
+                        envelope_height_m=None, scene_report=None):
     """Return a conservative container-frame box partition of blocked active cells.
 
     Adjacent columns merge only with identical vertical run endpoints. Active
@@ -139,6 +141,53 @@ def blocked_volume_runs(response, confirmed_surface, *, exact_cargo_present=Fals
     if max_slit_cells > 0:
         blocked = _close_conservative_z_slits(blocked, active_arr, max_slit_cells)
 
+    if envelope_height_m is not None:
+        if (isinstance(envelope_height_m, bool) or not isinstance(envelope_height_m, (int, float))
+                or not math.isfinite(envelope_height_m) or envelope_height_m <= 0
+                or max_conservative_z_slit_m != DEFAULT_CONSERVATIVE_Z_SLIT_M):
+            raise ValueError('envelope requires positive measured height and default closure')
+    use_envelope = envelope_height_m is not None and not exact_cargo_present
+    if scene_report is not None:
+        scene_report.update(path='exact_cargo' if exact_cargo_present else 'native',
+                            height_m=envelope_height_m, added_cells=0,
+                            native_sha256=hashlib.sha256(blocked).hexdigest())
+    if use_envelope:
+        from luggage_packing.height_envelope import build_height_envelope
+        source = json.dumps([surface['scene_revision'], surface['geometry_hash'],
+                             surface['map_revision'], hashlib.sha256(
+                                 confirmed_surface.confirmation_json).hexdigest()])
+        envelope = build_height_envelope(
+            source=source, states=states_arr, active=active_arr, closed=blocked,
+            origin_xyz=origin, resolution_m=resolution, ceiling_z=surface['ceiling_z_container'],
+            box_height_m=envelope_height_m, slit_m=max_conservative_z_slit_m)
+        if (envelope.source != source or not np.array_equal(envelope.active, active_arr)
+                or np.any(blocked & ~envelope.blocked) or np.any(envelope.blocked & ~active_arr)):
+            raise ValueError('invalid conservative envelope')
+        if scene_report is not None:
+            scene_report.update(path='height_envelope', digest=envelope.digest,
+                                native_boxes=sum(1 for _ in _partitions(blocked)),
+                                added_cells=int(envelope.added.sum()))
+        blocked = envelope.blocked
+
+    boxes = []
+    for index, (x0, x1, y0, y1, start, stop) in enumerate(_partitions(blocked)):
+        if index >= MAX_PRIVATE_OBSTACLE_BOXES:
+            raise ValueError('private obstacle budget exceeded')
+        bottom = origin[2]+start*resolution
+        top = min(origin[2]+stop*resolution, surface['ceiling_z_container'])
+        boxes.append(((origin[0]+(x0+x1)*.5*resolution,
+                       origin[1]+(y0+y1)*.5*resolution, (bottom+top)/2),
+                      ((x1-x0)*resolution, (y1-y0)*resolution, top-bottom)))
+    if scene_report is not None:
+        if not use_envelope:
+            scene_report['native_boxes'] = len(boxes)
+        scene_report.update(boxes=len(boxes), remaining=MAX_PRIVATE_OBSTACLE_BOXES-len(boxes),
+                            blocked_sha256=hashlib.sha256(blocked).hexdigest())
+    return tuple(boxes)
+
+
+def _partitions(blocked):
+    nz, ny, nx = blocked.shape
     padded = np.zeros((nz + 2, ny, nx), dtype=np.int8)
     padded[1:-1] = blocked
     diff_yxz = np.transpose(np.diff(padded, axis=0), (1, 2, 0))
@@ -148,14 +197,6 @@ def blocked_volume_runs(response, confirmed_surface, *, exact_cargo_present=Fals
     for y, x, start, stop in zip(sy.tolist(), sx.tolist(), sz.tolist(), ez.tolist()):
         by_height.setdefault((start, stop), {}).setdefault(y, []).append(x)
 
-    boxes = []
     for (start, stop), rows in sorted(by_height.items()):
-        bottom = origin[2]+start*resolution
-        top = min(origin[2]+stop*resolution,surface['ceiling_z_container'])
-        for x0, x1, y0, y1 in _rectangles(rows):
-            boxes.append(((origin[0]+(x0+x1)*.5*resolution,
-                           origin[1]+(y0+y1)*.5*resolution,(bottom+top)/2),
-                          ((x1-x0)*resolution,(y1-y0)*resolution,top-bottom)))
-            if len(boxes) > MAX_PRIVATE_OBSTACLE_BOXES:
-                raise ValueError('private obstacle budget exceeded')
-    return tuple(boxes)
+        for rectangle in _rectangles(rows):
+            yield (*rectangle, start, stop)

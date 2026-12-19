@@ -25,6 +25,7 @@ from luggage_perception.observed_suction_domain import ObservedSuctionDomain
 
 if TYPE_CHECKING:
     from .preparation import JointOperationPreparation, PreparationInputs
+    from .preparation_search_policy import LegacyPreparationSearch
 
 from luggage_planning.joint_operation.candidates import propose_contacts
 from luggage_planning.joint_operation.placement_batches import placement_stream, interleave_candidate_streams
@@ -41,6 +42,7 @@ from luggage_planning.placement_prior.contracts import PlacementCandidate, Trans
 @dataclass
 class PreparationCandidateSource:
     owner: JointOperationPreparation
+    search_policy: LegacyPreparationSearch
     accounting: SearchAccounting
     binding: CandidateBindingContext
     bound_prefilter: object
@@ -130,7 +132,7 @@ class PreparationCandidateSource:
     def reject_nominal(self, target, *, stage, required_prefixes=()):
         if not self.priority or self.frontier_ranking is None:
             return False
-        return self.owner.search_policy.rejects_layout_prefix(self.source, self.nominal_prefix(target),
+        return self.search_policy.rejects_layout_prefix(self.source, self.nominal_prefix(target),
             target.slot_id, stage=stage, required_prefixes=required_prefixes)
 
     def reject_frontier_group(self, rows, required_prefixes):
@@ -141,7 +143,7 @@ class PreparationCandidateSource:
         prefix = min(self.nominal_prefix(target) for target in rows)
         group_id = 'frontier-row-'+hashlib.sha256(
             repr(tuple(target.slot_id for target in rows)).encode()).hexdigest()
-        return self.owner.search_policy.rejects_layout_group(self.source, prefix, group_id,
+        return self.search_policy.rejects_layout_group(self.source, prefix, group_id,
             group_size=len(rows), required_prefixes=required_prefixes)
 
     def frontier_groups(self, contact, placement, rank, prepared):
@@ -224,7 +226,7 @@ class PreparationCandidateSource:
             # Every member is known and frozen. Recheck the live
             # incumbent; no cached rejection or geometric claim.
             bound = self.coverage_bounds.get(key)
-            if bound is not None and self.owner.search_policy.rejects_layout_group(
+            if bound is not None and self.search_policy.rejects_layout_group(
                     self.source, bound.prefix, bound.group_id, group_size=bound.count,
                     required_prefixes=(), stage='retained_group_pre_binding'):
                 return
@@ -239,7 +241,7 @@ class PreparationCandidateSource:
                 pose.translation[2], pose.quaternion_xyzw,
                 self.frontier_ranking.region_key(placement))
             proposals = iter(self.compact_groups_completed.rows(group_key,
-                lambda stop:self.owner.search_policy.compact_placements(placement, geometry,
+                lambda stop:self.search_policy.compact_placements(placement, geometry,
                     self.inputs.placement_admission, self.frontier_ranking, stop_requested=stop),
                 producer_stop))
             sentinel = object()
@@ -284,7 +286,7 @@ class PreparationCandidateSource:
             # The nominal prefix needs no grasp or attachment. Avoid
             # constructing a binding already proven unable to improve.
             # Unsupported orientations retain their existing rejection path.
-            if self.owner.search_policy.allows(target) and self.reject_nominal(
+            if self.search_policy.allows(target) and self.reject_nominal(
                     target, stage="pre_binding"):
                 yield None
                 continue
@@ -292,7 +294,7 @@ class PreparationCandidateSource:
             # The lazy producer runs only after source construction and
             # planner-owned incumbent wiring. Apply the identical bound
             # before geometric admission and its replay evidence cost.
-            if self.owner.search_policy.rejects_layout_before_admission(self.source, (candidate, target)):
+            if self.search_policy.rejects_layout_before_admission(self.source, (candidate, target)):
                 yield None
                 continue
             # Only a fully bound target has the exact attachment-aware
@@ -303,14 +305,16 @@ class PreparationCandidateSource:
                     and getattr(self.source, 'prune_certified_layout_ties', False)
                     and not self.source.adjacent_regions
                     and self.source.incumbent_score() is not None
-                    and self.owner.search_policy.allows(target)
+                    and self.search_policy.allows(target)
                     and self.source.reject_certified_layout(
                         self.solution_score(candidate, stage='pre_admission'),
                         candidate.candidate_id, stage='pre_admission')):
                 yield None
                 continue
-            if self.inputs.placement_admission is not None:
-                verdict = self.timing.call('bound_placement_admission',self.inputs.placement_admission,candidate)
+            admission = (self.inputs.directed_study if self.inputs.directed_study is not None
+                         else self.inputs.placement_admission)
+            if admission is not None:
+                verdict = self.timing.call('bound_placement_admission',admission,candidate)
                 self.trace.append(('bound_placement_admission',candidate.candidate_id,verdict))
                 self.accounting.branch(candidate,target,status=('admitted_not_materialized'
                     if verdict['accepted'] else 'admission_refused'),reason=verdict['reason'])
@@ -467,13 +471,15 @@ class PreparationCandidateSource:
     def materialize_position(self, row):
         bound, target = row
         self.timing.unit = target.slot_id
-        candidate = self.timing.call('candidate_scenes', materialize_candidate,
+        materialize = (self.inputs.directed_study.materialize if self.inputs.directed_study is not None
+                       else materialize_candidate)
+        candidate = self.timing.call('candidate_scenes', materialize,
             self.snapshot, bound, pickup_object_id=self.inputs.pickup_object_id)
         prefilter = getattr(getattr(self.owner.planner, 'endpoints', None), 'prefilter', None)
         if prefilter is not None and self.bound_prefilter is None:
             screened = self.timing.call('candidate_prefilter', prefilter, candidate,
                 request_id=self.request.request_id,
-                deadline=self.owner.search_policy.candidate_deadline(self.schedule, self.planning_deadline),
+                deadline=self.search_policy.candidate_deadline(self.schedule, self.planning_deadline),
                 cancelled=self.cancelled)
             if screened.rejected:
                 self.accounting.branch(candidate, target, status='geometry_prefilter_rejected',
@@ -481,7 +487,7 @@ class PreparationCandidateSource:
                 self.trace.append(('candidate_prefilter_rejected', candidate.candidate_id, screened.record()))
                 return None
         if self.stopped():return
-        if self.owner.clock() >= self.owner.search_policy.candidate_deadline(self.schedule, self.planning_deadline):
+        if self.owner.clock() >= self.search_policy.candidate_deadline(self.schedule, self.planning_deadline):
             # Scene construction/prefiltering can finish after
             # this region's slice. Let the scheduler advance;
             # no native opportunity or Atlas work occurred.
@@ -498,18 +504,18 @@ class PreparationCandidateSource:
             self.schedule.floor_work_limited |= self.floor(target)
             self.schedule.terminal_reason = 'SLOTS_CAP'
             return
-        if self.inputs.placement_admission is not None and not self.owner.search_policy.charge_native(self.schedule):
+        if self.inputs.placement_admission is not None and not self.search_policy.charge_native(self.schedule):
             self.schedule.terminal_reason = 'NATIVE_CAP'
             return
         if self.owner.atlas is not None:
-            candidate, atlas_trace = self.timing.call('atlas_augmentation', self.owner.search_policy.augment,
+            candidate, atlas_trace = self.timing.call('atlas_augmentation', self.search_policy.augment,
                 self.owner.atlas, candidate, request_id=self.request.request_id,
-                deadline=self.owner.search_policy.candidate_deadline(self.schedule, self.planning_deadline),
+                deadline=self.search_policy.candidate_deadline(self.schedule, self.planning_deadline),
                 cancelled=self.cancelled, clock=self.owner.clock)
             self.trace.extend(atlas_trace)
         self.selected = candidate
         self.accounting.branch(candidate, target, status='native_candidate')
-        self.owner.search_policy.native_opportunity(self.schedule, self.region(target))
+        self.search_policy.native_opportunity(self.schedule, self.region(target))
         self.schedule.candidate_groups[candidate.candidate_id] = (*self.region(target), placement_orientation(target.container_from_box).value)
         self.search_evidence.candidate_yielded()
         self.trace.append(('candidate_scheduled', candidate.candidate_id,

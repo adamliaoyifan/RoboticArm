@@ -20,7 +20,8 @@ from luggage_packing.horizontal_contact_support import HorizontalContactSupport
 class SelectedPoseAdmission:
     def __init__(self, surface, box_size, *, volume_verifier, params=None, placed_aabbs=(),
                  geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.),
-                 support_model=None):
+                 support_model=None, allow_depth_up=True):
+        self.allow_depth_up = allow_depth_up
         self.surface, self.size = surface, tuple(map(float, box_size))
         if len(self.size) != 3 or min(self.size) <= 0 or not all(map(math.isfinite, self.size)):
             raise ValueError('positive finite box dimensions required')
@@ -50,6 +51,8 @@ class SelectedPoseAdmission:
             raise ValueError('ATTACHMENT_GEOMETRY_BINDING_MISMATCH')
 
     def candidate(self, center, yaw, *, depth_up=False):
+        if depth_up and not self.allow_depth_up:
+            raise UnsupportedPlacementFace('depth-up placement is disabled for this request')
         center = tuple(map(float, center))
         yaw = float(yaw)
         if (len(center) != 3 or not all(map(math.isfinite, (*center, yaw)))
@@ -58,7 +61,7 @@ class SelectedPoseAdmission:
         rotation = PlacementRotation(yaw, depth_up)
         return dict(center_container=center, size=rotation.base_size(self.size),
                     footprint=rotation.extents(self.size)[:2], heading_theta=yaw,
-                    box_yaw=yaw, quaternion_xyzw=rotation.quaternion(), detail={})
+                    box_yaw=yaw, depth_up=depth_up, quaternion_xyzw=rotation.quaternion(), detail={})
 
     def pose_verdict(self, center, quaternion_xyzw, *, diagnostics=True):
         """Decode a container pose, then run the shared predicate.
@@ -69,9 +72,10 @@ class SelectedPoseAdmission:
         Keep quaternion tilt tolerance separate from candidate's yaw tolerance.
         """
         try:
-            rotation = placement_rotation(quaternion_xyzw)
+            quaternion = tuple(map(float, quaternion_xyzw))
+            rotation = placement_rotation(quaternion, allow_depth_up=self.allow_depth_up)
             candidate = self.candidate(center, rotation.yaw, depth_up=rotation.depth_up)
-            candidate['quaternion_xyzw'] = tuple(quaternion_xyzw)
+            candidate['quaternion_xyzw'] = quaternion
         except UnsupportedPlacementFace:
             return dict(schema='selected_pose_admission_v2', accepted=False,
                         reason='nonhorizontal_placement_target')
@@ -105,7 +109,9 @@ class SelectedPoseAdmission:
         return detail
 
     def _check(self, candidate, detail=None):
-        cfg, surface = self.cfg, self.surface
+        if candidate.get('depth_up') and not self.allow_depth_up:
+            return 'nonhorizontal_placement_target'
+        cfg = self.cfg
         center = candidate['center_container']
         footprint, height = candidate['footprint'], candidate['size'][2]
         bottom = center[2] - height/2 - self.hull.floor_z
@@ -120,6 +126,13 @@ class SelectedPoseAdmission:
             detail.update({key: value for key, value in support.items() if key != 'reason'})
         if support['reason']:
             return support['reason']
+        return self.check_supported_body(candidate, detail)
+
+    def check_supported_body(self, candidate, detail):
+        """Check volume and attachment after the caller has evaluated support."""
+        if candidate.get('depth_up') and not self.allow_depth_up:
+            return 'nonhorizontal_placement_target'
+        center, surface, cfg = candidate['center_container'], self.surface, self.cfg
         reason, _ = placement_constraint_verdict(candidate, surface['inner_size'][2],
             placed_aabbs=self.placed, inner_size=surface['inner_size'],
             smallest_size=candidate['size'], hull=self.hull, floor_z=self.hull.floor_z,

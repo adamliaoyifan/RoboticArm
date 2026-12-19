@@ -6,9 +6,11 @@ import numpy as np
 from scipy.spatial import ConvexHull
 
 from luggage_description.container_geometry import contains_oriented_box
+from luggage_description.placement_rotation import PlacementRotation
 from luggage_packing.height_envelope import build_height_envelope
 from luggage_planning.place.waypoint_generator import DEFAULT_PLACE_CLEARANCE_Z, PLACE_RELEASE_GAP_M
 
+from .contracts import Transform
 from .volume import DEFAULT_CONSERVATIVE_Z_SLIT_M, _close_conservative_z_slits
 
 
@@ -64,10 +66,25 @@ class Window:
     depth: int
     angle: int
     center: tuple
+    depth_up: bool = False
+
+    @property
+    def rotation(self):
+        return PlacementRotation(math.radians(self.angle), self.depth_up)
+
+    @property
+    def pose_id(self):
+        return self.rotation.pose_id
+
+    def pose(self, heading):
+        if heading not in (self.angle, self.angle + 180):
+            raise ValueError('STUDY_HEADING_MISMATCH')
+        rotation = PlacementRotation(math.radians(heading), self.depth_up)
+        return Transform(self.center, rotation.quaternion())
 
     @property
     def key(self):
-        return f'c{self.x:03}_{self.y:03}_f{self.angle // 90}_h0'
+        return f'c{self.x:03}_{self.y:03}_f{self.angle // 90}_h{int(self.depth_up)}'
 
     @property
     def region(self):
@@ -94,8 +111,11 @@ def lifted_clearance(env, hull, window, dimensions, level, padding):
     """Return independent release and vertical approach failures. No robot sweep here."""
     res = env.resolution_m
     width, depth, height = dimensions
+    # Padding belongs to pickup W and D. Turning +D up expands both vertical faces.
     padded = (width + 2 * padding, depth + 2 * padding, height)
-    dx, dy = padded[:2] if window.angle == 0 else padded[1::-1]
+    rotation = window.rotation
+    dx, dy, dz = rotation.extents(padded)
+    vertical_pad = rotation.base_size((padding, padding, 0.))[2]
     x, y, z = window.center
     i, j = (window.x + window.width / 2, window.y + window.depth / 2)
     x0, y0 = math.floor(i - dx / (2 * res) + 1e-9), math.floor(j - dy / (2 * res) + 1e-9)
@@ -103,14 +123,18 @@ def lifted_clearance(env, hull, window, dimensions, level, padding):
     nz, ny, nx = env.active.shape
     if min(x0, y0) < 0 or x1 > nx or y1 > ny:
         return 'outside_grid', 'outside_grid'
-    start = level + math.floor(PLACE_RELEASE_GAP_M / res + 1e-9)
+    start = level + math.floor((PLACE_RELEASE_GAP_M - vertical_pad) / res + 1e-9)
+    if start < 0:
+        return 'outside_grid', 'outside_grid'
 
     def check(lift):
-        stop = level + math.ceil((height + lift) / res - 1e-9)
+        stop = level + math.ceil((dz - vertical_pad + lift) / res - 1e-9)
         if stop > nz or not contains_oriented_box(
-                hull, (x, y, z + lift), padded, math.radians(window.angle)):
+                hull, (x, y, z + lift), rotation.base_size(padded), rotation.yaw):
             return 'outside_hull'
         return obstruction(env, np.s_[start:stop, y0:y1, x0:x1])
 
     release = check(PLACE_RELEASE_GAP_M)
-    return release, release or check(DEFAULT_PLACE_CLEARANCE_Z)
+    # Preserve the archived upright screen. Side entry is measured from release.
+    approach = DEFAULT_PLACE_CLEARANCE_Z + (PLACE_RELEASE_GAP_M if window.depth_up else 0.)
+    return release, release or check(approach)

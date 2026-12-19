@@ -17,7 +17,7 @@ from luggage_perception.occupancy_map_store import OccupancyMapStore,MapUpdate,U
 
 
 class NativeGridGMapFixture:
-    def __init__(self,directory,*,node=None,record=None):
+    def __init__(self,directory,*,node=None,record=None,pitch=.04):
         self.directory=Path(directory);self.directory.mkdir()
         self.clock_ns=12_000_000_000-3;self.sequence=0;self.clock_listeners=[]
         self.descriptor=cuboid_from_inner_size((1.6,1.6,1.),floor_z=.6).descriptor()
@@ -27,7 +27,7 @@ class NativeGridGMapFixture:
             epoch='00000000000000000000000000000074')
         # Same empty-view geometry as the O native fixture: every return is
         # below/outside the hull, while the measured ray crosses the volume.
-        xy=np.arange(-4.,4.001,.04,dtype=np.float32)
+        xy=np.arange(-4.,4.001,pitch,dtype=np.float32)
         self.points=np.array([(x,y,.2) for x in xy for y in xy],dtype=np.float64)
         self.origin=(0.,0.,2.)
         np.savez_compressed(self.directory/'rays.npz',points=self.points,origin=self.origin)

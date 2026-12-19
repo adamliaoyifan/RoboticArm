@@ -35,6 +35,7 @@ class PreparationInputs:
     placement_admission: object = None
     boundary_voxels: object = None
     vertical: object = None
+    directed_study: object = None
 
     def __post_init__(self):
         placements = tuple(self.placements)
@@ -43,6 +44,9 @@ class PreparationInputs:
                 or not isinstance(self.pickup_object_id,str) or not self.pickup_object_id.strip()
                 or any(type(slot) is not PlacementCandidate for slot in placements)):
             raise ValueError('typed pinned operation inputs required')
+        if self.directed_study is not None and (
+                len(placements) != 1 or self.placement_admission is not None or self.vertical is not None):
+            raise ValueError('STUDY_TARGET_MISMATCH')
         object.__setattr__(self,'placements',placements)
 
 
@@ -113,7 +117,7 @@ class JointOperationPreparation:
             if binding is not None:
                 trace.append(('contact_binding_cache', binding.contact_cache_stats()))
             trace.append(('candidate_accounting', accounting.record(
-                adopted=response.plan.candidate_id if response.success else None)))
+                adopted=final_plan.candidate_id if response.success else None)))
             if schedule is not None:
                 trace.append(('search_completion', schedule.record()))
             response.trace_json = json.dumps(trace,separators=(',',':'),allow_nan=False)
@@ -141,11 +145,15 @@ class JointOperationPreparation:
             bound_prefilter = (timing.call('bound_prefilter_scene', make_prefilter,
                 snapshot, inputs.pickup_object_id) if make_prefilter is not None else None)
 
-            schedule = self.search_policy.make_schedule(began=began, planning_deadline=planning_deadline,
+            policy = self.search_policy
+            if inputs.directed_study is not None:
+                policy = policy.for_target(inputs.directed_study.target.placement(),
+                                           native_ranker=self.position_ranker is None)
+            schedule = policy.make_schedule(began=began, planning_deadline=planning_deadline,
                 clock=self.clock, cancelled=cancelled, trace=trace)
-            placements = group_placement_positions(tuple(p for p in inputs.placements if self.search_policy.allows(p)))
+            placements = group_placement_positions(tuple(p for p in inputs.placements if policy.allows(p)))
             ranking_surface = None
-            priority = self.search_policy.configuration.placement_policy == 'priority'
+            priority = policy.configuration.placement_policy == 'priority'
             frontier_ranking = None
             if inputs.placement_admission is not None:
                 if inputs.placement_admission.surface is None:
@@ -161,13 +169,13 @@ class JointOperationPreparation:
                 frontier_ranking = ranking_type(domain.box_wdh, ranking_surface,
                     aperture=router.aperture if router is not None else None)
                 if priority:
-                    frontier_ranking.allowed_orientation_ids = tuple(v.value for v in self.search_policy.configuration.allowed_orientation_ids)
+                    frontier_ranking.allowed_orientation_ids = tuple(v.value for v in policy.configuration.allowed_orientation_ids)
                 placements = timing.call('frontier_ranking_sort', rank_placements, placements, domain.box_wdh, ranking_surface,
                     ranking=frontier_ranking)
             else:
                 placements = placements[:request.candidate_limit]
             candidates = PreparationCandidateSource(
-                owner=self,
+                owner=self, search_policy=policy,
                 accounting=accounting,
                 binding=binding,
                 bound_prefilter=bound_prefilter,
@@ -200,7 +208,7 @@ class JointOperationPreparation:
             def observe_positions():
                 from .admission_replay import digest
                 from .position_ranking import PositionObservation
-                config = self.search_policy.configuration
+                config = policy.configuration
                 return PositionObservation(
                     geometry_hash=identity.geometry_hash, snapshot_id=identity.snapshot_id,
                     map_revision=identity.map_revision, observation_id=identity.observation_id,
@@ -210,7 +218,7 @@ class JointOperationPreparation:
                     search_mode=config.mode, placement_policy=config.placement_policy,
                     configuration_id=config.identity)
 
-            source = self.search_policy.candidate_source(candidates.raw_candidates(),
+            source = policy.candidate_source(candidates.raw_candidates(),
                 position_ranker=self.position_ranker, request_id=identity.request_id,
                 observation=observe_positions, observed_domain=domain,
                 key=lambda row:placement_position_key(row[1].container_from_box, support_context_key),
@@ -219,7 +227,7 @@ class JointOperationPreparation:
                     if priority and frontier_ranking is not None else None,
                 screen=candidates.screen_position, materialize=candidates.materialize_position, clock=self.clock,
                 deadline=planning_deadline, cancelled=cancelled, trace=trace, schedule=schedule,
-                allowed=lambda row:self.search_policy.allows(row[1]),
+                allowed=lambda row:policy.allows(row[1]),
                 layer=lambda row:"floor" if candidates.floor(row[1]) else "upper",
                 adjacent_regions=frontier_ranking is not None and not priority,
                 area_tolerance_cells=frontier_ranking.layout_area_tolerance_cells if frontier_ranking is not None else 0)
@@ -230,9 +238,9 @@ class JointOperationPreparation:
             if producer_state: source.producer_state = producer_state
             result = self.planner.prepare(identity,tuple(float(v) for v in request.start_joints),source,
                 budget_s=max(1e-9,deadline-self.clock()),absolute_deadline=deadline,cancelled=cancelled,
-                candidate_deadline=lambda candidate:self.search_policy.candidate_deadline(schedule, planning_deadline),
-                **self.search_policy.planner_inputs(identity, snapshot, tuple(float(v) for v in request.start_joints), deadline),
-                **self.search_policy.schedule_inputs(schedule, frontier_ranking),
+                candidate_deadline=lambda candidate:policy.candidate_deadline(schedule, planning_deadline),
+                **policy.planner_inputs(identity, snapshot, tuple(float(v) for v in request.start_joints), deadline),
+                **policy.schedule_inputs(schedule, frontier_ranking),
                 **(dict(solution_score=candidates.solution_score, adjacent_depth_regions=not priority,
                         layout_area_tolerance_cells=frontier_ranking.layout_area_tolerance_cells)
                    if frontier_ranking is not None else {}))
@@ -267,6 +275,10 @@ class JointOperationPreparation:
             elif not timing.call('snapshot_revalidation',revalidate,inputs,deadline):
                 return finish('PREPARATION_SNAPSHOT_CHANGED')
             if stopped(): return finish('CANCELLED_OR_DEADLINE')
+            if inputs.directed_study is not None:
+                inputs.directed_study.retain(final_plan, selected)
+                response.success = True
+                return finish('STUDY_CANDIDATE')
             output_identity = final_plan.identity if finalize is not None else identity
             message = operation_plan_to_message(final_plan,output_identity,final_plan.plan_digest)
             if stopped(): return finish('CANCELLED_OR_DEADLINE')

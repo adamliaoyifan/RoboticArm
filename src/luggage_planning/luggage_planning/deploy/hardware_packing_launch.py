@@ -6,6 +6,7 @@ with the complete-operation owner. Initialization remains an explicit measured
 or operator event, never an invented empty map at launch.
 """
 import json
+import os
 from pathlib import Path
 
 from launch_ros.actions import Node
@@ -13,6 +14,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 from scipy.spatial.transform import Rotation
 
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
+from luggage_description.pickup_profile import resolve_pickup_profile, pickup_parameters
 from luggage_description.runtime_identity import scene_revision_from_path
 from luggage_mapping.configuration import owner_configuration
 from luggage_mapping.composition import map_observer_nodes
@@ -25,7 +27,16 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
                   search_allowed_orientations='wdh,dwh',
                   map_sources='lidar', lidar_topic='/livox/lidar', lidar_frame='livox_frame',
                   require_settled=False, deskew_enabled=True, self_mask_padding_m=None,
-                  external_map=False, resolution_override='', position_ranker='native', policy_weights=''):
+                  pickup=None, external_map=False, preview_profile_sha256='', resolution_override='', position_ranker='native', policy_weights=''):
+    if pickup is None:
+        pickup = resolve_pickup_profile()
+    if pickup.scene in ("g4", "g10") and vacuum_backend != "stub":
+        raise ValueError("PREVIEW_REQUIRES_PLAN_ONLY")
+    if preview_profile_sha256:
+        import re
+        if (vacuum_backend != 'stub' or not external_map or map_sources != 'lidar'
+                or not re.fullmatch('[0-9a-f]{64}', preview_profile_sha256)):
+            raise ValueError('G10_REQUIRES_PLAN_ONLY_EXTERNAL_LIDAR')
     if map_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('UNSUPPORTED_MAP_SOURCES')
     if self_mask_padding_m is None:
@@ -64,7 +75,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         collision_margin_m=collision_margin_m,vertical_collision_margin_m=vertical_collision_margin_m,
         atlas_enabled=False,atlas_mode='disabled',
         enable_legacy_interfaces=False)
-    receipt = dict(pipeline='joint_operation',entry='hardware_packing',scene_revision=revision,
+    receipt = dict(pickup_profile=pickup.as_dict(),pipeline='joint_operation',entry='hardware_packing',scene_revision=revision,
         search_allowed_orientations=orientations,
         phase_geometry=phase_parameters,search_mode=search_mode,pipeline_mode=pipeline_mode,placement_policy=placement_policy,
         model_sha256=model.model_sha256,scene_config=str(Path(scene).resolve()),
@@ -77,6 +88,8 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         startup_authorizes_motion=False,initialization='external_explicit_event',
         collision_policy=dict(collision_margin_m=collision_margin_m,vertical_collision_margin_m=vertical_collision_margin_m),
         independent_pick_services=False,legacy_interfaces=False)
+    if preview_profile_sha256:
+        receipt.update(profile_sha256=preview_profile_sha256, calibration_scope='coarse_preview')
     if binding:
         receipt['position_ranking'] = binding
     (folder/'launch.json').write_text(json.dumps(receipt,indent=2)+'\n')
@@ -94,9 +107,16 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
             parameters=[common,kinematics,dict(enable_joint_operation=True,
                 operation_state_file=str(folder/'operation_state.json'),operation_evidence_dir=str(folder/'execution'))]),
         Node(package='luggage_planning',executable='joint_operation_prepare_node.py',name='joint_operation_prepare',
-            output='screen',parameters=[common,kinematics,dict(evidence_dir=str(folder/'prepare'),
+            output='screen',parameters=[common,kinematics,dict(**pickup_parameters(pickup), evidence_dir=str(folder/'prepare'),
                 search_allowed_orientations=orientations,
                 **{key: ParameterValue(value, value_type=str) for key, value in binding.items()})])]
+    if os.getenv('G10_STUDY_RUN') == str(folder):
+        if not preview_profile_sha256 or pickup.scene != 'g10' or vacuum_backend != 'stub':
+            raise ValueError('G10_STUDY_PROFILE_REQUIRED')
+        nodes.append(Node(executable='/usr/bin/python3', output='screen',
+            arguments=['-m', 'luggage_planning.joint_operation.study_node'],
+            parameters=[common, kinematics, dict(**pickup_parameters(pickup),
+                evidence_dir=str(folder/'plane-study'))]))
     for executable,name in (('grasp_local_check_node','grasp_local_check'),
                             ('snapshot_joint_path_node','snapshot_joint_path'),
                             ('validate_route_node','validate_route_v2')):

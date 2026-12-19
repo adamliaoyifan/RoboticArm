@@ -21,7 +21,7 @@ from luggage_msgs.srv import CheckPreparedOperationV2, PrepareJointOperationV2
 
 from luggage_description.frame_diagnostics import BoundaryContext
 from luggage_description.ros_frame_bindings.poses import pose_from_message
-from luggage_description.suction_contact_model import load_suction_contact_model
+from luggage_description.pickup_profile import node_pickup
 from luggage_perception.ros_suction_domain import domain_from_message, domain_to_message, require_matching_detection
 from luggage_perception.suction_acquisition_history import SuctionAcquisitionHistory
 from luggage_description.container_geometry import descriptor_from_scene_config
@@ -62,10 +62,12 @@ from luggage_planning.joint_operation.preparation_profile import (
 from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M, DEFAULT_PLACE_CLEARANCE_Z
 
 
-class JointOperationPrepareNode(Node):
-    def __init__(self, **kwargs):
+class PlanningInputsNode(Node):
+    """Measured inputs and native read-only ports shared by separate services."""
+
+    def __init__(self, name, *, allow_path_cache, **kwargs):
         diagnostic_roots()
-        super().__init__('joint_operation_prepare',**kwargs)
+        super().__init__(name,**kwargs)
         def param(name,default): return self.declare_parameter(name,default).value
         require_atlas_disabled(param('atlas_mode', 'disabled'))
         if any(param(name, '') for name in
@@ -95,11 +97,7 @@ class JointOperationPrepareNode(Node):
         self.static_world = StaticWorldAdmission(scene_config,self.container,
             mesh_path=param('container_collision_mesh',''))
         aperture = ApertureGeometry.from_scene(scene_config)
-        contact_path = param('suction_contact_model_config','')
-        if not contact_path:
-            from ament_index_python.packages import get_package_share_directory
-            contact_path = str(Path(get_package_share_directory('luggage_description'))/'config/suction_contact_model.yaml')
-        contact_model = load_suction_contact_model(contact_path)
+        contact_model = node_pickup(self).model
         self.limits = load_attachment_geometry_policy(param('attachment_geometry_config',''))
         self.margin = float(param('collision_margin_m',0.))
         self.vertical_margin = float(param('vertical_collision_margin_m',self.margin))
@@ -117,10 +115,6 @@ class JointOperationPrepareNode(Node):
             max_bytes=param('observed_domain_byte_limit',16*1024*1024),
             lifetime_s=param('observed_domain_lifetime_s',60.))
         self._active,self._state_lock = threading.Lock(),threading.Lock()
-        self.issued = IssuedOperationRegistry(
-            max_plans=param('issued_plan_limit',16),
-            max_bytes=param('issued_plan_byte_limit',16*1024*1024),
-            lifetime_s=param('issued_plan_lifetime_s',300.))
         self._inflight = {}
         self._rpc_completions = {}
         self._evidence = str(param('evidence_dir',''))
@@ -168,7 +162,7 @@ class JointOperationPrepareNode(Node):
         from luggage_planning.joint_operation.path_cache import SuccessfulPathCache
         cache_directory = str(param('successful_path_cache_directory',
             str(Path.home()/'.ros'/'luggage_successful_paths')))
-        path_cache = SuccessfulPathCache(cache_directory) if cache_directory else None
+        path_cache = SuccessfulPathCache(cache_directory) if allow_path_cache and cache_directory else None
         from luggage_planning.joint_operation.search_configuration import SearchConfiguration, create_search
         from luggage_planning.joint_operation.phase_endpoints import NativeOperationPhasePort
         from .ranker_selection import resolve_prepare_selection
@@ -237,19 +231,15 @@ class JointOperationPrepareNode(Node):
         self.map_port = operation_map_port(self, backend=self.map_backend,
             scene_config=scene_config, param=param, call=self._call, recorder=self._record,
             canonical_geometry=canonical_geometry,pipeline_mode=search_configuration.pipeline_mode)
-        from luggage_planning.joint_operation.view_owner import PickupViewPrepareOwner
-        self.pickup_views=PickupViewPrepareOwner(self,param=param,connections=connections,
-            velocity_scale=velocity,acceleration_scale=acceleration,
-            velocity_limits=certifier.velocity_limits,acceleration_limits=certifier.acceleration_limits,
-            max_samples=certifier.max_samples)
-        from luggage_planning.joint_operation.view_reprepare import PickupViewReprepareOwner
-        self.pickup_view_reprepare = PickupViewReprepareOwner(self.pickup_views)
         # Detector publishes a sensor stream. A RELIABLE reader cannot receive
         # a BEST_EFFORT writer; frozen quality RPCs provide retained evidence.
         sensor_qos = QoSProfile(depth=10,reliability=ReliabilityPolicy.BEST_EFFORT)
         self.create_subscription(SuctionTopDomainV2,'/luggage/suction_top_domain_v2',self._domain,sensor_qos)
         self.create_subscription(JointState,'/joint_states',self._joints,10)
         self._position_ranker = None
+        self._view_settings = dict(connections=connections, velocity_scale=velocity,
+            acceleration_scale=acceleration, velocity_limits=certifier.velocity_limits,
+            acceleration_limits=certifier.acceleration_limits, max_samples=certifier.max_samples)
         if ranker_identity:
             from .ranker_client import RankerClient
             def record_decision(decision):
@@ -263,48 +253,6 @@ class JointOperationPrepareNode(Node):
                                       configuration=search_configuration.identity), sort_keys=True)
             self._record('ranker_ready', receipt.encode())
             self.get_logger().info('ranker_ready ' + receipt)
-        self.create_service(PrepareJointOperationV2,'/joint_operation/prepare',self._prepare,
-                            callback_group=ReentrantCallbackGroup())
-        self.create_service(CheckPreparedOperationV2,'/joint_operation/check_prepared',self._check_prepared,
-                            callback_group=ReentrantCallbackGroup())
-
-        if self.vertical_policy is not None:
-            from luggage_msgs.srv import CheckPreparedOperationV3
-            self.create_service(CheckPreparedOperationV3, '/joint_operation/check_prepared_v3',
-                                self._check_prepared, callback_group=ReentrantCallbackGroup())
-
-    def _check_prepared(self,request,response):
-        from luggage_msgs.msg import FrozenSuctionObservationV2
-        response.current = False
-        response.frozen_observation = FrozenSuctionObservationV2()
-        response.map_source = map_source_to_message(None)
-        response.reason = 'PLAN_NOT_CURRENTLY_ISSUED'
-        try:
-            issued = self.issued.lookup(request.plan.plan_digest)
-            if issued is not None:
-                # Expectations come from the owner, not the client's fields.
-                plan = operation_plan_from_message(request.plan,issued.identity,issued.plan_digest)
-                selected = self.issued.vertical_selection(plan)
-                if selected is not None:
-                    if selected.policy_digest != getattr(request, 'policy_digest', None):
-                        response.reason = 'VERTICAL_POLICY_MISMATCH'
-                        return response
-                    from dataclasses import asdict
-                    for key, value in asdict(selected).items():
-                        setattr(response, key, value)
-                elif hasattr(request, 'policy_digest'):
-                    response.reason = 'VERTICAL_SELECTION_REQUIRED'
-                    return response
-                response.current = self.issued.current(plan)
-                binding = self.issued.contact_binding(plan) if response.current else None
-                if binding is not None:response.frozen_observation = binding_to_message(binding)
-                if response.current:response.map_source = map_source_to_message(self.issued.map_source(plan))
-                response.reason = 'OWNER_ISSUANCE_CURRENT' if response.current else 'PLAN_NOT_CURRENTLY_ISSUED'
-        except Exception as error:
-            response.current = False
-            response.reason = 'ISSUANCE_CHECK_REFUSED:'+type(error).__name__
-        return response
-
     def destroy_node(self):
         if getattr(self, 'cpp_decision', None) is not None:
             self.cpp_decision.close()
@@ -481,6 +429,64 @@ class JointOperationPrepareNode(Node):
             PlanningSceneComponents.ALLOWED_COLLISION_MATRIX|PlanningSceneComponents.LINK_PADDING_AND_SCALING)
         return self.static_world.admit(self._call(self.scene_client,request,deadline,'scene').scene)
 
+
+class JointOperationPrepareNode(PlanningInputsNode):
+    # Injected only by isolated read-only tests. No ROS parameter selects this.
+    study_scene_sink = None
+
+    def __init__(self, **kwargs):
+        super().__init__('joint_operation_prepare', allow_path_cache=True, **kwargs)
+        def param(name, default): return self.declare_parameter(name,default).value
+        self.issued = IssuedOperationRegistry(
+            max_plans=param('issued_plan_limit',16),
+            max_bytes=param('issued_plan_byte_limit',16*1024*1024),
+            lifetime_s=param('issued_plan_lifetime_s',300.))
+        from luggage_planning.joint_operation.view_owner import PickupViewPrepareOwner
+        self.pickup_views=PickupViewPrepareOwner(self,param=param,**self._view_settings)
+        from luggage_planning.joint_operation.view_reprepare import PickupViewReprepareOwner
+        self.pickup_view_reprepare = PickupViewReprepareOwner(self.pickup_views)
+        self.create_service(PrepareJointOperationV2,'/joint_operation/prepare',self._prepare,
+                            callback_group=ReentrantCallbackGroup())
+        self.create_service(CheckPreparedOperationV2,'/joint_operation/check_prepared',self._check_prepared,
+                            callback_group=ReentrantCallbackGroup())
+
+        if self.vertical_policy is not None:
+            from luggage_msgs.srv import CheckPreparedOperationV3
+            self.create_service(CheckPreparedOperationV3, '/joint_operation/check_prepared_v3',
+                                self._check_prepared, callback_group=ReentrantCallbackGroup())
+
+    def _check_prepared(self,request,response):
+        from luggage_msgs.msg import FrozenSuctionObservationV2
+        response.current = False
+        response.frozen_observation = FrozenSuctionObservationV2()
+        response.map_source = map_source_to_message(None)
+        response.reason = 'PLAN_NOT_CURRENTLY_ISSUED'
+        try:
+            issued = self.issued.lookup(request.plan.plan_digest)
+            if issued is not None:
+                # Expectations come from the owner, not the client's fields.
+                plan = operation_plan_from_message(request.plan,issued.identity,issued.plan_digest)
+                selected = self.issued.vertical_selection(plan)
+                if selected is not None:
+                    if selected.policy_digest != getattr(request, 'policy_digest', None):
+                        response.reason = 'VERTICAL_POLICY_MISMATCH'
+                        return response
+                    from dataclasses import asdict
+                    for key, value in asdict(selected).items():
+                        setattr(response, key, value)
+                elif hasattr(request, 'policy_digest'):
+                    response.reason = 'VERTICAL_SELECTION_REQUIRED'
+                    return response
+                response.current = self.issued.current(plan)
+                binding = self.issued.contact_binding(plan) if response.current else None
+                if binding is not None:response.frozen_observation = binding_to_message(binding)
+                if response.current:response.map_source = map_source_to_message(self.issued.map_source(plan))
+                response.reason = 'OWNER_ISSUANCE_CURRENT' if response.current else 'PLAN_NOT_CURRENTLY_ISSUED'
+        except Exception as error:
+            response.current = False
+            response.reason = 'ISSUANCE_CHECK_REFUSED:'+type(error).__name__
+        return response
+
     def _placements(self,request,confirmed,volume,*,ranking_geometry=None,ranking_snapshot=None):
         from luggage_planning.planning_contract.attachment_geometry import freeze_geometry
         dimensions=(request.detection.width,request.detection.depth,request.detection.height)
@@ -553,6 +559,8 @@ class JointOperationPrepareNode(Node):
                     or len(request.slots)>32
                     or request.expected_model_sha256 != self.model.model_sha256):
                 raise ValueError('PREPARATION_INPUT_IDENTITY_MISMATCH')
+            if request.request_id.startswith('study:'):
+                raise ValueError('STUDY_REQUEST_FORBIDDEN')
             pickup_collision_aabb(request.detection)
         def sync_trace():
             # Keep the core trace separate so repeated synchronization after
@@ -589,7 +597,16 @@ class JointOperationPrepareNode(Node):
                 raise ValueError('OCC_INPUT_IDENTITY_MISMATCH')
             baseline = timing.call('base_scene',self._scene,deadline)
             expected_world = proposal_scene_hash(baseline)
-            snapshot = timing.call('private_scene',build_private_snapshot,
+            def build_scene(surface, scene, model_hash, container, **settings):
+                if self.study_scene_sink is None:
+                    return build_private_snapshot(surface, scene, model_hash, container, **settings)
+                report = {}
+                built = build_private_snapshot(surface, scene, model_hash, container,
+                    envelope_height_m=domain.box_wdh[2], scene_report=report, **settings)
+                self.study_scene_sink(report)
+                return built
+
+            snapshot = timing.call('private_scene',build_scene,
                 confirmed,baseline,self.model.model_sha256,self.container,
                                               collision_margin_m=self.margin,volume=volume,
                                               vertical_collision_margin_m=self.vertical_margin)
@@ -638,7 +655,7 @@ class JointOperationPrepareNode(Node):
                 surface,latest_volume,source = self._capture_map(request,limit,latest=True)
                 captured_maps[source]=MapSnapshot(source,surface,latest_volume)
                 scene = self._scene(limit)
-                fresh_snapshot = build_private_snapshot(surface,scene,self.model.model_sha256,self.container,
+                fresh_snapshot = build_scene(surface,scene,self.model.model_sha256,self.container,
                     collision_margin_m=self.margin,volume=latest_volume,
                     vertical_collision_margin_m=self.vertical_margin)
                 return RefreshCapture(surface,latest_volume,source,scene,fresh_snapshot)

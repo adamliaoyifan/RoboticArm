@@ -86,3 +86,21 @@ def test_hardware_map_sources(tmp_path, monkeypatch, sources):
     assert frontend['self_mask_padding_m']==(.02 if sources!='rgbd' else 0.)
     assert sum(n['executable']=='observer_depth_node.py' for n in nodes)==(sources!='lidar')
     assert not any(n['executable']=='observer_lidar_node.py' for n in nodes)
+
+
+def test_trial_camera_digest_in_read_only_launch_only(tmp_path, monkeypatch):
+    from luggage_planning.deploy import hardware_packing_launch
+    monkeypatch.setattr(hardware_packing_launch, 'Node', lambda **kwargs: kwargs)
+    module = launch_module()
+    ctx = context(tmp_path)
+    ctx.launch_configurations.update(preview_profile_sha256='b'*64, map_owner='external')
+    ctx.launch_configurations['plan_only'] = 'false'
+    with pytest.raises(ValueError, match='G10_REQUIRES_PLAN_ONLY'):
+        module._frame_nodes(ctx)
+    assert not (tmp_path/'operation').exists()
+    ctx.launch_configurations['plan_only'] = 'true'
+    module._frame_nodes(ctx)
+    receipt = json.loads((tmp_path/'operation/launch.json').read_text())
+    assert receipt['profile_sha256'] == 'b'*64
+    assert receipt['calibration_scope'] == 'coarse_preview'
+    assert receipt['startup_authorizes_motion'] is False

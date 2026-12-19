@@ -364,7 +364,7 @@ def test_real_root_finalization_binds_latest_issuance_and_releases_lock(mode, la
         assert not inputs.placements and started < deadline
         assert deadline == started + min(query.budget_s, 10.)
         return run(query, response, inputs, deadline=deadline, finalize=finalize)
-    root = SimpleNamespace(_active=threading.Lock(), budget=PreparationBudget(60.),
+    root = SimpleNamespace(_active=threading.Lock(), budget=PreparationBudget(60.), study_scene_sink=None,
         cpp_decision=SimpleNamespace(prepare=run_cpp) if cpp else None,
         vertical_policy=None,
         postprocess_backend="off",
