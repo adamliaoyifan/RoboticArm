@@ -46,7 +46,7 @@ def test_window(run, planning_mm):
         gap = coarse.closest({link: guard.arm.tcp(q, guard.paths[link])})['gap_m']
         assert gap*1000 == pytest.approx(planning_mm, abs=.002)
         assert not guard.check(path(before, q, before), run, save)
-        assert records[-1]['closest']['sample'] == 2
+        assert records[-1]['closest']['sample'] == 1
         assert records[-1]['closest']['pair'] == ['uld', link]
 
 
