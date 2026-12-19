@@ -29,10 +29,10 @@ from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from rclpy.signals import SignalHandlerOptions
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
-from std_msgs.msg import Bool, String
+from std_msgs.msg import String
 from std_srvs.srv import SetBool
 
-from luggage_msgs.msg import VacuumState
+from luggage_msgs.msg import VacuumIoV2, VacuumState
 from luggage_msgs.srv import GetCurrentBox, VacuumCommand, VacuumCommandV2
 
 from luggage_planning.pick.current_box_payload import (
@@ -40,7 +40,10 @@ from luggage_planning.pick.current_box_payload import (
     measured_from_current_box_payload,
 )
 from luggage_planning.attachment.vacuum_backend import (
+    EMPTY,
     HardwareVacuumBackend,
+    VacuumPhase,
+    VacuumSamples,
     SimVacuumBackend,
     StubVacuumBackend,
 )
@@ -128,49 +131,46 @@ class _CarryFilterClient(object):
         return True, response.message
 
 
-class ExecutorVacuumIo(object):
-    """实机代码 (site / real-cell). Not part of the Gazebo simulation stack.
+class ExecutorVacuumIo:
+    """Hardware ROS transport. Reception is independent of actuator ownership."""
 
-    Box DO writes through the CPS-owning executor; DI0 from /vacuum/di0.
-    """
+    def __init__(self, node, group, do0_service, do1_service, transaction):
+        from luggage_planning.attachment.attachment_frame_adapters import update_vacuum_samples
 
-    def __init__(self, node, group, do0_service, do1_service, di0_topic):
-        self._node = node
-        self._di0 = 0
-        self._do0 = node.create_client(
-            SetBool, do0_service, callback_group=group)
-        self._do1 = node.create_client(
-            SetBool, do1_service, callback_group=group)
+        self.samples = VacuumSamples()
+        self._transaction = transaction
+        self._clients = [node.create_client(SetBool, name, callback_group=group)
+                         for name in (do0_service, do1_service)]
         node.create_subscription(
-            Bool, di0_topic, self._on_di0, 10, callback_group=group)
+            VacuumIoV2, "/vacuum/io_v2", lambda msg: update_vacuum_samples(self.samples, msg),
+            QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE,
+                       durability=DurabilityPolicy.VOLATILE), callback_group=group)
 
-    def _on_di0(self, msg):
-        self._di0 = 1 if msg.data else 0
-
-    def di0(self):
-        return int(self._di0)
-
-    def now(self):
-        return time.monotonic()
-
-    def sleep(self, dt):
-        time.sleep(max(0.0, float(dt)))
+    now = staticmethod(time.monotonic)
+    sleep = staticmethod(time.sleep)
 
     def set_do(self, bit, value):
-        client = self._do0 if int(bit) == 0 else self._do1
-        if not client.wait_for_service(timeout_sec=2.0):
-            return False, "vacuum DO service unavailable"
-        request = SetBool.Request()
-        request.data = bool(int(value))
-        event = threading.Event()
-        future = client.call_async(request)
-        future.add_done_callback(lambda _f: event.set())
-        if not event.wait(2.0):
-            return False, "vacuum DO call timeout"
-        response = future.result()
-        if response is None or not response.success:
-            return False, (response.message if response else "no response")
-        return True, ""
+        # Re-enter only from the current attach/detach callback. Never queue
+        # a competing command to run against a later payload.
+        if not self._transaction.acquire(blocking=False):
+            return False, "VACUUM_TRANSACTION_BUSY"
+        try:
+            client = self._clients[bit]
+            if not client.service_is_ready():
+                return False, "vacuum DO service unavailable"
+            event = threading.Event()
+            future = client.call_async(SetBool.Request(data=bool(value)))
+            future.add_done_callback(lambda _: event.set())
+            if not event.wait(0.25):
+                raise TimeoutError("vacuum DO call timeout")
+            response = future.result()
+            if response is None:
+                raise OSError("vacuum DO missing response")
+            if not response.success:
+                return False, response.message
+            return True, ""
+        finally:
+            self._transaction.release()
 
 
 class VacuumControllerNode(Node):
@@ -190,9 +190,8 @@ class VacuumControllerNode(Node):
         self.declare_parameter('rigid_physics_attachment', False)
         self.declare_parameter("do0_service", "/elfin/vacuum/set_do0")
         self.declare_parameter("do1_service", "/elfin/vacuum/set_do1")
-        self.declare_parameter("di0_topic", "/vacuum/di0")
         self.declare_parameter("seal_timeout_sec", 8.0)
-        self.declare_parameter("seal_poll_sec", 0.1)
+        self.declare_parameter("seal_poll_sec", 0.01)
         self.declare_parameter("release_timeout_sec", 1.0)
         self.declare_parameter("blowoff_hold_sec", 0.1)
         # Gate parameters (defaults mirror the ROS 1 simulator).
@@ -266,11 +265,14 @@ class VacuumControllerNode(Node):
         if backend_name == "stub":
             self._backend = StubVacuumBackend()
         elif backend_name == "hardware":
+            self._transaction = threading.RLock()
+            self._pending_mask = None
+            self._physical_fault = ""
             io = ExecutorVacuumIo(
                 self, group,
                 str(self.get_parameter("do0_service").value),
                 str(self.get_parameter("do1_service").value),
-                str(self.get_parameter("di0_topic").value))
+                self._transaction)
             self._backend = HardwareVacuumBackend(
                 io,
                 seal_timeout_sec=float(
@@ -313,6 +315,10 @@ class VacuumControllerNode(Node):
         if self.declare_parameter('observer_payload_mask_barrier', False).value:
             from luggage_planning.attachment.observer_payload_mask import ObserverPayloadMaskBarrier
             self._observer_payload_mask = ObserverPayloadMaskBarrier(self, group, self._panel_frame)
+            if backend_name == "hardware":
+                # The sim barrier assumes unloaded startup. Only initialize
+                # its NONE state after actual idle outputs and low DI0.
+                self._observer_payload_mask.timer.cancel()
         # ST09 F21: identity heartbeat + peer readiness. Attachment effects
         # are admitted per request; refusal preserves backend state (a
         # carried box is never detached by a gate failure). Off = legacy.
@@ -428,6 +434,24 @@ class VacuumControllerNode(Node):
     # ------------------------------------------------------------------
 
     def _handle_command_v2(self, request, response):
+        return self._actuate(self._command_v2, request, response)
+
+    def _handle_command(self, request, response):
+        return self._actuate(self._legacy_command, request, response)
+
+    def _actuate(self, callback, request, response):
+        if not isinstance(self._backend, HardwareVacuumBackend):
+            return callback(request, response)
+        if not self._transaction.acquire(blocking=False):
+            response.success = False
+            response.message = "VACUUM_TRANSACTION_BUSY"
+            return response
+        try:
+            return callback(request, response)
+        finally:
+            self._transaction.release()
+
+    def _command_v2(self, request, response):
         from luggage_planning.attachment.attachment_frame_adapters import (
             bound_attachment_scene_revision, handle_vacuum_command_v2)
         from luggage_planning.atlas.runtime import compute_scene_tf_hash
@@ -491,16 +515,33 @@ class VacuumControllerNode(Node):
         mask = getattr(self, '_observer_payload_mask', None)
         operation_id = '%s:%s:%s:%s' % (request.request_id, request.box_id,
                                        request.generation, 'attach' if request.enable else 'release')
+        hardware = isinstance(self._backend, HardwareVacuumBackend)
+        if hardware and mask is not None and not mask.initialized:
+            ok, reason = self._backend.confirm_empty()
+            if not ok:
+                response.success = False
+                response.message = reason
+                return response
         if mask is not None and not mask.transition(1, operation_id):
             response.success = False
             response.message = 'OBSERVER_PAYLOAD_PENDING_BARRIER_REFUSED'
             return response
+        if hardware and mask is not None:
+            self._pending_mask = operation_id
         response = handle_vacuum_command_v2(
             request, response, scene_revision=revision, generation=generation,
             resolve_tool=resolve_tool, backend=self._backend,
             geometry_policy=self._geometry_policy)
         physical_effect_succeeded = response.success
-        if mask is not None and response.success:
+        if hardware:
+            self._confirm_hardware_effect(request, response)
+            if not response.success and response.diagnostic.accepted:
+                response.diagnostic.accepted = False
+                response.diagnostic.code = response.message
+                response.diagnostic.field = "physical_state"
+                response.diagnostic.expected = "confirmed IO and observer barrier"
+                response.diagnostic.received = self._backend.state.value
+        elif mask is not None and response.success:
             state = 2 if request.enable else 0
             if (request.enable and not response.has_measured_attachment) or not mask.transition(
                     state, operation_id, response.conservative_geometry if request.enable else None):
@@ -512,15 +553,59 @@ class VacuumControllerNode(Node):
         # that latched state as the attach proof, so the v2 path must too.
         if physical_effect_succeeded:
             self._vacuum_on = bool(request.enable)
-        self._last_fail_reason = "" if response.success else str(response.message or "")
+        qualified = response.success and (not hardware or not request.enable
+                                          or response.has_measured_attachment)
+        self._last_fail_reason = "" if qualified else str(response.message or "")
         self._publish_state()
         self._publish_event(
             "attach" if request.enable else "detach",
             bool(response.success), str(response.message or ""))
         return response
 
-    def _handle_command(self, request, response):
+    def _confirm_hardware_effect(self, request, response):
+        # TCP lookup and mask RPC can outlive the evidence used at actuation.
+        ok, reason = self._backend.follow_step(None, None)
+        if not ok:
+            if response.success:
+                response.success = response.has_measured_attachment = False
+                response.message = reason
+            return
+        if self._pending_mask is None:
+            return
+        if self._backend.state in (VacuumPhase.EMPTY_CONFIRMED, VacuumPhase.RELEASED_CONFIRMED):
+            accepted = self._clear_pending_mask()
+        elif request.enable and response.success and response.has_measured_attachment:
+            accepted = self._observer_payload_mask.transition(
+                2, self._pending_mask, response.conservative_geometry)
+            if accepted:
+                self._pending_mask = None
+        else:
+            # A sealed but unmeasured load stays PENDING. The wire contract
+            # reports physical success with has_measured_attachment=false.
+            return
+        if not accepted:
+            response.success = False
+            response.message = "OBSERVER_PAYLOAD_CONFIRMATION_REFUSED_HOLD_STATE"
+            return
+        ok, reason = self._backend.follow_step(None, None)
+        if not ok:
+            # An observer RPC can block well beyond the IO freshness window.
+            self._supervise_hardware()
+            response.success = response.has_measured_attachment = False
+            response.message = reason
+
+    def _clear_pending_mask(self):
+        if not self._observer_payload_mask.transition(0, self._pending_mask):
+            return False
+        self._pending_mask = None
+        return True
+
+    def _legacy_command(self, request, response):
         enable = bool(request.enable)
+        if isinstance(self._backend, HardwareVacuumBackend) and self._observer_payload_mask:
+            response.success = False
+            response.message = "VACUUM_MEASURED_COMMAND_REQUIRED"
+            return response
         if getattr(self, "_frame_runtime", None) is not None:
             # v1 attachment cannot bypass profile admission; a refusal
             # leaves backend state (and any carried box) untouched.
@@ -533,7 +618,8 @@ class VacuumControllerNode(Node):
                 return response
         if not enable:
             ok, message = self._backend.detach({})
-            self._vacuum_on = False
+            if ok or not isinstance(self._backend, HardwareVacuumBackend):
+                self._vacuum_on = False
             self._last_fail_reason = "" if ok else message
             self._publish_state()
             self._publish_event("detach", ok, message)
@@ -543,7 +629,7 @@ class VacuumControllerNode(Node):
 
         if isinstance(self._backend, HardwareVacuumBackend):
             ok, message = self._backend.attach({})
-            self._vacuum_on = ok
+            self._vacuum_on = self._backend.is_attached()
             self._last_fail_reason = "" if ok else message
             self._publish_state()
             self._publish_event("attach", ok, message)
@@ -626,13 +712,12 @@ class VacuumControllerNode(Node):
 
     def _follow_tick(self):
         if isinstance(self._backend, HardwareVacuumBackend):
-            ok, message = self._backend.follow_step(
-                (0.0, 0.0, 0.0), (0.0, 0.0, 0.0, 1.0))
-            if not ok:
-                self._last_fail_reason = message
-            elif self._vacuum_on and not self._backend.is_attached():
-                self._last_fail_reason = "VACUUM_SEAL_LOST"
-            self._publish_state()
+            if not self._transaction.acquire(blocking=False):
+                return
+            try:
+                self._supervise_hardware()
+            finally:
+                self._transaction.release()
             return
         if not self._backend.is_attached():
             self._publish_state()
@@ -669,11 +754,49 @@ class VacuumControllerNode(Node):
         finally:
             self._follow_lock.release()
 
+    def _supervise_hardware(self):
+        backend = self._backend
+        was_attached = backend.is_attached()
+        ok, message = backend.follow_step(None, None)
+        if ok and was_attached and not backend.is_attached():
+            self._last_fail_reason = ""
+            self._publish_event("release_reconciled", True, message)
+        fault = "" if ok else message
+        mask = self._observer_payload_mask
+        if fault != self._physical_fault:
+            self._publish_event("physical", ok, message)
+            if self._last_fail_reason == self._physical_fault:
+                self._last_fail_reason = ""
+            self._physical_fault = fault
+        if not ok:
+            self._last_fail_reason = message
+            if mask and mask.initialized and self._pending_mask is None:
+                if mask.transition(1, "vacuum-supervision"):
+                    self._pending_mask = "vacuum-supervision"
+        elif backend.state in (VacuumPhase.EMPTY_CONFIRMED, VacuumPhase.RELEASED_CONFIRMED):
+            self._vacuum_on = False
+            if mask and not mask.initialized:
+                mask._initialize()
+            if self._pending_mask is not None and not self._clear_pending_mask():
+                self._last_fail_reason = "OBSERVER_PAYLOAD_CONFIRMATION_REFUSED_HOLD_STATE"
+        self._publish_state()
+
     def _publish_state(self):
         state = VacuumState()
         state.attached = bool(self._backend.is_attached())
         state.vacuum_on = bool(self._vacuum_on)
         state.fail_reason = self._last_fail_reason or ""
+        if isinstance(self._backend, HardwareVacuumBackend):
+            reading = self._backend.samples.read()
+            # Legacy empty-view admission understands only the two booleans.
+            # Never renew an off/unattached heartbeat on missing evidence.
+            if not state.attached and self._backend.state not in (
+                    VacuumPhase.EMPTY_CONFIRMED, VacuumPhase.RELEASED_CONFIRMED):
+                return
+            if not state.attached and reading.bits != EMPTY:
+                return
+            if reading.bits is not None:
+                state.vacuum_on = bool(reading.bits[1])
         if self._last_gate is not None:
             state.contact_distance = float(self._last_gate.contact_distance)
             state.retention_margin = float(self._last_gate.retention_margin)
@@ -691,6 +814,12 @@ class VacuumControllerNode(Node):
             record["contact_distance"] = self._last_gate.contact_distance
             record["retention_margin"] = self._last_gate.retention_margin
             record["tilt_deg"] = self._last_gate.tilt_deg
+        if isinstance(self._backend, HardwareVacuumBackend):
+            reading = self._backend.samples.read()
+            record.update(phase=self._backend.state.value, physical=reading.physical,
+                          reason=reading.reason, stamp_ns=reading.stamp_ns,
+                          source_instance=reading.source_instance, sequence=reading.sequence,
+                          attached=self._backend.is_attached())
         self._diag_pub.publish(String(data=json.dumps(
             record, sort_keys=True)))
 

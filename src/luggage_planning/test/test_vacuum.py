@@ -7,6 +7,7 @@ import pytest
 
 from luggage_planning.attachment.vacuum_backend import (
     HardwareVacuumBackend,
+    VacuumSamples,
     SimVacuumBackend,
     StubVacuumBackend,
     relative_offset,
@@ -256,13 +257,28 @@ class FakeVacuumIo(object):
         self.seal_delay = float(seal_delay)
         self.commands = []
         self._pump_on_at = None
+        self.source = "fake"
+        self.sequence = 0
+        self.samples = VacuumSamples(self.stamp, self.stamp)
+        self.publish()
+
+    def stamp(self):
+        return 1_000_000_000 + round(self.t * 1e9)
+
+    def publish(self):
+        self.sequence += 1
+        self.samples.update(self.source, self.sequence, self.stamp(), True,
+                            (self._di0, self.do0, self.do1))
 
     def now(self):
         return self.t
 
     def sleep(self, dt):
+        previous = self.stamp()
         self.t += float(dt)
         self._update_di0()
+        if self.stamp() > previous:
+            self.publish()
 
     def di0(self):
         self._update_di0()

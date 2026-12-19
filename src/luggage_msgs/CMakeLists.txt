@@ -112,6 +112,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/MotionSegment.msg"
   "msg/ContainerOpeningEstimate.msg"
   "msg/VacuumState.msg"
+  "msg/VacuumIoV2.msg"
   "srv/DetectLuggage.srv"
   "srv/GetCurrentBox.srv"
   "srv/SpawnNextBox.srv"

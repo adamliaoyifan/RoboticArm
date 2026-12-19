@@ -14,7 +14,15 @@ from luggage_planning.attachment.attachment_frame_contracts import (
     admit_release,
     compose_box_world,
 )
+from luggage_planning.attachment.vacuum_backend import HardwareVacuumBackend
 from luggage_planning.pick.pick_authorization import HEIGHT_SOURCE_MEASURED_SUPPORT
+
+
+def update_vacuum_samples(samples, message):
+    stamp_ns = message.stamp.sec * 10**9 + message.stamp.nanosec
+    samples.update(message.source_instance, message.sequence, stamp_ns,
+                   message.valid and message.stamp.nanosec < 10**9,
+                   (message.di0, message.do0, message.do1), message.reason)
 
 
 def measured_dict(box, box_id):
@@ -192,10 +200,23 @@ def handle_vacuum_command_v2(request, response, *, scene_revision, generation,
             code=error.code, field="request_id", expected="nonempty request identity",
             received=str(request.request_id))
         return response
+    hardware = isinstance(backend, HardwareVacuumBackend)
     record = {}
     tool = None
     try:
         if not request.enable:
+            # A caller may have timed out after dispatch. Reconcile the same
+            # release against its frozen pose, without another actuator effect.
+            if (hardware and request.generation == generation
+                    and request.scene_revision == scene_revision):
+                outcome = backend.release_receipt(request.request_id, scene_revision,
+                                                  request.box_id, request.generation)
+                if outcome is not None:
+                    response.success, response.message = outcome
+                    error = None if response.success else ContractError(
+                        "RELEASE_UNRESOLVED", "detach", "verified release", response.message)
+                    response.diagnostic = diagnostic_to_message({}, context, error)
+                    return response
             tool = resolve_tool(None) if resolve_tool else None
             detach = admit_release(
                 getattr(backend, "last_attach_record", None), tool,
@@ -206,7 +227,8 @@ def handle_vacuum_command_v2(request, response, *, scene_revision, generation,
                 raise ContractError("CALIBRATION_REVISION_MISMATCH", "scene_revision",
                                     scene_revision, str(request.scene_revision))
             ok, message = backend.detach({"detach_record": detach})
-            backend.last_detach_record = detach
+            if not hardware:
+                backend.last_detach_record = detach
             response.success = bool(ok)
             response.message = message
             error = None if ok else ContractError(
@@ -266,6 +288,10 @@ def handle_vacuum_command_v2(request, response, *, scene_revision, generation,
                 confirmed_tool = resolve_tool(None) if resolve_tool else None
                 confirmed = admit_attachment(confirmed_tool, box_pose, measured, grasp,
                     int(request.generation), int(generation), str(request.box_id), context)
+                if hardware and (confirmed['tool_stamp_ns'] <= attachment['tool_stamp_ns']
+                                 or confirmed['tool_stamp_ns'] < backend.seal_start_ns):
+                    raise ContractError('ATTACHMENT_TCP_PRESEAL', 'tool_pose.stamp_ns',
+                                        backend.seal_start_ns, confirmed['tool_stamp_ns'])
                 if confirmed['tool_stamp_ns'] < attachment['tool_stamp_ns']:
                     raise ContractError('ATTACHMENT_TCP_STAMP_REGRESSED', 'tool_pose.stamp_ns',
                                         attachment['tool_stamp_ns'], confirmed['tool_stamp_ns'])
