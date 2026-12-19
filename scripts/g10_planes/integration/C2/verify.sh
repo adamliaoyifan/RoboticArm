@@ -60,7 +60,9 @@ done
     python3 -B "$here/qos_fixture.py" --junitxml="$OUT/qos.xml" "$test_dir/test_orin_mask_qos.py"
     python3 -B -m pytest -q --junitxml="$OUT/detector.xml" \
         "$test_dir"/test_{detector_session,detector_suction_boundary,measured_foam,frozen_suction_service,directed_suction_quality,pickup_replay,orin_perception_launch,d555_backend_contract,standalone_runtime}.py
-    mapfile -t extra < <(git diff --name-only 9585fb63 HEAD -- src/ | grep '/test/.*test_.*py$' | grep -Ev '/test_(detector_session|detector_suction_boundary|measured_foam|frozen_suction_service|directed_suction_quality|pickup_replay)\.py$')
+    mapfile -t extra < <(git diff --name-only 9585fb63 HEAD -- src/ | grep '/test/.*test_.*py$' | grep -Ev '/test_(detector_session|detector_suction_boundary|measured_foam|frozen_suction_service|directed_suction_quality|pickup_replay|d555_backend_contract|pickup_view_read_capture)\.py$')
+    export PICKUP_CONTINUATION_EVIDENCE="$OUT/continuation"
+    python3 -B -m pytest -q --junitxml="$OUT/capture.xml" "$test_dir/test_pickup_view_read_capture.py"
     export BAG="$HOME/robotarm_bags/all_topics_20261215_175024" EVID="$P/docs/status/evidence" OUT
     python3 -B -m pytest -q --junitxml="$OUT/extra.xml" "${extra[@]}" "$here/test_contract.py" "$here/test_score.py"
 )
