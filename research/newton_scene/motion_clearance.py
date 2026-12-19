@@ -97,8 +97,8 @@ class MeshDistances:
         turn = np.linalg.norm(relative - last) * self.radius[self.indices[idx, 1]]
         return distance - shift - turn
 
-    def closest(self, poses, *, cargo_incumbent=None):
-        """Reuse the current step's minimum when only the carryon transform changes."""
+    def closest(self, poses, *, cargo_incumbent=None, path_minimum=None):
+        """Bound by a previous path minimum, or reuse non-cargo pairs at the same pose."""
         import newton_distance
         frame = np.stack([poses.get(label, np.eye(4)) for label in self.labels])
         rot = Rotation.from_matrix(frame[:,:3,:3]).as_matrix()
@@ -107,7 +107,7 @@ class MeshDistances:
         a,b = self.indices.T
         gap = np.abs(centres[a]-centres[b]) - extent[a] - extent[b]
         lower = np.linalg.norm(np.maximum(0.,gap),axis=1)
-        closest = cargo_incumbent
+        closest = cargo_incumbent if path_minimum is None else path_minimum
         best = np.inf if closest is None else closest['gap_m']
         if self.winner is not None:
             lower[self.winner] = -1.

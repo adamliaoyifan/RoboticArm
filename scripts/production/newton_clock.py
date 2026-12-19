@@ -223,6 +223,7 @@ def run(root, args, residuals, finish):
                 cmd.append(str(args.box_count))
             env = dict(os.environ, ROS_DOMAIN_ID=str(args.domain), ROS_LOCALHOST_ONLY="1",
                        ELFIN_SIM_PICKUP_TRUTH='1' if truth else '0',
+                       ELFIN_SIM_ASSETS=str(args.newton_assets.resolve()),
                        NEWTON_ASSETS_SHA256=manifest["newton_assets_sha256"])
             if args.newton_sensors:
                 from luggage_newton.operation import resolved_configuration

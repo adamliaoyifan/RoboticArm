@@ -32,7 +32,7 @@ from sensor_msgs.msg import JointState, Image, CameraInfo, PointCloud2
 from std_msgs.msg import String
 from rosgraph_msgs.msg import Clock
 from tf2_msgs.msg import TFMessage
-from moveit_msgs.action import MoveGroup
+from moveit_msgs.action import MoveGroup, ExecuteTrajectory
 from moveit_msgs.msg import Constraints, JointConstraint
 from moveit_msgs.srv import GetPlanningScene, ApplyPlanningScene, GetPositionIK
 from moveit_msgs.msg import PlanningScene, CollisionObject
@@ -430,6 +430,10 @@ class OperationSimDriver(Node):
             raise ValueError('TRAJECTORY_TIME_EXCEEDS_OPERATION_BUDGET')
         self.record(name+'_budget',json.dumps(dict(trajectory_time_s=minimum,
             action_budget_s=budget,includes_certification_and_observation=True)).encode())
+        if self.uld_guard is not None:
+            for leg in plan.legs:
+                if not self.uld_guard.check(leg.trajectory.trajectory, leg.name, self.record):
+                    raise RuntimeError('ULD_PATH_COLLISION:'+leg.name)
         return self.action(self.execute,ExecuteJointOperationV2.Goal(plan=plan,
             detection=detection,top_domain=domain,budget_s=budget),name,budget+10.,deadline=self.operation_execution_deadline)
 
@@ -505,6 +509,12 @@ class OperationSimDriver(Node):
             required_static_object_ids(config),deadline=static_deadline,admit=static_world.admit,
             required_acm_pairs=DECLARED_STRUCTURE_PAIRS if 'robot_pedestal' in required_static_object_ids(config) else ())
 
+        self.uld_guard = None
+        if self.args.sim_engine != 'gazebo' and self.args.start:
+            from luggage_newton.uld_guard import UldGuard
+            self.uld_guard = UldGuard(Path(os.environ['ELFIN_SIM_ASSETS']), xyz, rpy)
+            self.view_execution = ActionClient(self, ExecuteTrajectory, '/execute_trajectory')
+            self.static_world = static_world
         ready = time.monotonic()
         if ready >= float(os.environ.get('ELFIN_SIM_READY_DEADLINE', 'inf')):
             raise TimeoutError('GRAPH_STARTUP_TIMEOUT')
@@ -542,7 +552,9 @@ class OperationSimDriver(Node):
                 scene=before.scene if before is not None else None, **({} if deadline is None else dict(deadline=deadline)))}
         else:
             target = site_view(self.launch, self.extra_views, name)
-            self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
+            before = self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
+        if self.uld_guard is not None:
+            self.static_world.admit(before.scene)
         goal = MoveGroup.Goal()
         from luggage_sim_runtime.entry_survey import EntryViewContext
         goal.request.group_name='elfin_arm'

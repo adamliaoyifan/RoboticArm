@@ -19,6 +19,9 @@ def execute_observation_goal(host, goal, name, *, timeout, clock=time.monotonic)
     deadline=clock()+timeout
     candidate=copy.deepcopy(goal)
     candidate.request.num_planning_attempts=1
+    guard = getattr(host, 'uld_guard', None)
+    if guard is not None:
+        candidate.planning_options.plan_only = True
     for index in range(attempts):
         remaining=deadline-clock()
         if remaining<=0:raise TimeoutError('OBSERVE_PLANNING_DEADLINE')
@@ -35,7 +38,27 @@ def execute_observation_goal(host, goal, name, *, timeout, clock=time.monotonic)
             retryable_empty_invalid_plan=retry,remaining_s=max(0.,deadline-clock()))).encode())
         if clock()>=deadline:raise TimeoutError('OBSERVE_PLANNING_DEADLINE')
         if wrapped.status==GoalStatus.STATUS_SUCCEEDED and code==MoveItErrorCodes.SUCCESS:
-            return wrapped
+            if guard is None:
+                return wrapped
+            if executed.joint_trajectory.points or executed.multi_dof_joint_trajectory.points:
+                raise RuntimeError('UNEXPECTED_OBSERVATION_EXECUTION')
+            planned = result.planned_trajectory
+            if planned.multi_dof_joint_trajectory.points:
+                raise ValueError('UNSUPPORTED_OBSERVATION_TRAJECTORY')
+            if not guard.check(planned.joint_trajectory, name, host.record):
+                if index + 1 < attempts:
+                    continue
+                raise ObservationPlanInvalid('ULD_PATH_COLLISION:'+name)
+            from moveit_msgs.action import ExecuteTrajectory
+            remaining = deadline - clock()
+            if remaining <= 0:
+                raise TimeoutError('OBSERVE_PLANNING_DEADLINE')
+            terminal = host.action(host.view_execution, ExecuteTrajectory.Goal(trajectory=planned),
+                                   name+'_dispatch', remaining, deadline=deadline)
+            if (terminal.status != GoalStatus.STATUS_SUCCEEDED
+                    or terminal.result.error_code.val != MoveItErrorCodes.SUCCESS):
+                raise RuntimeError('OBSERVE_EXECUTION_FAILED:'+str(terminal.result.error_code.val))
+            return terminal
         if not retry or index+1==attempts:
             failure='OBSERVE_MOVEIT:'+str(code)+':ACTION_STATUS:'+str(wrapped.status)
             # The retryable class provably never executed a point, so a caller

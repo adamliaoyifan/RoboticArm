@@ -128,3 +128,28 @@ def test_recorded_full_model_rejection_then_native_valid_candidate_transport(cas
         assert output.result.error_code.val==1 and len(calls)==2
         assert calls[1]['remaining']<calls[0]['remaining'] and calls[0]['deadline']==calls[1]['deadline']
     finally:case_archive.save('recorded_candidate_calls',calls)
+
+
+@pytest.mark.parametrize('outcome', ['reject', 'recover', 'dispatch_error'])
+def test_raw_guard_before_exact_dispatch(motion_case, outcome):
+    f = motion_case
+    accepted = []
+    def check(trajectory, name, record):
+        accepted.append(trajectory)
+        return outcome != 'reject' and len(accepted) > 1
+    f.host.uld_guard = SimpleNamespace(check=check)
+    f.host.view_execution = 'trajectory'
+    if outcome == 'reject':
+        with pytest.raises(RuntimeError, match='ULD_PATH_COLLISION'):
+            invoke(f)
+        assert len(accepted) == len(f.goals) == 3
+    else:
+        if outcome == 'dispatch_error':
+            f.modes = ['success', 'success', 'execution']
+            with pytest.raises(RuntimeError, match='OBSERVE_EXECUTION_FAILED'):
+                invoke(f)
+        else:
+            assert invoke(f).status == 4
+        assert len(accepted) == 2 and len(f.goals) == 3
+        assert f.goals[-1].trajectory.joint_trajectory == accepted[-1]
+    assert all(g.planning_options.plan_only for g in f.goals[:len(accepted)])
