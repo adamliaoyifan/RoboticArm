@@ -47,7 +47,7 @@ rollback parent
     E="$OUT" bash "$E/b-suite.sh" > "$OUT/suite.log" 2>&1
     E="$OUT" bash "$E/b-native.sh" > "$OUT/native.log" 2>&1
     source "$T/scripts/g10_planes/four_poses/env.sh"
-    export PYTHONPATH="$PWD:$PWD/src/luggage_perception/test:$PWD/src/luggage_planning/scripts:$PYTHONPATH"
+    export PYTHONPATH="$PWD:$PWD/src/luggage_mapping/test:$PWD/src/luggage_perception/test:$PWD/src/luggage_planning/scripts:$PYTHONPATH"
     python3 -c 'import scipy; print(scipy.__file__); assert scipy.__file__.startswith("/usr/lib/")'
     python3 -B -m pytest -q --tb=short --junitxml="$OUT/matrix.xml" \
         scripts/g10_planes/four_poses/test_{geometry,directed_target}.py "$here/test_matrix.py" \
