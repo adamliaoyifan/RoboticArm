@@ -107,6 +107,9 @@ def negative_controls(adapter, session, wire, capture):
             setattr(target, name, replacement)
         reason, output, report = submit(adapter, session, changed, label)
         assert reason == expected and report
+        if os.environ.get('D1_REFERENCE_CASES') and label != 'reused':
+            assert report['refusal_stage'] == 'catalog_lookup'
+            assert report['refusal_reason'] == reason
         assert not (output / 'attempts.jsonl').exists()
 
 

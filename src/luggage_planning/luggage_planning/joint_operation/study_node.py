@@ -31,7 +31,7 @@ from .prepare_node import PlanningInputsNode
 from .study_catalog import corners, freeze_catalog, identity, publish_catalog
 from .study_scene import StudySceneProvider
 from .study_search import DirectedStudy, compare, manual_failure
-from .study_target import claim_capture, lookup, open_request, resolve_target
+from .study_target import CatalogRefusal, claim_capture, lookup, open_request, resolve_target
 from .study_validation import project_path, recheck
 
 
@@ -129,7 +129,10 @@ class StudyNode(PlanningInputsNode):
                 finally:
                     self.connection_sessions.finish()
             except Exception as error:
-                (folder/'refusal.log').write_text(traceback.format_exc())
+                if isinstance(error, CatalogRefusal):
+                    report.update(refusal_stage='catalog_lookup', refusal_reason=str(error))
+                else:
+                    (folder/'refusal.log').write_text(traceback.format_exc())
                 reason = 'SEARCH_INCOMPLETE' if monotonic() >= deadline else str(error)
                 result = StudyResult(diagnostic=reason or type(error).__name__)
             report.update(diagnostic=result.diagnostic,

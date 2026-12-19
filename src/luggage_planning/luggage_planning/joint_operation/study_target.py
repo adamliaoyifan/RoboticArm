@@ -29,11 +29,15 @@ def open_request(session, request_id):
     return folder
 
 
+class CatalogRefusal(ValueError):
+    """Expected request refusal recorded in the atomic study summary."""
+
+
 def check_catalog(catalog, binding, now_ns):
     if not 0 <= now_ns - catalog['created_ns'] < 300 * 10**9:
-        raise ValueError('STUDY_CATALOG_EXPIRED')
+        raise CatalogRefusal('STUDY_CATALOG_EXPIRED')
     if catalog['binding'] != binding:
-        raise ValueError('STUDY_CANDIDATE_STALE')
+        raise CatalogRefusal('STUDY_CANDIDATE_STALE')
 
 
 @lru_cache(maxsize=1)
@@ -45,7 +49,7 @@ def _catalog_identity(summary_bytes):
 def lookup(session, wire):
     catalog_id, digest = _catalog_identity((session/'summary.json').read_bytes())
     if catalog_id != wire.catalog_id:
-        raise ValueError('STUDY_CATALOG_EXPIRED')
+        raise CatalogRefusal('STUDY_CATALOG_EXPIRED')
     catalog, row = read_target(session, wire.catalog_id, wire.placement_id)
     check_catalog(catalog, identity(wire), monotonic_ns())
     if sha256((session/'catalog.json').read_bytes()).hexdigest() != digest:
@@ -59,9 +63,9 @@ def lookup(session, wire):
                 or current.observation_id == capture['observation_id']
                 or current.domain_sha256 == capture['domain_sha256']
                 or wire.confirmed_stamp_ns <= capture['stamp_ns']):
-            raise ValueError('STUDY_CANDIDATE_STALE')
+            raise CatalogRefusal('STUDY_CANDIDATE_STALE')
     if row is None:
-        raise ValueError('UNKNOWN_PLACEMENT')
+        raise CatalogRefusal('UNKNOWN_PLACEMENT')
     return dict(row, dimensions=catalog['dimensions'])
 
 

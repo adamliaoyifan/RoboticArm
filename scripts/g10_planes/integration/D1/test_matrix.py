@@ -150,3 +150,33 @@ def test_replacing_summary_invalidates_warm_lookup(tmp_path):
     path.write_text(json.dumps(dict(report, catalog_id='0'*64)))
     with pytest.raises(ValueError, match='STUDY_CATALOG_EXPIRED'):
         lookup(tmp_path, wire)
+
+
+def test_catalog_refusal_preserves_stage_and_unexpected_failure_keeps_trace(tmp_path):
+    from hashlib import sha256
+    import json
+    from threading import Lock
+
+    from luggage_msgs.srv import PrepareStudyCandidate
+    from luggage_planning.joint_operation.study_node import StudyNode
+
+    node = SimpleNamespace(_active=Lock(), budget=SimpleNamespace(max_budget_s=30.),
+                           _evidence=tmp_path, _begin_request_evidence=lambda: None)
+    wire = PrepareStudyCandidate.Request(session_id='session', catalog_id='invalid')
+    folder = tmp_path/sha256(wire.session_id.encode()).hexdigest()
+    folder.mkdir()
+
+    def submit(name, summary):
+        (folder/'summary.json').write_text(summary)
+        wire.request_id = name
+        response = StudyNode.prepare_study(node, wire, PrepareStudyCandidate.Response())
+        path = tmp_path/response.result.visualization_ref
+        return path.parent, json.loads(path.read_bytes())
+
+    _, report = submit('wrong', '{"catalog_id":"original"}')
+    assert report['refusal_stage'] == 'catalog_lookup'
+    assert report['refusal_reason'] == report['diagnostic'] == 'STUDY_CATALOG_EXPIRED'
+    assert report['request_id'] == 'wrong' and not report['path']
+    output, report = submit('damaged', '{')
+    assert 'JSONDecodeError' in (output/'refusal.log').read_text()
+    assert 'refusal_stage' not in report and not report['path']
