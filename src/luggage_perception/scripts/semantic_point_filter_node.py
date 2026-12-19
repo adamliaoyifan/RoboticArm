@@ -90,6 +90,7 @@ class SemanticPointFilterNode(Node):
             "input.depth_image": "/luggage/preprocessed/camera/depth/image",
             "input.mask": "/luggage/semantic/mask",
             "input.instance_mask": "/luggage/semantic/instance_mask",
+            "input.yolo_detections": "/luggage/semantic/yolo_detections",
             "input.camera_info": "/luggage/preprocessed/camera/color/camera_info",
             "output.cargo_points": "/luggage/semantic/cargo_points",
             "output.obstacle_points": "/luggage/semantic/obstacle_points",
@@ -189,6 +190,7 @@ class SemanticPointFilterNode(Node):
         self._depths = {}
         self._masks = {}
         self._instances = {}
+        self._mask_identities = {}
         self._camera = CameraTimeline()
         self._counts = {"depth": 0, "mask": 0, "instance": 0,
                         "joined": 0, "processed": 0, "no_intrinsics": 0,
@@ -259,9 +261,13 @@ class SemanticPointFilterNode(Node):
         subscribe(
             CameraInfo, self.get_parameter("input.camera_info").value,
             self._on_camera_info, sensor_qos, callback_group=self._group)
-        self.create_subscription(
-            String, self.get_parameter("current_box_topic").value,
-            self._on_current_box, stats_qos, callback_group=self._box_group)
+        from luggage_perception.ros_hardware_pickup import pickup_input
+        self._hardware_epoch = pickup_input(
+            self, self._set_epoch, self._on_current_box, stats_qos, self._box_group)
+        if self._hardware_epoch is not None:
+            from luggage_msgs.msg import YoloDetections
+            subscribe(YoloDetections, self.get_parameter("input.yolo_detections").value,
+                      self._on_mask_identity, sensor_qos, callback_group=self._group)
 
         if self._stats_publish_interval_sec > 0.0:
             # PF-R9 B5: serialize stats off the sensor-callback path.
@@ -336,6 +342,10 @@ class SemanticPointFilterNode(Node):
     def _on_depth(self, msg):
         key = _stamp_key(msg)
         with self._lock:
+            epoch = getattr(self, "_hardware_epoch", None)
+            if epoch is not None and not epoch.accepts_stamp(msg.header.stamp):
+                self._counts["epoch_discard"] += 1
+                return
             self._note_camera_stamp("depth", key)
             self._counts["depth"] += 1
             self._last_depth_stamp = msg.header.stamp
@@ -351,9 +361,28 @@ class SemanticPointFilterNode(Node):
                 return
         self._process_joined(*joined)
 
+    def _on_mask_identity(self, msg):
+        # Images have no generation field. Require the co-stamped segmenter
+        # record before committing a hardware join, in either delivery order.
+        with self._lock:
+            identity = (msg.instance_id, msg.generation)
+            if (not self._hardware_epoch.accepts_stamp(msg.header.stamp)
+                    or identity != self._hardware_epoch.identity
+                    or identity != (self._tracker.instance_id, self._tracker.generation)):
+                self._counts["epoch_discard"] += 1
+                return
+            self._store(self._mask_identities, _stamp_key(msg), identity, "mask_buffer_evicted")
+            joined = self._take_newest_join()
+        if joined is not None:
+            self._process_joined(*joined)
+
     def _on_mask(self, msg):
         key = _stamp_key(msg)
         with self._lock:
+            epoch = getattr(self, "_hardware_epoch", None)
+            if epoch is not None and not epoch.accepts_stamp(msg.header.stamp):
+                self._counts["epoch_discard"] += 1
+                return
             self._note_camera_stamp("mask", key)
             self._counts["mask"] += 1
             self._join_stamps.note_mask(adapters.stamp_to_sec(msg.header.stamp))
@@ -369,16 +398,27 @@ class SemanticPointFilterNode(Node):
 
     def _on_instance(self, msg):
         with self._lock:
+            epoch = getattr(self, "_hardware_epoch", None)
+            if epoch is not None and not epoch.accepts_stamp(msg.header.stamp):
+                self._counts["epoch_discard"] += 1
+                return
             self._note_camera_stamp("instance", _stamp_key(msg))
             self._counts["instance"] += 1
             self._store(
                 self._instances, _stamp_key(msg), msg,
                 "instance_buffer_evicted")
+            if epoch is None:
+                return
+            joined = self._take_newest_join()
+        if joined is not None:
+            self._process_joined(*joined)
 
     def _clear_joins(self):
         self._depths.clear()
         self._masks.clear()
         self._instances.clear()
+        if getattr(self, "_hardware_epoch", None) is not None:
+            self._mask_identities.clear()
 
     def _note_camera_stamp(self, stream, key):
         if self._camera.observe(stream, _key_ns(key)):
@@ -388,7 +428,9 @@ class SemanticPointFilterNode(Node):
             self._counts["camera_epoch"] = self._camera.epoch
 
     def _on_current_box(self, msg):
-        box_id, generation = parse_current_box_payload(msg.data)
+        self._set_epoch(*parse_current_box_payload(msg.data))
+
+    def _set_epoch(self, box_id, generation):
         with self._lock:
             if not self._tracker.set_epoch(generation, box_id):
                 return
@@ -509,6 +551,8 @@ class SemanticPointFilterNode(Node):
         instance map so points bind to that box.
         """
         keys = set(self._depths) & set(self._masks)
+        if getattr(self, "_hardware_epoch", None) is not None:
+            keys &= self._mask_identities.keys()
         if self._counts["instance"] > 0:
             keys &= set(self._instances)
         return keys
@@ -517,6 +561,8 @@ class SemanticPointFilterNode(Node):
         """Pop a stamp-matched pair. Caller holds ``_lock``. None if incomplete."""
         if key not in self._complete_join_keys():
             return None
+        if getattr(self, "_hardware_epoch", None) is not None:
+            self._mask_identities.pop(key, None)
         self._counts["joined"] += 1
         # Snapshot the epoch before numpy runs outside this lock. A
         # current_box reset during that work then shows up as a
@@ -556,6 +602,8 @@ class SemanticPointFilterNode(Node):
             self._depths.pop(key, None)
             self._masks.pop(key, None)
             self._instances.pop(key, None)
+            if getattr(self, "_hardware_epoch", None) is not None:
+                self._mask_identities.pop(key, None)
             self._retire_older_than(key)
             self._counts["stale_join_lag_dropped"] += 1
             self._warn_throttled(
@@ -571,6 +619,9 @@ class SemanticPointFilterNode(Node):
         stale_depth = [k for k in self._depths if k < key]
         stale_mask = [k for k in self._masks if k < key]
         stale_instance = [k for k in self._instances if k < key]
+        if getattr(self, "_hardware_epoch", None) is not None:
+            for old in [k for k in self._mask_identities if k < key]:
+                del self._mask_identities[old]
         for k in stale_depth:
             del self._depths[k]
         for k in stale_mask:

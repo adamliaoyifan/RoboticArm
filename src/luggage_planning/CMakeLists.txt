@@ -112,6 +112,7 @@ install(PROGRAMS
   scripts/vacuum_controller_node.py
   scripts/scene_manager_node.py
   scripts/hardware_pick_driver.py
+  scripts/hardware_pickup_session.py
   scripts/place_prior_node.py
   scripts/joint_operation_prepare_node.py
   scripts/manual_handoff.py

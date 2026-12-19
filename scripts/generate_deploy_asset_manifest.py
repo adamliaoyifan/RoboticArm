@@ -1,113 +1,66 @@
 #!/usr/bin/env python3
-"""Generate config/deploy_asset_manifest.yaml (ST09-PD).
-
-Measures every deploy asset on disk -- scene, seven-face geometry,
-expanded hardware URDF, SRDF, four atlas pairs -- and writes the versioned identity manifest next to the other
-luggage_description configs. Hashes are computed from the actual file
-bytes; nothing is copied from launch arguments. Re-running the script
-after regenerating assets refreshes the manifest; the strict profile
-resolver re-measures it at every hardware launch.
-"""
-
-from __future__ import division
-
+"""Freeze both Humble hardware profiles from package files and expanded xacro."""
 import argparse
-import datetime
-import os
-import platform
-import subprocess
+from pathlib import Path
 import sys
 
 import yaml
 
-WS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-for _root in (os.path.join(WS, "src", "luggage_planning"),
-              os.path.join(WS, "src", "luggage_description")):
-    if _root not in sys.path:
-        sys.path.insert(0, _root)
+SRC = Path(__file__).resolve().parents[1] / "src"
+sys.path.insert(0, str(SRC / "luggage_description"))
+sys.path.insert(0, str(SRC / "luggage_planning"))
 
-from luggage_description.deploy_manifest import (  # noqa: E402
-    DEPLOY_MANIFEST_SCHEMA,
-    DEPLOY_PAYLOAD_ENVELOPES,
-    build_deploy_manifest,
+from luggage_description.deploy_manifest import (
+    ATLAS_BASENAME, ATLAS_DIR, build_deploy_manifest, profile_files,
 )
-from luggage_planning.deploy.deploy_profile import default_resolver  # noqa: E402
-
-ATLAS_PROFILES = (
-    (None, "s20_container_collision_aware"),
-) + tuple(
-    (list(size),
-     "s20_container_collision_aware_payload_%.2fx%.2fx%.2f" % tuple(size))
-    for size in DEPLOY_PAYLOAD_ENVELOPES
+from luggage_description.xacro_robot_with_scene_base import expand_and_patch
+from luggage_planning.deploy.deploy_profile import (
+    DEPLOY_MANIFEST_BASENAME, SITE_MANIFEST_BASENAME, verify_atlas_pair,
 )
 
 
-def git_revision():
-    try:
-        return subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=WS, text=True).strip()
-    except Exception:  # noqa: BLE001 - not a git checkout
-        return ""
+def resolve(package, rel):
+    return str(SRC / package / rel)
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--data-dir", default=os.path.join(
-        WS, "src", "luggage_planning", "data", "reachability_atlas_deploy"))
-    parser.add_argument("--scene", default=os.path.join(
-        WS, "src", "luggage_description", "config", "scene_tf_deploy.yaml"))
-    parser.add_argument("--srdf", default=os.path.join(
-        WS, "src", "luggage_description", "config", "S20_with_camera.srdf"))
-    parser.add_argument("--output", default=os.path.join(
-        WS, "src", "luggage_description", "config",
-        "deploy_asset_manifest.yaml"))
-    parser.add_argument("--command", default=" ".join(sys.argv))
-    args = parser.parse_args()
+def generate(enabled):
+    refs = profile_files(enabled)
+    description = SRC / "luggage_description"
 
-    data_dir = os.path.abspath(args.data_dir)
-    scene = os.path.abspath(args.scene)
-    srdf = os.path.abspath(args.srdf)
-    urdf = os.path.join(data_dir, "robot_description.xml")
+    def asset(name):
+        return resolve(*refs[name]), refs[name][1]
 
+    scene, _ = asset("scene")
+    xml, _ = expand_and_patch(str(description / "urdf/elfin_s20_with_camera.urdf.xacro"),
+                              config_path=scene, xacro_args=[])
     entries = []
-    for payload, basename in ATLAS_PROFILES:
-        npz = os.path.join(data_dir, basename + ".npz")
-        meta = os.path.join(data_dir, basename + ".yaml")
-        for path, what in ((npz, "atlas npz"), (meta, "atlas meta")):
-            if not os.path.isfile(path):
-                raise SystemExit("missing %s: %s" % (what, path))
-        entries.append({
-            "payload": payload,
-            "basename": basename,
-            "npz_path": npz,
-            "npz_rel": "data/reachability_atlas_deploy/%s.npz" % basename,
-            "meta_path": meta,
-            "meta_rel": "data/reachability_atlas_deploy/%s.yaml" % basename,
-        })
-
-    provenance = {
-        "generated_at": datetime.datetime.now().astimezone().isoformat(),
-        "command": args.command,
-        "workspace_revision": git_revision(),
-        "host": platform.node(),
-        "python": platform.python_version(),
-        "ros_distro": os.environ.get("ROS_DISTRO", ""),
-    }
+    if enabled:
+        base = f"{ATLAS_DIR}/{ATLAS_BASENAME}"
+        npz = resolve("luggage_planning", base + ".npz")
+        meta = resolve("luggage_planning", base + ".yaml")
+        verify_atlas_pair(scene, asset("atlas_urdf")[0], npz, meta)
+        entries.append(dict(payload=None, basename=ATLAS_BASENAME,
+                            npz_path=npz, npz_rel=base + ".npz",
+                            meta_path=meta, meta_rel=base + ".yaml"))
+    model = Path(asset("urdf")[0])
+    model.parent.mkdir(parents=True, exist_ok=True)
+    model.write_bytes(xml.encode())
     manifest = build_deploy_manifest(
-        scene=(scene, "config/scene_tf_deploy.yaml"),
-        urdf=(urdf, "data/reachability_atlas_deploy/robot_description.xml"),
-        srdf=(srdf, "config/S20_with_camera.srdf"),
-        atlas_entries=entries,
-        resolve=default_resolver(),
-        provenance=provenance,
-    )
-    with open(args.output, "w", encoding="utf-8") as handle:
-        yaml.safe_dump(manifest, handle, default_flow_style=False,
-                       sort_keys=True, allow_unicode=False)
-    print("wrote %s (schema %s, %d atlas entries)"
-          % (args.output, DEPLOY_MANIFEST_SCHEMA, len(manifest["atlas"])))
-    return 0
+        scene=asset("scene"), srdf=asset("srdf"), urdf=asset("urdf"),
+        atlas_enabled=enabled, atlas_entries=entries, payload_envelopes=[],
+        resolve=resolve, provenance=dict(command="scripts/generate_deploy_asset_manifest.py",
+                                         ros_distro="humble"))
+    name = DEPLOY_MANIFEST_BASENAME if enabled else SITE_MANIFEST_BASENAME
+    path = description / "config" / name
+    path.write_text(yaml.safe_dump(manifest, sort_keys=True), encoding="utf-8")
+    print(f"Wrote {path} and {model}")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", choices=("site", "diagnostics", "both"), default="both")
+    args = parser.parse_args()
+    if args.profile != "diagnostics":
+        generate(False)
+    if args.profile != "site":
+        generate(True)

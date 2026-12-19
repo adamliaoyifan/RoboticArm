@@ -205,6 +205,12 @@ class OperationRuntimePorts:
         domain = domain_from_message(goal.top_domain)
         require_matching_detection(domain,goal.detection,generation=identity.generation,
                                    contact_model_hash=identity.contact_model_hash)
+        hardware = getattr(self.node, "hardware_epoch", None)
+        if hardware is not None:
+            epoch = hardware.current
+            if epoch is None or epoch.scene_revision != self.revision:
+                raise ValueError("HARDWARE_PICKUP_IDENTITY_MISSING")
+            epoch.require_observation(goal.detection, (domain.instance_id, domain.generation))
         self.detection = copy.deepcopy(goal.detection)
         self.observation = RetainedContactObservation(binding_from_message(checked.frozen_observation),domain)
         self.original_source = map_source_from_message(checked.map_source)
@@ -261,6 +267,9 @@ class OperationRuntimePorts:
 
     def observation_current(self):
         domain = self.observation.domain
+        hardware = getattr(self.node, "hardware_epoch", None)
+        if hardware is not None and hardware.identity != (domain.instance_id, domain.generation):
+            return False
         age = self.node.get_clock().now().nanoseconds-domain.stamp_ns
         if not 0<=age<=self.provider.max_age_ns:
             self.record('contact_age_refused.json',json.dumps(dict(

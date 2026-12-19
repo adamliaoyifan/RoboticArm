@@ -176,7 +176,7 @@ def _encode_measured_attachment(attachment, request, scene_revision, geometry_po
 
 def handle_vacuum_command_v2(request, response, *, scene_revision, generation,
                              resolve_tool, backend, physical_relation=None,
-                             geometry_policy=None):
+                             geometry_policy=None, before_effect=None):
     """Admit a measured snapshot, then attach or detach. GT is not read here."""
     require_message(request, VacuumCommandV2.Request)
     response.has_measured_attachment = False
@@ -205,6 +205,8 @@ def handle_vacuum_command_v2(request, response, *, scene_revision, generation,
             if str(request.scene_revision) != scene_revision:
                 raise ContractError("CALIBRATION_REVISION_MISMATCH", "scene_revision",
                                     scene_revision, str(request.scene_revision))
+            if before_effect is not None:
+                before_effect()
             ok, message = backend.detach({"detach_record": detach})
             backend.last_detach_record = detach
             response.success = bool(ok)
@@ -248,11 +250,14 @@ def handle_vacuum_command_v2(request, response, *, scene_revision, generation,
         attachment, measured_grasp, geometry_message = _encode_measured_attachment(
             attachment, request, scene_revision, geometry_policy)
         from luggage_planning.attachment.vacuum_instance_identity import actuator_instance_id
+        instance = actuator_instance_id(request)
+        if before_effect is not None:
+            before_effect()
         ok, message = backend.attach({
             "attach_record": attachment,
             "tool_pose": tool,
             "physical_relation": physical_relation,
-            "model_name": actuator_instance_id(request),
+            "model_name": instance,
             "scene_box_size": attachment["size_wdh"],
         })
         response.success = bool(ok)

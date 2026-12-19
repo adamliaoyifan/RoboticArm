@@ -1,0 +1,2 @@
+# Preserve exact xacro output including indentation left by XML comments.
+data/hardware/*.xml -text whitespace=-blank-at-eol

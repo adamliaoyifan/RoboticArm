@@ -703,9 +703,9 @@ class LuggageDetector(Node):
         subscribe(
             Image, self.get_parameter("color_topic").value,
             self._rgb_cb, image_qos, callback_group=inputs_group)
-        self.create_subscription(
-            String, self.get_parameter("current_box_topic").value,
-            self._on_current_box, transient, callback_group=self._group)
+        from luggage_perception.ros_hardware_pickup import pickup_input
+        self._hardware_epoch = pickup_input(
+            self, self._set_epoch, self._on_current_box, transient, self._group)
         from luggage_msgs.msg import VacuumState
         self._geometry_payload_attached = False
         self.create_subscription(VacuumState,'/vacuum/state',self._on_geometry_vacuum,
@@ -992,6 +992,9 @@ class LuggageDetector(Node):
         """
         key = stamp_key(msg.header.stamp)
         if key is None:
+            return
+        epoch = getattr(self, "_hardware_epoch", None)
+        if epoch is not None and not epoch.accepts_stamp(msg.header.stamp):
             return
         self._note_camera_stamp("instance", msg.header.stamp)
         with self._raw_lock:
@@ -1362,7 +1365,9 @@ class LuggageDetector(Node):
         self._geometry_payload_attached=active
 
     def _on_current_box(self, msg):
-        box_id, generation = parse_current_box_payload(msg.data)
+        LuggageDetector._set_epoch(self, *parse_current_box_payload(msg.data))
+
+    def _set_epoch(self, box_id, generation):
         epoch_changed = int(generation) != int(self._box_generation)
         identity_changed = epoch_changed or str(box_id) != str(self._box_id)
         if identity_changed:
@@ -1479,7 +1484,10 @@ class LuggageDetector(Node):
         return data if isinstance(data, dict) else None
 
     def _instance_gate_reason(self):
-        """None when DetectLuggage may run. Skip when no current_box (real robot)."""
+        """Require live hardware identity or a consistent simulation epoch."""
+        epoch = getattr(self, "_hardware_epoch", None)
+        if epoch is not None and (not epoch.current or not self._box_epoch_seen):
+            return "DETECT_STALE_INSTANCE"
         if not self._use_semantic or not self._box_epoch_seen:
             return None
         if not self._box_id:
@@ -1495,6 +1503,8 @@ class LuggageDetector(Node):
             n_points = int(raw if raw is not None else 0)
         except (TypeError, ValueError):
             return "DETECT_STALE_INSTANCE"
+        if epoch is not None and (stats.get("instance_id"), gen) != epoch.identity:
+            return "DETECT_STALE_INSTANCE"
         if gen != int(self._box_generation):
             return "DETECT_STALE_INSTANCE"
         if n_points <= 0:
@@ -1502,8 +1512,9 @@ class LuggageDetector(Node):
         return None
 
     def _wait_instance_ready(self):
-        """Block until tracker generation matches current_box, or timeout."""
-        if not self._use_semantic or not self._box_epoch_seen:
+        """Wait for the point filter to commit a cloud in the current epoch."""
+        if getattr(self, "_hardware_epoch", None) is None and (
+                not self._use_semantic or not self._box_epoch_seen):
             return True
         timeout = max(
             0.5,
@@ -1968,6 +1979,9 @@ class LuggageDetector(Node):
         key = stamp_key(msg.header.stamp)
         if key is None:
             return
+        epoch = getattr(self, "_hardware_epoch", None)
+        if epoch is not None and not epoch.accepts_stamp(msg.header.stamp):
+            return
         self._note_camera_stamp("label", msg.header.stamp)
         with self._raw_lock:
             buf = getattr(self, "_label_mask_buffer", None)
@@ -2015,6 +2029,11 @@ class LuggageDetector(Node):
             self._warn_throttled('frame capture failed: %s' % error)
 
     def _current_instance(self, msg):
+        epoch = getattr(self, "_hardware_epoch", None)
+        if epoch is not None:
+            return (epoch.accepts_stamp(msg.header.stamp)
+                    and epoch.identity == (msg.instance_id, msg.generation)
+                    == (self._box_id, self._box_generation))
         if not self._use_semantic or not self._box_epoch_seen:
             return True
         return (int(msg.generation) == int(self._box_generation)
@@ -2062,6 +2081,8 @@ class LuggageDetector(Node):
         if observations and not observations.accepts(
                 yolo_msg, adapters.stamp_key_ns(cloud_msg.header.stamp)):
             return
+        if not self._current_instance(frame):
+            return
         self._frame_pub.publish(frame)
         domain = self._publish_suction_top_domain(frame)
         if observations:
@@ -2101,6 +2122,9 @@ class LuggageDetector(Node):
                     or evaluation.instance_id != frame.instance_id
                     or evaluation.generation != frame.generation):
                 raise ValueError('frame/evaluation acquisition identity mismatch')
+            epoch = getattr(self, "_hardware_epoch", None)
+            if epoch is not None:
+                epoch.require_observation(frame.box, (frame.instance_id, frame.generation))
             output = domain_to_message(observed_domain_for_detection(frame.box, evaluation))
             if service is not None:
                 context_started = time.monotonic()
@@ -2312,6 +2336,13 @@ class LuggageDetector(Node):
         if self._acquisition_unsettled(frame.header.stamp):
             self._last_failure_reason = "geometry_not_settled"
             return None, float(frame.pca_confidence)
+        epoch = getattr(self, "_hardware_epoch", None)
+        if epoch is not None:
+            try:
+                epoch.require_observation(frame.box, (frame.instance_id, frame.generation))
+            except ValueError:
+                self._last_failure_reason = "DETECT_STALE_INSTANCE"
+                return None, 0.0
         self._last_failure_reason = "ok"
         return frame.box, float(frame.pca_confidence)
 

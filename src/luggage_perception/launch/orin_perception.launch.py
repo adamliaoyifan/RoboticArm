@@ -155,7 +155,7 @@ def generate_launch_description():
     perc_share = get_package_share_directory("luggage_perception")
     desc_share = get_package_share_directory("luggage_description")
     default_scene = os.path.join(
-        desc_share, "config", "scene_tf_deploy_update.yaml")
+        desc_share, "config", "scene_tf_site_20261210.yaml")
     orin_pp = os.path.join(perc_share, "config", "preprocessor_d555_orin.yaml")
     site_pp = os.path.join(perc_share, "config", "preprocessor_d555_site.yaml")
     d555_yaml = os.path.join(repo, "deployment_ws", "config", "d555_orin.yaml")
@@ -167,7 +167,8 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("pickup_in_process", default_value="false"),
-            DeclareLaunchArgument("publish_suction_top_domain", default_value="false"),
+            DeclareLaunchArgument("hardware_pickup", default_value="true", choices=["true", "false"]),
+            DeclareLaunchArgument("publish_suction_top_domain", default_value="true"),
             DeclareLaunchArgument("pickup_compatibility_outputs", default_value="false"),
             DeclareLaunchArgument("pickup_evidence_dir", default_value="auto",
                                   description="Save local event picks per run, a directory, or disabled"),
@@ -235,7 +236,7 @@ def generate_launch_description():
                 launch_arguments={
                     "use_sim_time": "false",
                     **{name: LaunchConfiguration(name) for name in (
-                        "scene_tf_config", "preprocessor_config", "pickup_mode",
+                        "hardware_pickup", "scene_tf_config", "preprocessor_config", "pickup_mode",
                         "pickup_in_process", "pickup_compatibility_outputs", "pickup_evidence_dir", "semantic_device",
                         "publish_overlay", "publish_suction_top_domain")},
                 }.items(),

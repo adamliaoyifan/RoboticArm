@@ -17,6 +17,10 @@ def generate_launch_description():
     path = Path(get_package_share_directory('luggage_planning'))/'launch/hardware_pick.launch.py'
     return LaunchDescription([
         DeclareLaunchArgument('operation_run_dir',description='Fresh absolute evidence directory; no startup motion'),
+        DeclareLaunchArgument('scene_tf_config', default_value=PROFILE_SENTINEL,
+                              description='Defaults to scene_tf_site_20261210.yaml.'),
+        DeclareLaunchArgument('deploy_asset_manifest', default_value=PROFILE_SENTINEL,
+                              description='Frozen site_asset_manifest.yaml with atlas_enabled=false.'),
         DeclareLaunchArgument('plan_only', default_value=PROFILE_SENTINEL,
                               description='Disable CPS and MoveIt execution and use stub vacuum. Inherit the hardware profile when omitted.'),
         DeclareLaunchArgument('map_owner', default_value=PROFILE_SENTINEL,
@@ -34,6 +38,8 @@ def generate_launch_description():
         DeclareLaunchArgument('operation_settled_geometry_calibration_file', default_value=PROFILE_SENTINEL),
         IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path)),launch_arguments={
             'planning_pipeline':'joint_operation','frame_runtime':'false',
+            'scene_tf_config':LaunchConfiguration('scene_tf_config'),
+            'deploy_asset_manifest':LaunchConfiguration('deploy_asset_manifest'),
             'plan_only':LaunchConfiguration('plan_only'),
             'map_owner':LaunchConfiguration('map_owner'),
             'operation_run_dir':LaunchConfiguration('operation_run_dir'),

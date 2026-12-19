@@ -1,18 +1,8 @@
-"""实机代码 (site / real-cell). Not part of the Gazebo simulation stack.
+"""Humble hardware graph for joint operation and isolated diagnostics.
 
-Real-cell pick graph: D555 + CPS executor + detect + MoveIt + vacuum.
-No Gazebo. Person on e-stop. One CPS client (jazzy_real).
-
-  ros2 launch luggage_planning hardware_pick.launch.py
-  # or: deployment_ws/scripts/hardware_pick.sh
-  # no GPU: script injects semantic_device:=cpu
-
-Then in another terminal:
-
-  ros2 run luggage_planning hardware_pick_driver.py --detect-only
-  ros2 run luggage_planning hardware_pick_driver.py
-  ros2 run luggage_planning hardware_pick_driver.py --observe-pose current
-      # default: stay at live joints (no sim pickup_observe)
+hardware_packing.launch.py selects the measured site without an atlas.
+Isolated planning uses only the historical deploy_update pair in plan-only
+mode. The planning host owns the pickup session even with remote perception.
 """
 
 from __future__ import annotations
@@ -65,6 +55,22 @@ def _ranker_overrides(context):
     values = context.launch_configurations
     overrides = ranker_overrides(values.get('operation_position_ranker'), values.get('operation_policy_weights'))
     return [SetLaunchConfiguration(key, value) for key, value in overrides.items()]
+
+
+def _profile_defaults(context):
+    # Resolve after CLI/profile merging so the pipeline owns the defaults.
+    from luggage_description.deploy_manifest import profile_files
+    values = context.launch_configurations
+    diagnostic = not _joint_pipeline(context) and _bool_text(values["start_planning"])
+    files = profile_files(diagnostic)
+    actions = []
+    for option, key in (("scene_tf_config", "scene"), ("atlas_runtime_config", "atlas_config")):
+        if not values[option]:
+            package, rel = files[key]
+            actions.append(SetLaunchConfiguration(option, os.path.join(get_package_share_directory(package), rel)))
+    if values["plan_only"] == "auto":
+        actions.append(SetLaunchConfiguration("plan_only", "false" if _joint_pipeline(context) else "true"))
+    return actions
 
 
 def _pipeline_gate(context, *args, **kwargs):
@@ -144,8 +150,6 @@ def _frame_runtime_params(context):
     from luggage_description.runtime_graph import (
         HARDWARE_STACK_PEERS, endpoint_registry, identity_endpoints, resolve_peers)
     from luggage_description.runtime_identity import build_identity
-    from luggage_planning.atlas.runtime import (
-        load_atlas_runtime_for_scene, resolve_atlas_files)
     from luggage_description.xacro_robot_with_scene_base import expand_and_patch
     scene = LaunchConfiguration("scene_tf_config").perform(context)
     driver = str(
@@ -159,8 +163,6 @@ def _frame_runtime_params(context):
     # plugin defaults; no gz arguments on the real cell).
     urdf_xml, _pose = expand_and_patch(xacro_path, config_path=scene,
                                        xacro_args=[])
-    atlas_cfg = str(
-        LaunchConfiguration("atlas_runtime_config").perform(context) or "")
     identity = build_identity(
         scene_tf_config=scene,
         calibration_revision=str(
@@ -169,8 +171,8 @@ def _frame_runtime_params(context):
         urdf_text=urdf_xml,
         srdf_text=_semantic_srdf()["robot_description_semantic"],
         tool_link="suction_contact_frame",
-        atlas_files=resolve_atlas_files(
-            load_atlas_runtime_for_scene(scene, atlas_cfg or None)),
+        atlas_files=(LaunchConfiguration("deploy_atlas_npz").perform(context),
+                     LaunchConfiguration("deploy_atlas_meta").perform(context)),
         endpoints=identity_endpoints(endpoint_registry(peers)))
     return {
         "frame_runtime": True,
@@ -182,6 +184,8 @@ def _frame_runtime_params(context):
 
 def _frame_nodes(context, *args, **kwargs):
     """Planning-chain nodes with the frame runtime parameters attached."""
+    if not _bool_text(LaunchConfiguration("start_planning", default="true").perform(context)):
+        return []
     if _joint_pipeline(context):
         from luggage_description.xacro_robot_with_scene_base import expand_and_patch
         from luggage_planning.deploy.hardware_packing_launch import packing_nodes
@@ -191,6 +195,8 @@ def _frame_nodes(context, *args, **kwargs):
         with open(os.path.join(get_package_share_directory('elfin_moveit_config'),'config','kinematics.yaml')) as stream:
             kinematics = dict(robot_description_kinematics=yaml.safe_load(stream))
         return packing_nodes(scene=scene,robot_xml=xml,semantic_xml=_semantic_srdf()['robot_description_semantic'],
+            atlas_config=LaunchConfiguration('atlas_runtime_config', default='').perform(context),
+            manifest_path=LaunchConfiguration('deploy_manifest', default='').perform(context),
             kinematics=kinematics,run_dir=LaunchConfiguration('operation_run_dir').perform(context),
             observer_config=(LaunchConfiguration('observer_config_file',default='').perform(context)
                 or os.path.join(get_package_share_directory('uld_occ_observer'),'config','observer.yaml')),
@@ -262,6 +268,8 @@ def _frame_nodes(context, *args, **kwargs):
             parameters=[{
                 "use_sim_time": False,
                 "scene_tf_config": LaunchConfiguration("scene_tf_config"),
+                "hardware_pickup": True,
+                "frame_scene_revision": LaunchConfiguration("deploy_scene_revision", default=""),
                 "atlas_runtime_config": LaunchConfiguration(
                     "atlas_runtime_config"),
                 "robot_poses_config": LaunchConfiguration("robot_poses_config"),
@@ -286,6 +294,9 @@ def _frame_nodes(context, *args, **kwargs):
             parameters=[{
                 "use_sim_time": False,
                 "backend": "stub" if _plan_only(context) else "hardware",
+                "scene_tf_config": LaunchConfiguration("scene_tf_config"),
+                "hardware_pickup": True,
+                "frame_scene_revision": LaunchConfiguration("deploy_scene_revision", default=""),
                 "seal_timeout_sec": 8.0,
                 "observer_payload_mask_barrier": _external_map(context),
                 "enable_legacy_interfaces": legacy,
@@ -342,57 +353,38 @@ def start_planning_of(context):
 
 
 def _deploy_profile_gate(context, *args, **kwargs):
-    """ST09-PD: fail-closed deploy asset resolution at launch time.
-
-    Empty arguments must select the installed deploy scene and
-    atlas_runtime_deploy_update.yaml, never a simulation asset. Missing,
-    ambiguous, sim-named, or hash-mismatched assets raise here so the
-    hardware chain never starts on the wrong cell identity. Detection and
-    canonical external-map preview use no atlas. Explicit manifests stay
-    binding during planning.
-    """
-    from luggage_planning.deploy.deploy_profile import resolve_deploy_profile
+    """Measure the selected cell before visiting the executor or camera."""
+    from luggage_description.xacro_robot_with_scene_base import expand_and_patch
+    from luggage_planning.deploy.deploy_profile import resolve_deploy_profile, verify_launch_model
 
     scene = LaunchConfiguration("scene_tf_config").perform(context)
-    atlas_cfg = str(
-        LaunchConfiguration("atlas_runtime_config").perform(context) or "")
+    atlas_cfg = LaunchConfiguration("atlas_runtime_config").perform(context)
     manifest = LaunchConfiguration("deploy_asset_manifest", default="").perform(context)
-    external_preview = _external_preview(context) and not manifest
+    planning = _bool_text(LaunchConfiguration("start_planning").perform(context))
+    site = _joint_pipeline(context) or not planning
+    preview = _external_preview(context) and not manifest
     record = resolve_deploy_profile(
-        scene, atlas_cfg,
-        manifest_arg=manifest,
-        check_atlas=not external_preview and _bool_text(
-            LaunchConfiguration("start_planning").perform(context)))
-    if "atlas_npz" not in record:
-        return [
-            LogInfo(msg=(
-                "[hardware_pick] deploy profile: scene=%s atlas_cfg=%s "
-                "(atlas unused by this profile)"
-                % (record["scene_tf_path"], record["atlas_runtime_config"]))),
-            SetLaunchConfiguration(
-                "deploy_scene_resolved", record["scene_tf_path"]),
-            SetLaunchConfiguration(
-                "deploy_atlas_config_resolved",
-                record["atlas_runtime_config"]),
-        ]
-    return [
-        LogInfo(msg=(
-            "[hardware_pick] deploy profile: scene=%s atlas_cfg=%s "
-            "atlas=%s meta=%s urdf=%s manifest=%s scene_hash=%s urdf_hash=%s"
-            % (record["scene_tf_path"], record["atlas_runtime_config"],
-               record["atlas_npz"], record["atlas_meta"], record["urdf_path"],
-               record.get("manifest_path", "-"), record["scene_tf_hash"],
-               record["urdf_hash"]))),
-        SetLaunchConfiguration(
-            "deploy_scene_resolved", record["scene_tf_path"]),
-        SetLaunchConfiguration(
-            "deploy_atlas_config_resolved", record["atlas_runtime_config"]),
-        SetLaunchConfiguration("deploy_atlas_npz", record["atlas_npz"]),
-        SetLaunchConfiguration("deploy_atlas_meta", record["atlas_meta"]),
-        SetLaunchConfiguration("deploy_urdf", record["urdf_path"]),
-        SetLaunchConfiguration(
-            "deploy_manifest", record.get("manifest_path", "")),
-    ]
+        scene, atlas_cfg, manifest_arg=manifest,
+        check_atlas=not preview,
+        **({"site": True} if site else {}))
+    actions = [SetLaunchConfiguration("scene_tf_config", record["scene_tf_path"]),
+               SetLaunchConfiguration("atlas_runtime_config", record["atlas_runtime_config"]),
+               SetLaunchConfiguration("deploy_scene_revision", record.get("scene_tf_hash", ""))]
+    if "manifest" in record:
+        if not site and not _plan_only(context):
+            raise ValueError("Historical deploy_update diagnostics require plan_only=true")
+        xacro = os.path.join(get_package_share_directory("luggage_description"),
+                             "urdf", "elfin_s20_with_camera.urdf.xacro")
+        xml, _ = expand_and_patch(xacro, config_path=record["scene_tf_path"], xacro_args=[])
+        semantic = _semantic_srdf()["robot_description_semantic"]
+        verify_launch_model(record["manifest"], xml, semantic)
+        actions.append(SetLaunchConfiguration("deploy_manifest", record["manifest_path"]))
+        for key in ("atlas_npz", "atlas_meta"):
+            if key in record:
+                actions.append(SetLaunchConfiguration("deploy_" + key, record[key]))
+    actions.append(LogInfo(msg="[hardware_pick] scene=%s revision=%s manifest=%s" % (
+        record["scene_tf_path"], record.get("scene_tf_hash"), record.get("manifest_path", "unused"))))
+    return actions
 
 
 def _semantic_srdf():
@@ -403,7 +395,8 @@ def _semantic_srdf():
     )
     with open(path, "r", encoding="utf-8") as handle:
         xml = handle.read()
-    xml = xml.replace('name="elfin_s20_with_camera"', 'name="S20"', 1)
+    from luggage_description.deploy_manifest import semantic_srdf_text
+    xml = semantic_srdf_text(xml)
     return {"robot_description_semantic": xml}
 
 
@@ -439,9 +432,9 @@ def _move_group(context, *args, **kwargs):
             LogInfo(msg=(
                 "[hardware_pick] MoveIt is not installed. Skipping move_group. "
                 "Detect-only still works. For plan/pick: sudo apt install "
-                "ros-jazzy-moveit-msgs ros-jazzy-moveit-configs-utils "
-                "ros-jazzy-moveit-ros-move-group ros-jazzy-moveit-planners-ompl "
-                "ros-jazzy-moveit-kinematics ros-jazzy-moveit-simple-controller-manager"
+                "ros-humble-moveit-msgs ros-humble-moveit-configs-utils "
+                "ros-humble-moveit-ros-move-group ros-humble-moveit-planners-ompl "
+                "ros-humble-moveit-kinematics ros-humble-moveit-simple-controller-manager"
             ))
         ]
     scene = LaunchConfiguration("scene_tf_config").perform(context)
@@ -510,16 +503,8 @@ def _launch_description():
     # plan-only/externally-owned hardware paths do not require this optional
     # package; enabled execution still requires the real installed executor.
     exec_share = FindPackageShare("elfin_trajectory_executor")
-    planning_share = get_package_share_directory("luggage_planning")
-    # ST09-PD: empty arguments select the installed deploy assets. Never
-    # fall back to scene_tf.yaml[.example] -- that silent sim reuse is
-    # exactly what the deploy profile gate rejects.
-    default_scene = os.path.join(desc_share, "config", "scene_tf_deploy_update.yaml")
-    default_atlas_cfg = os.path.join(
-        planning_share, "config", "atlas_runtime_deploy_update.yaml")
     poses = os.path.join(desc_share, "config", "robot_poses.deploy.yaml")
     sim_poses = os.path.join(desc_share, "config", "robot_poses.sim_deploy_update.yaml")
-    sim_scene = os.path.join(desc_share, "config", "scene_tf_deploy_update.yaml")
     live_pp = os.path.join(perc_share, "config", "preprocessor_d555_live.yaml")
     site_pp = os.path.join(perc_share, "config", "preprocessor_d555_site.yaml")
     start_perception = IfCondition(LaunchConfiguration("start_perception"))
@@ -537,23 +522,12 @@ def _launch_description():
                                   choices=["continuous", "request", "event"]),
             DeclareLaunchArgument(
                 "scene_tf_config",
-                default_value=default_scene,
-                description=(
-                    "Deploy scene file. The default is the installed "
-                    "scene_tf_deploy_update.yaml; %s is "
-                    "simulation assets and are rejected on this cell."
-                    % os.path.basename(sim_scene)
-                ),
+                default_value="",
+                description="Defaults to the measured site for packing and the sampled scene for diagnostics.",
             ),
             DeclareLaunchArgument(
-                "atlas_runtime_config",
-                default_value=default_atlas_cfg,
-                description=(
-                    "Reachability-atlas runtime YAML. Default is the "
-                    "installed atlas_runtime_deploy_update.yaml (atlas identity "
-                    "strict); atlas_runtime.yaml is the simulation cell "
-                    "and is rejected on this cell."
-                ),
+                "atlas_runtime_config", default_value="",
+                description="Joint operation disables the atlas. Isolated diagnostics require deploy_update.",
             ),
             DeclareLaunchArgument(
                 "robot_poses_config",
@@ -615,10 +589,11 @@ def _launch_description():
             DeclareLaunchArgument("start_executor", default_value="true"),
             DeclareLaunchArgument(
                 "deploy_asset_manifest", default_value="",
-                description="Explicit frozen deployment manifest; all file hashes remain strictly checked."),
+                description="Explicit frozen deployment manifest. All file hashes remain strictly checked."),
             DeclareLaunchArgument(
-                "plan_only", default_value="false",
-                description="Disable CPS startup and MoveIt execution; use a vacuum stub for offline interface checks."),
+                "plan_only", default_value="auto",
+                description="Disable CPS and MoveIt execution and use stub vacuum. Auto selects "
+                            "plan-only for isolated diagnostics and execution for joint operation."),
             DeclareLaunchArgument("start_placement_prior", default_value="false",
                 description="Retired. Packing requires hardware_packing.launch.py."),
             DeclareLaunchArgument('occupancy_backend', default_value='observer',
@@ -722,9 +697,13 @@ def _launch_description():
             # ST09-PD: resolve the deploy profile before any node starts;
             # a missing/ambiguous/sim-named/hash-mismatched asset fails
             # the whole launch instead of starting on the wrong cell.
+            OpaqueFunction(function=_profile_defaults),
             OpaqueFunction(function=_pipeline_gate),
             OpaqueFunction(function=_deploy_profile_gate),
             OpaqueFunction(function=_execution_gate),
+            Node(package="luggage_planning", executable="hardware_pickup_session.py",
+                 name="hardware_pickup_session", output="screen",
+                 parameters=[{"scene_tf_config": LaunchConfiguration("scene_tf_config")}]),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     [exec_share, "/launch/jazzy_real.launch.py"]
@@ -770,6 +749,7 @@ def _launch_description():
                 PythonLaunchDescriptionSource(os.path.join(perc_share, "launch", "pick_observe.launch.py")),
                 launch_arguments={
                     "use_sim_time": "false",
+                    "hardware_pickup": "true",
                     "cloud_max_age_sec": "30.0",
                     "estimate_retry_count": "6",
                     "estimate_retry_period_sec": "2.0",

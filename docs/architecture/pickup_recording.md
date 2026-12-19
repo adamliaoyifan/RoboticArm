@@ -24,6 +24,23 @@ intermediate masks, overlays, semantic clouds and the local record on the
 perception host. A debug reader can cause DDS to send these payloads across
 hosts. Verify the live graph and link traffic before claiming a bandwidth saving.
 
+## Hardware arrivals
+
+The planning host owns one pickup session. Its first arrival has sequence 1.
+After a box change, call `/luggage/next_pickup_arrival` (std_srvs/Trigger)
+once before requesting the next observation. Retries and new frames keep
+the same sequence. The owner publishes a reliable transient-local depth-one
+`/luggage/hardware_pickup_epoch_v1` String containing exactly `schema`,
+`session_uuid`, `arrival_sequence`, `after_ns` and `scene_revision`.
+The schema is `luggage.hardware_pickup_epoch/1`. The acquisition cutoff
+uses mapped ROS time. Only newer frames and masks belong to the arrival.
+Consumers derive `site-<session_uuid>-<arrival_sequence>` and use the
+sequence as generation. Restart consumers with a new session.
+
+Hardware pickup is enabled explicitly. It requires matching scene bytes on
+both hosts. It has no spawner dependency. Generic and simulation nodes keep
+the empty initial identity and the existing current-box clear behavior.
+
 ## Request and acquisition identity
 
 | `pickup_mode` | Inference | Detector behavior |

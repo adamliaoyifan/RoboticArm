@@ -2,63 +2,29 @@ atlas:
 - basename: s20_container_collision_aware
   meta:
     package: luggage_planning
-    path: data/reachability_atlas_deploy/s20_container_collision_aware.yaml
-    sha256: 8c3e84eb586fd84ec1a82010fe4873b28166a803f5c0f5469c04d59d1df2f580
+    path: data/reachability_atlas_deploy_update/s20_container_collision_aware.yaml
+    sha256: 00d3f78dafbc07d6dde0fe6f05c864301725a74acaea685146614c6647845abe
   npz:
     package: luggage_planning
-    path: data/reachability_atlas_deploy/s20_container_collision_aware.npz
-    sha256: 3516b8d36574d710110a9c028d3a48a9c3e6244b8beee8c8d4ccf419d0684517
+    path: data/reachability_atlas_deploy_update/s20_container_collision_aware.npz
+    sha256: 131cb3d16f502628815f5c5a1b9d22897605e219c95a2468987a5e5c6dfe62e3
   payload: null
-- basename: s20_container_collision_aware_payload_0.55x0.40x0.25
-  meta:
-    package: luggage_planning
-    path: data/reachability_atlas_deploy/s20_container_collision_aware_payload_0.55x0.40x0.25.yaml
-    sha256: a4dfd5d23903f721831557926a43237be688f110f0e676f9202ac0de5573598a
-  npz:
-    package: luggage_planning
-    path: data/reachability_atlas_deploy/s20_container_collision_aware_payload_0.55x0.40x0.25.npz
-    sha256: 9cc09e8e9c94893e602b81e2560fe8d6f4aed65dc4d685c72d6fb7fe66beebad
-  payload:
-  - 0.55
-  - 0.4
-  - 0.25
-- basename: s20_container_collision_aware_payload_0.70x0.45x0.28
-  meta:
-    package: luggage_planning
-    path: data/reachability_atlas_deploy/s20_container_collision_aware_payload_0.70x0.45x0.28.yaml
-    sha256: 6850305befb87b27a45871c50a5ca760100aa0614787a7cd342c3e486ca18074
-  npz:
-    package: luggage_planning
-    path: data/reachability_atlas_deploy/s20_container_collision_aware_payload_0.70x0.45x0.28.npz
-    sha256: d0c3abe44f817621a93826d62387c8c6962bb2410c61e770bd4499f6ca1f2bc0
-  payload:
-  - 0.7
-  - 0.45
-  - 0.28
-- basename: s20_container_collision_aware_payload_0.80x0.50x0.32
-  meta:
-    package: luggage_planning
-    path: data/reachability_atlas_deploy/s20_container_collision_aware_payload_0.80x0.50x0.32.yaml
-    sha256: 0fd159e9b03bb4d5ec80c4d5d4877bdd0e55167becc3608b54a737c275adac5a
-  npz:
-    package: luggage_planning
-    path: data/reachability_atlas_deploy/s20_container_collision_aware_payload_0.80x0.50x0.32.npz
-    sha256: 1ea6ff93d75b30ca7e346cf029c9fe82b329a97a61dd4cab017e893987c6bf93
-  payload:
-  - 0.8
-  - 0.5
-  - 0.32
+atlas_config:
+  package: luggage_planning
+  path: config/atlas_runtime_deploy_update.yaml
+  sha256: f17cbb2fd39778a91d494554f73d2281fce1efb8e6656253a8b1ea9d5b0ee7e1
+atlas_enabled: true
+atlas_urdf:
+  package: luggage_planning
+  path: data/reachability_atlas_deploy_update/robot_description.xml
+  sha256: 7c2add789d3c8b167a7bf597ab6cd8725f9e58d6c4bfb013a49d3079ba9b8cbf
+contact_model:
+  package: luggage_description
+  path: config/suction_contact_model.yaml
+  sha256: e3e7f14aaf1ce10ea1ec3b4d72af525590114b6cfac47449b4f99fc07e71786b
 generated:
   command: scripts/generate_deploy_asset_manifest.py
-  generated_at: '2026-10-02T18:25:10.188469+08:00'
-  host: adamliao-X870-EAGLE-WIFI7
-  python: 3.10.12
   ros_distro: humble
-  schema_migration:
-    reason: retire segmented route graph requirement; retained asset hashes unchanged,
-      not a new asset measurement
-    source_revision: fdecaf3e
-  workspace_revision: ab9e91091d1fdd06eafd27bbf66a265e48a00147
 geometry:
   ceiling_z: 2.01
   chamfer:
@@ -72,16 +38,11 @@ geometry:
   length: 1.49
   schema_version: 1
   width: 1.97
-payload_envelopes:
-- - 0.55
-  - 0.4
-  - 0.25
-- - 0.7
-  - 0.45
-  - 0.28
-- - 0.8
-  - 0.5
-  - 0.32
+kinematics:
+  package: elfin_moveit_config
+  path: config/kinematics.yaml
+  sha256: 3098b30717fa9b8139799952985b32a965cfc82d8e61ec169cda29ee6206b71c
+payload_envelopes: []
 planning:
   base_link: elfin_base_link
   group: elfin_arm
@@ -98,10 +59,10 @@ planning:
     - 0.03479043103754889
 scene:
   package: luggage_description
-  path: config/scene_tf_deploy.yaml
-  scene_revision_md5: 98313fb8b30e51521a4c45a829ff6d5d
-  sha256: bd25b76b93f49715a86fb57090eca6439d611cc003b60463e991a52b2e91ea53
-schema: luggage.deploy_manifest/2
+  path: config/diagnostics/scene_tf_deploy_update.yaml
+  scene_revision_md5: 413055f4740a733fb8ef18867db86adb
+  sha256: 989225a14e7de881247865ca5813cbbc703e425cd5bb91433402c6e306449b5f
+schema: luggage.deploy_manifest/3
 semantics:
   angle_unit: rad
   height_datum: container_origin
@@ -114,8 +75,8 @@ semantics:
 srdf:
   package: luggage_description
   path: config/S20_with_camera.srdf
-  semantic_sha256: 99653626dedff09ca5fb4ecc9858154677fe832692a4550a073e5f4251ce4be3
-  sha256: 3cfac36d96bc9c815b0d2b9b9cdd321719198541e8a7f25343a439863506936d
+  semantic_sha256: eb42aed05cf194a04eb50772f47686cfcaa2fcd08258dda018c2e039cd53b5a7
+  sha256: 658cc12cb254fb861a57989ca9731453021d4013a7dbcc0230a65d45aac309cc
 urdf:
   joint_names:
   - elfin_joint1
@@ -124,7 +85,7 @@ urdf:
   - elfin_joint4
   - elfin_joint5
   - elfin_joint6
-  md5: 22ed00b5577d4b57421d9f02cf3fb2bf
+  md5: 3637d675ac75404b0c054ebef769c07e
   package: luggage_planning
-  path: data/reachability_atlas_deploy/robot_description.xml
-  sha256: 3bf1f9b8149df2cc446282d5b58aafe68488b69a7727da28b499bdc5067453a8
+  path: data/hardware/deploy_update.xml
+  sha256: 8e5f472ef6d791f5a66fac8d23707c0cd5c8e18c8eb25c72429e02173becbdce
