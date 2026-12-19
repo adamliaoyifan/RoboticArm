@@ -7,8 +7,8 @@
 complete-operation packing with O/`observer` and LiDAR occupancy. RGB-D
 remains enabled for pickup sensing. Explicit CLI arguments override that
 profile; the profile overrides built-in fallbacks.
-An empty profile path exposes the built-in `legacy_segments` fallback.
-`frame_runtime` is a separate compatibility option. See
+An empty profile path does not enable the retired `legacy_segments` route and
+fails closed before composition. See
 [planning route ownership](../luggage_planning/README.md#selecting-the-route)
 and the [production build/run guide](../../scripts/production/README.md).
 Launch starts the graph; a cycle still requires explicit operator/client start.

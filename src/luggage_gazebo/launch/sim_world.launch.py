@@ -41,7 +41,7 @@ from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, EnvironmentVariable, LaunchConfiguration
+from launch.substitutions import EnvironmentVariable, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from luggage_planning.deploy import production_nodes
@@ -280,46 +280,6 @@ def _initial_joint_xacro_args(cfg):
         )
         values = list(_FALLBACK_OBSERVE)
     return ["initial_joint%d:=%.6f" % (i + 1, values[i]) for i in range(6)]
-
-
-def _robot_description_param(scene_tf_config: str, initial_joint_args):
-    """Gazebo+camera URDF. Shared by robot_state_publisher and move_group.
-
-    MoveItConfigsBuilder would otherwise load the bare S20 xacro (no suction
-    / camera). IK to suction_contact_frame needs this expanded model.
-    """
-    helper = os.path.join(
-        get_package_prefix("luggage_description"),
-        "lib",
-        "luggage_description",
-        "xacro_robot_with_scene_base",
-    )
-    xacro_path = os.path.join(
-        get_package_share_directory("luggage_description"),
-        "urdf",
-        "elfin_s20_with_camera.urdf.xacro",
-    )
-    # The in-gz controller_manager parses robot_description from RSP, so the
-    # hardware plugin must already be GazeboSimSystem here.
-    return {
-        "robot_description": ParameterValue(
-            Command(
-                [
-                    helper,
-                    " ",
-                    xacro_path,
-                    " ",
-                    scene_tf_config,
-                    " ",
-                    "hardware_plugin:=gz_ros2_control/GazeboSimSystem",
-                    " ",
-                    "use_gz_sim:=true",
-                ]
-                + [part for arg in initial_joint_args for part in (" ", arg)]
-            ),
-            value_type=str,
-        )
-    }
 
 
 def _robot_state_publisher_actions(scene_tf_config: str, robot_description,
@@ -562,144 +522,23 @@ def _shutdown_unless_clean_exit(event, context):
     ]
 
 
-def _frame_runtime_params(cfg, scene_tf_config, initial_joint_args):
-    """Identity + peer parameters for the v2 runtime chain, or ``{}``.
-
-    The identity is measured at launch resolution time (scene bytes,
-    expanded URDF, final SRDF, resolved atlas files) — never declared.
-    Fails closed on a partial enablement: the v2 chain is all or nothing.
-    """
-    if not _as_bool(cfg["frame_runtime"]):
-        return {}
-    off = [name for name in ("use_motion", "use_cargo_map", "use_packing",
-                             "use_vacuum") if not _as_bool(cfg[name])]
-    if off:
-        raise RuntimeError(
-            "frame_runtime requires the full v2 chain; disabled here: %s "
-            "(no mixed-v2 enablement)" % ", ".join(off))
-    import json
-    from luggage_description.runtime_graph import (
-        endpoint_registry, identity_endpoints, resolve_peers)
-    from luggage_description.runtime_identity import build_identity
-    from luggage_planning.atlas.runtime import (
-        load_atlas_runtime_for_scene, resolve_atlas_files)
-    peers = resolve_peers(cfg["frame_driver_peer"])
-    xacro_path = os.path.join(
-        get_package_share_directory("luggage_description"),
-        "urdf", "elfin_s20_with_camera.urdf.xacro")
-    # Same expansion the robot_description Command performs for RSP and
-    # move_group (scene pose on the joint, gz hardware plugin, named pose).
-    urdf_xml, _pose = expand_and_patch(
-        xacro_path, config_path=scene_tf_config,
-        xacro_args=[
-            "use_gz_sim:=true",
-            "hardware_plugin:=gz_ros2_control/GazeboSimSystem",
-        ] + list(initial_joint_args))
-    identity = build_identity(
-        scene_tf_config=scene_tf_config,
-        calibration_revision=cfg["frame_calibration_revision"],
-        urdf_text=urdf_xml,
-        srdf_text=_gazebo_semantic_description()["robot_description_semantic"],
-        tool_link="suction_contact_frame",
-        atlas_files=resolve_atlas_files(load_atlas_runtime_for_scene(
-            scene_tf_config, str(cfg["atlas_runtime_config"] or "") or None)),
-        endpoints=identity_endpoints(endpoint_registry(peers)))
-    return {
-        "frame_runtime": True,
-        "frame_identity_json": json.dumps(identity, sort_keys=True),
-        "frame_peers": ",".join(peers),
-        "frame_scene_revision": identity["scene_revision"],
-    }
-
-
-def _placement_prior_actions(cfg, frame_scene_revision):
-    """The read-only prior sidecar, explicitly opt-in.
-
-    Same node set and parameters as placement_prior.launch.py; the
-    frame revision comes from the running frame runtime so the prior
-    joins the same scene identity Compute/Select use. OFF by default:
-    no prior processes exist unless start_placement_prior:=true.
-    """
-    # NOTE: _bool_text returns a "true"/"false" STRING (always truthy) —
-    # the original `not _bool_text(...)` guard could never return early,
-    # so any frame_runtime:=false boot raised below. Truthiness must use
-    # _as_bool; prior nodes were never started either way (IfCondition),
-    # so this fix does not change behaviour for existing boots.
-    if not _as_bool(cfg["start_placement_prior"]):
-        return []
-    import yaml as _yaml
-    from ament_index_python.packages import (
-        get_package_share_directory as _share)
-    from luggage_description.scene_tf_config_utils import (
-        load_scene_tf_config as _load_scene, origin_in_world as _origin)
-    from luggage_description.scene_tf_publisher import (
-        rpy_to_quaternion as _rpy_q)
-    from luggage_description.xacro_robot_with_scene_base import (
-        expand_and_patch as _expand)
-    scene_path = str(cfg["scene_tf_config"])
-    if not frame_scene_revision:
-        raise RuntimeError(
-            "start_placement_prior requires frame_runtime:=true (the "
-            "sidecar joins the running scene identity)")
-    share = _share("luggage_description")
-    xml, _ = _expand(
-        os.path.join(share, "urdf", "elfin_s20_with_camera.urdf.xacro"),
-        config_path=scene_path, xacro_args=[])
-    with open(os.path.join(share, "config", "S20_with_camera.srdf")) as fh:
-        semantic = fh.read().replace(
-            'name="elfin_s20_with_camera"', 'name="S20"', 1)
-    with open(os.path.join(_share("elfin_moveit_config"),
-                           "config", "kinematics.yaml")) as fh:
-        kinematics = _yaml.safe_load(fh)
-    translation, rpy = _origin(_load_scene(scene_path))
-    model = {"robot_description": xml,
-             "robot_description_semantic": semantic}
-    common = {"use_sim_time": True}
-    return [
-        Node(package="luggage_planning",
-             executable="grasp_local_check_node", name="grasp_local_check",
-             output="screen",
-             parameters=[model, common,
-                         {"robot_description_kinematics": kinematics}]),
-        Node(package="luggage_planning",
-             executable="placement_tool_check_node",
-             name="placement_tool_check", output="screen",
-             parameters=[model, common]),
-        Node(package="luggage_planning",
-             executable="place_prior_node.py", name="place_prior",
-             output="screen",
-             parameters=[model, common, {
-                 "frame_scene_revision": frame_scene_revision,
-                 "evidence_dir": "",
-                 "container_translation": [float(v) for v in translation],
-                 "container_quaternion_xyzw": [
-                     float(v) for v in _rpy_q(rpy)],
-                 "collision_margin_m": 0.0,
-             }]),
-    ]
-
-
 def _launch_setup(context):
     _check_renderer()
     cfg = _resolved_launch_config(context)
     scene_tf_config = cfg["scene_tf_config"]
     from luggage_sim_runtime.operation_launch import validate_operation_selection, operation_composition, server_render_engine, operation_perception_parameters
     render_engine = server_render_engine(cfg)
-    complete_operation = validate_operation_selection(cfg)
+    validate_operation_selection(cfg)
     gui = _as_bool(cfg["gui"])
     initial_joint_args = _initial_joint_xacro_args(cfg)
-    frame_params = _frame_runtime_params(cfg, scene_tf_config,
-                                         initial_joint_args)
-    operation_nodes, operation_runtime = [], {}
-    if complete_operation:
-        model_path = os.path.join(get_package_share_directory('luggage_description'),
-                                  'urdf', 'elfin_s20_with_camera.urdf.xacro')
-        robot_xml, _ = expand_and_patch(model_path, config_path=scene_tf_config,
-            xacro_args=['use_gz_sim:=true', 'hardware_plugin:=gz_ros2_control/GazeboSimSystem']
-                       + list(initial_joint_args))
-        operation_nodes, operation_runtime = operation_composition(cfg, robot_xml,
-            _gazebo_semantic_description()['robot_description_semantic'])
-        frame_params = {'frame_scene_revision': operation_runtime['frame_scene_revision']}
+    model_path = os.path.join(get_package_share_directory('luggage_description'),
+                              'urdf', 'elfin_s20_with_camera.urdf.xacro')
+    robot_xml, _ = expand_and_patch(model_path, config_path=scene_tf_config,
+        xacro_args=['use_gz_sim:=true', 'hardware_plugin:=gz_ros2_control/GazeboSimSystem']
+                   + list(initial_joint_args))
+    operation_nodes, operation_runtime = operation_composition(cfg, robot_xml,
+        _gazebo_semantic_description()['robot_description_semantic'])
+    frame_params = {'frame_scene_revision': operation_runtime['frame_scene_revision']}
 
     preload_world = LaunchConfiguration("preload_world", default="").perform(context)
     sequence = _csv_strings(cfg["sequence_ids"])
@@ -863,10 +702,10 @@ def _launch_setup(context):
             "size_mode": cfg["size_mode"],
             "box_catalog_config": cfg["box_catalog_config"],
             "visual_settle_sec": 2.0,
-            "render_asset_root": os.path.join(cfg["operation_run_dir"],"render_assets") if complete_operation else "",
-            "rigid_carry_attachment": complete_operation,
-            "attachment_evidence_dir": os.path.join(cfg["operation_run_dir"], "physical_attachment") if complete_operation else "",
-            "physics_robot_model": ET.fromstring(robot_xml).get('name') if complete_operation else "",
+            "render_asset_root": os.path.join(cfg["operation_run_dir"], "render_assets"),
+            "rigid_carry_attachment": True,
+            "attachment_evidence_dir": os.path.join(cfg["operation_run_dir"], "physical_attachment"),
+            "physics_robot_model": ET.fromstring(robot_xml).get('name'),
             "yaw_mode": cfg["yaw_mode"],
             "yaw_range": _csv_floats(cfg["yaw_range"], (0.0, 0.0)),
             "xy_jitter_range": _csv_floats(
@@ -882,7 +721,7 @@ def _launch_setup(context):
     detector_parameters = [{
         **detector_inputs(scene=scene_tf_config, sim_time=True, semantic=use_semantic,
                           mode=cfg["pickup_mode"], top_surface_mode=cfg["top_surface_mode"],
-                          publish_domain=complete_operation, cloud_max_age_sec=2.5),
+                          publish_domain=True, cloud_max_age_sec=2.5),
         "eval_declared_size": _as_bool(cfg["eval_declared_size"]),
         **operation_perception_parameters(cfg),
         "estimate_retry_count": 4,
@@ -996,34 +835,6 @@ def _launch_setup(context):
         camera_nodes = [preprocessor]
         pickup_nodes = [detector, segmenter, point_filter]
 
-    jsb_spawner = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=[
-            "joint_state_broadcaster",
-            "--controller-manager",
-            "/controller_manager",
-            "--controller-manager-timeout",
-            "60",
-            "--switch-timeout",
-            "30",
-        ],
-        output="screen",
-    )
-    arm_spawner = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=[
-            "elfin_arm_controller",
-            "--controller-manager",
-            "/controller_manager",
-            "--controller-manager-timeout",
-            "60",
-            "--switch-timeout",
-            "30",
-        ],
-        output="screen",
-    )
     scene, motion = production_nodes.simulation_motion_nodes(cfg, frame_params, operation_runtime)
     use_motion = IfCondition(_bool_text(cfg["use_motion"]))
     diagnostic_capture = _as_bool(cfg["diagnostic_capture"])
@@ -1033,24 +844,7 @@ def _launch_setup(context):
              remappings=action_remappings(EXECUTE) if diagnostic_capture else []),
     ]
 
-    observe_hold = Node(
-        package="luggage_gazebo",
-        executable="observe_pose_hold.py",
-        name="observe_pose_hold",
-        condition=IfCondition(_bool_text(not complete_operation)),
-        output="screen",
-        parameters=[{
-            "spawn_at_observe": (
-                _as_bool(cfg["spawn_at_observe"])
-            ),
-            "robot_poses_config": cfg["robot_poses_config"],
-            "observe_pose_name": cfg["observe_pose_name"],
-        }],
-    )
-
-    robot_description = _robot_description_param(scene_tf_config, initial_joint_args)
-    if complete_operation:
-        robot_description = {'robot_description': ParameterValue(robot_xml, value_type=str)}
+    robot_description = {'robot_description': ParameterValue(robot_xml, value_type=str)}
     semantic = _gazebo_semantic_description()
     moveit = production_nodes.moveit_config(robot_description)
     move_group = Node(
@@ -1077,12 +871,8 @@ def _launch_setup(context):
         condition=IfCondition(_bool_text(cfg["use_rviz"])),
     )
 
-    controller_actions=[jsb_spawner,
-        RegisterEventHandler(OnProcessExit(target_action=jsb_spawner,on_exit=[arm_spawner])),
-        RegisterEventHandler(OnProcessExit(target_action=arm_spawner,on_exit=[observe_hold,move_group]))]
-    if complete_operation:
-        from luggage_gazebo.controller_startup import bounded_controller_startup
-        controller_actions=bounded_controller_startup([observe_hold,move_group])
+    from luggage_gazebo.controller_startup import bounded_controller_startup
+    controller_actions = bounded_controller_startup([move_group])
 
     return [
         gz_sim,
@@ -1101,9 +891,9 @@ def _launch_setup(context):
             **production_nodes.vacuum_controller({
                 "use_sim_time": True,
                 "attachment_geometry_config": str(cfg["attachment_geometry_config"]),
-                "physical_release_on_detach": complete_operation,
-                "rigid_physics_attachment": complete_operation,
-                "observer_payload_mask_barrier": complete_operation,
+                "physical_release_on_detach": True,
+                "rigid_physics_attachment": True,
+                "observer_payload_mask_barrier": True,
                 "enable_legacy_interfaces": False, **frame_params,
             }),
             condition=IfCondition(_bool_text(cfg["use_vacuum"])),
@@ -1112,8 +902,6 @@ def _launch_setup(context):
             scene_tf_config, robot_description,
             frame_scene_revision=frame_params.get("frame_scene_revision",
                                                   "")),
-        *_placement_prior_actions(
-            cfg, frame_params.get("frame_scene_revision", "")),
         *_spawn_scene_and_robot(
             scene_tf_config, initial_joint_args,
             watchdog_sec=float(cfg["startup_watchdog_sec"]),

@@ -38,6 +38,5 @@ stays under `docs/status/evidence`; the sources remain in git history
 | Frame contracts and migration | `check_frame_contracts.py`, `frame_migration_st09_*.py`, `frame_migration_st09_*.sh` |
 | Atlas and deploy assets | `build_reachability_atlas_humble.py`, `certify_atlas_seeds.py`, `build_deploy_assets_campaign.sh`, `generate_deploy_asset_manifest.py` |
 | Evidence figures | `figure_geom.py` (read-only geometry helpers shared by the figure skills), `occ_view.py` (3D occupancy viewer for archived runs) |
-| Placement hindsight | `seed_chain_hindsight_table.py` (would seed-driven selection have picked the same branch for the 2026-10-12/13 failures) |
 | Perception evaluation drivers | `detection_gt_gate_run.py`, `yolo_two_class_window.py`, `gate5_bag_readiness.py`, `platform_free_height_gate4_eval.py` |
 | Retired public CLIs | `todo3_pick_driver.py`, `select_place_path_probe.py` refuse before loading ROS; guarded by `test_retired_wire_tools.py` |

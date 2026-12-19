@@ -419,7 +419,7 @@ Repository imports use explicit new paths, for example:
 
 ```python
 from luggage_planning.joint_operation.planner import JointOperationPlanner
-from luggage_planning.routing.factory import build_production_route_producer
+from luggage_planning.joint_operation.preparation import JointOperationPreparation
 ```
 
 The complete old-to-new Python path map is
