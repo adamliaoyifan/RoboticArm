@@ -45,3 +45,19 @@ def test_active_mesh_pose_and_whole_cell_support():
 def test_no_top_no_support():
     with pytest.raises(ValueError,match='NO_FLAT_TOP'):
         top_grid(np.array([[0.,0.,0.],[1.,0.,.5],[1.,1.,.1]]),.005)
+
+
+def test_second_arrival_cannot_reuse_first_support_or_a_tipping_pose():
+    from luggage_newton.truth_pickup import PickupWindow
+    window = PickupWindow()
+    def step(seq, generation=1, speed=0., contacts=4):
+        return window.observe(dict(phase='PICKUP', seq=seq, sim_ns=seq*10**7,
+            arrival=dict(generation=generation), contacts=contacts, twist=[0.]*4+[speed, 0.]))
+    assert [step(i) for i in range(11)] == [False]*10+[True]
+    assert not step(11, 3)
+    assert not step(12, 3, -.455289, 2)
+    assert not any(step(i, 3) for i in range(13,23))
+    assert step(23, 3)
+    assert not step(24, 3, contacts=0)
+    assert not step(25, 3)
+    assert not step(45, 3)

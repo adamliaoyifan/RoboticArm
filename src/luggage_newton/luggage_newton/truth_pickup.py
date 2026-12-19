@@ -69,6 +69,25 @@ def sample(state, arrival, world_from_container, grid, model):
     return box, DirectedSuctionContext(domain, hmap, model)
 
 
+class PickupWindow:
+    """Require continuous support for one 10 Hz scan before sampling the pickup."""
+
+    def __init__(self):
+        self.arrival = self.since = self.last = None
+
+    def observe(self, state):
+        if (state['phase'] != 'PICKUP' or state['contacts'] <= 0
+                or not np.linalg.norm(state['twist'][:3]) <= .02
+                or not np.linalg.norm(state['twist'][3:]) <= .05):
+            self.last = None
+            return False
+        if self.last != state['seq'] - 1 or state['arrival'] != self.arrival:
+            self.since = state['sim_ns']
+            self.arrival = state['arrival']
+        self.last = state['seq']
+        return state['sim_ns'] - self.since >= 100_000_000
+
+
 def register(node, cycle, output):
     from luggage_msgs.msg import SuctionTopDomainV2
     from luggage_msgs.srv import DetectLuggage, EvaluateDirectedSuctionV2
@@ -76,6 +95,7 @@ def register(node, cycle, output):
     from luggage_perception.frozen_suction_service import register_frozen_suction_services
     from luggage_perception.ros_suction_domain import domain_to_message
 
+    cycle.truth_window = PickupWindow()
     model = cycle.contact_model
     grid = top_grid(cycle.surface.points, model.cell_size_m)
     quality = DirectedSuctionService()
@@ -85,6 +105,10 @@ def register(node, cycle, output):
         state, arrival = cycle.state, cycle.pickup.cargo.current
         if not state or arrival is None or state['phase'] != 'PICKUP':
             response.message = 'TRUTH_NO_ACTIVE_PICKUP'
+            return response
+        # Let wait_observed_detection retry while the same step thread keeps running.
+        if state['arrival'] != vars(arrival) or not state['truth_ready']:
+            response.message = 'TRUTH_PICKUP_NOT_SETTLED'
             return response
         box, context = sample(state, arrival, cycle.scene.container, grid, model)
         quality.replace_context(context)
@@ -113,9 +137,15 @@ def verify_sample(world, request, domain, arrival, hello):
 
     with (world/'truth_pickup.jsonl').open() as stream:
         row, = [r for r in map(json.loads, stream) if r['domain'] == request.observation_id]
+    window = PickupWindow()
     with (world/'steps.jsonl').open() as stream:
-        state = next((s for s in map(json.loads, stream) if s['seq'] == row['seq']), None)
-    if (not state or row['arrival'] != arrival or row['sim_ns'] != state['sim_ns']
+        for state in map(json.loads, stream):
+            ready = window.observe(state)
+            if state['seq'] == row['seq']:
+                break
+        else:
+            raise ValueError('TRUTH_STEP_MISSING')
+    if (not ready or state['arrival'] != arrival or row['arrival'] != arrival or row['sim_ns'] != state['sim_ns']
             or row['epoch'] != hello['epoch'] or row['pose'] != state['pose']
             or (world/'camera_inputs.json').exists()):
         raise ValueError('TRUTH_SOURCE_MISMATCH')

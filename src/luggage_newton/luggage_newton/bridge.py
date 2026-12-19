@@ -53,6 +53,8 @@ def stream(node, channel, worker, output, session, limit, controller, scene, dis
                 target = cycle.interlock(target)
                 state = session.advance(channel, target, cycle)
                 cycle.observe(state)
+                if hasattr(cycle, 'truth_window'):
+                    state['truth_ready'] = cycle.truth_window.observe(state)
             else:
                 state = session.advance(channel, target)
             if target is not None:
