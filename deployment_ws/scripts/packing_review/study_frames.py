@@ -160,8 +160,12 @@ class FrameStream:
                     self.track = Continuity(domain.instance_id, domain.generation,
                                             self.region.bbox, self.frame_id)
                     # Include every frame received while Detect/Retain/Evaluate were pending.
-                    start = next(i for i, msg in enumerate(self.yolo) if msg is matched['yolo'])
-                    for msg in list(self.yolo)[start:]:
+                    history = tuple(self.yolo)
+                    start = next((i for i, msg in enumerate(history) if msg is matched['yolo']), None)
+                    if start is None:
+                        self.track.failure = 'CONTINUITY_GAP'
+                        raise ValueError(self.track.failure)
+                    for msg in history[start:]:
                         self._associate(msg)
                 if self.track.failure:
                     raise ValueError(self.track.failure)

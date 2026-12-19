@@ -160,3 +160,41 @@ def test_profile_cannot_silently_fall_back_or_use_unrelated_acquisition():
         with pytest.raises(TimeoutError):
             ports.measured_box(None, monotonic()+1, {})
         assert ports.calls == ['detect']
+
+
+@pytest.mark.parametrize('extra', [-1, 0, 1])
+def test_delayed_depth_at_detection_buffer_boundary(extra):
+    from luggage_msgs.msg import YoloBox, YoloDetections
+    from sensor_msgs.msg import Image
+    from std_msgs.msg import Header
+    from study_frames import FrameStream
+
+    node = Row(create_subscription=lambda *args: None)
+    stream = FrameStream(node, Row(image_size=(8, 8), bbox=(0, 0, 8, 8)), 'cam', lambda **row: None)
+
+    def detect(sequence):
+        header = Header(frame_id='cam')
+        header.stamp.sec, header.stamp.nanosec = divmod(10**9 + sequence * 10**9 // 30, 10**9)
+        stream.receive(YoloDetections(header=header, instance_id='arrival', generation=1,
+            frame_seq=sequence, image_width=8, image_height=8, detections=[YoloBox(bbox=[1, 1, 6, 6])]))
+        return header
+
+    header = detect(0)
+    stream.rgb.append(Image(header=header, encoding='rgb8', width=8, height=8, step=24, data=bytes(192)))
+    newer = stream.yolo.maxlen + extra
+
+    def delayed_depth():
+        for sequence in range(1, newer + 1):
+            detect(sequence)
+        stream.depth.append(Image(header=header, encoding='16UC1', width=8, height=8, step=16,
+                                  data=bytes([1]) * 128))
+
+    domain = Row(header=header, instance_id='arrival', generation=1)
+    args = (Row(header=header), domain, Row(header=header), delayed_depth, monotonic() + 5, {})
+    if newer < stream.yolo.maxlen:
+        assert stream.join(*args).yolo.frame_seq == 0
+        assert stream.track.sequence == newer
+    else:
+        with pytest.raises(ValueError, match='^CONTINUITY_GAP$'):
+            stream.join(*args)
+        assert stream.track.failure == 'CONTINUITY_GAP'
