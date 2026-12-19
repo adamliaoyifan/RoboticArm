@@ -65,7 +65,9 @@ def metrics(out, record):
                 work = [row['pose'], row['heading'], row['diagnostic']]
                 if label == 'automatic':
                     key = row['request_id']
-                    work.extend([row['directions'], row['items']])
+                    work = [row['pose'], row['window_key'], row['diagnostic'], row['items'],
+                            row['attempted_targets'],
+                            [[d['heading'], d['available'], d['attempted']] for d in row['directions']]]
                     record(run, code, key+'/catalog', row['catalog_ns'], 10, work)
                     record(run, code, key+'/overall', row['total_ns'], 30, work)
                     # T freezes the side catalog after its solver timestamp.

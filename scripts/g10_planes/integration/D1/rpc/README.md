@@ -31,3 +31,13 @@ each output directory.
 
 Keep the synthetic results separate from R1948 qualification. The fixture
 supplies synthetic camera and robot inputs to real ROS services.
+
+For automatic selection, compare the same ranked window, submitted directed
+targets, counts and final diagnostic across runs. The native planner may
+produce different successful paths even with a fixed process seed. For each
+measured set of attempts, feed its certified leg durations and refusals to
+both pinned selection policies. Both must reproduce the
+actual window and heading. Independently verify the minimum by rank,
+duration and heading. Reverse the recorded winner and require rejection.
+The manual checks still require exact direction across processes.
+See plus-*/decision.json for the attempts and winner.

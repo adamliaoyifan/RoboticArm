@@ -4,7 +4,8 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
-from time import monotonic, monotonic_ns, sleep
+from threading import Event
+from time import monotonic, monotonic_ns
 
 import pytest
 from rclpy.serialization import serialize_message
@@ -17,6 +18,7 @@ from luggage_perception.ros_suction_domain import domain_from_message
 from luggage_planning.deploy.study_evidence import prepare_request
 from luggage_planning.joint_operation.study_target import lookup
 
+from replay_choice import replay
 from plus_directed import DirectedCapture
 from test_plus import check, native_stack, observer_owner, pickup_detector, prepare_stack, render, run_pair
 
@@ -35,11 +37,11 @@ def submit(adapter, session, wire, label, *, lookup_ns=None):
     case = adapter.directory / label
     case.mkdir()
     (case / 'request.cdr').write_bytes(serialize_message(wire))
+    completed = Event()
     started = monotonic_ns()
     future = adapter.client.call_async(wire)
-    while not future.done() and monotonic_ns() - started < 36_000_000_000:
-        sleep(.005)
-    assert future.done(), f'{label} RPC timeout'
+    future.add_done_callback(lambda _: completed.set())
+    assert completed.wait(36.) and future.done(), f'{label} RPC timeout'
     elapsed = monotonic_ns() - started
     response = future.result()
     (case / 'response.cdr').write_bytes(serialize_message(response))
@@ -158,7 +160,8 @@ def verify_selection(adapter, session, wire, item, *, recommended):
 
 def compare_cases(path):
     rows = list(map(json.loads, Path(path).read_text().splitlines()))
-    return [(r['label'], r['pose'], r['heading'], r['diagnostic']) for r in rows if r['label'] != 'reused']
+    return [(r['label'], r['pose'], r.get('window_key', r['heading']), r['diagnostic'])
+            for r in rows if r['label'] != 'reused']
 
 
 @pytest.mark.parametrize('prepare_stack', ['pickup_detector_observer'], indirect=True)
@@ -185,6 +188,10 @@ def test_directed_candidate_rpc(prepare_stack, observer_owner, pickup_detector):
         auto = json.loads((folder / 'summary.json').read_bytes())
         catalog = json.loads((folder / 'catalog.json').read_bytes())
         capture = json.loads((folder / 'targets.json').read_bytes())['capture']
+        decision = replay(folder, os.environ['D1_T_ROOT'], auto)
+        with pytest.raises(AssertionError):
+            replay(folder, os.environ['D1_T_ROOT'], dict(auto, heading=(auto['heading']+180) % 360))
+        (directory/'decision.json').write_text(json.dumps(decision))
         revisions.append(snapshot.source.map_revision)
         record(fixture.directory, label='automatic', request_id=request_id,
                session_id=view.session_id, version=view.version, catalog_id=catalog['catalog_id'],
@@ -192,6 +199,7 @@ def test_directed_candidate_rpc(prepare_stack, observer_owner, pickup_detector):
                solver_ns=auto['solver_ns'], catalog_ns=auto['catalog_ns'],
                manual_catalog_ns=auto['manual_catalog_ns'], total_ns=auto['elapsed_ns'],
                recheck_ns=auto['validation']['recheck_ns'], directions=auto['directions'],
+               window_key=auto['window_key'], attempted_targets=decision['workload'],
                items=len(catalog['items']), pose=auto['pose_id'], heading=auto['heading'],
                observation=capture['observation_id'], domain=capture['domain_sha256'],
                capture_ns=capture['stamp_ns'], revision=snapshot.source.map_revision)

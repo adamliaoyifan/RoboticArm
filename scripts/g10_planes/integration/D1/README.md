@@ -27,3 +27,11 @@ measurement process runs with D1_MEASURE_BASELINE=1 so all samples survive.
 The candidate must meet the original cap on every lookup. The additional
 D1 stale capture control reuses an observation under a new ID. This request
 was accepted before the single-use check. It has no comparable T rejection.
+
+Use CPUs 4 through 7 for both F06F process trees on this Orin. They share
+a frequency policy. Timestamp completion via the ROS future callback to
+avoid rounding the shortest duplicate refusal to a 5 ms polling interval.
+For automatic branches the input workload includes the ordered direction,
+rank and key of every attempted target. Keep the native outcomes of each
+direction in cases.jsonl under native/preparation. Replay both policies on
+the same successful paths and first refusals as described in rpc/README.md.

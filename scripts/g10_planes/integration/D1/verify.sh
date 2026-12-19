@@ -80,7 +80,7 @@ run_sample() (
             if [[ $code == T ]]; then export D1_MEASURE_BASELINE=1; fi
             reference=
             if [[ $code == X ]]; then reference="$OUT/rpc-0-T/run/native/preparation/cases.jsonl"; fi
-            bash "$here/rpc/run.sh" "$folder/run" "$T" "$reference" > "$folder/pytest.log" 2>&1 ;;
+            taskset --cpu-list 4-7 bash "$here/rpc/run.sh" "$folder/run" "$T" "$reference" > "$folder/pytest.log" 2>&1 ;;
     esac
     date -Is >> "$folder/environment"
 )
