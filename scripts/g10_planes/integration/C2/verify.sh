@@ -26,7 +26,7 @@ test_dir=src/luggage_perception/test
 activate() {
     cd "$1"
     source scripts/setup/env.sh
-    export PYTHONPATH="$PWD:$PWD/$test_dir:$PWD/deployment_ws/scripts:$PYTHONPATH"
+    export PYTHONPATH="$PWD:$PWD/$test_dir:$PWD/src/luggage_perception/scripts:$PWD/deployment_ws/scripts:$PYTHONPATH"
 }
 
 for tree in "$C" "$T" "$candidate"; do
@@ -55,6 +55,8 @@ done
 (
     activate "$candidate"
     export DETECTOR_SESSION_EVIDENCE="$OUT/detector"
+    export FROZEN_SUCTION_ROS_DOMAIN_ID=171 FROZEN_SUCTION_ROS_EVIDENCE_DIR="$OUT/frozen-rpc"
+    export FROZEN_SUCTION_SERVICE_EVIDENCE_DIR="$OUT/frozen-service" SUCTION_LATENCY_TEST=1
     python3 -B "$here/qos_fixture.py" --junitxml="$OUT/qos.xml" "$test_dir/test_orin_mask_qos.py"
     python3 -B -m pytest -q --junitxml="$OUT/detector.xml" \
         "$test_dir"/test_{detector_session,detector_suction_boundary,measured_foam,frozen_suction_service,directed_suction_quality,pickup_replay,orin_perception_launch,d555_backend_contract,standalone_runtime}.py

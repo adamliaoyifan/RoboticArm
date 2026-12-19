@@ -202,7 +202,12 @@ class DetectorSession:
     def _prepare_and_publish(self, inputs, timing):
         if not self._current(inputs):
             return None
-        top = self._prepare_top(inputs, timing)
+        optical_frame = inputs.yolo.header.frame_id
+        if (inputs.depth is not None and inputs.yolo.detections and
+                (not optical_frame or optical_frame != inputs.depth.header.frame_id)):
+            top = "DETECT_ACQUISITION_MISMATCH"
+        else:
+            top = self._prepare_top(inputs, timing)
         with self._frame_lock:
             if not self._current(inputs):
                 return None

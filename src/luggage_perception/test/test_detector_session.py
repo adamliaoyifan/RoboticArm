@@ -1,5 +1,6 @@
 """Two arrivals through actual local and ROS subscriptions, no external camera."""
 
+from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -74,6 +75,15 @@ def scene(node, number, stamp, *, small=False, conflict=False):
 @pytest.mark.parametrize('asynchronous', [False, True])
 @pytest.mark.parametrize('local', [True, False])
 def test_detector_lifecycle(mode, asynchronous, local, monkeypatch):
+    run_lifecycle(mode, asynchronous, local, monkeypatch)
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_cross_camera(asynchronous, monkeypatch):
+    run_lifecycle('continuous', asynchronous, True, monkeypatch, cross_camera=True)
+
+
+def run_lifecycle(mode, asynchronous, local, monkeypatch, *, cross_camera=False):
     params = dict(use_semantic='true', top_surface_mode='dynamic', pickup_policy='g10',
                   publish_box_top='true', publish_plane_trace='true', publish_suction_top_domain='true',
                   preview_profile_file=PROFILE, preview_profile_sha256=json.loads(
@@ -95,6 +105,8 @@ def test_detector_lifecycle(mode, asynchronous, local, monkeypatch):
     release = Event()
     log = os.environ.get('DETECTOR_SESSION_EVIDENCE')
     if log:
+        if cross_camera:
+            log = Path(log) / 'cross-camera'
         log = Path(log) / f'{mode}-{asynchronous}-{local}'
         log.mkdir(parents=True)
         (log/'args.json').write_text(json.dumps(args))
@@ -130,6 +142,9 @@ def test_detector_lifecycle(mode, asynchronous, local, monkeypatch):
 
         node._workers._finish = consume
         monkeypatch.setattr(node._frame_pub, 'publish', capture)
+        if cross_camera:
+            tops = []
+            monkeypatch.setattr(node._top_pub, 'publish', tops.append)
         original = node._suction_evaluator.update
 
         def delay(*args, **kwargs):
@@ -168,6 +183,9 @@ def test_detector_lifecycle(mode, asynchronous, local, monkeypatch):
                 future = observations._begin(Request('read'+str(n), str(box), box, 0, 15.), None)
             stamp = node.get_clock().now().to_msg()
             inputs = scene(node, box, stamp, **options)
+            if cross_camera and n == 2:
+                inputs['yolo'].header = deepcopy(inputs['yolo'].header)
+                inputs['yolo'].header.frame_id = 'second_camera'
             if missing:
                 inputs.pop('mask')
             node._on_status(String(data=json.dumps(dict(
@@ -190,6 +208,12 @@ def test_detector_lifecycle(mode, asynchronous, local, monkeypatch):
             future = submit(n, small=n == 3)
             frame = frames[-1]
             assert frame.generation == n and frame.instance_id == str(n)
+            if cross_camera and n == 2:
+                assert len(tops) == 2 and tops[0].valid and not tops[1].valid
+                assert tops[1].reason == frame.pca_reason == 'DETECT_ACQUISITION_MISMATCH'
+                assert not frame.pca_valid and not frame.box.suction_candidates
+                assert node._current_directed_suction_context() is None
+                return
             assert frame.pca_valid and frame.support_valid, (frame.pca_reason, frame.support_reason)
             assert bool(frame.box.suction_candidates) == (n != 3)
             if observations:
