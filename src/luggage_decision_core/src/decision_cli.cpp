@@ -77,11 +77,13 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
     const double u0=domain["origin_uv_top_m"][0].asDouble(),v0=domain["origin_uv_top_m"][1].asDouble();
     if(!std::isfinite(u0) || !std::isfinite(v0))throw std::invalid_argument("CONTACT_DOMAIN_ORIGIN");
     result["queries"]=Json::arrayValue;
-    // Probe just inside the quarter-span contacts too. A marginal cup can
-    // fail at the outer sample while a reachable interior contact still seals.
+    // Inset tops leave less room for a fixed footprint on the shorter axis.
+    // Keep the outer probes and split the quarter span into interior tiers.
+    const double inner_u=nu>nv ? .1875 : .125;
+    const double inner_v=nv>nu ? .1875 : .125;
     const std::array<std::pair<double,double>,12> offsets{{
         {0.,0.},{-.25,0.},{.25,0.},{0.,-.25},{0.,.25},{-.25,-.25},{.25,.25},{-.25,.25},
-        {-.225,0.},{.225,0.},{0.,-.225},{0.,.225}}};
+        {-inner_u,0.},{inner_u,0.},{0.,-inner_v},{0.,inner_v}}};
     for(const auto& offset : offsets)for(int yaw : {0,90,180,270}) {
       Json::Value query;query["center_uv_top_m"]=Json::arrayValue;
       query["center_uv_top_m"].append(u0+nu*cell*(.5+offset.first));

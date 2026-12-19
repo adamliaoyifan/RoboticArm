@@ -82,3 +82,49 @@ def test_region_quota_preserves_full_contact_over_earlier_partial_edges():
     candidates = call(dict(operation='placements', scene=geometry,
                            box=box(bearing_direction=dict(BOX_DIRECTION))))['placements']
     assert candidates and all(p['support_ratio'] == pytest.approx(1.) for p in candidates)
+
+
+@pytest.mark.parametrize('transpose', [False, True])
+def test_inset_top_has_symmetric_measurable_contacts(transpose):
+    import numpy as np
+    from ament_index_python.packages import get_package_share_directory
+    from luggage_description.suction_contact_model import load_suction_contact_model
+    from luggage_perception.suction_footprint_containment import check_convex_footprint_containment
+
+    config = Path(get_package_share_directory('luggage_description'))/'config/suction_contact_model.yaml'
+    model = load_suction_contact_model(config)
+    half = np.array(model.footprint_size_xy_m)/2 + model.boundary_margin_m
+    corners = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * half
+    # Carryon outer grid rounds up by one cell. Only the inset flat face seals.
+    support = np.zeros((111, 81), dtype=bool)
+    support[12:101, 6:72] = True
+    origin = np.array([-.275, -.2])
+    if transpose:
+        support, origin = support.T, origin[::-1]
+    domain = dict(shape=support.shape, origin_uv_top_m=origin.tolist(), cell_size_m=.005)
+    queries = call(dict(operation='contact_proposals', domain=domain))['queries']
+    assert len(queries) <= 48
+
+    def contained(uv):
+        return check_convex_footprint_containment(
+            support, origin_uv=origin, cell_size_m=.005, vertices_uv=uv + corners).contained
+
+    center = origin + np.array(support.shape)*.005/2
+    for axis in np.eye(2):
+        # The old inner probes cross the supported boundary even on the long axis.
+        for sign in (-1, 1):
+            assert not contained(center + sign*.225*axis*support.shape*.005)
+
+    accepted = set()
+    for query in queries:
+        uv = np.array(query['center_uv_top_m'])
+        if contained(uv):
+            offset = np.round(uv - center, 7)
+            u, v = offset[::-1] if transpose else offset
+            accepted.add((u, v, query['yaw_rad']))
+    for yaw in np.arange(4)*np.pi/2:
+        assert (0., 0., yaw) in accepted
+        assert any(u >= .08 and v == 0 and y == yaw and (-u, v, y) in accepted
+                   for u, v, y in accepted)
+        assert any(v >= .04 and u == 0 and y == yaw and (u, -v, y) in accepted
+                   for u, v, y in accepted)
