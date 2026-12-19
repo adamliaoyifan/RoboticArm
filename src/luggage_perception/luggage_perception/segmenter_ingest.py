@@ -2,10 +2,9 @@
 """Assemble one segmenter frame from preprocessed RGB plus a task epoch.
 
 ROS-free. The camera preprocessor already stamp-joins RGBD; this module does
-not pair streams. ``/luggage/current_box`` is an optional latched task epoch
-(sim spawn id + generation; omitted on hardware). Ingest copies the latest
-epoch onto the RGB stamp at assemble time. Algorithm code reads the returned
-``FrameObservation``, not a live latch.
+not pair streams. The caller supplies the simulation spawn epoch or the
+planning host's hardware arrival. Ingest copies that identity onto the
+RGB stamp at assembly. Previously assembled frames keep their own identity.
 """
 
 from __future__ import division
@@ -45,7 +44,7 @@ class SegmenterIngest(object):
         return str(self._instance_id)
 
     def note_epoch(self, instance_id, generation):
-        """Latch a current_box epoch. True when either field changed."""
+        """Latch a spawner or hardware pickup epoch. True when either field changed."""
         generation = int(generation or 0)
         instance_id = str(instance_id or "")
         if (generation == self._generation

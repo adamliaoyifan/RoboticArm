@@ -52,7 +52,6 @@ from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 
 from luggage_msgs.action import GoToRobotPose, PlanMotion
 from luggage_msgs.msg import VacuumIoV2, VacuumState
@@ -60,7 +59,7 @@ from luggage_planning.attachment.vacuum_backend import EMPTY, SEALED, VacuumSamp
 from luggage_planning.attachment.attachment_frame_adapters import update_vacuum_samples
 from luggage_msgs.srv import (DetectLuggage,
                               ProbeMotionSegment, VacuumCommand)
-from std_msgs.msg import Bool, String
+from std_msgs.msg import Bool
 
 from luggage_planning.adapters import ros_message_adapters as adapters
 from luggage_planning.pick.pick_authorization import (
@@ -88,7 +87,6 @@ class RosPickSessionPorts:
         self._node = node
         self._driver = driver
         self._di0_raw = None
-        self._current_box = None
         self._trace_file = open(log_path, "w") if log_path else None
         self._samples = VacuumSamples()
         self._simulation = (hasattr(node, "get_parameter")
@@ -101,25 +99,9 @@ class RosPickSessionPorts:
                 VacuumIoV2, "/vacuum/io_v2",
                 lambda msg: update_vacuum_samples(self._samples, msg), 10,
                 callback_group=driver._group)
-        node.create_subscription(
-            String, "/luggage/current_box", self._on_current_box,
-            QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
-                       reliability=ReliabilityPolicy.RELIABLE),
-            callback_group=driver._group)
 
     def _on_di0(self, msg):
         self._di0_raw = 1 if msg.data else 0
-
-    def _on_current_box(self, msg):
-        try:
-            from luggage_perception.cargo_instance_tracker import (
-                parse_current_box_payload,
-            )
-            box_id, generation = parse_current_box_payload(msg.data)
-            self._current_box = (str(box_id), int(generation))
-        except Exception as exc:  # noqa: BLE001 - passive subscription
-            self._node.get_logger().warn(
-                "current_box payload unreadable: %s" % exc)
 
     # -- ports interface ----------------------------------------------------
 
@@ -275,7 +257,7 @@ class RosPickSessionPorts:
         return self._driver.set_pickup_touch(allowed)
 
     def identity_latest(self):
-        return self._current_box
+        return self._driver._frame_box_identity()
 
     def prepare_candidate(self,candidate_id,segments):
         self._incoming={}
@@ -393,27 +375,13 @@ class HardwarePickDriver(Node):
                     json.dumps(runtime.identity, indent=2) + '\n')
                 self._planning_recorder = PriorEvidenceRecorder(root / 'boundaries')
                 self._typed.set_boundary_recorder(self._planning_recorder)
-            self._current_box_identity = None
-            self.create_subscription(
-                String, "/luggage/current_box", self._on_current_box,
-                QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
-                           reliability=ReliabilityPolicy.RELIABLE),
-                callback_group=self._group)
+            from luggage_perception.ros_hardware_pickup import subscribe_epoch
+            self._hardware_epoch = subscribe_epoch(self, self._frame_scene_revision)
             self.get_logger().info(
                 "frame runtime adopted (peer=%s, scene=%s)"
                 % (peer, self._frame_scene_revision[:10]))
         if bool(getattr(args, 'plan_place_after_pick', False)):
             raise ValueError('SEGMENTED_PACKING_RETIRED_USE_PREPARE_EXECUTE_JOINT_OPERATION_V2')
-
-    def _on_current_box(self, msg):
-        try:
-            from luggage_perception.cargo_instance_tracker import (
-                parse_current_box_payload,
-            )
-            box_id, generation = parse_current_box_payload(msg.data)
-            self._current_box_identity = (str(box_id), int(generation))
-        except Exception as exc:  # noqa: BLE001 - passive subscription
-            self.get_logger().warn("current_box unreadable: %s" % exc)
 
     def _frame_request_id(self, prefix):
         self._frame_request_seq += 1
@@ -510,10 +478,8 @@ class HardwarePickDriver(Node):
         return bool(response.success), str(response.message)
 
     def _frame_box_identity(self):
-        identity = getattr(self, "_current_box_identity", None)
-        if identity:
-            return identity
-        return "", 0
+        latch = getattr(self, "_hardware_epoch", None)
+        return latch.identity if latch is not None else ("", 0)
 
     def goto_observe(self):
         if self._args.observe_pose in ('current','here'):

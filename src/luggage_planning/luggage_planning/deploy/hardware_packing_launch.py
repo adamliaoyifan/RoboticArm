@@ -24,7 +24,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
                   search_mode='legacy',pipeline_mode='reference',placement_policy='legacy',settled_geometry_policy_file='',settled_geometry_calibration_file='',
                   map_sources='lidar', lidar_topic='/livox/lidar', lidar_frame='livox_frame',
                   require_settled=False, deskew_enabled=True, self_mask_padding_m=None,
-                  external_map=False, resolution_override='', position_ranker='native', policy_weights=''):
+                  external_map=False, resolution_override='', atlas_config='', manifest_path='', position_ranker='native', policy_weights=''):
     if map_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('UNSUPPORTED_MAP_SOURCES')
     if self_mask_padding_m is None:
@@ -47,6 +47,16 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
     config = load_scene_tf_config(scene)
     xyz,rpy = world_transform(config,'container_link')
     revision = scene_revision_from_path(scene)
+    from luggage_description.deploy_manifest import profile_files
+    from luggage_planning.deploy.deploy_profile import default_resolver, load_profile_manifest, verify_launch_model
+    resolve = default_resolver()
+    atlas_config = atlas_config or resolve(*profile_files(False)["atlas_config"])
+    if manifest_path or vacuum_backend == "hardware":
+        manifest_path, manifest = load_profile_manifest(scene, atlas_config, manifest_path,
+                                                        site=True, resolve=resolve)
+        verify_launch_model(manifest, robot_xml, semantic_xml)
+        if revision != manifest["scene"]["scene_revision_md5"]:
+            raise ValueError('HARDWARE_SCENE_CHANGED')
     folder.mkdir(parents=True)
     owner = owner_configuration(backend='observer',scene=scene,observer_config=observer_config,
         artifact_root=folder/'map_owner', resolution_override=resolution_override)
@@ -57,10 +67,11 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         map_backend='observer',map_static_environment=True,
         observer_geometry_file=owner.geometry_file,observer_config_file=owner.observer_config_file,
         collision_margin_m=collision_margin_m,vertical_collision_margin_m=vertical_collision_margin_m,
-        atlas_enabled=False,atlas_mode='disabled',
+        atlas_enabled=False,atlas_mode='disabled',atlas_runtime_config=atlas_config,hardware_pickup=True,
         enable_legacy_interfaces=False)
     receipt = dict(pipeline='joint_operation',entry='hardware_packing',scene_revision=revision,
         phase_geometry=phase_parameters,search_mode=search_mode,pipeline_mode=pipeline_mode,placement_policy=placement_policy,
+        deploy_asset_manifest=manifest_path,atlas_enabled=False,
         model_sha256=model.model_sha256,scene_config=str(Path(scene).resolve()),
         map_owner=dict(backend='observer',resolution_m=owner.resolution_m,
             location='external' if external_map else 'local',

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Vacuum controller node: the one VacuumCommand contract for sim + hardware.
 
-Default backend is sim. hardware_pick.launch.py sets backend:=hardware.
-HardwareVacuumBackend is 实机代码 (site / real-cell).
+Hardware uses /vacuum/command_v2 with the planning host's scene and
+arrival identity. The legacy command is available only off hardware.
 
-/vacuum/command (luggage_msgs/VacuumCommand) is the same signal:
+Backend selection
   sim      -> kinematic follow in gz + PlanningScene attach
   stub     -> state only
   hardware -> box DO0/DO1 via the CPS executor; DI0 is sealed
@@ -238,20 +238,22 @@ class VacuumControllerNode(Node):
         self._follow_lock = threading.Lock()
         self._follow_skipped = 0
 
-        # Box instance from the spawner (transient-local JSON, schema 2):
-        # identity + MEASURED geometry only. GT for the sim physics path is
-        # pulled from get_current_box at attach time.
+        backend_name = str(self.get_parameter("backend").value)
+        self._scene_path = self.declare_parameter("scene_tf_config", "").value
+        self._scene_revision = self.declare_parameter("frame_scene_revision", "").value
+        self._hardware_pickup = self.declare_parameter("hardware_pickup", False).value or backend_name == "hardware"
         self._identity = ("", 0)
         self._measured = None
-        box_qos = QoSProfile(
-            depth=1, reliability=ReliabilityPolicy.RELIABLE,
-            durability=DurabilityPolicy.TRANSIENT_LOCAL)
-        self.create_subscription(
-            String, "/luggage/current_box", self._on_current_box, box_qos,
-            callback_group=group)
-        self._get_box_cli = self.create_client(
-            GetCurrentBox, "/pickup_box_spawner/get_current_box",
-            callback_group=group)
+        if not self._hardware_pickup:
+            box_qos = QoSProfile(
+                depth=1, reliability=ReliabilityPolicy.RELIABLE,
+                durability=DurabilityPolicy.TRANSIENT_LOCAL)
+            self.create_subscription(
+                String, "/luggage/current_box", self._on_current_box, box_qos,
+                callback_group=group)
+            self._get_box_cli = self.create_client(
+                GetCurrentBox, "/pickup_box_spawner/get_current_box",
+                callback_group=group)
 
         state_qos = QoSProfile(
             depth=10, reliability=ReliabilityPolicy.RELIABLE,
@@ -261,7 +263,6 @@ class VacuumControllerNode(Node):
         self._diag_pub = self.create_publisher(
             String, "/vacuum/events_json", state_qos)
 
-        backend_name = str(self.get_parameter("backend").value)
         if backend_name == "stub":
             self._backend = StubVacuumBackend()
         elif backend_name == "hardware":
@@ -304,7 +305,7 @@ class VacuumControllerNode(Node):
         self._last_fail_reason = ""
         self._last_gate = None
 
-        if self.declare_parameter('enable_legacy_interfaces',False).value:
+        if self.declare_parameter('enable_legacy_interfaces', False).value and not self._hardware_pickup:
             self.create_service(
                 VacuumCommand, "/vacuum/command", self._handle_command,
                 callback_group=group)
@@ -339,6 +340,11 @@ class VacuumControllerNode(Node):
                 },
                 modules=[(_sys.modules["__main__"], "module", "application")],
                 package_names=["luggage_planning"])
+
+        if self._hardware_pickup:
+            from luggage_perception.ros_hardware_pickup import subscribe_epoch
+            self._scene_revision = self._bound_scene()
+            self._hardware_epoch = subscribe_epoch(self, self._scene_revision)
 
         follow_period = 1.0 / max(1.0, float(
             self.get_parameter("follow_rate_hz").value))
@@ -433,6 +439,24 @@ class VacuumControllerNode(Node):
 
     # ------------------------------------------------------------------
 
+    def _bound_scene(self):
+        from luggage_description.runtime_identity import scene_revision_from_path
+        runtime = self._frame_runtime
+        measured = scene_revision_from_path(self._scene_path) if self._scene_path else ""
+        if runtime is not None:
+            revision = str(runtime.identity.get("scene_revision") or "").strip()
+        elif self._hardware_pickup:
+            revision = measured
+        else:
+            revision = measured or self._scene_revision
+            if not revision:
+                # Legacy simulation launches without an explicit scene.
+                from luggage_description.scene_tf_config_utils import resolve_scene_tf_config_path
+                revision = scene_revision_from_path(resolve_scene_tf_config_path(None))
+        if not revision or any(value and value != revision for value in (measured, self._scene_revision)):
+            raise ValueError("CALIBRATION_REVISION_MISMATCH")
+        return revision
+
     def _handle_command_v2(self, request, response):
         return self._actuate(self._command_v2, request, response)
 
@@ -452,12 +476,32 @@ class VacuumControllerNode(Node):
             self._transaction.release()
 
     def _command_v2(self, request, response):
-        from luggage_planning.attachment.attachment_frame_adapters import (
-            bound_attachment_scene_revision, handle_vacuum_command_v2)
-        from luggage_planning.atlas.runtime import compute_scene_tf_hash
-        from luggage_description.scene_tf_config_utils import resolve_scene_tf_config_path
+        from luggage_description.frame_contracts import ContractError
+        from luggage_planning.attachment.attachment_frame_adapters import handle_vacuum_command_v2
+        try:
+            revision = self._bound_scene()
+            if request.scene_revision != revision:
+                raise ValueError("CALIBRATION_REVISION_MISMATCH")
+            if self._hardware_pickup:
+                epoch = self._hardware_epoch.current
+                if epoch is None or epoch.scene_revision != revision:
+                    raise ValueError("HARDWARE_PICKUP_IDENTITY_MISSING")
+                if not request.box_id.strip():
+                    raise ValueError("HARDWARE_PICKUP_IDENTITY_MISSING")
+                if request.enable:
+                    if request.box_id not in (request.measured_box.id, epoch.identity[0]):
+                        raise ValueError("HARDWARE_PICKUP_IDENTITY_MISMATCH")
+                    epoch.require_observation(request.measured_box, epoch.identity)
+                generation = epoch.arrival_sequence
+            else:
+                generation = self._identity[1]
+            if request.generation != generation:
+                raise ValueError("GRASP_BINDING_MISMATCH")
+        except (ValueError, OSError) as error:
+            response.success = False
+            response.message = str(error)
+            return response
         if getattr(self, "_frame_runtime", None) is not None:
-            from luggage_description.frame_contracts import ContractError
             try:
                 admission = self._frame_runtime.admit_request(
                     str(getattr(request, "request_id", "") or ""),
@@ -469,19 +513,6 @@ class VacuumControllerNode(Node):
                 response.success = False
                 response.message = "%s: %s" % (error.code, error.field)
                 return response
-        # Bind the freeze to the launch-measured identity when the v2
-        # runtime is on. Hashing the default scene file here would stamp
-        # the tool with scene_tf_deploy_update.yaml (the atlas example
-        # scene_revision) while the driver stamps the detection with the
-        # live deploy scene.
-        runtime = getattr(self, "_frame_runtime", None)
-        identity = None if runtime is None else runtime.identity
-        fallback = ""
-        if identity is None:
-            path = resolve_scene_tf_config_path(None)
-            fallback = compute_scene_tf_hash(path)
-        revision = bound_attachment_scene_revision(identity, fallback)
-        generation = int(self._identity[1] or 0)
 
         def resolve_tool(stamp_ns):
             # Enable and disable both use the live TCP (stamp_ns is None).
@@ -516,22 +547,41 @@ class VacuumControllerNode(Node):
         operation_id = '%s:%s:%s:%s' % (request.request_id, request.box_id,
                                        request.generation, 'attach' if request.enable else 'release')
         hardware = isinstance(self._backend, HardwareVacuumBackend)
-        if hardware and mask is not None and not mask.initialized:
-            ok, reason = self._backend.confirm_empty()
-            if not ok:
-                response.success = False
-                response.message = reason
-                return response
-        if mask is not None and not mask.transition(1, operation_id):
-            response.success = False
-            response.message = 'OBSERVER_PAYLOAD_PENDING_BARRIER_REFUSED'
-            return response
-        if hardware and mask is not None:
-            self._pending_mask = operation_id
+
+        def check_binding():
+            if self._hardware_pickup:
+                if self._hardware_epoch.current != epoch:
+                    raise ContractError("GRASP_BINDING_MISMATCH", "generation", generation,
+                                        self._hardware_epoch.identity)
+                try:
+                    bound = self._bound_scene()
+                except (ValueError, OSError) as error:
+                    raise ContractError("CALIBRATION_REVISION_MISMATCH", "scene_revision",
+                                        revision, str(error)) from error
+                if bound != revision:
+                    raise ContractError("CALIBRATION_REVISION_MISMATCH", "scene_revision", revision, bound)
+            elif self._identity[1] != generation:
+                raise ContractError("GRASP_BINDING_MISMATCH", "generation", generation, self._identity[1])
+
+        def before_effect():
+            # Called only after pose, instance, generation and release admission.
+            check_binding()
+            if hardware and mask is not None and not mask.initialized:
+                ok, reason = self._backend.confirm_empty()
+                if not ok:
+                    raise ContractError(reason, "physical_state",
+                                        "confirmed empty", self._backend.state.value)
+            if mask is not None:
+                if not mask.transition(1, operation_id):
+                    raise ContractError("OBSERVER_PAYLOAD_PENDING_BARRIER_REFUSED",
+                                        "observer_payload_mask", "pending", "refused")
+                if hardware:
+                    self._pending_mask = operation_id
+                check_binding()
         response = handle_vacuum_command_v2(
             request, response, scene_revision=revision, generation=generation,
             resolve_tool=resolve_tool, backend=self._backend,
-            geometry_policy=self._geometry_policy)
+            geometry_policy=self._geometry_policy, before_effect=before_effect)
         physical_effect_succeeded = response.success
         if hardware:
             self._confirm_hardware_effect(request, response)

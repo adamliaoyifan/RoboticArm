@@ -281,9 +281,9 @@ class SemanticSegmenterNode(Node):
         subscribe(
             CameraInfo, self.get_parameter("input.camera_info").value,
             self._on_camera_info, sensor_qos)
-        self.create_subscription(
-            String, self.get_parameter("current_box_topic").value,
-            self._on_current_box, stats_qos)
+        from luggage_perception.ros_hardware_pickup import pickup_input
+        self._hardware_epoch = pickup_input(
+            self, self._set_epoch, self._on_current_box, stats_qos)
         self._rebuild_self_body_mask()
         if self._stats_interval_sec > 0.0:
             self.create_timer(0.5, self._on_stats_timer)
@@ -342,7 +342,9 @@ class SemanticSegmenterNode(Node):
         self._rebuild_self_body_mask()
 
     def _on_current_box(self, msg):
-        box_id, generation = parse_current_box_payload(msg.data)
+        self._set_epoch(*parse_current_box_payload(msg.data))
+
+    def _set_epoch(self, box_id, generation):
         if not self._ingest.note_epoch(box_id, generation):
             return
         self._box_id = box_id
@@ -509,6 +511,9 @@ class SemanticSegmenterNode(Node):
         self._last_stamp = None
 
     def _on_image(self, msg):
+        epoch = getattr(self, "_hardware_epoch", None)
+        if epoch is not None and not epoch.accepts_stamp(msg.header.stamp):
+            return
         if self._event_driven:
             if self._request is None:
                 return

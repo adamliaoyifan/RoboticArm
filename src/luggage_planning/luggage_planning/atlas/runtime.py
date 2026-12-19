@@ -226,12 +226,19 @@ def _collision_mesh_path(model_name):
         "models", name, "meshes", "container_collision.stl")
     try:
         from ament_index_python.packages import get_package_share_directory
-        installed = os.path.join(
-            get_package_share_directory("luggage_gazebo"), relative)
-        if os.path.isfile(installed):
-            return installed
-    except Exception:  # noqa: BLE001 - source-tree tests have no overlay
+    except ImportError:
         pass
+    else:
+        # Hardware installs the same collision mesh without the Gazebo package.
+        for package, path in (
+                ("luggage_gazebo", relative),
+                ("luggage_description", os.path.join("meshes", name, "container_collision.stl"))):
+            try:
+                installed = os.path.join(get_package_share_directory(package), path)
+            except LookupError:
+                continue
+            if os.path.isfile(installed):
+                return installed
     source = os.path.normpath(os.path.join(
         _module_dir(), "..", "..",
         "luggage_gazebo", relative))

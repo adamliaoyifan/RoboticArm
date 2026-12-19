@@ -1,0 +1,77 @@
+atlas: []
+atlas_config:
+  package: luggage_planning
+  path: config/atlas_runtime_disabled.yaml
+  sha256: c5627f5e2b0913f040d1536beb9566e878cc7489b927e7f22169e0b40d69460e
+atlas_enabled: false
+contact_model:
+  package: luggage_description
+  path: config/suction_contact_model.yaml
+  sha256: e3e7f14aaf1ce10ea1ec3b4d72af525590114b6cfac47449b4f99fc07e71786b
+generated:
+  command: scripts/generate_deploy_asset_manifest.py
+  ros_distro: humble
+geometry:
+  ceiling_z: 2.117
+  chamfer:
+    floor_y: 0.55
+    side: positive_y
+    wall_y: 0.985
+    wall_z: 0.9
+  floor_z: 0.53
+  frame_id: container_link
+  geometry_hash: 840466fe16b9036931302613f59a72d604e1f279cd13c15fdb1426b0b8673b74
+  length: 1.49
+  schema_version: 1
+  width: 1.97
+kinematics:
+  package: elfin_moveit_config
+  path: config/kinematics.yaml
+  sha256: 3098b30717fa9b8139799952985b32a965cfc82d8e61ec169cda29ee6206b71c
+payload_envelopes: []
+planning:
+  base_link: elfin_base_link
+  group: elfin_arm
+  tool_link: suction_contact_frame
+  tool_transform_identity:
+    quaternion_xyzw:
+    - -5.2097267807484455e-06
+    - -0.7048831561438694
+    - 0.7093234354867419
+    - -5.177076484245676e-06
+    translation:
+    - -1.5613990125724908
+    - -0.5906933473766305
+    - 0.03479043103754889
+scene:
+  package: luggage_description
+  path: config/scene_tf_site_20261210.yaml
+  scene_revision_md5: c8293a4e76ff875eb2d6db15009f1b17
+  sha256: fdb555d96f9e4f03aa07afcff53f4b2299ea70e72430f39fbb649f78751e7530
+schema: luggage.deploy_manifest/3
+semantics:
+  angle_unit: rad
+  height_datum: container_origin
+  length_unit: m
+  orientation_frame: container_link
+  orientation_semantics: concrete_tool_pose
+  position_frame: container_link
+  reference: suction_contact_frame
+  tool_down_reference: container_negative_z
+srdf:
+  package: luggage_description
+  path: config/S20_with_camera.srdf
+  semantic_sha256: eb42aed05cf194a04eb50772f47686cfcaa2fcd08258dda018c2e039cd53b5a7
+  sha256: 658cc12cb254fb861a57989ca9731453021d4013a7dbcc0230a65d45aac309cc
+urdf:
+  joint_names:
+  - elfin_joint1
+  - elfin_joint2
+  - elfin_joint3
+  - elfin_joint4
+  - elfin_joint5
+  - elfin_joint6
+  md5: 931f01d0edecf8c7b88e280e671a0a7d
+  package: luggage_planning
+  path: data/hardware/site_20261210.xml
+  sha256: 8265f036e8734969051e7afda34e9b8206c76fd50c252a696ee661045374c6ef

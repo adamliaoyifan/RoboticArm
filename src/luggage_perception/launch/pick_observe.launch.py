@@ -15,6 +15,15 @@ def _value(name, kind):
 
 def _nodes(context, base_pp, semantic):
     sim_time = _value("use_sim_time", bool)
+    hardware = IfCondition(LaunchConfiguration("hardware_pickup", default="false")).evaluate(context)
+    epoch = {"hardware_pickup": hardware}
+    scene = LaunchConfiguration("scene_tf_config").perform(context)
+    if not scene:
+        name = "scene_tf_site_20261210.yaml" if hardware else "scene_tf_deploy_update.yaml"
+        scene = os.path.join(get_package_share_directory("luggage_description"), "config", name)
+    if hardware:
+        from luggage_description.runtime_identity import scene_revision_from_path
+        epoch["frame_scene_revision"] = scene_revision_from_path(scene)
     mode = LaunchConfiguration("pickup_mode")
     local = IfCondition(LaunchConfiguration("pickup_in_process")).evaluate(context)
     evidence = LaunchConfiguration("pickup_evidence_dir").perform(context)
@@ -24,6 +33,7 @@ def _nodes(context, base_pp, semantic):
     compressed = override.lower() in ("true", "1", "yes", "on")
     pp = [base_pp, LaunchConfiguration("preprocessor_config")]
     segmentation = {
+        **epoch,
         "use_sim_time": sim_time, "pickup_mode": mode,
         "device": LaunchConfiguration("semantic_device"),
         "self_body_camera_frame": _value("self_body_camera_frame", str),
@@ -34,11 +44,11 @@ def _nodes(context, base_pp, semantic):
     }
     from luggage_perception.pickup_parameters import detector_parameters
     detection = detector_parameters(
-        scene=LaunchConfiguration("scene_tf_config"), sim_time=sim_time, semantic=True,
+        scene=scene, sim_time=sim_time, semantic=True,
         mode=mode, top_surface_mode=_value("top_surface_mode", str),
         publish_domain=_value("publish_suction_top_domain", bool),
         cloud_max_age_sec=_value("cloud_max_age_sec", float))
-    detection.update(pickup_evidence_dir=ParameterValue(evidence, value_type=str),
+    detection.update(**epoch, pickup_evidence_dir=ParameterValue(evidence, value_type=str),
                      estimate_retry_count=_value("estimate_retry_count", int),
                      estimate_retry_period_sec=_value("estimate_retry_period_sec", float),
                      crop_to_workspace=False)
@@ -68,19 +78,20 @@ def _nodes(context, base_pp, semantic):
     return [
         stage("sensor_preprocessor", [*pp, camera]),
         stage("semantic_segmenter", [semantic, segmentation]),
-        stage("semantic_point_filter", [semantic, {"use_sim_time": sim_time}]),
+        stage("semantic_point_filter", [semantic, {"use_sim_time": sim_time, **epoch}]),
         stage("luggage_detector", [detection]),
     ]
 
 
 def generate_launch_description():
     perc_share = get_package_share_directory('luggage_perception')
-    desc_share = get_package_share_directory('luggage_description')
     base_pp = os.path.join(perc_share, 'config', 'sensor_preprocessor.yaml')
     semantic = os.path.join(perc_share, 'config', 'semantic_segmenter.yaml')
     return LaunchDescription([
+        DeclareLaunchArgument('hardware_pickup', default_value='false',
+                              description='Subscribe to the planning host hardware pickup epoch.'),
         DeclareLaunchArgument('use_sim_time', default_value='false'),
-        DeclareLaunchArgument('scene_tf_config', default_value=os.path.join(desc_share, 'config', 'scene_tf_deploy_update.yaml')),
+        DeclareLaunchArgument('scene_tf_config', default_value=''),
         DeclareLaunchArgument('preprocessor_config', default_value=os.path.join(perc_share, 'config', 'preprocessor_d555_orin.yaml')),
         DeclareLaunchArgument('semantic_device', default_value='cuda'),
         DeclareLaunchArgument('pickup_in_process', default_value='false'),

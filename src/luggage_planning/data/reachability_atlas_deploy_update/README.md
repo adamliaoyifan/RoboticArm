@@ -7,6 +7,14 @@ and `reachability_scene_hash` `b3d71280f11e618c3393fb1b315095f7`, so the
 loaders refuse it until it is resampled and requalified. Do not regenerate the
 receipt to make it match.
 
+For plan-only diagnostics, the Humble deploy manifest binds the original
+sampled scene from commit `6cced2d7` under
+`luggage_description/config/diagnostics/scene_tf_deploy_update.yaml`.
+The manifest verifies the sampled `robot_description.xml` separately from
+the current expanded launch model. This archive grants no qualification
+for the current scene. Joint operation uses `site_asset_manifest.yaml`
+with the atlas disabled.
+
 Resampled on 2026-11-11 against the current source scene/model after deployment
 cleanup and explicit user confirmation of the approximately 1.059 m base-to-ULD
 translation. This is an empty-load, suction_contact_frame, container-directed

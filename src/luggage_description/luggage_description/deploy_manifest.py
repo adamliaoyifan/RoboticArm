@@ -3,12 +3,12 @@
 ROS-free. The manifest is the machine-readable inventory of everything
 the deploy cell freezes: scene file, seven-face container geometry,
 expanded hardware URDF, SRDF, planning group / tool link / ordered
-joints / tool transform, and one entry per payload atlas without retired route graphs (schema v2). Schema v1 still requires and
-verifies its original graphs. Every hash is MEASURED from the bytes of the file
-the entry names -- nothing is copied from a launch argument or from an
-expected value a caller declared. ``validate_deploy_manifest`` repeats
-those measurements on the consumer side, so a tampered asset is a named
-identity rejection instead of a silent mismatch.
+joints / tool transform, and any required atlas files. Schema v3 binds
+the hardware profile and allows explicit no-atlas operation. Schema v2
+retired route graphs. Schema v1 still requires and verifies its original
+graphs. The generator measures each hash from the referenced file.
+``validate_deploy_manifest`` repeats those measurements on the consumer
+side and reports the name of any asset that changed.
 
 File references are package-anchored (``package`` + package-relative
 POSIX ``path``) and resolved by a caller-supplied ``resolve`` callable,
@@ -21,12 +21,40 @@ from __future__ import division
 import hashlib
 import math
 import xml.etree.ElementTree as ElementTree
+from pathlib import Path
+
+import yaml
 
 from .runtime_profile import canonical_hash, reject
 
 #: Schema identity of this manifest format.
 LEGACY_DEPLOY_MANIFEST_SCHEMA = "luggage.deploy_manifest/1"
-DEPLOY_MANIFEST_SCHEMA = "luggage.deploy_manifest/2"
+GRAPH_FREE_SCHEMA = "luggage.deploy_manifest/2"
+DEPLOY_MANIFEST_SCHEMA = "luggage.deploy_manifest/3"
+
+# Relative paths are part of the profile. A similarly named simulation
+# resource cannot be substituted by editing the manifest.
+SITE_SCENE = "config/scene_tf_site_20261210.yaml"
+DIAGNOSTIC_SCENE = "config/diagnostics/scene_tf_deploy_update.yaml"
+ATLAS_DIR = "data/reachability_atlas_deploy_update"
+ATLAS_BASENAME = "s20_container_collision_aware"
+
+
+def profile_files(atlas_enabled):
+    files = {
+        "scene": ("luggage_description", DIAGNOSTIC_SCENE if atlas_enabled else SITE_SCENE),
+        "srdf": ("luggage_description", "config/S20_with_camera.srdf"),
+        "urdf": ("luggage_planning", "data/hardware/" + (
+            "deploy_update.xml" if atlas_enabled else "site_20261210.xml")),
+        "atlas_config": ("luggage_planning", "config/atlas_runtime_" + (
+            "deploy_update.yaml" if atlas_enabled else "disabled.yaml")),
+        "contact_model": ("luggage_description", "config/suction_contact_model.yaml"),
+        "kinematics": ("elfin_moveit_config", "config/kinematics.yaml"),
+    }
+    if atlas_enabled:
+        files["atlas_urdf"] = ("luggage_planning", ATLAS_DIR + "/robot_description.xml")
+    return files
+
 
 #: Payload envelopes frozen by ST09-PD (length, width, height metres),
 #: matching the atlas basenames built by the campaign.
@@ -182,7 +210,7 @@ def file_entry_for(package, rel_path, abs_path):
 
 def build_deploy_manifest(*, scene, urdf, srdf, atlas_entries, resolve,
                           provenance, payload_envelopes=None,
-                          schema=DEPLOY_MANIFEST_SCHEMA):
+                          schema=DEPLOY_MANIFEST_SCHEMA, atlas_enabled=True):
     """Assemble the manifest record, measuring every hash on the way in.
 
     ``scene``/``urdf``/``srdf`` are ``(abs_path, package_rel_path)``
@@ -208,7 +236,6 @@ def build_deploy_manifest(*, scene, urdf, srdf, atlas_entries, resolve,
         urdf_text, "elfin_base_link", "suction_contact_frame")
 
     from .container_geometry import descriptor_from_scene_config
-    import yaml
     with open(scene_path, encoding="utf-8") as stream:
         scene_config = yaml.safe_load(stream) or {}
     geometry = descriptor_from_scene_config(scene_config)
@@ -263,10 +290,15 @@ def build_deploy_manifest(*, scene, urdf, srdf, atlas_entries, resolve,
         "payload_envelopes": [
             [float(v) for v in size]
             for size in (DEPLOY_PAYLOAD_ENVELOPES
-                         if payload_envelopes is None
-                         else payload_envelopes)],
+                         if payload_envelopes is None and schema != DEPLOY_MANIFEST_SCHEMA
+                         else payload_envelopes or [])],
         "atlas": entries,
     }
+    if schema == DEPLOY_MANIFEST_SCHEMA:
+        manifest["atlas_enabled"] = atlas_enabled
+        for key, (package, name) in profile_files(atlas_enabled).items():
+            if key not in manifest:
+                manifest[key] = file_entry_for(package, name, resolve(package, name))
     return validate_deploy_manifest(manifest, resolve)
 
 
@@ -281,7 +313,7 @@ def validate_deploy_manifest(manifest, resolve):
     """
     if not isinstance(manifest, dict):
         reject("INVALID_MANIFEST", "manifest", "mapping", manifest)
-    if manifest.get("schema") not in (DEPLOY_MANIFEST_SCHEMA, LEGACY_DEPLOY_MANIFEST_SCHEMA):
+    if manifest.get("schema") not in (DEPLOY_MANIFEST_SCHEMA, GRAPH_FREE_SCHEMA, LEGACY_DEPLOY_MANIFEST_SCHEMA):
         reject("MANIFEST_SCHEMA_MISMATCH", "schema",
                DEPLOY_MANIFEST_SCHEMA, manifest.get("schema"))
     for section in ("generated", "scene", "geometry", "urdf", "srdf",
@@ -315,13 +347,15 @@ def validate_deploy_manifest(manifest, resolve):
                "suction_contact_frame", planning.get("tool_link"))
 
     expected_entries = 1 + len(manifest["payload_envelopes"])
+    if manifest["schema"] == DEPLOY_MANIFEST_SCHEMA and manifest.get("atlas_enabled") is False:
+        expected_entries = 0
     if len(manifest["atlas"]) != expected_entries:
         reject("ATLAS_ENTRY_COUNT_MISMATCH", "atlas",
                "%d entries (empty + %d payloads)" % (
                    expected_entries, len(manifest["payload_envelopes"])),
                len(manifest["atlas"]))
     for entry in manifest["atlas"]:
-        label = "atlas[%s]" % (entry.get("basename") or "?")
+        label = "atlas[%s]" % (entry.get("basename") if isinstance(entry, dict) else "?")
         if not isinstance(entry, dict) or not entry.get("basename"):
             reject("INVALID_MANIFEST", label, "basename entry", entry)
         _check_file(entry.get("npz") or {}, resolve, label + ".npz")
@@ -338,12 +372,87 @@ def validate_deploy_manifest(manifest, resolve):
         elif "graph" in entry:
             reject("RETIRED_GRAPH_ASSET", label + ".graph", "absent in schema v2", entry["graph"])
 
+    if manifest["schema"] == DEPLOY_MANIFEST_SCHEMA:
+        _validate_profile(manifest, resolve)
     semantics = manifest["semantics"]
     for key, value in DEPLOY_SEMANTICS.items():
         if semantics.get(key) != value:
             reject("MANIFEST_SEMANTICS_MISMATCH", "semantics." + key,
                    value, semantics.get(key))
     return dict(manifest)
+
+
+def _require(field, expected, actual):
+    if actual != expected:
+        reject("MANIFEST_IDENTITY_MISMATCH", field, expected, actual)
+
+
+def _validate_profile(manifest, resolve):
+    from .container_geometry import descriptor_from_scene_config
+    from .runtime_identity import actuated_joint_names, sha256_text
+
+    enabled = manifest.get("atlas_enabled")
+    if type(enabled) is not bool:
+        reject("INVALID_MANIFEST", "atlas_enabled", "boolean", enabled)
+    paths = {}
+    for key, ref in profile_files(enabled).items():
+        entry = manifest.get(key)
+        if not isinstance(entry, dict):
+            reject("MISSING_MANIFEST_SECTION", key, "file record", entry)
+        _require(key, ref, (entry.get("package"), entry.get("path")))
+        if key not in ("scene", "urdf", "srdf"):
+            _check_file(entry, resolve, key)
+        paths[key] = Path(resolve(*ref))
+
+    scene = yaml.safe_load(paths["scene"].read_bytes())
+    _require("scene_revision_md5", md5_file(paths["scene"]), manifest["scene"].get("scene_revision_md5"))
+    _require("geometry", descriptor_from_scene_config(scene).descriptor(include_hash=True), manifest["geometry"])
+    xml = paths["urdf"].read_text(encoding="utf-8")
+    joints = actuated_joint_names(xml)
+    _require("S20 joint order", ["elfin_joint%d" % i for i in range(1, 7)], joints)
+    _require("joint_names", joints, manifest["urdf"]["joint_names"])
+    _require("base_link", "elfin_base_link", manifest["planning"].get("base_link"))
+    _require("tool_transform_identity", fixed_link_transform(xml, "elfin_base_link", "suction_contact_frame"),
+             manifest["planning"].get("tool_transform_identity"))
+    semantic = semantic_srdf_text(paths["srdf"].read_text(encoding="utf-8"))
+    _require("semantic_sha256", sha256_text(semantic), manifest["srdf"].get("semantic_sha256"))
+    config = yaml.safe_load(paths["atlas_config"].read_bytes())
+    if not isinstance(config, dict):
+        reject("INVALID_MANIFEST", "atlas_config", "mapping", config)
+    if config.get("enabled") is not enabled:
+        reject("INVALID_MANIFEST", "atlas_config.enabled", enabled, config.get("enabled"))
+    if not enabled:
+        _require("payload_envelopes", [], manifest["payload_envelopes"])
+        _require("atlas_config", {"enabled": False, "motion": {"enabled": False}}, config)
+        if "atlas_urdf" in manifest:
+            reject("INVALID_MANIFEST", "atlas_urdf", "absent", manifest["atlas_urdf"])
+        return
+    _require("atlas_dir", ATLAS_DIR.removeprefix("data/"), config.get("atlas_dir"))
+    _require("basename", ATLAS_BASENAME, config.get("basename"))
+    _require("atlas_file", "", config.get("atlas_file"))
+    _require("hash_policy", "strict", config.get("hash_policy"))
+    for payload in manifest["payload_envelopes"]:
+        if (not isinstance(payload, list) or len(payload) != 3
+                or any(type(v) not in (float, int) or not math.isfinite(v) or v <= 0 for v in payload)):
+            reject("INVALID_MANIFEST", "payload_envelopes", "positive finite dimensions", payload)
+    for entry, payload in zip(manifest["atlas"], [None, *manifest["payload_envelopes"]]):
+        base = ATLAS_BASENAME
+        if payload is not None:
+            base += "_payload_%.2fx%.2fx%.2f" % tuple(payload)
+        _require("atlas.payload", payload, entry.get("payload", "missing"))
+        _require("atlas.basename", base, entry["basename"])
+        for key, suffix in (("npz", ".npz"), ("meta", ".yaml")):
+            _require("atlas." + key, ("luggage_planning", ATLAS_DIR + "/" + base + suffix),
+                     (entry[key]["package"], entry[key]["path"]))
+        meta = yaml.safe_load(Path(resolve("luggage_planning", entry["meta"]["path"])).read_bytes())
+        if not isinstance(meta, dict) or not isinstance(meta.get("dependencies"), dict):
+            reject("INVALID_MANIFEST", "atlas.dependencies", "mapping", meta)
+        deps = meta["dependencies"]
+        _require("atlas.scene_tf_hash", md5_file(paths["scene"]), deps.get("scene_tf_hash"))
+        _require("atlas.urdf_hash", md5_file(paths["atlas_urdf"]), deps.get("urdf_hash"))
+        if not isinstance(meta.get("payload"), dict) or meta["payload"].get("enabled") is not (payload is not None):
+            reject("INVALID_MANIFEST", "atlas.payload", payload, meta.get("payload"))
+        _require("atlas.payload.size", payload, meta["payload"].get("size"))
 
 
 def _check_file(section, resolve, label, extra_hashes=()):

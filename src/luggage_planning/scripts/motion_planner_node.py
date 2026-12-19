@@ -195,16 +195,21 @@ class MotionPlannerNode(Node):
         # Reachability-atlas IK seed chain (shared yaml; overridable).
         self.declare_parameter("atlas_runtime_config", "")
         scene_path = str(self.get_parameter("scene_tf_config").value or "")
+        hardware_pickup = self.declare_parameter("hardware_pickup", False).value
+        atlas_path = str(self.get_parameter("atlas_runtime_config").value or "")
+        if hardware_pickup and (not scene_path or not atlas_path):
+            raise ValueError("Hardware planning requires explicit scene and atlas settings")
         scene_path = resolve_scene_tf_config_path(scene_path or None)
-        atlas_cfg = load_atlas_runtime_for_scene(
-            scene_path,
-            str(self.get_parameter("atlas_runtime_config").value) or None)
+        atlas_cfg = load_atlas_runtime_for_scene(scene_path, atlas_path or None)
         for ros_name, _path, _cast in PARAM_SPEC:
             default = atlas_cfg
             for key in _path:
                 default = default[key]
             self.declare_parameter(ros_name, default)
         apply_ros_overrides(self, atlas_cfg)
+        if hardware_pickup:
+            from luggage_planning.deploy.deploy_profile import require_hardware_atlas_config
+            require_hardware_atlas_config(atlas_cfg, self.get_parameter("enable_joint_operation").value)
         self._atlas_cfg = atlas_cfg
         self._atlas_cache = {}
         self._urdf_identity = UrdfIdentity(self)
@@ -228,9 +233,16 @@ class MotionPlannerNode(Node):
         self.create_subscription(
             String, "/luggage/cargo_map/surface_2d",
             self._on_surface, map_qos, callback_group=self._group)
-        self.create_subscription(
-            String, "/luggage/current_box", self._on_current_box, map_qos,
-            callback_group=self._group)
+        self.hardware_epoch = None
+        if hardware_pickup:
+            if self.declare_parameter("frame_scene_revision", "").value != self._scene_tf_hash:
+                raise ValueError("HARDWARE_SCENE_CHANGED")
+            from luggage_perception.ros_hardware_pickup import subscribe_epoch
+            self.hardware_epoch = subscribe_epoch(self, self._scene_tf_hash)
+        else:
+            self.create_subscription(
+                String, "/luggage/current_box", self._on_current_box, map_qos,
+                callback_group=self._group)
         # Failure-capture caches: raw messages only, decoded at dump time.
         # The semantic cloud feeds the cargo map (occupancy provenance);
         # the preprocessed depth is the sensor frame underneath it.

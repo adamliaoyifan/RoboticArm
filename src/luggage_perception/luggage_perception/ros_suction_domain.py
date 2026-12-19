@@ -77,6 +77,9 @@ def observed_domain_for_detection(detection, evaluation):
 
 def require_matching_detection(record, detection, *, generation, contact_model_hash):
     """Consumer binds this domain to an independently supplied observation."""
+    if any((candidate.instance_id, candidate.generation) != (record.instance_id, record.generation)
+           for candidate in detection.suction_candidates):
+        raise ValueError('suction candidate and observed domain identities disagree')
     p,q = detection.pose.position,detection.pose.orientation
     stamp_ns = int(detection.header.stamp.sec)*10**9+int(detection.header.stamp.nanosec)
     if (not detection.top_surface_valid or not detection.height_valid

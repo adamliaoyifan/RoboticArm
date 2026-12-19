@@ -1,0 +1,4 @@
+# Joint operations have no qualified site atlas.
+enabled: false
+motion:
+  enabled: false
