@@ -82,13 +82,25 @@ prediction on the next request.
 
 ### Vertical motion in the observed simulation
 
-For a single observed box with the adaptive policy, compare layouts after
-peak height by multiplying measured support ratio by one plus the remaining
+For single-box packing, divide the proposal budget among support heights
+whose summed patch area can meet the measured contact threshold. The exact
+union still determines admission. Scan centers from deep to shallow along
+container X. With partial support and wrist reach enabled, keep the deepest
+bindable pose per footprint-wide Y lane and sample fallback depths at least
+a quarter footprint length apart. The beam preserves distinct depths within
+each footprint orientation because wrist reach alone cannot establish entry IK.
+
+For a single observed box with the adaptive policy, prefer the lowest support
+height first. After the existing raised-entrance, exposed-area and peak-height
+comparisons, prefer deeper centers. At equal depth, fill a pocket extending
+past either projected opening post before occupying the doorway corridor.
+Project the aperture into container Y using the supplied opening transform.
+Then multiply measured support ratio by one plus the remaining
 same-level footprint area in units of this box's area. Use the union of the
 other admitted, grasp-bindable footprints in the bounded batch, excluding
 those that intersect the selected footprint's touched cells. Duplicate
-headings and overlapping samples count only once. Break ties by support ratio
-then entrance volume. Quantize both dimensionless scores to 1e-6.
+headings and overlapping samples count only once. Break ties by support ratio,
+release-edge count and entrance volume. Quantize both dimensionless scores to 1e-6.
 
 Under equal peak height and both support scores, the observed adaptive ranking
 adds one release-edge tie-break before entrance volume. For each candidate it
@@ -113,7 +125,8 @@ This ranks options on the observed floor and on stacks alike. It uses no
 future arrival, preferred wall, absolute height or box count from the scene.
 The proxy gives no guarantee of a future route. No choice bypasses motion,
 certification, unknown-space or support checks. Multi-box lookahead and
-historical replays retain their existing order.
+historical `replay_first_attempt` requests retain their original depth order.
+Replaying a frozen `decide` request exercises current packing policy.
 
 After a blocked LiDAR approach, the same `top_fresh` policy can propose
 a measured-joint wrist turn. Prefer a view covering the whole deficit,

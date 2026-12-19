@@ -48,6 +48,9 @@ def replay_pedestal_contact(core, folder, scene, failure, expected_valid):
 def test_lift_until_clear_then_descend_with_same_grasp(tmp_path):
     replay = json.loads((ARCHIVE / 'replay_input.json').read_text())
     old = json.loads((ARCHIVE / 'core_result.json').read_text())['attempts'][0]
+    # The archive predates admission's normalization of full contact.
+    assert old['placement']['support_ratio'] == math.nextafter(1., 0.)
+    old['placement']['support_ratio'] = 1.
     assert old['motion_failure']['segment_index'] == 67
     assert old['motion_failure']['segment_count'] == 91
     original = Path(replay['scene_cdr_path']).read_bytes()

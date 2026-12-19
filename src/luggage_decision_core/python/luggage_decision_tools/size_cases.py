@@ -238,7 +238,7 @@ def restore_size(matrix, item_id, *, replay_tools, restore_tools, history=False)
     return fixture
 
 
-CONFIG_SHA256 = '977b80e85ae8781c2d353605f00bf3cbd55d3b54ea0f0f3e1ab7f2df9a0dbb43'
+CONFIG_SHA256 = '74a40dc5673b6e7cda6c3cdb18e528c9b9ac147a15b90f19fe1d2e6790e551bc'
 
 
 def size_identity(request, receipt, quality, config_sha256):

@@ -94,8 +94,17 @@ def measured_direction(case_root):
         max(int(domain.size_u), int(domain.size_v)) * float(domain.cell_size_m))
 
 
+# The archived successful decisions were flush with the entrance wall.
+# Pin the new complete floor envelopes so heading changes remain observable.
+DEEP_FLOOR = {
+    'C1': [-.385, -.965, .53, -.01853212525283704, -.4717648947929801, .7759392649462091],
+    'C3': [-.24071735073969303, -.025, .53, .255, .35359576907970114, .7758701522826084],
+    'C4': [-.30054790136669635, -.965, .53, .195, -.5890821258871392, .7759342977618948],
+}
+
+
 @pytest.mark.parametrize('case', sorted(CASES))
-def test_recorded_decision_replays_unchanged(core, tmp_path, case):
+def test_recorded_decision_replays_deep_first(core, tmp_path, case):
     case_root = CASES[case]
     if not (case_root/'world/operation/prepare/cpp').is_dir():
         pytest.skip(f'archive absent: {case_root}')
@@ -110,8 +119,9 @@ def test_recorded_decision_replays_unchanged(core, tmp_path, case):
     expected = recorded.get('selected', {}).get('placement')
     if expected:
         assert chosen is not None
-        assert max(abs(a-b) for a, b in
-                   zip(chosen['lower']+chosen['upper'], expected['lower']+expected['upper'])) < 1e-9
+        assert chosen['lower'][0] > expected['lower'][0]
+        assert chosen['lower']+chosen['upper'] == pytest.approx(DEEP_FLOOR[case], abs=1e-9)
+        assert result['raw_minimum_m'] >= .002
         # Recorded C1-C4 decide the first body on the calibrated floor; the
         # direction gate must not touch that decision.
         assert abs(chosen['lower'][2] - FLOOR_Z) < 1e-9
@@ -153,16 +163,15 @@ def test_measured_direction_reaches_the_planner(core, tmp_path):
     refused = replay(core, tmp_path, folder.parent, tampered)
     assert refused['status'] == 'INPUT_INVALID'
     assert 'UNSUPPORTED_MEASURED_DIRECTION_KIND' in refused['reason']
-    # The measured value itself keeps the recorded floor decision identical.
+    # The measured value itself keeps the deep-first floor decision identical.
     carried = dict(payload)
     carried['boxes'][0]['bearing_direction'] = evidence
     result = replay(core, tmp_path, folder.parent, carried)
     assert result['status'] != 'INPUT_INVALID', result
     assert result['complete'] == recorded['complete']
     chosen = result['selected']['placement']
-    expected = recorded['selected']['placement']
-    assert max(abs(a-b) for a, b in
-               zip(chosen['lower']+chosen['upper'], expected['lower']+expected['upper'])) < 1e-9
+    assert chosen['lower']+chosen['upper'] == pytest.approx(DEEP_FLOOR['C1'], abs=1e-9)
+    assert result['raw_minimum_m'] >= .002
 
 
 def test_recorded_undirected_stack_is_refused(core, tmp_path):

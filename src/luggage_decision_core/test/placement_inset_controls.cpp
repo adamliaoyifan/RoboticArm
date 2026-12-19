@@ -62,8 +62,51 @@ core::Placement placement_at(const core::Box& box,double lower_x,double lower_y,
 
 bool near(double a,double b,double epsilon=1e-9) { return std::abs(a-b)<=epsilon; }
 
+void check_packing_order() {
+  auto scene=inset_scene(0.);
+  auto box=inset_box();
+  auto more=[] { return true; };
+  for (int i=0;i<32;++i) {
+    const double z=.6+i*.01;
+    scene.supports.push_back({{{0.,0.,z},{.01,.01,z}},z,true,"sliver"});
+  }
+  const auto batch=core::PlacementRegions().generate(scene,box,32,more);
+  require(std::count_if(batch.placements.begin(),batch.placements.end(),
+                        [](const auto& p){return p.directed_yaw_deg==0;})>=4,
+          "slivers must not consume floor quota");
+  core::SearchConfig config;
+  config.placements_per_box=32;
+  box.world_from_pick_box.translation()=core::Vector3(-2.,-.7,.65);
+  const auto ranked=core::select_lookahead(scene,{box},config,more);
+  require(!ranked.empty() && ranked.front().first.placement.envelope.upper.x()>.72,
+          "deep floor beats shorter pickup travel");
+
+  // Only yaw zero can stack here. A one-slot region can borrow unused
+  // headings for the other lane, even though its shallow edge is closer.
+  scene.supports.resize(1);
+  auto& top=scene.supports.front();
+  top.bounds.lower.z()=top.bounds.upper.z()=top.z_container=.79;
+  top.measured_direction=core::DirectionEvidence{0.,"body_slope",.01,.9};
+  scene.release_reach=core::WristReach{{-1.,0.,.7},{0.,0.,0.},2.};
+  config.placements_per_box=4;
+  config.vertical.adaptive=true;
+  config.vertical.release_gap_candidates_m={.05};
+  const auto picks=core::select_lookahead(scene,{box},config,more,
+                                         {true,Eigen::Vector2d(-1.,.8)});
+  require(picks.size()>=2,"retain spare lateral approaches");
+  const auto& first=picks.front().first.placement;
+  require(first.envelope.upper.x()>.72 && first.envelope.upper.y()>.8 &&
+          first.stack_alternated && first.support_ratio==1.,
+          "deep blind pocket before open corridor");
+  require(std::any_of(picks.begin(),picks.end(),[&](const auto& pick){
+    const auto& p=pick.first.placement;
+    return near(p.envelope.upper.x(),first.envelope.upper.x()) && p.envelope.upper.y()<.8;
+  }),"equal-depth corridor remains available");
+}
+
 int main() {
   try {
+    check_packing_order();
     constexpr double margin=.02,inset=.03,edge=margin+inset;
     core::Box box=inset_box();
     auto more=[](){return true;};

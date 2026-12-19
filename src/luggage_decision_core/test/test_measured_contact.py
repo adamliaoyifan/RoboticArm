@@ -73,11 +73,13 @@ def test_region_quota_preserves_full_contact_over_earlier_partial_edges():
     geometry['hull']['upper'] = [1., .3, 2.]
     geometry['min_support_ratio'] = _default_params()['min_support_ratio']
     top = geometry['supports'][0]
-    geometry['supports'] = [dict(top, lower=[0., 0., .79], upper=[.16, .3, .79], z_container=.79,
+    geometry['supports'] = [dict(top, lower=[.84, 0., .79], upper=[1., .3, .79], z_container=.79,
                                  measured_direction=dict(PATCH_DIRECTION))]
-    for i in range(21):
-        geometry['supports'].append(dict(top, lower=[.16 + i*.04, 0., .81],
-                                         upper=[.16 + (i+1)*.04, .3, .81], z_container=.81,
+    # The .79 sliver no longer halves the quota. Keep enough full contacts
+    # to saturate all 16 slots, with partial edges on the deep side first.
+    for i in range(42):
+        geometry['supports'].append(dict(top, lower=[i*.02, 0., .81],
+                                         upper=[(i+1)*.02, .3, .81], z_container=.81,
                                          measured_direction=dict(PATCH_DIRECTION)))
     candidates = call(dict(operation='placements', scene=geometry,
                            box=box(bearing_direction=dict(BOX_DIRECTION))))['placements']

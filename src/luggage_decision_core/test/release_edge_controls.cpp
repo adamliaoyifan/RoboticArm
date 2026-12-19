@@ -88,12 +88,13 @@ int main() {
                                                               p.admissible_gaps_m.empty()?.05:p.admissible_gaps_m.front()});
     require(risky>0,"generated batches must still contain fragile-type candidates");
     require(!both.placements.empty(),"nothing in the batch is rejected by the risk count");
-    // Pinned region: one support layer, quota one, and a patch that covers the
-    // fragile footprint plus the +10 mm clearing shift and nothing else. The
+    // Deep-first would otherwise pick the far patch edge directly. Block
+    // that edge while leaving the fragile pose and its clearing shift free. The
     // shifted center may only appear in the adaptive batch that proposes it.
     auto pinned=volume3_scene();
     pinned.supports.clear();
-    pinned.supports.push_back({{{-.205,-.05,.53},{.3011,.45,.53}},.53,true,"floor-evidence"});
+    pinned.supports.push_back({{{-.205,-.05,.53},{.33,.45,.53}},.53,true,"floor-evidence"});
+    pinned.blocked.push_back({{.315,-.05,.53},{.35,.45,1.}});
     core::SearchConfig adaptive=config;
     adaptive.placements_per_box=4;
     auto shift_batch=core::PlacementRegions().generate(pinned,box,adaptive.placements_per_box,more,

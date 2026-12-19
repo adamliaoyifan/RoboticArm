@@ -13,7 +13,8 @@ class PlacementRegions {
   // Empty release_gap_candidates_m means the legacy single 50 mm release offset.
   PlacementBatch generate(const SceneGeometry&, const Box&, std::size_t limit,
                           const std::function<bool()>& may_continue,
-                          const std::vector<double>& release_gap_candidates_m = {}) const;
+                          const std::vector<double>& release_gap_candidates_m = {},
+                          bool deep_first=true) const;
   bool admit(const SceneGeometry&, const Box&, Placement&) const;
 };
 std::vector<Binding> bind_grasps(const SceneGeometry&, const Box&, const Placement&,
@@ -38,6 +39,11 @@ struct Selection {
   double entrance_volume_m3 = 0.;
   double first_motion_proxy_m = 0.;
 };
+struct PackingOrder {
+  bool deep_first=true;
+  std::optional<Eigen::Vector2d> opening_y;
+};
 std::vector<Selection> select_lookahead(const SceneGeometry&, const std::vector<Box>&,
-                                      const SearchConfig&, const std::function<bool()>&);
+                                      const SearchConfig&, const std::function<bool()>&,
+                                      PackingOrder order={});
 }  // namespace luggage_decision_core

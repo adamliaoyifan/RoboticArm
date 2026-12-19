@@ -156,10 +156,14 @@ def five_box_scene():
 
 
 @pytest.mark.parametrize('dimensions', [(.42, .68, .27), (.37, .58, .24)])
-def test_d01_equal_top_area_defers_to_entrance_occupancy(core, dimensions):
+def test_d01_equal_top_area_prefers_deeper_center(core, dimensions):
     request = dict(operation='select', scene=five_box_scene(), boxes=[box(dimensions=dimensions)])
     rows = core.call(request)['selections']
-    assert [s['placement']['directed_yaw_deg'] for s in rows] == [90, 270, 180, 0]
+    # The old shallow edge made the longer X footprint overlap less entrance.
+    # Against the back wall the shorter X footprint puts its center deeper.
+    assert [s['placement']['directed_yaw_deg'] for s in rows] == [180, 0, 90, 270]
+    assert [s['placement']['container_from_box']['translation'][0] for s in rows] == pytest.approx(
+        [.725 - dimensions[i] / 2 for i in (0, 0, 1, 1)])
     assert all(s['predicted_volume_m3'] == pytest.approx(math.prod(dimensions)) for s in rows)
     assert core.call(request)['selections'] == rows
 

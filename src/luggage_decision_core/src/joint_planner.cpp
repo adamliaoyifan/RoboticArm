@@ -151,7 +151,13 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
   JointDraft result;
   const auto pedestal=base.pedestal_bounds_world();
   geometry.release_reach=base.wrist_reach();
-  const auto selections=select_lookahead(geometry,boxes,config,more);
+  // Project the aperture onto container Y, including a reversed or tilted frame.
+  const auto axis=opening.container_from_opening.linear().row(1).tail<2>();
+  const double center=opening.container_from_opening.translation().y()+
+                      axis.dot(opening.upper_uv+opening.lower_uv)/2.;
+  const double half=axis.cwiseAbs().dot(opening.upper_uv-opening.lower_uv)/2.;
+  const PackingOrder order{!replay_first_attempt_only,Eigen::Vector2d(center-half,center+half)};
+  const auto selections=select_lookahead(geometry,boxes,config,more,order);
   const auto rounds=binding_rounds(geometry,boxes,selections,more,config.vertical);
   for (const auto& round : rounds) {
     if (!more()) break;
