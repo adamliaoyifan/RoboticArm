@@ -84,7 +84,7 @@ for run in {0..5}; do
             F="$path/replay" taskset -c 6,7 bash "$F/buffer.sh" > "$path/replay/log" 2>&1
             activate "$tree"
             export DETECTOR_SESSION_EVIDENCE="$path/detector" ROS_LOG_DIR="$path/ros"
-            taskset -c 6,7 python3 -B "$here/session_probe.py" > "$path/session.log" 2>&1
+            taskset -c 6 python3 -B "$here/session_probe.py" > "$path/session.log" 2>&1
         )
     done
 done
