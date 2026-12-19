@@ -383,12 +383,15 @@ def test_actual_rpc_response_corruption_cannot_grant_positive(actual_ros,pinned,
 def test_timed_out_real_rpc_remains_owned_until_response(actual_ros,pinned,monkeypatch):
     from rclpy.serialization import serialize_message
     f=actual_ros;original=f.handler.store.check;entered=threading.Event();release=threading.Event()
+    deadlines = {'client': time.monotonic() + .05}
+
     def delayed(*a,**kw):
+        deadlines['server'] = kw['deadline']
         value=original(*a,**kw);entered.set()
         assert release.wait(3.), 'test did not release pending service'
         return value
     monkeypatch.setattr(f.handler.store,'check',delayed)
-    first=check(f,pinned,deadline=time.monotonic()+.05)
+    first=check(f,pinned,deadline=deadlines['client'])
     assert entered.wait(1.)
     try:
         assert not first.accepted
@@ -399,9 +402,16 @@ def test_timed_out_real_rpc_remains_owned_until_response(actual_ros,pinned,monke
             deadline=time.monotonic()+1.,cancelled=lambda:False)
         assert not retained.retained and 'BACKEND_BUSY' in retained.reason
         assert len(f.records)==before+1 # no overlapping RPC on the other client
+        remaining = deadlines['server'] - f.handler.clock()
+        if remaining > 0:
+            time.sleep(remaining)
+        deadlines['release'] = f.handler.clock()
+        (f.directory / 'timeout.json').write_text(json.dumps(deadlines, indent=2))
+        assert deadlines['release'] >= max(deadlines['client'], deadlines['server'])
     finally:release.set()
     future=f.port._inflight[f.port.check_client];end=time.monotonic()+2.
     while not future.done() and time.monotonic()<end:time.sleep(.01)
     assert future.done()
     f.record('late_actual_contact_response',serialize_message(future.result()))
     assert not future.result().accepted
+    assert future.result().reason.endswith('FROZEN_ACTUAL_CONTACT_SOURCE_CHANGED_OR_DEADLINE')
