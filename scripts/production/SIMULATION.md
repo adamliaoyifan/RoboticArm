@@ -42,13 +42,15 @@ original receipt and seal digest when archiving a run.
 
 ## Development time allowance
 
-For a started Newton, MuJoCo or Isaac Lab cycle the outer driver now allows
-twice the sum of the entry survey and all per-box budgets. Use
+For a started Newton, MuJoCo or Isaac Lab cycle with `--sim-pickup-truth`,
+the outer driver allows twice the sum of the entry survey and all per-box
+budgets unless you supply an explicit override. Other cycles keep the
+standard budget. Use
 `--driver-timeout-s 3600` to set an explicit total wall allowance in seconds.
 Read `session_budget.driver_s` in the manifest. Readiness, stalled clock,
 overall action budgets, trajectory certification and physics step limits keep
 their existing deadlines. Gazebo keeps its existing defaults.
-The stepped simulation motion node allows 120 seconds of wall time to
+Only the explicit truth mode sets the motion node wait to 120 wall seconds to
 confirm a 0.5 second stable joint interval on the simulation clock. The
 velocity tolerance and enclosing action deadline still apply.
 
@@ -63,15 +65,34 @@ Use the [development runbook](../../docs/runbooks/sim-chain-development.md)
 for a build, launch and independent review. Add `--sim-pickup-truth` to a
 started Newton, MuJoCo or Isaac Lab cycle with `--newton-sensors both`.
 This option excludes `--eval-declared-size`. Set `ELFIN_LIDAR_RAY_TIMING=per_ray`
-and `ELFIN_LIDAR_GEOMETRY=double` for the tested scan profile.
+and `ELFIN_LIDAR_GEOMETRY=double` before launching. MuJoCo and Isaac Lab
+truth acceptance requires both settings in the recorded frames and manifest.
+An absent, mixed or downgraded scan profile fails that check.
 
 This mode obtains pickup size, position, orientation and the suction surface
-from the active simulated mesh and pose. It keeps RGB-D publication and
+from the active simulated mesh and pose. The active box must stay supported
+and settled for 100 ms of simulation time before detection. A changed
+generation or interrupted series resets this interval. It keeps RGB-D publication and
 calibration, bypasses YOLO, and still uses LiDAR OCC for placement.
 Read `size_source=simulation_truth` and the acceptance mode
 (`newton_pickup_truth` or `environment_pickup_truth`) before interpreting a
 pass. These runs establish simulated operation with privileged pickup input.
 A pass gives no evidence of camera detection quality or real LiDAR fidelity.
+
+Before dispatch, the stepped driver samples each observation and all six
+operation legs against the installed ULD execution triangles. Observation
+requests use MoveGroup in planning mode and send the checked trajectory to
+ExecuteTrajectory. Keep the existing planning scene, placed boxes, live
+OCC, native route checks and execution collision protection enabled.
+The additional check covers the sampled arm and tool poses. It does not
+certify continuous clearance between samples.
+
+For a completed truth run in `$RUN/world`, use the resource probe directory
+as input to `chain_timing.py`. Preserve the run's original verdict and seal.
+A failed run can retain an unqualified completed prefix. The final two
+simulation seconds of each released box must satisfy the motion, tilt and
+floor-contact checks. The first box also has to settle before handoff and
+stay within 10 mm of that position horizontally and vertically.
 
 ## Run measured boxes with MuJoCo or Isaac Lab
 
@@ -106,8 +127,13 @@ For a clock and drop check alone, omit the last line and set
 
 Check the solver and version in `hello.json`. The `environment_execution`
 verdict covers perception, planning and execution. It excludes Kamino's
-contact and impulse audit. Both engines use a convex cargo hull. MuJoCo
-uses a convex hull per static mesh and Isaac Lab uses static triangles.
+contact and impulse audit. MuJoCo uses convex mesh hulls with 0.5 ms
+internal steps and a contact time constant of two internal steps. Each
+10 ms world tick advances MuJoCo 20 times. Isaac Lab uses convex
+decomposition for the cargo and static triangles for the environment.
+These adapter settings also apply to measured runs. World time, controller
+and sensor schedules use the original macro step. A diagnostic drop needs
+an additional `check_drop.py "$WORLD"` after normal acceptance.
 Contact results can differ. Declared dimensions, `--newton-reference`
 and `--newton-entities` require Newton.
 

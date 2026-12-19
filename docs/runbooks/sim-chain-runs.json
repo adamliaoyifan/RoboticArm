@@ -1,0 +1,2600 @@
+{
+  "roots": {
+    "ref": "/tmp/elfin-sim-mainline-pr1/docs/status/evidence/sim-mainline/reference",
+    "pr1": "/tmp/elfin-sim-mainline-pr1/docs/status/evidence/sim-mainline/run.hJ3IQpaR",
+    "pr1b": "/tmp/elfin-sim-mainline-pr1/docs/status/evidence/sim-mainline/run.vgITnzJ4",
+    "pr2": "/tmp/elfin-sim-mainline-pr1/docs/status/evidence/sim-mainline/run.L6LayYYz",
+    "pr3": "/tmp/elfin-sim-mainline-pr3/docs/status/evidence/sim-mainline/run.yu1t2EDk",
+    "rebuild": "/tmp/elfin-sim-mainline-build-replay/docs/status/evidence/sim-mainline/build.2SpSDzB9",
+    "final": "/tmp/elfin-sim-mainline-final/docs/status/evidence/sim-mainline/run.0Wqwrf26",
+    "old": "/tmp/elfin-sim-chain-dev/docs/status/evidence/sim-chain-dev"
+  },
+  "builds": {
+    "pr1": {
+      "revision": "7a1c5b4540620121bf0d0e52c8186a88887d085d",
+      "elapsed_s": 189.700436655432,
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "passed": true,
+      "dirty": [],
+      "concurrent_changes": [],
+      "checks": 449,
+      "install_pass": true,
+      "sha256": "35440cbb0c355468bf7aa3bd8bdcc0fa4989006b607a400795cef69168c10ad5"
+    },
+    "pr1b": {
+      "revision": "4af6958791bb97e8c95a236c9529fce00cc98ce9",
+      "elapsed_s": 29.241737676784396,
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "passed": true,
+      "dirty": [],
+      "concurrent_changes": [],
+      "checks": 449,
+      "install_pass": true,
+      "sha256": "9b154b3e8e086b4ca9b86b6233d0ae3b2358ec115c634ecf4efe6025493032fd"
+    },
+    "pr2": {
+      "revision": "0c65def452cab71d7fdffd3127fb54c2bf3c28fa",
+      "elapsed_s": 29.727623952552676,
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "passed": true,
+      "dirty": [],
+      "concurrent_changes": [],
+      "checks": 449,
+      "install_pass": true,
+      "sha256": "ae766735cd67189791106c33ddf63cacda1e046cd5579c6d1269bd5434ec7779"
+    },
+    "pr3": {
+      "revision": "85e96ba950116a49d9f00d495377ac4d5219dd07",
+      "elapsed_s": 240.94486644212157,
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "passed": true,
+      "dirty": [],
+      "concurrent_changes": [],
+      "checks": 449,
+      "install_pass": true,
+      "sha256": "584022aa2fa4c659a052f403b6cccfd25eebd2afec5844034e6a5084348b265c"
+    },
+    "rebuild": {
+      "revision": "85e96ba950116a49d9f00d495377ac4d5219dd07",
+      "elapsed_s": 248.10296082124114,
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "passed": true,
+      "dirty": [],
+      "concurrent_changes": [],
+      "checks": 449,
+      "install_pass": true,
+      "sha256": "b7953e7c8ce8e48a21c6402531ac127bc8186dbea881b33a52a4dfe21f00d141",
+      "resources": {
+        "samples": 2482,
+        "seconds": 249.75295283645391,
+        "cpu_pct": 318.75499006467146,
+        "rss_mib": 6128.86328125,
+        "vram_mib": 0.0,
+        "board_pct": 0.5894439967767929,
+        "max_gap_s": 0.12502177990972996,
+        "missed": 0
+      },
+      "capture_ok": true
+    },
+    "final": {
+      "revision": "72a97e947e504a4454f467b21a574950a79dec09",
+      "elapsed_s": 249.4438922572881,
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "passed": true,
+      "dirty": [],
+      "concurrent_changes": [],
+      "checks": 449,
+      "install_pass": true,
+      "sha256": "2a72ca6312097e561869ece8205f672f8a22400cbcb328ec161a8415fdd7fc5e",
+      "resources": {
+        "samples": 2503,
+        "seconds": 251.70466658845544,
+        "cpu_pct": 319.49348055390783,
+        "rss_mib": 6162.48828125,
+        "vram_mib": 0.0,
+        "board_pct": 0.62365161805833,
+        "max_gap_s": 0.14785326831042767,
+        "missed": 0
+      },
+      "capture_ok": true
+    }
+  },
+  "runs": [
+    {
+      "root": "old",
+      "id": "mj1",
+      "revision": "172e6188acdcfe998c0462a40b30e276b051342c",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "a7190dd649f348cf8b67fafd7f296bda",
+      "build_sha256": "b88f2fb63e4dc81235d8ea9b1b969902dad4490f97237efdbd7365b410899c2f",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 2,
+      "outcome": "MOTION_COLLISION",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "survey_sha256": "be0f15f80d03fbb20aac9b112b4ced1213cb2a5aa68f40c4bfbd86b08c2824a2",
+      "mode": "environment_execution",
+      "verdict": "FAIL",
+      "first_failure": {
+        "clock_domain": "monotonic",
+        "code": "MOTION_COLLISION",
+        "detail": "motion collision {'seq': 4491, 'sim_ns': 44910000000, 'pair': ['uld', 'suction_panel'], 'gap_m': 0.0, 'points': [[-0.8840978641097786, 0.9952341024212865, 2.1148971977261195], [-0.8840978641097786, 0.9952341024212865, 2.1148971977261195]]}",
+        "evidence": "failure.json",
+        "monotonic_s": 8218281.461509023,
+        "stage": "physics"
+      },
+      "config_digest": "405b85b23d8b1441761dc28fe55c95664ae4ec02b89340d9005203fef5f70419",
+      "seal_sha256": "82926bddcb0b1a73fa1facca989e5407956aec7691b25aced64b53e1b8d667d6",
+      "process_exit": 1,
+      "process_wall_s": 99.23561655078083,
+      "capture_ok": false,
+      "resources": {
+        "samples": 991,
+        "seconds": 99.13497098814696,
+        "cpu_pct": 247.49086780822495,
+        "rss_mib": 6023.56640625,
+        "vram_mib": 1058.0,
+        "board_pct": 4.3340060544904135,
+        "max_gap_s": 0.10112183447927237,
+        "missed": 0
+      },
+      "command_file": "mj1/process.json",
+      "acceptance_sha256": "f5c47d4cb32e2c407d9296fa305b7cec83520bbb6475acbd159bc6942da9f059",
+      "steps": 4490,
+      "entry_integrations": 2,
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0"
+      },
+      "cleanup_wall_s": 17.761757485568523
+    },
+    {
+      "root": "old",
+      "id": "isaac1",
+      "revision": "4f5e414ab2183501470e7d6676801af65f521828",
+      "engine": "isaaclab",
+      "dt_ms": 10,
+      "run_id": "b729c5541bba4459adb8e6485a1a9202",
+      "build_sha256": "327386de543687866f0c0ec8e0ee6fe8e59ddf961255b64f959fda6dca7994b5",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 2,
+      "outcome": "MOTION_COLLISION",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "environment_execution",
+      "verdict": "FAIL",
+      "first_failure": {
+        "clock_domain": "monotonic",
+        "code": "MOTION_COLLISION",
+        "detail": "motion collision {'seq': 21073, 'sim_ns': 210730000000, 'pair': ['uld', 'mid360_mount_frame'], 'gap_m': 0.0, 'points': [[-0.9220224618911743, 0.9571995556616705, 0.9900502226631868], [-0.9220224618911743, 0.9571995556616705, 0.9900502226631868]]}",
+        "evidence": "failure.json",
+        "monotonic_s": 8220375.73084592,
+        "stage": "physics"
+      },
+      "config_digest": "d104f3f4819e68326ee3e5b51bdb8c36aa66da21d1b5631e9d1af6ff1a243f17",
+      "seal_sha256": "3962cc5abd5e52b294fea166e5edbf82d46fcf0d6fa7876b4c7d38e967f17be3",
+      "process_exit": 1,
+      "process_wall_s": 277.67074029147625,
+      "capture_ok": false,
+      "resources": {
+        "samples": 2773,
+        "seconds": 277.57012813631445,
+        "cpu_pct": 412.36065555210615,
+        "rss_mib": 9018.61328125,
+        "vram_mib": 2466.17578125,
+        "board_pct": 4.288496213487198,
+        "max_gap_s": 0.10174787882715464,
+        "missed": 0
+      },
+      "command_file": "isaac1/process.json",
+      "acceptance_sha256": "89d78ff5afeaf06aed90eeaf8d781dd9a21e905b118f837908dc51701349d819",
+      "steps": 21072,
+      "entry_integrations": 0,
+      "solver": {
+        "solver": "isaaclab",
+        "version": "0.47.2"
+      },
+      "cleanup_wall_s": 17.53382513578981
+    },
+    {
+      "root": "old",
+      "id": "truthmj6",
+      "revision": "135b1356331ea2d8e88a8e605d721c78c6e010b3",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "684808a17b43451c8e7b8c588edaddfd",
+      "build_sha256": "dba2f7545ab121bbe3e99106257e0ba02fdc2e69ff23e30fd006fdf58d74fd09",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "DRIVER_COMPLETED",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "environment_pickup_truth",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "5cc4eb944f13b9ebc58a725f63bce007908f4284e4e23b583e065c4f8896fcae",
+      "seal_sha256": "f5163169181cd2c09031b0d81401dacb0f42a44b322f534a0fb460a178fb55b1",
+      "process_exit": 0,
+      "process_wall_s": 266.2638290328905,
+      "capture_ok": true,
+      "resources": {
+        "samples": 2659,
+        "seconds": 266.1632566060871,
+        "cpu_pct": 415.947721002767,
+        "rss_mib": 4806.21484375,
+        "vram_mib": 0.0,
+        "board_pct": 4.195562241444152,
+        "max_gap_s": 0.10072693880647421,
+        "missed": 0
+      },
+      "command_file": "truthmj6/process.json",
+      "acceptance_sha256": "83f408f9bc9b40442c8ff9241b1232ece23bdec972cabd74278cc24563baffe9",
+      "steps": 23218,
+      "entry_integrations": 0,
+      "boxes": [
+        {
+          "index": 1,
+          "arrival": {
+            "model_name": "carryon_8223059521560168_1",
+            "generation": 1
+          },
+          "cycle_wall_s": 224.77579956315458,
+          "prepare_wall_s": 5.895902211777866,
+          "truth_state_to_release_wall_s": 133.5852110143751,
+          "truth_state_to_release_sim_s": 126.54,
+          "truth_stamp_ns": 21490000000,
+          "release_seq": 14803,
+          "map_revision": 264,
+          "attempts": 1,
+          "support_ratio": 1.0,
+          "post_place_top_ratio": 0.8333333333333334,
+          "target_container_m": [
+            -0.4499999940395355,
+            -0.7649999970197677,
+            0.655
+          ],
+          "yaw_deg": 180,
+          "release_gap_m": 0.05,
+          "certified_samples": 7074,
+          "plan": "98795b9e3ad916e8cd553fbc6aba2e43886e6d79533ab3195bfff393b1e89430",
+          "certificate": "42209813cda8c6414cdaed2302fd6bb68f62e595431db80da24c74c16bfc5e2f",
+          "occ": {
+            "known_voxels": 447074,
+            "integrated_ns": 21400000000,
+            "occupied_columns": 113,
+            "connected_regions": 82
+          },
+          "largest_regions_over_prior": [],
+          "support_plane_z_m": 0.53,
+          "support_patches": 18,
+          "prior_boxes": 0,
+          "directed_patches": 0,
+          "blocking_regions": 3427
+        }
+      ],
+      "chain_sha256": "f16f60c200fa216ba7b5db42740aba10f6e59da73e0d78e3724687c79dfa0c44",
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0"
+      },
+      "cleanup_wall_s": 0.05013213027268648,
+      "first_box": {
+        "attempts": 1,
+        "cycle_wall_s": 224.77579956315458,
+        "execute_rpc_wall_s": 177.51555161271244
+      }
+    },
+    {
+      "root": "old",
+      "id": "truthmj7",
+      "revision": "4d1a5a4294b459afa3d85e5c1ead88fce7239800",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "950c86b0a0e246a7928ac0713e13f24d",
+      "build_sha256": "9a2f3d78f56c19a95026e38c14d29f4193f6cef66bcb2ddb53b3ae28a72cc652",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 2,
+      "outcome": "TWO_BOX_PASS",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "environment_pickup_truth",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "1beebaa14152ee572630d1a57af0197d6754435319f078891af77953c0c5aa37",
+      "seal_sha256": "19c97c7ab7326e05d2b6eb1bacd3b8e759317ad6ec3ed014db95a98db1ca877e",
+      "process_exit": 0,
+      "process_wall_s": 429.6856723064557,
+      "capture_ok": true,
+      "resources": {
+        "samples": 4291,
+        "seconds": 429.58506718464196,
+        "cpu_pct": 417.4982179323687,
+        "rss_mib": 4964.85546875,
+        "vram_mib": 0.0,
+        "board_pct": 4.116522955022139,
+        "max_gap_s": 0.10062498040497303,
+        "missed": 0
+      },
+      "command_file": "truthmj7/process.json",
+      "acceptance_sha256": "6d09d82db227e34e31092f587985a8385703976275181334ce6a844ef596a8ad",
+      "steps": 36988,
+      "entry_integrations": 0,
+      "boxes": [
+        {
+          "index": 1,
+          "arrival": {
+            "model_name": "carryon_8223646089661343_1",
+            "generation": 1
+          },
+          "cycle_wall_s": 207.9574124654755,
+          "prepare_wall_s": 5.856455598026514,
+          "truth_state_to_release_wall_s": 134.74261980876327,
+          "truth_state_to_release_sim_s": 126.62,
+          "truth_stamp_ns": 20030000000,
+          "release_seq": 14665,
+          "final_pose_container_xyz_xyzw": [
+            -0.4507709407451004,
+            -0.7650059218781723,
+            0.6537218140602379,
+            -0.003200450571331743,
+            -2.945874867922835e-06,
+            0.999994878540413,
+            6.383544991704224e-07
+          ],
+          "map_revision": 258,
+          "attempts": 1,
+          "support_ratio": 1.0,
+          "post_place_top_ratio": 0.8107142857142857,
+          "target_container_m": [
+            -0.4499999940395355,
+            -0.7649999970197677,
+            0.655
+          ],
+          "yaw_deg": 180,
+          "release_gap_m": 0.05,
+          "certified_samples": 7066,
+          "plan": "fd2a1b634362e80320f06cbed373a9c0b8e6c109c98ed1b0dc2a57909ca8349b",
+          "certificate": "9b64fb04570322ea0b2bfaf5c9868bea11dc6ab75cc4a39abbd8b3007fe867d7",
+          "occ": {
+            "known_voxels": 447656,
+            "integrated_ns": 20000000000,
+            "occupied_columns": 113,
+            "connected_regions": 92
+          },
+          "largest_regions_over_prior": [],
+          "support_plane_z_m": 0.53,
+          "support_patches": 19,
+          "prior_boxes": 0,
+          "directed_patches": 0,
+          "blocking_regions": 3383
+        },
+        {
+          "index": 2,
+          "arrival": {
+            "model_name": "carryon_8223646089661343_3",
+            "generation": 3
+          },
+          "cycle_wall_s": 178.59828500263393,
+          "prepare_wall_s": 3.5746913477778435,
+          "truth_state_to_release_wall_s": 103.67203061189502,
+          "truth_state_to_release_sim_s": 92.61,
+          "truth_stamp_ns": 213890000000,
+          "release_seq": 30650,
+          "final_pose_container_xyz_xyzw": [
+            -0.4208015945697157,
+            0.2549975175531336,
+            0.6537218140602379,
+            -0.0032004505717692635,
+            -2.945399396444362e-06,
+            0.9999948785403069,
+            7.869176524788524e-07
+          ],
+          "map_revision": 3707,
+          "attempts": 1,
+          "support_ratio": 1.0,
+          "post_place_top_ratio": 0.7964285714285714,
+          "target_container_m": [
+            -0.4200000059604645,
+            0.2549999970197677,
+            0.655
+          ],
+          "yaw_deg": 180,
+          "release_gap_m": 0.05,
+          "certified_samples": 5143,
+          "plan": "445cb7d48ca9f8349ce171003b02c07d437be5c1ffeffb99d2a9121d5721da88",
+          "certificate": "e41530275e67be9b49c7b48ed45a96174a6a035cc41ca14f1a3c152989fcf93d",
+          "occ": {
+            "known_voxels": 557462,
+            "integrated_ns": 213900000000,
+            "occupied_columns": 920,
+            "connected_regions": 87
+          },
+          "largest_regions_over_prior": [
+            {
+              "columns": 448,
+              "z_m": 0.79,
+              "over_prior_footprint": 448,
+              "in_policy_support": 448
+            }
+          ],
+          "support_plane_z_m": 0.53,
+          "support_patches": 7,
+          "prior_boxes": 1,
+          "directed_patches": 0,
+          "blocking_regions": 859
+        }
+      ],
+      "chain_sha256": "e497bc61d908f72c003322c3ff337fe7b4ba11a091d1b9f112fb6e0f7c8d8b0c",
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0"
+      },
+      "cleanup_wall_s": 0.05421025212854147,
+      "first_box": {
+        "attempts": 1,
+        "cycle_wall_s": 207.9574124654755,
+        "execute_rpc_wall_s": 175.7152994973585
+      }
+    },
+    {
+      "root": "ref",
+      "id": "M0",
+      "revision": "f9d82f6d9f14a235e95a2f569c2a642d075576c9",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "9f6bf0fbb43d4c2b9733da970487ebc0",
+      "build_sha256": "fb0183bcc980fff547eacca2bb2cfe3a1f939551c44a7d3a50b2959899a2237d",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "STARTUP_READY",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "ready",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "05d168f1f1e7b00907d15f4ffc087fe4e50e9c12506e203b6aac163d0b320624",
+      "seal_sha256": "c4c27dbb28cfdaab280f3f5604505c2369148f02f140135063bd7ef1f493ee43",
+      "process_exit": 0,
+      "process_wall_s": 21.029752992093563,
+      "capture_ok": true,
+      "resources": {
+        "samples": 210,
+        "seconds": 20.929161308333278,
+        "cpu_pct": 191.78981617394177,
+        "rss_mib": 5859.47265625,
+        "vram_mib": 1058.0,
+        "board_pct": 4.6761904761904765,
+        "max_gap_s": 0.10031392518430948,
+        "missed": 0
+      },
+      "command_file": "M0/process.json",
+      "acceptance_sha256": "d1b25b068e704607be61cb108dc1e25c53a5ea0260d22377b49f45fbf239f5cf",
+      "steps": 361,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0"
+      },
+      "cleanup_wall_s": 0.06419997848570347
+    },
+    {
+      "root": "ref",
+      "id": "M1",
+      "revision": "f9d82f6d9f14a235e95a2f569c2a642d075576c9",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "a58b1d27a5c24a08863ef905a1b3d346",
+      "build_sha256": "fb0183bcc980fff547eacca2bb2cfe3a1f939551c44a7d3a50b2959899a2237d",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "CLOCK_ONLY_COMPLETE",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "diagnostic",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "12cc7b76e7309489c0dd7f34d4a60a04e0b5f759c8741190b833e661af20a6a8",
+      "seal_sha256": "cc8ae8f1785829ebf04620b9c2104a97d783fcb32bb5c6c08d5822a4f8cf6cf9",
+      "process_exit": 0,
+      "process_wall_s": 3.9056457886472344,
+      "capture_ok": true,
+      "resources": {
+        "samples": 39,
+        "seconds": 3.805125029757619,
+        "cpu_pct": 41.2601422482038,
+        "rss_mib": 245.04296875,
+        "vram_mib": 0.0,
+        "board_pct": 4,
+        "max_gap_s": 0.10017693694680929,
+        "missed": 0
+      },
+      "command_file": "M1-resources/process.json",
+      "acceptance_sha256": "1d0072a49cd16f363e6552f2fe46fab6e2f8d5c4f02c6cda8317eb9748e6b8da",
+      "steps": 100,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0"
+      },
+      "cleanup_wall_s": 0.05798588879406452
+    },
+    {
+      "root": "ref",
+      "id": "I0",
+      "revision": "f9d82f6d9f14a235e95a2f569c2a642d075576c9",
+      "engine": "isaaclab",
+      "dt_ms": 10,
+      "run_id": "a41545116d304e09af15579778295993",
+      "build_sha256": "fb0183bcc980fff547eacca2bb2cfe3a1f939551c44a7d3a50b2959899a2237d",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "STARTUP_READY",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "ready",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "749863666bc61ba2b5be96dd60912703bda9d1fefc3df80b190a488e7b95c2ce",
+      "seal_sha256": "d8d5e19a1b84db7ad91a92a633f39ba508020fb4bb31d37d75553c51cbd86c70",
+      "process_exit": 0,
+      "process_wall_s": 35.65066283289343,
+      "capture_ok": true,
+      "resources": {
+        "samples": 356,
+        "seconds": 35.54998620040715,
+        "cpu_pct": 165.03522580643892,
+        "rss_mib": 7568.7421875,
+        "vram_mib": 1696.17578125,
+        "board_pct": 3,
+        "max_gap_s": 0.10141955222934484,
+        "missed": 0
+      },
+      "command_file": "I0/process.json",
+      "acceptance_sha256": "7d16fcdbe46759e158d7e5e315075d1b17c89fd9117a51833cebcabc82755f58",
+      "steps": 395,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "solver": {
+        "solver": "isaaclab",
+        "version": "0.47.2"
+      },
+      "cleanup_wall_s": 0.07518347725272179
+    },
+    {
+      "root": "ref",
+      "id": "I1",
+      "revision": "f9d82f6d9f14a235e95a2f569c2a642d075576c9",
+      "engine": "isaaclab",
+      "dt_ms": 10,
+      "run_id": "a5b532e675b84bea8fbb196cdef8c3f5",
+      "build_sha256": "fb0183bcc980fff547eacca2bb2cfe3a1f939551c44a7d3a50b2959899a2237d",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "CLOCK_ONLY_COMPLETE",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "diagnostic",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "12cc7b76e7309489c0dd7f34d4a60a04e0b5f759c8741190b833e661af20a6a8",
+      "seal_sha256": "6060c58ed2a3f72ae652a1afc271cc20e3477b12c1cad13c96b811aafb09ecef",
+      "process_exit": 0,
+      "process_wall_s": 14.521024922840297,
+      "capture_ok": true,
+      "resources": {
+        "samples": 145,
+        "seconds": 14.420461734756827,
+        "cpu_pct": 83.63116397953097,
+        "rss_mib": 2009.359375,
+        "vram_mib": 638.17578125,
+        "board_pct": 2.4275862068965517,
+        "max_gap_s": 0.1030966704711318,
+        "missed": 0
+      },
+      "command_file": "I1-resources/process.json",
+      "acceptance_sha256": "40a9c15e18485fa238b72883a65aab2cd2e4afe377e93d6fdedae523d1ff4414",
+      "steps": 100,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "solver": {
+        "solver": "isaaclab",
+        "version": "0.47.2"
+      },
+      "cleanup_wall_s": 0.05435976479202509
+    },
+    {
+      "root": "pr1b",
+      "id": "M0",
+      "revision": "4af6958791bb97e8c95a236c9529fce00cc98ce9",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "4dcfc974b2ba47dcac0265e56f848dde",
+      "build_sha256": "9b154b3e8e086b4ca9b86b6233d0ae3b2358ec115c634ecf4efe6025493032fd",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "STARTUP_READY",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "ready",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "8e0dc3492498ee31c9e4fac4f171f68746fc1df348c723d63d6023d0c270d150",
+      "seal_sha256": "a890d7a684a9c0146b9c007a97c5cd6df79789e47120240082d7113ee1b31237",
+      "process_exit": 0,
+      "process_wall_s": 21.234609192237258,
+      "capture_ok": true,
+      "resources": {
+        "samples": 212,
+        "seconds": 21.1340655349195,
+        "cpu_pct": 191.30252025195168,
+        "rss_mib": 5885.4921875,
+        "vram_mib": 1058.0,
+        "board_pct": 4.433962264150943,
+        "max_gap_s": 0.10286150965839624,
+        "missed": 0
+      },
+      "command_file": "M0/process.json",
+      "acceptance_sha256": "6733bf8b2d85bdd922efbb4f778a47e3c91f618ec48ba653ebea05572ea0c2af",
+      "steps": 366,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "cleanup_wall_s": 0.06059015262871981
+    },
+    {
+      "root": "pr1b",
+      "id": "M1",
+      "revision": "4af6958791bb97e8c95a236c9529fce00cc98ce9",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "aaaee5cbd6834403962cf40549ba6364",
+      "build_sha256": "9b154b3e8e086b4ca9b86b6233d0ae3b2358ec115c634ecf4efe6025493032fd",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "CLOCK_ONLY_COMPLETE",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "diagnostic",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "12cc7b76e7309489c0dd7f34d4a60a04e0b5f759c8741190b833e661af20a6a8",
+      "seal_sha256": "4ee9acf8f073e91f3471d9857b5943f43b5ae21ffa9e64e9543d53275ea08259",
+      "process_exit": 0,
+      "process_wall_s": 3.705472362227738,
+      "capture_ok": true,
+      "resources": {
+        "samples": 37,
+        "seconds": 3.6049302564933896,
+        "cpu_pct": 42.44187518590918,
+        "rss_mib": 245.52734375,
+        "vram_mib": 0.0,
+        "board_pct": 4.45945945945946,
+        "max_gap_s": 0.10018259193748236,
+        "missed": 0
+      },
+      "command_file": "M1-resources/process.json",
+      "acceptance_sha256": "d20623bb71ccb43b34cd8aa8b50af44804b67deef221618f56d4f4be7ea3dfd4",
+      "steps": 100,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "drop": {
+        "run_id": "aaaee5cbd6834403962cf40549ba6364",
+        "engine": "mujoco",
+        "fall_m": 0.05136355392507297,
+        "samples": 100,
+        "tail_samples": 51,
+        "minimum_gap_m": -2.6278476153718255e-06,
+        "final_gap_m": -7.139362219465983e-08,
+        "tail_linear_m_s": 4.687806029908906e-12,
+        "tail_angular_rad_s": 2.2403969442961683e-12,
+        "tilt_deg": 0.36738309091152266,
+        "minimum_floor_contacts": 4
+      },
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "cleanup_wall_s": 0.06087306886911392
+    },
+    {
+      "root": "pr1b",
+      "id": "I0",
+      "revision": "4af6958791bb97e8c95a236c9529fce00cc98ce9",
+      "engine": "isaaclab",
+      "dt_ms": 10,
+      "run_id": "9942a021f86e47cba9bb1b56ba4eac19",
+      "build_sha256": "9b154b3e8e086b4ca9b86b6233d0ae3b2358ec115c634ecf4efe6025493032fd",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "STARTUP_READY",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "ready",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "7374c78e427b6b998b41aff924749698bcff318aab986736db56bc48db5af72d",
+      "seal_sha256": "25f75eb617a9c4dca7b93657737dc0fb2cad987508bfe40f5a30c66b1a6707fa",
+      "process_exit": 0,
+      "process_wall_s": 31.342985276132822,
+      "capture_ok": true,
+      "resources": {
+        "samples": 313,
+        "seconds": 31.242463560774922,
+        "cpu_pct": 169.12878812265228,
+        "rss_mib": 7541.16015625,
+        "vram_mib": 1696.17578125,
+        "board_pct": 3.0031948881789137,
+        "max_gap_s": 0.10126534383744001,
+        "missed": 0
+      },
+      "command_file": "I0/process.json",
+      "acceptance_sha256": "9cf857fb6eb81233627509450db7750514a1356d1beef668bf68116f6273914f",
+      "steps": 362,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "solver": {
+        "solver": "isaaclab",
+        "version": "0.47.2",
+        "cargo_substeps": 1
+      },
+      "cleanup_wall_s": 0.05777002591639757
+    },
+    {
+      "root": "pr1b",
+      "id": "I1",
+      "revision": "4af6958791bb97e8c95a236c9529fce00cc98ce9",
+      "engine": "isaaclab",
+      "dt_ms": 10,
+      "run_id": "94f35ae6e77e41919ab764a5f1a277cc",
+      "build_sha256": "9b154b3e8e086b4ca9b86b6233d0ae3b2358ec115c634ecf4efe6025493032fd",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "CLOCK_ONLY_COMPLETE",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "diagnostic",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "12cc7b76e7309489c0dd7f34d4a60a04e0b5f759c8741190b833e661af20a6a8",
+      "seal_sha256": "8d2f2839a7316cfe8afbbddc89c5be7e64027e2f14f7f86a8916c093b78673c2",
+      "process_exit": 0,
+      "process_wall_s": 14.219078128226101,
+      "capture_ok": true,
+      "resources": {
+        "samples": 142,
+        "seconds": 14.118574677966535,
+        "cpu_pct": 86.83596099210332,
+        "rss_mib": 2009.84765625,
+        "vram_mib": 638.17578125,
+        "board_pct": 3.084507042253521,
+        "max_gap_s": 0.10113895498216152,
+        "missed": 0
+      },
+      "command_file": "I1-resources/process.json",
+      "acceptance_sha256": "82c5bdb0b6a906ed26afb04f2fdb17aada85590a23915b1648d103db89cf7da8",
+      "steps": 100,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "drop": {
+        "run_id": "94f35ae6e77e41919ab764a5f1a277cc",
+        "engine": "isaaclab",
+        "fall_m": 0.05011192264068842,
+        "samples": 100,
+        "tail_samples": 51,
+        "minimum_gap_m": -6.28444377925863e-08,
+        "final_gap_m": 2.789551797888201e-07,
+        "tail_linear_m_s": 4.5293218665864205e-05,
+        "tail_angular_rad_s": 0.00014113217914315978,
+        "tilt_deg": 1.8708360519414436e-05,
+        "minimum_floor_contacts": 31
+      },
+      "solver": {
+        "solver": "isaaclab",
+        "version": "0.47.2",
+        "cargo_substeps": 1
+      },
+      "cleanup_wall_s": 0.05876942165195942
+    },
+    {
+      "root": "pr2",
+      "id": "M2",
+      "revision": "0c65def452cab71d7fdffd3127fb54c2bf3c28fa",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "71d73c7afcf2480bb3095666e076bd20",
+      "build_sha256": "ae766735cd67189791106c33ddf63cacda1e046cd5579c6d1269bd5434ec7779",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 2,
+      "outcome": "OPERATION_INCOMPLETE",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "survey_sha256": "be0f15f80d03fbb20aac9b112b4ced1213cb2a5aa68f40c4bfbd86b08c2824a2",
+      "mode": "environment_pickup_truth",
+      "verdict": "FAIL",
+      "first_failure": {
+        "code": "INCOMPLETE",
+        "detail": "RuntimeError:EXECUTE:CARRY_FAULT:ValueError:ATTACHMENT_BACKEND_REFUSED:no supported suction contact",
+        "evidence": "operation.json",
+        "stage": "execution"
+      },
+      "config_digest": "0ef253f5fdd9bcc4751ed0d90f43eacfee4f6e70dd9de16af558ee4e3d692c6e",
+      "seal_sha256": "27e9f4e507903889bfbf12b9b06e1e17b309d64bbee522f38594ef53d8b38231",
+      "process_exit": 1,
+      "process_wall_s": 393.53757948614657,
+      "capture_ok": false,
+      "resources": {
+        "samples": 3930,
+        "seconds": 393.4369680741802,
+        "cpu_pct": 422.3370285036967,
+        "rss_mib": 4855.38671875,
+        "vram_mib": 0.0,
+        "board_pct": 2.3043256997455472,
+        "max_gap_s": 0.10194210335612297,
+        "missed": 0
+      },
+      "command_file": "M2/process.json",
+      "acceptance_sha256": "c5c3d11f31c3775ca924dd445b2291ddee3f8c1fb71cd3434fcc19166d8eb49e",
+      "steps": 35497,
+      "entry_integrations": 4,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "unqualified_prefix": [
+        {
+          "index": 1,
+          "qualified": false,
+          "plan": "90a3828fe08391c32c4b4e108e87719bd05304f7203a75acefd454fe46d41f31",
+          "cycle_wall_s": 210.69677104521543
+        }
+      ],
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "cleanup_wall_s": 0.06530021224170923,
+      "first_box": {
+        "attempts": 1,
+        "cycle_wall_s": 210.69677104521543,
+        "execute_rpc_wall_s": 140.35748894233257,
+        "guard_checks": 7,
+        "guard_wall_s": 38.721289578825235,
+        "rejected": 0,
+        "min_accepted_uld_m": 0.03996664897606817
+      }
+    },
+    {
+      "root": "pr2",
+      "id": "M4",
+      "revision": "0c65def452cab71d7fdffd3127fb54c2bf3c28fa",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "83dc5250dc224a618e0c1cbc0645dd1d",
+      "build_sha256": "ae766735cd67189791106c33ddf63cacda1e046cd5579c6d1269bd5434ec7779",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 2,
+      "outcome": "OPERATION_INCOMPLETE",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "environment_pickup_truth",
+      "verdict": "FAIL",
+      "first_failure": {
+        "code": "INCOMPLETE",
+        "detail": "RuntimeError:EXECUTE:CARRY_FAULT:ValueError:ATTACHMENT_BACKEND_REFUSED:no supported suction contact",
+        "evidence": "operation.json",
+        "stage": "execution"
+      },
+      "config_digest": "366312eb4f00031742212109930d5e2d9a088afb52c806df3cc762e0901a606f",
+      "seal_sha256": "1187f6e0062701f7052d511cc1f174e006a320fec13a3f60036cc72044a7efc9",
+      "process_exit": 1,
+      "process_wall_s": 433.3276401683688,
+      "capture_ok": false,
+      "resources": {
+        "samples": 4326,
+        "seconds": 433.2270152224228,
+        "cpu_pct": 430.9357298600004,
+        "rss_mib": 4934.4140625,
+        "vram_mib": 0.0,
+        "board_pct": 0.016181229773462782,
+        "max_gap_s": 0.10698884259909391,
+        "missed": 0
+      },
+      "command_file": "M4/process.json",
+      "acceptance_sha256": "2acc3ecb24ecf7f8a44445f0f113b32d19434b29ae7b569eeb7d8fc1b994e159",
+      "steps": 38468,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "unqualified_prefix": [
+        {
+          "index": 1,
+          "qualified": false,
+          "plan": "0bb90d1e1c756faf2b74dcdac4d38bcdd797672b4e2059775d28dde27c2712a1",
+          "cycle_wall_s": 296.3175003705546
+        }
+      ],
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "cleanup_wall_s": 0.05670477636158466,
+      "first_box": {
+        "attempts": 1,
+        "cycle_wall_s": 296.3175003705546,
+        "execute_rpc_wall_s": 183.75095073319972,
+        "guard_checks": 7,
+        "guard_wall_s": 56.24568283371627,
+        "rejected": 0,
+        "min_accepted_uld_m": 0.1010047138741162
+      }
+    },
+    {
+      "root": "pr3",
+      "id": "M0",
+      "revision": "85e96ba950116a49d9f00d495377ac4d5219dd07",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "8bfd169557694ae9b3be13c095c335b0",
+      "build_sha256": "584022aa2fa4c659a052f403b6cccfd25eebd2afec5844034e6a5084348b265c",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "STARTUP_READY",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "ready",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "e7de39e71248ebcc7e04fb8f4d91ead04a071faafbb0da09d187640d800def53",
+      "seal_sha256": "155c24a6eccc14fd9732f8a9d2f8dac98a6df4dfdc50cbacc97c01f635af9d75",
+      "process_exit": 0,
+      "process_wall_s": 21.93137356918305,
+      "capture_ok": true,
+      "resources": {
+        "samples": 219,
+        "seconds": 21.83063783776015,
+        "cpu_pct": 188.26751790508862,
+        "rss_mib": 6032.75,
+        "vram_mib": 1058.0,
+        "board_pct": 0,
+        "max_gap_s": 0.10051702801138163,
+        "missed": 0
+      },
+      "command_file": "M0/process.json",
+      "acceptance_sha256": "64b1075cff9099a4b2ca2c1f6a4019b4ce0f05a2fe79b41c5ce6ab59ddf2d108",
+      "steps": 367,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "cleanup_wall_s": 0.0693283723667264
+    },
+    {
+      "root": "pr3",
+      "id": "M1",
+      "revision": "85e96ba950116a49d9f00d495377ac4d5219dd07",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "27d8fa67562c435293084f06872f5747",
+      "build_sha256": "584022aa2fa4c659a052f403b6cccfd25eebd2afec5844034e6a5084348b265c",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "CLOCK_ONLY_COMPLETE",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "diagnostic",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "12cc7b76e7309489c0dd7f34d4a60a04e0b5f759c8741190b833e661af20a6a8",
+      "seal_sha256": "2a1470edb7e115f375874fdb358a027ebce722b0997579a270fff7b7065536d1",
+      "process_exit": 0,
+      "process_wall_s": 4.00591351557523,
+      "capture_ok": true,
+      "resources": {
+        "samples": 40,
+        "seconds": 3.905316629447043,
+        "cpu_pct": 46.34707430255865,
+        "rss_mib": 245.015625,
+        "vram_mib": 0.0,
+        "board_pct": 0,
+        "max_gap_s": 0.1003061318770051,
+        "missed": 0
+      },
+      "command_file": "M1-resources/process.json",
+      "acceptance_sha256": "bcf9321f7aa9871f0620714c6888ca01172d554b8bf58ffacdfd904fe758501d",
+      "steps": 100,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "drop": {
+        "run_id": "27d8fa67562c435293084f06872f5747",
+        "engine": "mujoco",
+        "fall_m": 0.05136355392507297,
+        "samples": 100,
+        "tail_samples": 51,
+        "minimum_gap_m": -2.6278476153718255e-06,
+        "final_gap_m": -7.139362219465983e-08,
+        "tail_linear_m_s": 4.687806029908906e-12,
+        "tail_angular_rad_s": 2.2403969442961683e-12,
+        "tilt_deg": 0.36738309091152266,
+        "minimum_floor_contacts": 4
+      },
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "cleanup_wall_s": 0.07001859974116087
+    },
+    {
+      "root": "pr3",
+      "id": "M2",
+      "revision": "85e96ba950116a49d9f00d495377ac4d5219dd07",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "fc0bed47a10f45e3986208869b1ea411",
+      "build_sha256": "584022aa2fa4c659a052f403b6cccfd25eebd2afec5844034e6a5084348b265c",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 2,
+      "outcome": "TWO_BOX_PASS",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "survey_sha256": "be0f15f80d03fbb20aac9b112b4ced1213cb2a5aa68f40c4bfbd86b08c2824a2",
+      "mode": "environment_pickup_truth",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "d84a9ff81d0db6bc47ff9b7de2049b40b7053e9098b7ff5dccdcc02894873491",
+      "seal_sha256": "df15c9554648068537ef8ca8316051df2d1542feb2e1d5b3236247ab6ac15754",
+      "process_exit": 0,
+      "process_wall_s": 560.6607551285997,
+      "capture_ok": true,
+      "resources": {
+        "samples": 5599,
+        "seconds": 560.560218389146,
+        "cpu_pct": 418.3761035950069,
+        "rss_mib": 4948.65234375,
+        "vram_mib": 0.0,
+        "board_pct": 0.22450437578138954,
+        "max_gap_s": 0.10147210210561752,
+        "missed": 0
+      },
+      "command_file": "M2/process.json",
+      "acceptance_sha256": "97e5cbaad45825d07cc141f48e860947403c8caf2e3efdb50b6fe6d33ad18cb3",
+      "steps": 49331,
+      "entry_integrations": 4,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "boxes": [
+        {
+          "index": 1,
+          "arrival": {
+            "model_name": "carryon_8251900091395031_1",
+            "generation": 1
+          },
+          "cycle_wall_s": 207.21312315575778,
+          "prepare_wall_s": 4.091219829395413,
+          "truth_state_to_release_wall_s": 150.95401318464428,
+          "truth_state_to_release_sim_s": 142.18,
+          "truth_stamp_ns": 73870000000,
+          "release_seq": 21605,
+          "target_error_m": 0.002029813651865683,
+          "final_pose_container_xyz_xyzw": [
+            -0.45159806894770754,
+            -0.5850232986109232,
+            0.6537486977332547,
+            -0.0032060167809026823,
+            1.4255955399138477e-07,
+            0.99999485958108,
+            4.762139456051049e-05
+          ],
+          "minimum_held_clearance_m": 0.04999985460098034,
+          "settlement": {
+            "samples": 27726,
+            "tail_samples": 201,
+            "minimum_gap_m": -4.1159495592357764e-06,
+            "final_gap_m": -7.139362198649302e-08,
+            "tail_linear_m_s": 4.777068744632091e-12,
+            "tail_angular_rad_s": 4.205470010715989e-12,
+            "tilt_deg": 0.36738309091152266,
+            "minimum_floor_contacts": 4,
+            "horizontal_drift_m": 1.0271996865210889e-09,
+            "vertical_drift_m": 3.3306690738754696e-16
+          },
+          "map_revision": 1194,
+          "attempts": 1,
+          "support_ratio": 1.0,
+          "post_place_top_ratio": 0.8240574506283662,
+          "target_container_m": [
+            -0.4499999940395355,
+            -0.5850000029802322,
+            0.655
+          ],
+          "yaw_deg": 180,
+          "release_gap_m": 0.05,
+          "certified_samples": 7178,
+          "plan": "b75c27c285b6fea5212e3856a4fa189da2864500a6936eb7784653c6162b5d6c",
+          "certificate": "bbdc4c7f040782fbb437e50154e33ddeed7216553bc8bd60907cfb5975a16684",
+          "occ": {
+            "known_voxels": 560344,
+            "unknown_voxels": 10481,
+            "integrated_ns": 73800000000,
+            "occupied_columns": 391,
+            "connected_regions": 80
+          },
+          "largest_regions_over_prior": [],
+          "support_plane_z_m": 0.53,
+          "support_patches": 5,
+          "prior_boxes": 0,
+          "directed_patches": 0,
+          "blocking_regions": 1094
+        },
+        {
+          "index": 2,
+          "arrival": {
+            "model_name": "carryon_8251900091395031_3",
+            "generation": 3
+          },
+          "cycle_wall_s": 247.8800918450579,
+          "prepare_wall_s": 3.41995423194021,
+          "truth_state_to_release_wall_s": 178.06791999936104,
+          "truth_state_to_release_sim_s": 162.8,
+          "truth_stamp_ns": 268060000000,
+          "release_seq": 43086,
+          "target_error_m": 0.0020294744828211132,
+          "final_pose_container_xyz_xyzw": [
+            -0.38502317990963725,
+            0.1215976397659962,
+            0.6537486977332548,
+            -0.0022668950374695614,
+            0.002267097375244845,
+            0.7070693593900306,
+            0.7071369333220786
+          ],
+          "minimum_held_clearance_m": 0.03466452240757359,
+          "settlement": {
+            "samples": 6245,
+            "tail_samples": 201,
+            "minimum_gap_m": -4.035492033996335e-06,
+            "final_gap_m": -7.139362259711568e-08,
+            "tail_linear_m_s": 4.7719082933982964e-12,
+            "tail_angular_rad_s": 4.557976889736777e-12,
+            "tilt_deg": 0.36738309091150995,
+            "minimum_floor_contacts": 4
+          },
+          "map_revision": 4028,
+          "attempts": 1,
+          "support_ratio": 1.0,
+          "post_place_top_ratio": 0.8053571428571429,
+          "target_container_m": [
+            -0.3849999970197677,
+            0.11999999403953565,
+            0.655
+          ],
+          "yaw_deg": 90,
+          "release_gap_m": 0.05,
+          "certified_samples": 5230,
+          "plan": "0e196f430cb1e345ea0422fc3d40e6869b0b9078ace5f0fd6ed7784c45a9a132",
+          "certificate": "7242a786b683a93f68c655dfc8fe89e1a06a6a1ca60ea5254de5fad76598f41b",
+          "occ": {
+            "known_voxels": 557893,
+            "unknown_voxels": 5032,
+            "integrated_ns": 268000000000,
+            "occupied_columns": 900,
+            "connected_regions": 85
+          },
+          "largest_regions_over_prior": [
+            {
+              "columns": 447,
+              "z_m": 0.79,
+              "over_prior_footprint": 447,
+              "in_policy_support": 447
+            }
+          ],
+          "support_plane_z_m": 0.53,
+          "support_patches": 4,
+          "prior_boxes": 1,
+          "directed_patches": 7,
+          "blocking_regions": 741
+        }
+      ],
+      "chain_sha256": "892ed066490e2bb4c5d928b34a81f7d8add08a88b207519b5239ba50f40f8ea3",
+      "uld": {
+        "check_wall_s": 132.39287783484906,
+        "checked": 20,
+        "minimum_gap_m": 0.015031700971584929,
+        "refused": 1,
+        "survey_receipts": 4,
+        "views": 7
+      },
+      "return_scenes": [
+        {
+          "index": 1,
+          "placed": 1,
+          "occ_objects": 339,
+          "goal": "0477_observe_pickup_observe_sim_dispatch_goal.cdr",
+          "uld_mm": [
+            0.0,
+            30.430269717069496
+          ],
+          "status": "PASS"
+        },
+        {
+          "index": 2,
+          "placed": 2,
+          "occ_objects": 385,
+          "goal": "0588_observe_pickup_observe_sim_dispatch_goal.cdr",
+          "uld_mm": [
+            69.81597422016392
+          ],
+          "status": "PASS"
+        }
+      ],
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "lidar": {
+        "frames": 4932,
+        "geometry_precision": "double",
+        "ray_timing": "per_ray"
+      },
+      "cleanup_wall_s": 0.06663421634584665,
+      "first_box": {
+        "attempts": 1,
+        "cycle_wall_s": 207.21312315575778,
+        "execute_rpc_wall_s": 141.66388046741486,
+        "guard_checks": 8,
+        "guard_wall_s": 38.85474385973066,
+        "rejected": 1,
+        "min_accepted_uld_m": 0.030430269717069497
+      }
+    },
+    {
+      "root": "pr3",
+      "id": "M3",
+      "revision": "85e96ba950116a49d9f00d495377ac4d5219dd07",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "6bf546be69164fe0b97f888b8ab31770",
+      "build_sha256": "584022aa2fa4c659a052f403b6cccfd25eebd2afec5844034e6a5084348b265c",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "DRIVER_COMPLETED",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "environment_pickup_truth",
+      "verdict": "FAIL",
+      "first_failure": {
+        "code": "'<=' not supported between instances of 'int' and 'NoneType'",
+        "detail": "'<=' not supported between instances of 'int' and 'NoneType'",
+        "evidence": "manifest.json",
+        "stage": "perception"
+      },
+      "config_digest": "0cfd439e21fcd188cbdbec48eeccb6e11462d039a47a945e241ef7397a356637",
+      "seal_sha256": "4ac3b854d99808d0fad446601e1e2d47cd7e9377c1062075aa79dac6fa281755",
+      "diagnostic_only": {
+        "lidar": {
+          "empty_frames": 6,
+          "frames": 2594,
+          "frames_with_returns": 2588,
+          "geometry_precision": "double",
+          "ray_timing": "per_ray"
+        }
+      },
+      "process_exit": 1,
+      "process_wall_s": 295.10717544704676,
+      "capture_ok": false,
+      "resources": {
+        "samples": 2947,
+        "seconds": 295.00662455521524,
+        "cpu_pct": 420.4142879400319,
+        "rss_mib": 4909.72265625,
+        "vram_mib": 0.0,
+        "board_pct": 0.1177468612147947,
+        "max_gap_s": 0.10084213130176067,
+        "missed": 0
+      },
+      "command_file": "M3/process.json",
+      "acceptance_sha256": "7ea9507678f8fa5a2ad9713b380d09a20d8c2e31482bdd15c6b6cbc0a034af8c",
+      "steps": 25955,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "boxes": [
+        {
+          "index": 1,
+          "qualified": false,
+          "plan": "00a37ac1f9de4436b8d5890809f9ca2470177dd8fecc911423c8866ce68d5847",
+          "cycle_wall_s": 251.18478111270815
+        }
+      ],
+      "chain_sha256": "cef542138d342ceec26b8516ae32d245acfdd4eeda3dc52f5645736cc325e592",
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "cleanup_wall_s": 0.06716004200279713,
+      "first_box": {
+        "attempts": 1,
+        "cycle_wall_s": 251.18478111270815,
+        "execute_rpc_wall_s": 176.60486173536628,
+        "guard_checks": 7,
+        "guard_wall_s": 46.09492501895875,
+        "rejected": 0,
+        "min_accepted_uld_m": 0.14663748172296315
+      }
+    },
+    {
+      "root": "pr3",
+      "id": "M4",
+      "revision": "85e96ba950116a49d9f00d495377ac4d5219dd07",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "0e1aace862b540ae847d7188733c2a18",
+      "build_sha256": "584022aa2fa4c659a052f403b6cccfd25eebd2afec5844034e6a5084348b265c",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 2,
+      "outcome": "TWO_BOX_PASS",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "environment_pickup_truth",
+      "verdict": "FAIL",
+      "first_failure": {
+        "code": "'<=' not supported between instances of 'int' and 'NoneType'",
+        "detail": "'<=' not supported between instances of 'int' and 'NoneType'",
+        "evidence": "manifest.json",
+        "stage": "perception"
+      },
+      "config_digest": "6e387660ef457074e92b8818c90ba650d61d22824a2a494f9472c5aaccf103f5",
+      "seal_sha256": "69ac4313377b6d76891c18a7dfbfd706942aa9f840c691fe93eea259c0d5d2cd",
+      "diagnostic_only": {
+        "lidar": {
+          "empty_frames": 3,
+          "frames": 4889,
+          "frames_with_returns": 4886,
+          "geometry_precision": "double",
+          "ray_timing": "per_ray"
+        }
+      },
+      "process_exit": 1,
+      "process_wall_s": 571.1783849094063,
+      "capture_ok": false,
+      "resources": {
+        "samples": 5702,
+        "seconds": 571.0777678173035,
+        "cpu_pct": 424.401042482142,
+        "rss_mib": 5084.78515625,
+        "vram_mib": 0.0,
+        "board_pct": 2.0619081024202033,
+        "max_gap_s": 0.10598637536168098,
+        "missed": 0
+      },
+      "command_file": "M4/process.json",
+      "acceptance_sha256": "1548b25087411ca5b5d783e5727108650ea4988ca30ccb059a193a7bc4062c5c",
+      "steps": 48909,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "boxes": [
+        {
+          "index": 1,
+          "qualified": false,
+          "plan": "62863f748e0cf7727858fdc0daed18eb64ca29bf0efd469301ebeb299c71510e",
+          "cycle_wall_s": 282.8727586045861
+        },
+        {
+          "index": 2,
+          "qualified": false,
+          "plan": "f180249aac8c1de23f724dc3044cc5c274adcf9716a5e797ffcb1682a0c6b2b5",
+          "cycle_wall_s": 239.22407599911094
+        }
+      ],
+      "chain_sha256": "22ea74d7a1d23ecae955004c39a9da623184def53c41f71a12c881b7522e9575",
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "cleanup_wall_s": 0.06920920219272375,
+      "first_box": {
+        "attempts": 1,
+        "cycle_wall_s": 282.8727586045861,
+        "execute_rpc_wall_s": 195.91947390232235,
+        "guard_checks": 7,
+        "guard_wall_s": 54.14792978297919,
+        "rejected": 0,
+        "min_accepted_uld_m": 0.14663748172296315
+      }
+    },
+    {
+      "root": "pr3",
+      "id": "I0",
+      "revision": "85e96ba950116a49d9f00d495377ac4d5219dd07",
+      "engine": "isaaclab",
+      "dt_ms": 10,
+      "run_id": "ea6c33bd9f2349d698c335076ddf7b91",
+      "build_sha256": "584022aa2fa4c659a052f403b6cccfd25eebd2afec5844034e6a5084348b265c",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "STARTUP_READY",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "ready",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "effa26c027d4519998785cc79ec1dbd6135507147c053b40430d34b2ddb853c5",
+      "seal_sha256": "6ed2bae210d5ef5ccacd630b5e0484bdbe4bac2e3318fee94f0c1fe1afb89e6b",
+      "process_exit": 0,
+      "process_wall_s": 31.4403713690117,
+      "capture_ok": true,
+      "resources": {
+        "samples": 314,
+        "seconds": 31.339777530170977,
+        "cpu_pct": 173.29414654496287,
+        "rss_mib": 7781.66015625,
+        "vram_mib": 1696.17578125,
+        "board_pct": 2.875796178343949,
+        "max_gap_s": 0.10018867999315262,
+        "missed": 0
+      },
+      "command_file": "I0/process.json",
+      "acceptance_sha256": "5626de2d5730ac81912f363fc9e4f7b249a0bc46a507f97f2cd4993472c8f1eb",
+      "steps": 407,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "solver": {
+        "solver": "isaaclab",
+        "version": "0.47.2",
+        "cargo_substeps": 1
+      },
+      "cleanup_wall_s": 0.06996429525315762
+    },
+    {
+      "root": "pr3",
+      "id": "I1",
+      "revision": "85e96ba950116a49d9f00d495377ac4d5219dd07",
+      "engine": "isaaclab",
+      "dt_ms": 10,
+      "run_id": "593a564ee1564b40ab2b660244efb392",
+      "build_sha256": "584022aa2fa4c659a052f403b6cccfd25eebd2afec5844034e6a5084348b265c",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "CLOCK_ONLY_COMPLETE",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "diagnostic",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "12cc7b76e7309489c0dd7f34d4a60a04e0b5f759c8741190b833e661af20a6a8",
+      "seal_sha256": "4aa3f0eb5eb2fe9874074c7cc132282c2126c61667c2b6b04c56945bf02b64ea",
+      "process_exit": 0,
+      "process_wall_s": 14.618687763810158,
+      "capture_ok": true,
+      "resources": {
+        "samples": 146,
+        "seconds": 14.518148224800825,
+        "cpu_pct": 85.7547381885254,
+        "rss_mib": 2282.27734375,
+        "vram_mib": 638.17578125,
+        "board_pct": 2.6575342465753424,
+        "max_gap_s": 0.10016478411853313,
+        "missed": 0
+      },
+      "command_file": "I1-resources/process.json",
+      "acceptance_sha256": "3904fe60faf64fd54448236d875e2225b7fb1a97bb0524475a70cb6250521a6f",
+      "steps": 100,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "drop": {
+        "run_id": "593a564ee1564b40ab2b660244efb392",
+        "engine": "isaaclab",
+        "fall_m": 0.05011192264068842,
+        "samples": 100,
+        "tail_samples": 51,
+        "minimum_gap_m": -6.28444377925863e-08,
+        "final_gap_m": 2.789551797888201e-07,
+        "tail_linear_m_s": 4.5293218665864205e-05,
+        "tail_angular_rad_s": 0.00014113217914315978,
+        "tilt_deg": 1.8708360519414436e-05,
+        "minimum_floor_contacts": 31
+      },
+      "solver": {
+        "solver": "isaaclab",
+        "version": "0.47.2",
+        "cargo_substeps": 1
+      },
+      "cleanup_wall_s": 0.06849120277911425
+    },
+    {
+      "root": "pr3",
+      "id": "G0",
+      "revision": "85e96ba950116a49d9f00d495377ac4d5219dd07",
+      "engine": "gazebo",
+      "run_id": "1875a9881c6e4f259add78625e5e612c",
+      "box_count": 1,
+      "outcome": "STARTUP_READY",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "ready",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "b4766c60776d365493e83f3a9cc453ed61bd552e17165844d992071e3efd88f6",
+      "seal_sha256": "97c025f6736039c246b165ecfa326858a1c9121c509e0dba733d307a26b9c211",
+      "process_exit": 0,
+      "process_wall_s": 33.74606042075902,
+      "capture_ok": true,
+      "resources": {
+        "samples": 337,
+        "seconds": 33.645521744154394,
+        "cpu_pct": 109.55395573975473,
+        "rss_mib": 5436.12109375,
+        "vram_mib": 1903.6953125,
+        "board_pct": 4.949554896142433,
+        "max_gap_s": 0.10202072188258171,
+        "missed": 0
+      },
+      "command_file": "G0-resources/process.json",
+      "acceptance_sha256": "bfd8c2453eccef792f2167c9c78bd80fccd53630fb8c26faf659eba753990fc6",
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true
+    },
+    {
+      "root": "final",
+      "id": "M0",
+      "revision": "72a97e947e504a4454f467b21a574950a79dec09",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "e61fded8580140ef8dae8fa091372dd1",
+      "build_sha256": "2a72ca6312097e561869ece8205f672f8a22400cbcb328ec161a8415fdd7fc5e",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "STARTUP_READY",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "ready",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "5b5a981b60e3b4866cd431b8ffa04cb8758ba4d5e1c8f8befe5905dd7606baf0",
+      "seal_sha256": "363edf87496af1b9582427ed5c4ff2c25e02bfd4b61928c444c03617465f971e",
+      "process_exit": 0,
+      "process_wall_s": 20.628270767629147,
+      "capture_ok": true,
+      "resources": {
+        "samples": 206,
+        "seconds": 20.52767776325345,
+        "cpu_pct": 194.1768594563258,
+        "rss_mib": 6020.984375,
+        "vram_mib": 1058.0,
+        "board_pct": 4.29126213592233,
+        "max_gap_s": 0.10016911942511797,
+        "missed": 0
+      },
+      "command_file": "M0/process.json",
+      "acceptance_sha256": "0f385c9eb67c2f7fac3caa787922ef6afd5a80e037900f7799530034caab34cf",
+      "steps": 361,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "cleanup_wall_s": 0.07025319244712591
+    },
+    {
+      "root": "final",
+      "id": "M1",
+      "revision": "72a97e947e504a4454f467b21a574950a79dec09",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "9b625fc9dac143fc998146d26a7a1b82",
+      "build_sha256": "2a72ca6312097e561869ece8205f672f8a22400cbcb328ec161a8415fdd7fc5e",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "CLOCK_ONLY_COMPLETE",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "diagnostic",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "12cc7b76e7309489c0dd7f34d4a60a04e0b5f759c8741190b833e661af20a6a8",
+      "seal_sha256": "e48cf2e00ee89d874c12f09b085e481bf31b394a9f93643e88dd725bbb5f379d",
+      "process_exit": 0,
+      "process_wall_s": 4.10585080832243,
+      "capture_ok": true,
+      "resources": {
+        "samples": 41,
+        "seconds": 4.0052725952118635,
+        "cpu_pct": 39.94734345704044,
+        "rss_mib": 245.21875,
+        "vram_mib": 0.0,
+        "board_pct": 4,
+        "max_gap_s": 0.10015709232538939,
+        "missed": 0
+      },
+      "command_file": "M1-resources/process.json",
+      "acceptance_sha256": "e7ac006aa24a24a0f65052fa18a8277a39e231a58e55eeacaf02f70d5f25e768",
+      "steps": 100,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "drop": {
+        "run_id": "9b625fc9dac143fc998146d26a7a1b82",
+        "engine": "mujoco",
+        "fall_m": 0.05136355392507297,
+        "samples": 100,
+        "tail_samples": 51,
+        "minimum_gap_m": -2.6278476153718255e-06,
+        "final_gap_m": -7.139362219465983e-08,
+        "tail_linear_m_s": 4.687806029908906e-12,
+        "tail_angular_rad_s": 2.2403969442961683e-12,
+        "tilt_deg": 0.36738309091152266,
+        "minimum_floor_contacts": 4
+      },
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "cleanup_wall_s": 0.06782040745019913
+    },
+    {
+      "root": "final",
+      "id": "M2",
+      "revision": "72a97e947e504a4454f467b21a574950a79dec09",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "ce9ef059f7e84dfda919fca470f49c9e",
+      "build_sha256": "2a72ca6312097e561869ece8205f672f8a22400cbcb328ec161a8415fdd7fc5e",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 2,
+      "outcome": "OPERATION_INCOMPLETE",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "survey_sha256": "be0f15f80d03fbb20aac9b112b4ced1213cb2a5aa68f40c4bfbd86b08c2824a2",
+      "mode": "environment_pickup_truth",
+      "verdict": "FAIL",
+      "first_failure": {
+        "code": "INCOMPLETE",
+        "detail": "RuntimeError:EXECUTE:CARRY_FAULT:SETTLED_BOX_ADMISSION_REFUSED",
+        "evidence": "operation.json",
+        "stage": "execution"
+      },
+      "config_digest": "9706a99c5e5c85c1c3113d0a9cb53ff14fbc6f2286daa2bb03e6b31d6b034f3f",
+      "seal_sha256": "1020434345ee38d4187fb7ecf8cc4682baa1953061e4fed9f2fd1d8393fa9da4",
+      "process_exit": 1,
+      "process_wall_s": 492.8625588910654,
+      "capture_ok": false,
+      "resources": {
+        "samples": 4922,
+        "seconds": 492.7618232667446,
+        "cpu_pct": 433.8891324464979,
+        "rss_mib": 4919.34765625,
+        "vram_mib": 0.0,
+        "board_pct": 4.016253555465258,
+        "max_gap_s": 0.10064198449254036,
+        "missed": 0
+      },
+      "command_file": "M2/process.json",
+      "acceptance_sha256": "b255e6a97075d0900afdbacd21b7a9543767482a536ddcb14a346eb0dfc6baac",
+      "steps": 44917,
+      "entry_integrations": 4,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "boxes": [
+        {
+          "index": 1,
+          "qualified": false,
+          "plan": "b3b47f40a92c56d958261a5ad3988fea1b9ae387c811e72c02b37aee45599f6b",
+          "cycle_wall_s": 284.92539847362787
+        }
+      ],
+      "chain_sha256": "d02c1e5f7bbe7a7c1a126fe867386c673eacb38d39a3790c084ff04a9358043a",
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "cleanup_wall_s": 0.0659661116078496,
+      "first_box": {
+        "attempts": 1,
+        "cycle_wall_s": 284.92539847362787,
+        "execute_rpc_wall_s": 154.10894795693457,
+        "guard_checks": 8,
+        "guard_wall_s": 72.11248675175011,
+        "rejected": 1,
+        "min_accepted_uld_m": 0.008669656319534142
+      },
+      "admission": {
+        "map_before": 5707,
+        "map_after": 5806,
+        "reason": "release_envelope_volume_occupied",
+        "cell": [
+          0,
+          69,
+          14
+        ],
+        "source": 1,
+        "diagnostic": "m2-blocker.log"
+      }
+    },
+    {
+      "root": "final",
+      "id": "M3",
+      "revision": "72a97e947e504a4454f467b21a574950a79dec09",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "afd8d51c5c0449348255b91fcb811c57",
+      "build_sha256": "2a72ca6312097e561869ece8205f672f8a22400cbcb328ec161a8415fdd7fc5e",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "DRIVER_COMPLETED",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "environment_pickup_truth",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "98e0a82495ecb55fe196ac619e31bee7a84dede0aa96b0aefcb5de318d9d33db",
+      "seal_sha256": "b78ba3be33a9436521910d15f37312c5daf02f3acd5f85f354c77a3ab3198da0",
+      "process_exit": 0,
+      "process_wall_s": 316.03306564409286,
+      "capture_ok": true,
+      "resources": {
+        "samples": 3156,
+        "seconds": 315.9322827346623,
+        "cpu_pct": 422.1885742268038,
+        "rss_mib": 4920.04296875,
+        "vram_mib": 0.0,
+        "board_pct": 4.012674271229404,
+        "max_gap_s": 0.10098779108375311,
+        "missed": 0
+      },
+      "command_file": "M3/process.json",
+      "acceptance_sha256": "cfc875585b5982e83e4c7bf539c7eee1fedcf9fa8ecc6d537d7b482e9aa3c841",
+      "steps": 27395,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "boxes": [
+        {
+          "index": 1,
+          "arrival": {
+            "model_name": "carryon_8254014222867107_1",
+            "generation": 1
+          },
+          "cycle_wall_s": 268.79533620364964,
+          "prepare_wall_s": 5.892861151136458,
+          "truth_state_to_release_wall_s": 168.25340022984892,
+          "truth_state_to_release_sim_s": 160.2,
+          "truth_stamp_ns": 23150000000,
+          "release_seq": 18335,
+          "target_error_m": 0.0020297903832586666,
+          "final_pose_container_xyz_xyzw": [
+            -0.4515980457001712,
+            -0.705022855872471,
+            0.6537486977332547,
+            -0.0032060167809571404,
+            1.4133495645827732e-07,
+            0.9999948595991969,
+            4.723942814353848e-05
+          ],
+          "minimum_held_clearance_m": 0.04999980227699473,
+          "settlement": {
+            "samples": 9060,
+            "tail_samples": 201,
+            "minimum_gap_m": -3.824914909994481e-06,
+            "final_gap_m": -7.139362202812638e-08,
+            "tail_linear_m_s": 4.883104575456559e-12,
+            "tail_angular_rad_s": 5.049329126046317e-12,
+            "tilt_deg": 0.36738309091150995,
+            "minimum_floor_contacts": 4
+          },
+          "map_revision": 271,
+          "attempts": 1,
+          "support_ratio": 1.0,
+          "post_place_top_ratio": 0.8075539568345323,
+          "target_container_m": [
+            -0.4499999940395355,
+            -0.7049999970197678,
+            0.655
+          ],
+          "yaw_deg": 180,
+          "release_gap_m": 0.05,
+          "certified_samples": 6992,
+          "plan": "de143471e7d3412de0749418d2e10c93bce1ab8495f0df94ce9407ca8f44b61a",
+          "certificate": "e0331261e2fc956a239ba0c10639a8dcbe9fffc612fcb0f0e98b5fadca8927c5",
+          "occ": {
+            "known_voxels": 449025,
+            "unknown_voxels": 121800,
+            "integrated_ns": 23100000000,
+            "occupied_columns": 106,
+            "connected_regions": 79
+          },
+          "largest_regions_over_prior": [],
+          "support_plane_z_m": 0.53,
+          "support_patches": 16,
+          "prior_boxes": 0,
+          "directed_patches": 0,
+          "blocking_regions": 3427
+        }
+      ],
+      "chain_sha256": "7ae4c16b7a76bafe9d99efe42f191a6c92353874214c140cb1c0e35947d100c7",
+      "uld": {
+        "check_wall_s": 66.8744939006865,
+        "checked": 9,
+        "minimum_gap_m": 0.1510662298174873,
+        "refused": 0,
+        "survey_receipts": 0,
+        "views": 3
+      },
+      "return_scenes": [
+        {
+          "index": 1,
+          "placed": 1,
+          "occ_objects": 632,
+          "goal": "0208_observe_pickup_observe_sim_dispatch_goal.cdr",
+          "uld_mm": [
+            151.06622981748728
+          ],
+          "status": "PASS"
+        }
+      ],
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "lidar": {
+        "empty_frames": 0,
+        "frames": 2738,
+        "frames_with_returns": 2738,
+        "geometry_precision": "double",
+        "ray_timing": "per_ray"
+      },
+      "cleanup_wall_s": 0.07150969095528126,
+      "first_box": {
+        "attempts": 1,
+        "cycle_wall_s": 268.79533620364964,
+        "execute_rpc_wall_s": 174.10458325594664,
+        "guard_checks": 7,
+        "guard_wall_s": 64.14388163387775,
+        "rejected": 0,
+        "min_accepted_uld_m": 0.1510662298174873
+      }
+    },
+    {
+      "root": "final",
+      "id": "M4",
+      "revision": "72a97e947e504a4454f467b21a574950a79dec09",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "4c213b4fe3a14907b539d9448508f0a5",
+      "build_sha256": "2a72ca6312097e561869ece8205f672f8a22400cbcb328ec161a8415fdd7fc5e",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 2,
+      "outcome": "TWO_BOX_PASS",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "environment_pickup_truth",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "58c8ce0bc7ad7b7533708f265964402b6adbfab3c82169a7c273c0a3c3926cd3",
+      "seal_sha256": "e266fb1c7a3d6b65ab37309b4f5b9f9300beb849300cd4b0200879caeb65a261",
+      "process_exit": 0,
+      "process_wall_s": 591.4983590347692,
+      "capture_ok": true,
+      "resources": {
+        "samples": 5907,
+        "seconds": 591.3978699715808,
+        "cpu_pct": 417.48036734039397,
+        "rss_mib": 5090.4140625,
+        "vram_mib": 0.0,
+        "board_pct": 4.148637210089724,
+        "max_gap_s": 0.10114370193332434,
+        "missed": 0
+      },
+      "command_file": "M4/process.json",
+      "acceptance_sha256": "83ee0da05928501f51a907d550b8ff5d5f3aedb05a889edeab72703cfd95e075",
+      "steps": 51517,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "boxes": [
+        {
+          "index": 1,
+          "arrival": {
+            "model_name": "carryon_8254346690295842_1",
+            "generation": 1
+          },
+          "cycle_wall_s": 278.0091973012313,
+          "prepare_wall_s": 6.943435231223702,
+          "truth_state_to_release_wall_s": 173.54324807506055,
+          "truth_state_to_release_sim_s": 165.15,
+          "truth_stamp_ns": 22880000000,
+          "release_seq": 18803,
+          "target_error_m": 0.001442641185897144,
+          "final_pose_container_xyz_xyzw": [
+            -0.45071794145569,
+            -0.7650027784081964,
+            0.6537486977332546,
+            -0.0032060167839396267,
+            -2.9142930606697396e-08,
+            0.9999948606973736,
+            -5.934657504472955e-06
+          ],
+          "minimum_held_clearance_m": 0.009999625086995785,
+          "settlement": {
+            "samples": 32714,
+            "tail_samples": 201,
+            "minimum_gap_m": -8.106375838645707e-08,
+            "final_gap_m": -7.139362226404877e-08,
+            "tail_linear_m_s": 4.8694674571989e-12,
+            "tail_angular_rad_s": 3.771395281156614e-12,
+            "tilt_deg": 0.36738309091152266,
+            "minimum_floor_contacts": 4,
+            "horizontal_drift_m": 1.0622334830707829e-09,
+            "vertical_drift_m": 3.3306690738754696e-16
+          },
+          "map_revision": 264,
+          "attempts": 7,
+          "support_ratio": 1.0,
+          "post_place_top_ratio": 0.8126126126126126,
+          "target_container_m": [
+            -0.4499999940395355,
+            -0.7649999970197677,
+            0.655
+          ],
+          "yaw_deg": 180,
+          "release_gap_m": 0.01,
+          "certified_samples": 7182,
+          "plan": "7be230e99792350b0c835f6ee2cbf82c13701c1d6967b251cd2a4cc4d886e518",
+          "certificate": "4d9e19def3f1f6eee259678d5b86e0bfd0bf4ac8f400a4ec7f3cc8b74ea57de1",
+          "occ": {
+            "known_voxels": 451369,
+            "unknown_voxels": 119456,
+            "integrated_ns": 22800000000,
+            "occupied_columns": 122,
+            "connected_regions": 92
+          },
+          "largest_regions_over_prior": [],
+          "support_plane_z_m": 0.53,
+          "support_patches": 18,
+          "prior_boxes": 0,
+          "directed_patches": 0,
+          "blocking_regions": 3395
+        },
+        {
+          "index": 2,
+          "arrival": {
+            "model_name": "carryon_8254346690295842_3",
+            "generation": 3
+          },
+          "cycle_wall_s": 258.2636139597744,
+          "prepare_wall_s": 3.6211318830028176,
+          "truth_state_to_release_wall_s": 159.20651179924607,
+          "truth_state_to_release_sim_s": 146.3,
+          "truth_stamp_ns": 281610000000,
+          "release_seq": 42791,
+          "target_error_m": 0.0020298734912716715,
+          "final_pose_container_xyz_xyzw": [
+            -0.42159816372204556,
+            0.25497718200514985,
+            0.6537486977332547,
+            -0.0032060167809682947,
+            1.4106466358286669e-07,
+            0.9999948596031761,
+            4.715512055720139e-05
+          ],
+          "minimum_held_clearance_m": 0.01657275158309819,
+          "settlement": {
+            "samples": 8726,
+            "tail_samples": 201,
+            "minimum_gap_m": -3.824914349512265e-06,
+            "final_gap_m": -7.139362233343771e-08,
+            "tail_linear_m_s": 4.829372823620847e-12,
+            "tail_angular_rad_s": 2.784704921421158e-12,
+            "tilt_deg": 0.36738309091153537,
+            "minimum_floor_contacts": 4
+          },
+          "map_revision": 4402,
+          "attempts": 1,
+          "support_ratio": 1.0,
+          "post_place_top_ratio": 0.8163636363636364,
+          "target_container_m": [
+            -0.4200000059604645,
+            0.2550000029802323,
+            0.655
+          ],
+          "yaw_deg": 180,
+          "release_gap_m": 0.05,
+          "certified_samples": 5141,
+          "plan": "cb44dc49200b422acd3e7ee6c087c81004b0c684e7b9b8810e1644216b62bfbb",
+          "certificate": "592d40e67c367f22b2e0bfb40c5f4c695c51fa8241406497f572afb958eb002c",
+          "occ": {
+            "known_voxels": 558535,
+            "unknown_voxels": 4879,
+            "integrated_ns": 281600000000,
+            "occupied_columns": 909,
+            "connected_regions": 97
+          },
+          "largest_regions_over_prior": [
+            {
+              "columns": 454,
+              "z_m": 0.79,
+              "over_prior_footprint": 454,
+              "in_policy_support": 454
+            }
+          ],
+          "support_plane_z_m": 0.53,
+          "support_patches": 8,
+          "prior_boxes": 1,
+          "directed_patches": 22,
+          "blocking_regions": 817
+        }
+      ],
+      "chain_sha256": "d146bbd05349585c4b0e2f9372cbb4670962607026b9ae69409cee26bba040e3",
+      "uld": {
+        "check_wall_s": 120.0925549659878,
+        "checked": 16,
+        "minimum_gap_m": 0.015698134585124486,
+        "refused": 0,
+        "survey_receipts": 0,
+        "views": 4
+      },
+      "return_scenes": [
+        {
+          "index": 1,
+          "placed": 1,
+          "occ_objects": 573,
+          "goal": "0208_observe_pickup_observe_sim_dispatch_goal.cdr",
+          "uld_mm": [
+            146.63698745743372
+          ],
+          "status": "PASS"
+        },
+        {
+          "index": 2,
+          "placed": 2,
+          "occ_objects": 441,
+          "goal": "0319_observe_pickup_observe_sim_dispatch_goal.cdr",
+          "uld_mm": [
+            859.615238572618
+          ],
+          "status": "PASS"
+        }
+      ],
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "lidar": {
+        "empty_frames": 3,
+        "frames": 5150,
+        "frames_with_returns": 5147,
+        "geometry_precision": "double",
+        "ray_timing": "per_ray"
+      },
+      "cleanup_wall_s": 0.07280676998198032,
+      "first_box": {
+        "attempts": 7,
+        "cycle_wall_s": 278.0091973012313,
+        "execute_rpc_wall_s": 177.04304304439574,
+        "guard_checks": 7,
+        "guard_wall_s": 59.189875131472945,
+        "rejected": 0,
+        "min_accepted_uld_m": 0.14663698745743373
+      }
+    },
+    {
+      "root": "final",
+      "id": "I0",
+      "revision": "72a97e947e504a4454f467b21a574950a79dec09",
+      "engine": "isaaclab",
+      "dt_ms": 10,
+      "run_id": "5b8c61f43a6b4604b5633dc17c61b618",
+      "build_sha256": "2a72ca6312097e561869ece8205f672f8a22400cbcb328ec161a8415fdd7fc5e",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "STARTUP_READY",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "ready",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "37651beb620bf5bf306af1885b32adcbb71728432f97b2a05661f8dd7fbd769d",
+      "seal_sha256": "ce232f11b15ac2987b7df087b6deb6d9a1182e780d0ba96e0f2abe94f50e3507",
+      "process_exit": 0,
+      "process_wall_s": 30.94270454440266,
+      "capture_ok": true,
+      "resources": {
+        "samples": 309,
+        "seconds": 30.842124089598656,
+        "cpu_pct": 170.96747243093657,
+        "rss_mib": 7782.140625,
+        "vram_mib": 1696.17578125,
+        "board_pct": 2.663430420711974,
+        "max_gap_s": 0.10088487435132265,
+        "missed": 0
+      },
+      "command_file": "I0/process.json",
+      "acceptance_sha256": "30b53068f89b0a60a7249fbb3869b8b23ea6af9709fb7d955f0adccbe8e94c9f",
+      "steps": 373,
+      "entry_integrations": 0,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "solver": {
+        "solver": "isaaclab",
+        "version": "0.47.2",
+        "cargo_substeps": 1
+      },
+      "cleanup_wall_s": 0.0767411170527339
+    },
+    {
+      "root": "final",
+      "id": "I1",
+      "revision": "72a97e947e504a4454f467b21a574950a79dec09",
+      "engine": "isaaclab",
+      "dt_ms": 10,
+      "run_id": "07495eeb6a024772a142ae06afbd0ceb",
+      "build_sha256": "2a72ca6312097e561869ece8205f672f8a22400cbcb328ec161a8415fdd7fc5e",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 1,
+      "outcome": "CLOCK_ONLY_COMPLETE",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "diagnostic",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "12cc7b76e7309489c0dd7f34d4a60a04e0b5f759c8741190b833e661af20a6a8",
+      "seal_sha256": "93f9a2c58b93e6c69ca5886f7c3ee34197bb89154aabf6ea395cb9fb3af2128c",
+      "process_exit": 0,
+      "process_wall_s": 14.720198680646718,
+      "capture_ok": true,
+      "resources": {
+        "samples": 147,
+        "seconds": 14.619696599431336,
+        "cpu_pct": 85.02228425508837,
+        "rss_mib": 2009.3203125,
+        "vram_mib": 638.17578125,
+        "board_pct": 4.272108843537415,
+        "max_gap_s": 0.10142369847744703,
+        "missed": 0
+      },
+      "command_file": "I1-resources/process.json",
+      "acceptance_sha256": "22cfd66acc2143af081fa9fa8c688e47586e98aef2775e69e9a59d4a7a9fb5ba",
+      "steps": 100,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "drop": {
+        "run_id": "07495eeb6a024772a142ae06afbd0ceb",
+        "engine": "isaaclab",
+        "fall_m": 0.05011192264068842,
+        "samples": 100,
+        "tail_samples": 51,
+        "minimum_gap_m": -6.28444377925863e-08,
+        "final_gap_m": 2.789551797888201e-07,
+        "tail_linear_m_s": 4.5293218665864205e-05,
+        "tail_angular_rad_s": 0.00014113217914315978,
+        "tilt_deg": 1.8708360519414436e-05,
+        "minimum_floor_contacts": 31
+      },
+      "solver": {
+        "solver": "isaaclab",
+        "version": "0.47.2",
+        "cargo_substeps": 1
+      },
+      "cleanup_wall_s": 0.06539688911288977
+    },
+    {
+      "root": "final",
+      "id": "G0",
+      "revision": "72a97e947e504a4454f467b21a574950a79dec09",
+      "engine": "gazebo",
+      "run_id": "99dc3d287b704a0997c6eb36217c6ff2",
+      "box_count": 1,
+      "outcome": "STARTUP_READY",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "mode": "ready",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "8fa1d039d44e392ccbff92442bc91f953c68d1bf7273ff00fe016db34c12b6e9",
+      "seal_sha256": "40f6fc2a1f08200c35fae496c342d88e40360fae575fc49725e6b60ca67072be",
+      "process_exit": 0,
+      "process_wall_s": 34.544910760596395,
+      "capture_ok": true,
+      "resources": {
+        "samples": 345,
+        "seconds": 34.444241437129676,
+        "cpu_pct": 112.26840361859632,
+        "rss_mib": 5522.66015625,
+        "vram_mib": 1903.6953125,
+        "board_pct": 4.626086956521739,
+        "max_gap_s": 0.10019919276237488,
+        "missed": 0
+      },
+      "command_file": "G0-resources/process.json",
+      "acceptance_sha256": "a10479daf07cbb017109549a490ac2781d0f557ea8a3ecd12f7236bf03dcd937",
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true
+    },
+    {
+      "root": "final",
+      "id": "M2retry",
+      "revision": "72a97e947e504a4454f467b21a574950a79dec09",
+      "engine": "mujoco",
+      "dt_ms": 10,
+      "run_id": "085e6a76ec1b444f8574986dc8623fe9",
+      "build_sha256": "2a72ca6312097e561869ece8205f672f8a22400cbcb328ec161a8415fdd7fc5e",
+      "newton_assets_sha256": "a555777d4178535322fdafbd0590e3a0846eba879c9160c27e73a184c488d8ab",
+      "box_count": 2,
+      "outcome": "TWO_BOX_PASS",
+      "teardown_exit_code": 0,
+      "residuals_after": [],
+      "survey_sha256": "be0f15f80d03fbb20aac9b112b4ced1213cb2a5aa68f40c4bfbd86b08c2824a2",
+      "mode": "environment_pickup_truth",
+      "verdict": "PASS",
+      "first_failure": null,
+      "config_digest": "ade770c5e33786d51cb4b939cf7b1eb8280f01aacb8143121fca62fce1e3586c",
+      "seal_sha256": "7b72195fc4587432e6661e3a7efea08720fdd8398645b193ee9b208cd707c282",
+      "process_exit": 0,
+      "process_wall_s": 591.4005707819015,
+      "capture_ok": true,
+      "resources": {
+        "samples": 5906,
+        "seconds": 591.2999961497262,
+        "cpu_pct": 419.4131601808198,
+        "rss_mib": 5046.390625,
+        "vram_mib": 0.0,
+        "board_pct": 2.770741618692855,
+        "max_gap_s": 0.10091782175004482,
+        "missed": 0
+      },
+      "command_file": "M2retry/process.json",
+      "acceptance_sha256": "04273f70024acda3fa264d226e4756600e25c77483e5f4186df4c1ce9e1c3fdc",
+      "steps": 52077,
+      "entry_integrations": 4,
+      "clock_publishers": [
+        0,
+        1,
+        0
+      ],
+      "recheck": true,
+      "boxes": [
+        {
+          "index": 1,
+          "arrival": {
+            "model_name": "carryon_8255071436988067_1",
+            "generation": 1
+          },
+          "cycle_wall_s": 223.98060346394777,
+          "prepare_wall_s": 4.103985401801765,
+          "truth_state_to_release_wall_s": 152.3567009139806,
+          "truth_state_to_release_sim_s": 144.82,
+          "truth_stamp_ns": 76560000000,
+          "release_seq": 22138,
+          "target_error_m": 0.0020297537010874104,
+          "final_pose_container_xyz_xyzw": [
+            -0.4515979976099437,
+            -0.7650229603226464,
+            0.6537486977332548,
+            -0.0032060167809256084,
+            1.420462508627568e-07,
+            0.9999948595886918,
+            4.746128922301066e-05
+          ],
+          "minimum_held_clearance_m": 0.04999974830943387,
+          "settlement": {
+            "samples": 29939,
+            "tail_samples": 201,
+            "minimum_gap_m": -3.851769149548767e-06,
+            "final_gap_m": -7.139362183383735e-08,
+            "tail_linear_m_s": 4.7521192090905494e-12,
+            "tail_angular_rad_s": 4.011213243855319e-12,
+            "tilt_deg": 0.36738309091150995,
+            "minimum_floor_contacts": 4,
+            "horizontal_drift_m": 1.065870557623326e-09,
+            "vertical_drift_m": 3.3306690738754696e-16
+          },
+          "map_revision": 1521,
+          "attempts": 1,
+          "support_ratio": 1.0,
+          "post_place_top_ratio": 0.8108108108108109,
+          "target_container_m": [
+            -0.4499999940395355,
+            -0.7649999970197677,
+            0.655
+          ],
+          "yaw_deg": 180,
+          "release_gap_m": 0.05,
+          "certified_samples": 7069,
+          "plan": "6e7c14d84e4269e46faf6162885e2a1d5d4dc3f007720069e71b672ca6e7de25",
+          "certificate": "01474a4e8e641c705219da2ed57b4285402a5f974cf5c1ce93a1deaa60b92b24",
+          "occ": {
+            "known_voxels": 560364,
+            "unknown_voxels": 10461,
+            "integrated_ns": 76500000000,
+            "occupied_columns": 378,
+            "connected_regions": 59
+          },
+          "largest_regions_over_prior": [],
+          "support_plane_z_m": 0.53,
+          "support_patches": 13,
+          "prior_boxes": 0,
+          "directed_patches": 0,
+          "blocking_regions": 1008
+        },
+        {
+          "index": 2,
+          "arrival": {
+            "model_name": "carryon_8255071436988067_3",
+            "generation": 3
+          },
+          "cycle_wall_s": 257.59059307165444,
+          "prepare_wall_s": 3.445697811432183,
+          "truth_state_to_release_wall_s": 158.70288970787078,
+          "truth_state_to_release_sim_s": 145.85,
+          "truth_stamp_ns": 286390000000,
+          "release_seq": 43224,
+          "target_error_m": 0.0020299387787506475,
+          "final_pose_container_xyz_xyzw": [
+            -0.4215982399226793,
+            0.23497671001186288,
+            0.6537486977332548,
+            -0.0032060167809095405,
+            1.4242393780651363e-07,
+            0.999994859583094,
+            4.757909465872665e-05
+          ],
+          "minimum_held_clearance_m": 0.01657275158307513,
+          "settlement": {
+            "samples": 8853,
+            "tail_samples": 201,
+            "minimum_gap_m": -4.1793623988678474e-06,
+            "final_gap_m": -7.139362191710408e-08,
+            "tail_linear_m_s": 4.7652999724552284e-12,
+            "tail_angular_rad_s": 3.1795686327308057e-12,
+            "tilt_deg": 0.36738309091152266,
+            "minimum_floor_contacts": 4
+          },
+          "map_revision": 4777,
+          "attempts": 1,
+          "support_ratio": 1.0,
+          "post_place_top_ratio": 0.8181818181818182,
+          "target_container_m": [
+            -0.4200000059604645,
+            0.2349999970197677,
+            0.655
+          ],
+          "yaw_deg": 180,
+          "release_gap_m": 0.05,
+          "certified_samples": 5126,
+          "plan": "cc3e94309615c96e520a5225dab25a3e71777960bc146de00d9a12a6a925d24c",
+          "certificate": "8666d62c0154baace0cb2e3f3866cfd5fd9a62776808fd54a414fc35b655d2c0",
+          "occ": {
+            "known_voxels": 558134,
+            "unknown_voxels": 4865,
+            "integrated_ns": 286400000000,
+            "occupied_columns": 916,
+            "connected_regions": 85
+          },
+          "largest_regions_over_prior": [
+            {
+              "columns": 446,
+              "z_m": 0.79,
+              "over_prior_footprint": 446,
+              "in_policy_support": 446
+            }
+          ],
+          "support_plane_z_m": 0.53,
+          "support_patches": 2,
+          "prior_boxes": 1,
+          "directed_patches": 0,
+          "blocking_regions": 686
+        }
+      ],
+      "chain_sha256": "b444d286b4a2217eee3974ccc5ee4d46f4767aa8360e80ccdffccc4e72308578",
+      "uld": {
+        "check_wall_s": 109.75494489539415,
+        "checked": 19,
+        "minimum_gap_m": 0.0015267413055143559,
+        "refused": 0,
+        "survey_receipts": 4,
+        "views": 7
+      },
+      "return_scenes": [
+        {
+          "index": 1,
+          "placed": 1,
+          "occ_objects": 280,
+          "goal": "0475_observe_pickup_observe_sim_dispatch_goal.cdr",
+          "uld_mm": [
+            1.526741305514356
+          ],
+          "status": "PASS"
+        },
+        {
+          "index": 2,
+          "placed": 2,
+          "occ_objects": 450,
+          "goal": "0586_observe_pickup_observe_sim_dispatch_goal.cdr",
+          "uld_mm": [
+            859.615238572618
+          ],
+          "status": "PASS"
+        }
+      ],
+      "solver": {
+        "solver": "mujoco",
+        "version": "3.12.0",
+        "cargo_substeps": 20
+      },
+      "lidar": {
+        "empty_frames": 46,
+        "frames": 5206,
+        "frames_with_returns": 5160,
+        "geometry_precision": "double",
+        "ray_timing": "per_ray"
+      },
+      "cleanup_wall_s": 0.0619033994153142,
+      "first_box": {
+        "attempts": 1,
+        "cycle_wall_s": 223.98060346394777,
+        "execute_rpc_wall_s": 154.13934218883514,
+        "guard_checks": 7,
+        "guard_wall_s": 42.82659774553031,
+        "rejected": 0,
+        "min_accepted_uld_m": 0.0015267413055143559
+      }
+    }
+  ],
+  "negative_checks": {
+    "asset-negative": {
+      "run_id": "a6310b9c5622410088dc9396cc9c13aa",
+      "first_failure": {
+        "stage": "preflight",
+        "code": "PREFLIGHT_REJECTED",
+        "detail": "NEWTON_ASSET_RELEASE_MISMATCH",
+        "monotonic_s": 8255059.885985749
+      },
+      "acceptance_sha256": "1eb953ec87afcdd89f0a5d122f67dba275d96f45f5fa465dc671a69dce29aeb8"
+    },
+    "stale-negative": {
+      "run_id": "5c5174813d66418bbc16c1169c4328b4",
+      "first_failure": {
+        "stage": "preflight",
+        "code": "PREFLIGHT_REJECTED",
+        "detail": "matching Newton build receipt required",
+        "monotonic_s": 8255064.639765388
+      },
+      "acceptance_sha256": "bf9ef717a19f6e284a51bf3380d1e58a1a62ead21748c1d50dbe4d8c99c2aea7"
+    }
+  },
+  "retry": {
+    "original": "ce9ef059f7e84dfda919fca470f49c9e",
+    "repeat": "085e6a76ec1b444f8574986dc8623fe9",
+    "identical_except_output_directory": true
+  }
+}
