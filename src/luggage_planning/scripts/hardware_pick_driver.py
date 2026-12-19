@@ -55,7 +55,9 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 
 from luggage_msgs.action import GoToRobotPose, PlanMotion
-from luggage_msgs.msg import VacuumState
+from luggage_msgs.msg import VacuumIoV2, VacuumState
+from luggage_planning.attachment.vacuum_backend import EMPTY, SEALED, VacuumSamples
+from luggage_planning.attachment.attachment_frame_adapters import update_vacuum_samples
 from luggage_msgs.srv import (DetectLuggage,
                               ProbeMotionSegment, VacuumCommand)
 from std_msgs.msg import Bool, String
@@ -88,9 +90,17 @@ class RosPickSessionPorts:
         self._di0_raw = None
         self._current_box = None
         self._trace_file = open(log_path, "w") if log_path else None
-        node.create_subscription(
-            Bool, "/vacuum/di0", self._on_di0, 10,
-            callback_group=driver._group)
+        self._samples = VacuumSamples()
+        self._simulation = (hasattr(node, "get_parameter")
+                            and node.get_parameter("use_sim_time").value)
+        if self._simulation:
+            node.create_subscription(
+                Bool, "/vacuum/di0", self._on_di0, 10, callback_group=driver._group)
+        else:
+            node.create_subscription(
+                VacuumIoV2, "/vacuum/io_v2",
+                lambda msg: update_vacuum_samples(self._samples, msg), 10,
+                callback_group=driver._group)
         node.create_subscription(
             String, "/luggage/current_box", self._on_current_box,
             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
@@ -228,12 +238,20 @@ class RosPickSessionPorts:
         self._node.get_logger().info(
             "vacuum attach: candidate=%s" % candidate_id)
         ok, message = self._driver.vacuum(True, timeout=20.0)
+        if (ok and not self._simulation and self._driver._typed is not None
+                and self._driver._measured_attachment is None):
+            return False, "SEALED_ATTACHMENT_MEASUREMENT_UNQUALIFIED"
         return ok, message
 
     def vacuum_release(self, candidate_id=""):
         return self._driver.vacuum(False)
 
     def di0(self):
+        if not self._simulation:
+            reading = self._samples.read()
+            if reading.bits in (EMPTY, SEALED):
+                return reading.bits[0]
+            return None
         if self._di0_raw is not None:
             return self._di0_raw
         state = self._driver._vacuum_state

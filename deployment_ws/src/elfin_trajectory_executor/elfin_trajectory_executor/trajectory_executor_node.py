@@ -453,14 +453,14 @@ class TrajectoryExecutorNode(Node):
 
     def _publish_joint_states(self) -> None:
         """Publish this tick's CPS actual joints. Skip if the ACS read failed."""
-        if callable(getattr(self._iface, "refresh", None)):
-            self._iface.refresh()
+        refresh = getattr(self._iface, "refresh", None)
+        sample = refresh() if callable(refresh) else None
+        if self._vacuum_pub is not None:
+            self._vacuum_pub.publish(self._iface, sample)
         self._publish_fault()
         if hasattr(self._iface, "last_acs_ok") and not self._iface.last_acs_ok:
             return
         self._publish_joint_motion()
-        if self._vacuum_pub is not None:
-            self._vacuum_pub.publish(self._iface)
         if self._js_pub is None:
             return
         positions = self._iface.current_positions

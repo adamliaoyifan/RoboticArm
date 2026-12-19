@@ -45,9 +45,11 @@ from __future__ import annotations
 import math
 import threading
 import time
+import uuid
 from enum import Enum, auto
 from typing import Callable, List, Optional, Tuple
 
+from .vacuum_io import VacuumAcquisition
 from .record_profiles import fault_dict_from_reads, joint_motion_sample, next_acc_and_jerk
 from .cps_parse import (
     acs_from_read_act_pos,
@@ -466,14 +468,13 @@ class HuayanInterface:
         self.last_cmd_ok: bool = False
         self.last_cmd_vel_ok: bool = False
         self.last_cmd_cur_ok: bool = False
-        self.last_io_ok: bool = False
+        self._vacuum_lock = threading.Lock()
+        self.vacuum_sample = VacuumAcquisition(uuid.uuid4().hex)
+        self._commanded_do = {}
         self.vacuum_io_kind: str = "box"
         self.vacuum_di_bit: int = 0
         self.vacuum_do0_bit: int = 0
         self.vacuum_do1_bit: int = 1
-        self._vacuum_di0: Optional[int] = None
-        self._vacuum_do0: Optional[int] = None
-        self._vacuum_do1: Optional[int] = None
         self._refresh_n: int = 0
         self._fault_mono: float = 0.0
         self._fault_cache = None
@@ -683,33 +684,45 @@ class HuayanInterface:
     @property
     def vacuum_di0(self) -> Optional[int]:
         """Box/end DI0 this tick: 1 = suction confirmed, 0 = not holding."""
-        return self._vacuum_di0
+        sample = self.vacuum_sample
+        return sample.di0 if sample.valid else None
 
     @property
     def vacuum_do0(self) -> Optional[int]:
         """DO0 this tick: 1 = vacuum pump on."""
-        return self._vacuum_do0
+        sample = self.vacuum_sample
+        return sample.do0 if sample.valid else None
 
     @property
     def vacuum_do1(self) -> Optional[int]:
         """DO1 this tick: 1 = de-vacuum / release."""
-        return self._vacuum_do1
+        sample = self.vacuum_sample
+        return sample.do1 if sample.valid else None
+
+    @property
+    def last_io_ok(self) -> bool:
+        return self.vacuum_sample.valid
 
     def set_do_bit(self, bit: int, state: int) -> Tuple[bool, str]:
         """Write one box/end DO bit. Refuses monitor-only sessions."""
+        with self._vacuum_lock:
+            return self._write_do_bit(int(bit), int(state))
+
+    def _write_do_bit(self, bit: int, state: int) -> Tuple[bool, str]:
         if self._monitor_only:
             return False, "monitor_only refuses SetDO"
         if self._cps is None:
             return False, "CPS not connected"
         value = 1 if int(state) else 0
-        # Never command 11: measured 2026-09-09, both-on never seals.
+        # Do not energize against either a pending command or actual high output.
         if value == 1:
-            if (int(bit) == int(self.vacuum_do0_bit)
-                    and self._vacuum_do1 == 1):
-                return False, "refusing DO0=1 while DO1=1"
-            if (int(bit) == int(self.vacuum_do1_bit)
-                    and self._vacuum_do0 == 1):
-                return False, "refusing DO1=1 while DO0=1"
+            sample = self.vacuum_sample
+            if not sample.valid or not 0 <= time.time_ns() - sample.stamp_ns <= 100_000_000:
+                return False, "vacuum IO unknown"
+            other = self.vacuum_do1_bit if bit == self.vacuum_do0_bit else self.vacuum_do0_bit
+            measured = sample.do1 if other == self.vacuum_do1_bit else sample.do0
+            if measured or self._commanded_do.get(other):
+                return False, "refusing DO%s=1 while DO%s=1" % (bit, other)
         try:
             if self.vacuum_io_kind == "end":
                 n_ret = self._cps.HRIF_SetEndDO(
@@ -720,21 +733,18 @@ class HuayanInterface:
             return False, "SetDO exception: %s" % exc
         if n_ret != 0:
             return False, self._get_error_str(n_ret)
-        if int(bit) == int(self.vacuum_do0_bit):
-            self._vacuum_do0 = value
-        if int(bit) == int(self.vacuum_do1_bit):
-            self._vacuum_do1 = value
+        self._commanded_do[bit] = value
         return True, ""
 
-    def refresh(self) -> None:
-        """Pull a complete CPS snapshot (ACS+TCP, vel, current, cmd ACS)."""
+    def refresh(self) -> VacuumAcquisition:
+        """Return this timer's IO even if a motion poll replaces the shared cache."""
         if self._cps is None:
-            return
+            return self._acquire_vacuum_io()
         try:
-            self._refresh_positions()
+            return self._refresh_positions()
         except (OSError, ConnectionError):
             self.last_acs_ok = False
-            return
+            return self._acquire_vacuum_io()
 
     def read_robot_fault(self):
         """Controller emergency-stop bit and error code, at most 10 Hz.
@@ -1494,7 +1504,7 @@ class HuayanInterface:
         self._set_state(ConnectionState.ERROR)
         return RESULT_ERROR
 
-    def _refresh_positions(self) -> None:
+    def _refresh_positions(self) -> VacuumAcquisition:
         """One complete CPS snapshot. Never reuse a stale field under a new stamp.
 
         ``HRIF_ReadActPos`` is one packet (ACS + the pose slice SDK uses as TCP).
@@ -1516,7 +1526,6 @@ class HuayanInterface:
         self.last_cmd_ok = False
         self.last_cmd_vel_ok = False
         self.last_cmd_cur_ok = False
-        self.last_io_ok = False
         self._cmd_velocities_deg = None
         self._cmd_currents_a = None
         self._cmd_vel_source = "none"
@@ -1524,9 +1533,6 @@ class HuayanInterface:
         self._cps_velocities_deg = None
         self._current_currents_a = []
         self._command_positions_deg = []
-        self._vacuum_di0 = None
-        self._vacuum_do0 = None
-        self._vacuum_do1 = None
 
         pose = []
         n_pose = self._cps.HRIF_ReadActPos(BOX_ID, RBT_ID, pose)
@@ -1538,8 +1544,9 @@ class HuayanInterface:
             n_acs = self._cps.HRIF_ReadActJointPos(BOX_ID, RBT_ID, result)
             parsed = as_float_list(result, 6) if n_acs == 0 else None
         if parsed is None:
+            sample = self._acquire_vacuum_io()
             self.last_refresh_dt_s = time.monotonic() - t0
-            return
+            return sample
         self._current_positions_deg = parsed
         self.last_acs_ok = True
         if tcp is not None:
@@ -1590,17 +1597,10 @@ class HuayanInterface:
         if self._monitor_only:
             self._read_cmd_telemetry()
 
-        self._vacuum_di0 = self._read_di_bit(self.vacuum_di_bit)
-        self._vacuum_do0 = self._read_do_bit(self.vacuum_do0_bit)
-        self._vacuum_do1 = self._read_do_bit(self.vacuum_do1_bit)
-        self.last_io_ok = (
-            self._vacuum_di0 is not None
-            and self._vacuum_do0 is not None
-            and self._vacuum_do1 is not None
-        )
-
+        sample = self._acquire_vacuum_io()
         self.last_refresh_dt_s = time.monotonic() - t0
         self._last_refresh_mono = t0
+        return sample
 
     def _read_cmd_telemetry(self) -> None:
         """Monitor-only command vel/current reads for the telemetry bag.
@@ -1643,13 +1643,35 @@ class HuayanInterface:
             'command telemetry stays unavailable'
         )
 
+    def _acquire_vacuum_io(self) -> VacuumAcquisition:
+        # No SetDO can split these three SDK reads. Stamp the oldest read,
+        # then replace the entire immutable observation in one assignment.
+        with self._vacuum_lock:
+            previous = self.vacuum_sample
+            identity = (previous.source_instance, previous.sequence + 1, time.time_ns())
+            try:
+                if self._cps is None:
+                    raise ConnectionError("CPS not connected")
+                bits = (self._read_di_bit(self.vacuum_di_bit),
+                        self._read_do_bit(self.vacuum_do0_bit),
+                        self._read_do_bit(self.vacuum_do1_bit))
+                missing = [name for name, bit in zip(("DI0", "DO0", "DO1"), bits)
+                           if bit is None]
+                if missing:
+                    raise ValueError("invalid read: " + ", ".join(missing))
+                sample = VacuumAcquisition(*identity, True, *bits, reason="")
+            except Exception as exc:
+                sample = VacuumAcquisition(*identity, reason="CPS IO: %s" % exc)
+            self.vacuum_sample = sample
+            return sample
+
     def _read_di_bit(self, bit: int) -> Optional[int]:
         result = []
         if self.vacuum_io_kind == "end":
             n_ret = self._cps.HRIF_ReadEndDI(BOX_ID, RBT_ID, int(bit), result)
         else:
             n_ret = self._cps.HRIF_ReadBoxDI(BOX_ID, int(bit), result)
-        return as_bit(result) if n_ret == 0 else None
+        return as_bit(result) if n_ret == 0 and len(result) == 1 else None
 
     def _read_do_bit(self, bit: int) -> Optional[int]:
         result = []
@@ -1657,7 +1679,7 @@ class HuayanInterface:
             n_ret = self._cps.HRIF_ReadEndDO(BOX_ID, RBT_ID, int(bit), result)
         else:
             n_ret = self._cps.HRIF_ReadBoxDO(BOX_ID, int(bit), result)
-        return as_bit(result) if n_ret == 0 else None
+        return as_bit(result) if n_ret == 0 and len(result) == 1 else None
 
     def _safe_stop(self) -> None:
         """Best-effort emergency stop."""
