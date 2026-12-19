@@ -37,3 +37,5 @@ bash scripts/g10_planes/lidar/run.sh "$archive" "$HOME/robotarm_bags" "$out"
 [回放入口](replay.cpp)按传感器原点到端点的三维距离筛选。斜距小于 0.6 m 的点不参与任何射线更新。Recorded 10 mm 须与历史原图逐字节相同。仅诊断程序通过 GCC 的 `-fno-access-control` 读取扫描内部统计，并在最后展开离线副本的树，与逐帧变更核对。原生程序和库均使用正常访问控制。两个 BoundedSurface 进程的最终网格必须相同。不要把探针编译选项用于生产构建。
 
 [现场夹具采集](fixture/README.md)独立执行。仅运行本目录的回放不会采集新数据。
+
+原生地图恢复与直立候选对照见 [R1948 回放](../README.md)。
