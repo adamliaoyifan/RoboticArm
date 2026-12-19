@@ -128,3 +128,25 @@ def test_session_consumes_each_manual_observation_once(tmp_path):
         with pytest.raises(ValueError, match='STUDY_CANDIDATE_STALE'):
             claim(i, domain, 15, confirmation)
     claim('c', 'three', 15, 14)
+
+
+def test_replacing_summary_invalidates_warm_lookup(tmp_path):
+    import json
+    from luggage_msgs.srv import PrepareStudyCandidate
+    from luggage_planning.joint_operation.study_catalog import identity, publish_catalog
+    from luggage_planning.joint_operation.study_target import lookup
+
+    wire = PrepareStudyCandidate.Request(session_id='test', version=2)
+    wire.catalog_id = freeze_catalog(tmp_path, identity(wire), study(dimensions('A'), False, 0), ORIGIN)
+    wire.placement_id = read_catalog(tmp_path, wire.catalog_id)['rows'][0]['display']['id']
+    report = dict(session_id='test', version=2, catalog_id=wire.catalog_id, diagnostic='SEARCH_PENDING')
+    publish_catalog(tmp_path, report)
+    path = tmp_path/'summary.json'
+    path.write_text(json.dumps(report))
+    assert lookup(tmp_path, wire)['display']['id'] == wire.placement_id
+    path.write_text(json.dumps(dict(report, catalog_sha256='0'*64)))
+    with pytest.raises(ValueError, match='STUDY_CATALOG_CORRUPT'):
+        lookup(tmp_path, wire)
+    path.write_text(json.dumps(dict(report, catalog_id='0'*64)))
+    with pytest.raises(ValueError, match='STUDY_CATALOG_EXPIRED'):
+        lookup(tmp_path, wire)

@@ -1,6 +1,7 @@
 """Resolve a server-issued placement in a newly measured study of the same face."""
 from dataclasses import asdict
 from decimal import Decimal
+from functools import lru_cache
 from hashlib import sha256
 import json
 from time import monotonic_ns
@@ -35,13 +36,19 @@ def check_catalog(catalog, binding, now_ns):
         raise ValueError('STUDY_CANDIDATE_STALE')
 
 
+@lru_cache(maxsize=1)
+def _catalog_identity(summary_bytes):
+    report = json.loads(summary_bytes)
+    return report.get('catalog_id'), report.get('catalog_sha256')
+
+
 def lookup(session, wire):
-    report = json.loads((session/'summary.json').read_bytes())
-    if report.get('catalog_id') != wire.catalog_id:
+    catalog_id, digest = _catalog_identity((session/'summary.json').read_bytes())
+    if catalog_id != wire.catalog_id:
         raise ValueError('STUDY_CATALOG_EXPIRED')
     catalog, row = read_target(session, wire.catalog_id, wire.placement_id)
     check_catalog(catalog, identity(wire), monotonic_ns())
-    if sha256((session/'catalog.json').read_bytes()).hexdigest() != report['catalog_sha256']:
+    if sha256((session/'catalog.json').read_bytes()).hexdigest() != digest:
         raise ValueError('STUDY_CATALOG_CORRUPT')
     capture = catalog['capture']
     if capture:
