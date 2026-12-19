@@ -738,9 +738,12 @@ class MoveItStateValidityAdapter(MoveItValidityAdapter):
         request.max_sample_dt_ns = float(MAX_CERT_SAMPLE_DT_NS)
         request.max_sample_step_m = 0.0
         request.distance_stride = self._distance_stride
-        request.joint_velocity_limits = [
-            self._velocity_limit_rad] * len(CANONICAL_JOINTS)
-        request.joint_acceleration_limits = []
+        from luggage_planning.motion.trajectory_timing import hardware_joint_limits, JOINT_ACC_LIMIT_RAD
+        velocity, acceleration = hardware_joint_limits()
+        if self._node.get_parameter("use_sim_time").value:
+            velocity, acceleration = self._velocity_limit_rad, JOINT_ACC_LIMIT_RAD
+        request.joint_velocity_limits = [min(self._velocity_limit_rad, velocity)] * 6
+        request.joint_acceleration_limits = [acceleration] * 6
         request.budget_s = self._budget_s
         for edge in ordered:
             request.legs.append(self._leg_message(edge))

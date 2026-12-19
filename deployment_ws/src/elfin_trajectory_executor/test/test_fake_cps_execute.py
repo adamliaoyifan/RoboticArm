@@ -280,6 +280,7 @@ def _iface(**kwargs):
         node,
         poll_interval_s=0.0,
         blend_start_timeout_s=0.0,
+        strict_hardware=kwargs.pop("strict_hardware", False),
         **kwargs,
     )
     cps = FakeCPS()

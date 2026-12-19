@@ -89,7 +89,7 @@ class HeldRecoveryPorts:
             raise ValueError('RECOVERY_RELEASE_ACTUAL_TOOL_MISMATCH')
         if self.source_current(base.snapshot,plan.geometry) is not True:raise ValueError('RECOVERY_RELEASE_SOURCE_CHANGED')
         self.skip.checkpoint('RECOVERY_RELEASE_PENDING')
-        result=base.rpc.call(base.vacuum_client,base.vacuum_request(False),self.skip.deadline,'recovery_confirm_release')
+        result=base.release_vacuum(self.skip.deadline, 'recovery_confirm_release')
         if result.success is not True:raise ValueError('RECOVERY_RELEASE_REFUSED')
         self.skip.wait_vacuum((False,False),after=time.monotonic())
         base.released=True

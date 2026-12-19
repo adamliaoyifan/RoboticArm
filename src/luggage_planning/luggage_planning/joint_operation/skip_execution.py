@@ -30,7 +30,8 @@ class SkipBoxExecution:
         self.server=ActionServer(self.node,self.action,'/joint_operation/recover_or_skip_box',
             goal_callback=accept,cancel_callback=cancel,execute_callback=self.execute,callback_group=self.node._group)
 
-    def cancelled(self):return self.handle.is_cancel_requested
+    def cancelled(self):
+        return self.handle.is_cancel_requested or self.parent.interlocked()
 
     def checkpoint(self,stage,*,feedback=True):
         goal=self.handle.request
@@ -156,6 +157,8 @@ class SkipBoxExecution:
             result.physical_placed=bool(goal.physical_placed or (self.failed_plan is not None and
                 parent.ports.released and not getattr(parent.ports,'recovery_release',False)))
             self.deadline=self.began+goal.budget_s
+            if parent.interlocked():
+                raise ValueError('CARRY_FAULT')
             if parent._restored_unresolved:raise ValueError('RESTORED_OWNERSHIP_REQUIRES_RECONCILIATION')
             if parent.session is not None:
                 if (not goal.may_have_payload or self.failed_plan is None

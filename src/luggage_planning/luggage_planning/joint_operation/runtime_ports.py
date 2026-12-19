@@ -101,12 +101,14 @@ class OperationRuntimePorts:
         self.scene_client = node.create_client(GetPlanningScene,'/get_planning_scene')
         self.apply_client = node.create_client(ApplyPlanningScene,'/apply_planning_scene')
         self.contacts = FrozenActualContactPort(node,recorder=record)
-        vmax,amax = cartesian_joint_limits(float(param('velocity_scale',.2)),float(param('acceleration_scale',.1)))
+        vmax,amax = cartesian_joint_limits(float(param('velocity_scale',.2)),float(param('acceleration_scale',.1)),
+            use_sim_time=param('use_sim_time',False))
         self.native = NativeOperationRevalidationPort(node,self.model,velocity_limits=(vmax,)*6,
             acceleration_limits=(amax,)*6,release_drop_m=PLACE_RELEASE_GAP_M,
             start_tolerance_rad=self.start_tolerance,recorder=record,content_reuse=self.pipeline.reuse)
         from .suffix_prefetch import SuffixPrefetch
         self.prefetch_job = SuffixPrefetch()
+        self.hardware = self.watchdog = None
         self.deadline, self.cancelled = 0., lambda:False
         self._reset_goal_state()
 
@@ -495,15 +497,27 @@ class OperationRuntimePorts:
     def attach(self):
         request = self.vacuum_request(True)
         result = self.rpc.call(self.vacuum_client,request,self.deadline,'confirm_attachment')
+        if result.success and self.watchdog:
+            self.watchdog.arm(self.plan.identity.request_id, 'pick_lift',
+                              self.hardware.profile.controller_session)
         self.actual = self.attachment.qualify(self.plan,self.observation,self.detection,request,result,
                                             deadline=self.deadline,cancelled=self.cancelled)
         self.geometry=self.actual.geometry
         self.apply_phase('carry',self.geometry)
         return self.actual
 
-    def release(self):
+    def release_vacuum(self, deadline, name):
         request = self.vacuum_request(False)
-        result = self.rpc.call(self.vacuum_client,request,self.deadline,'confirm_release')
+        def command():
+            return self.rpc.call(self.vacuum_client, request, deadline, name)
+        if getattr(self, 'watchdog', None):
+            if not self.controller_terminal():
+                raise ValueError('RELEASE_DURING_MOTION')
+            return self.watchdog.release(self.plan.identity.request_id, command)
+        return command()
+
+    def release(self):
+        result = self.release_vacuum(self.deadline, 'confirm_release')
         if result.success is not True:return False
         self.release_stamp_ns=self.node.get_clock().now().nanoseconds
         self.released_target=self.plan.world_from_settled_box

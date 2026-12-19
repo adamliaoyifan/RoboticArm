@@ -66,7 +66,7 @@ def controller(native_gate):
     def execute(handle):
         mode=state.mode
         if mode=='hold':
-            assert state.execution_gate.wait(3.), 'test did not release held controller'
+            assert state.execution_gate.wait(getattr(state,'hold_timeout',3.)), 'test did not release held controller'
         result=ExecuteTrajectory.Result()
         if handle.is_cancel_requested:
             handle.canceled();result.error_code.val=-7
@@ -93,7 +93,7 @@ def controller(native_gate):
     worker=threading.Thread(target=executor.spin,daemon=True);worker.start()
     arbiter=threading.Lock()
     transport=StrictOperationMotionPort(gate.node,motion_lock=arbiter,
-        start_tolerance_rad=.01,end_tolerance_rad=.01,max_joint_age_ns=10**9,recorder=record)
+        synthetic_controller=True,start_tolerance_rad=.01,end_tolerance_rad=.01,max_joint_age_ns=10**9,recorder=record)
     assert transport.client.wait_for_server(timeout_sec=5.)
     try:
         yield SimpleNamespace(state=state,port=transport,sample=sample,update=update,
@@ -311,7 +311,7 @@ def test_transport_uncertainty_holds_ownership_without_clear_shortcut(invocation
     from moveit_msgs.action import ExecuteTrajectory
     f=invocation;lock=threading.Lock();before=len(f.c.state.goals)
     transport=StrictOperationMotionPort(native_gate.node,motion_lock=lock,
-        start_tolerance_rad=.01,end_tolerance_rad=.01,max_joint_age_ns=10**9,
+        synthetic_controller=True,start_tolerance_rad=.01,end_tolerance_rad=.01,max_joint_age_ns=10**9,
         recorder=f.c.record)
     cancels=[]
     def submit(goal):

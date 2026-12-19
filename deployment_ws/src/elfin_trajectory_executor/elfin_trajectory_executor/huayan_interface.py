@@ -363,6 +363,7 @@ class HuayanInterface:
         poll_interval_s: float = POLL_INTERVAL_S,
         blend_start_timeout_s: float = BLEND_START_TIMEOUT_S,
         stop_callback: Optional[Callable[[StopReceipt], None]] = None,
+        strict_hardware: bool = True,
     ) -> None:
         self._node = node
         self._ip = robot_ip
@@ -381,7 +382,13 @@ class HuayanInterface:
                 % MAX_CONTROLLER_LIMIT_FRACTION
             )
         self._power_off_on_disconnect = bool(power_off_on_disconnect)
-        backend = str(execution_backend or BACKEND_WAYPOINT).strip().lower()
+        backend = str(execution_backend).strip().lower()
+        from .hardware_authorization import LegAuthorization
+        if type(strict_hardware) is not bool:
+            raise ValueError("strict_hardware must be an explicit boolean")
+        self.authorization = LegAuthorization(self) if strict_hardware else None
+        if strict_hardware and backend != BACKEND_WAYPOINT:
+            raise ValueError("Certified hardware requires WayPoint")
         if backend == BACKEND_SERVO_ESJ:
             # PushServoEsJ: 6n → 20007; 7th=0 and 7th=0.02 → 20006.
             node.get_logger().error(
@@ -471,7 +478,7 @@ class HuayanInterface:
         return limits.profile_digest(
             default_velocity=self._default_vel, max_velocity=self._max_vel,
             acceleration=self._command_accel, fraction=self._controller_limit_fraction,
-            backend=self._execution_backend)
+            backend=self._execution_backend, strict=self.authorization is not None)
 
     @property
     def is_ready(self) -> bool:
@@ -511,6 +518,8 @@ class HuayanInterface:
         self._goal_id = ""
         self._monitor_only = monitor_only
         self._set_state(ConnectionState.CONNECTING)
+        with self._vacuum_lock:
+            self.vacuum_sample = VacuumAcquisition(uuid.uuid4().hex)
         if self._cps is None:
             try:
                 self._cps = self._import_cps()
@@ -865,6 +874,8 @@ class HuayanInterface:
         *, goal_id: str = "",
     ) -> int:
         """Bound the entire absolute grid, including entry and final hold."""
+        if self.authorization is not None:
+            return RESULT_INVALID_GOAL
         if self._monitor_only or self.motion_blocked or self._state == ConnectionState.EXECUTING:
             return RESULT_ERROR
         self._goal_id = goal_id
@@ -985,10 +996,22 @@ class HuayanInterface:
             self._command_limits()
         except ValueError as exc:
             return self._invalid(str(exc))
-        if not self._ensure_connected():
+        strict = self.authorization is not None
+        if strict:
+            try:
+                grant = self.authorization.begin(trajectory, goal_id, cancel_flag)
+            except ValueError as exc:
+                return self._invalid(str(exc))
+            if cancel_flag.is_set():
+                return self._cancel_motion()
+            if (not self.is_ready or not self._cps.HRIF_IsConnected(BOX_ID)
+                    or not self._read_controller_motion_limits()
+                    or self.profile_digest != grant.profile_digest):
+                return self._invalid("Certified controller session or limits changed")
+        elif not self._ensure_connected():
             return RESULT_ERROR
 
-        # A reconnect may have narrowed the active controller envelope.
+        # The live controller envelope must still admit every original knot.
         error = self.validate_trajectory(trajectory)
         if error:
             return self._invalid(error)
@@ -1001,9 +1024,9 @@ class HuayanInterface:
             return self._fail_motion(f"Missing initial ACS: {exc}")
         if profile.validate_joints_deg([start], self.joint_limits_deg):
             return self._fail_motion("Measured start outside S20 limits")
-        kept = decimate_joint_waypoints(joints, start_deg=start)
+        kept = range(len(joints)) if strict else decimate_joint_waypoints(joints, start_deg=start)
         built = profile.build_waypoint_profiles(
-            joints, times, kept,
+            joints, times, kept, strict=strict,
             point_velocities_rad=[getattr(pt, "velocities", ()) for pt in points],
             command_acceleration_deg=self._command_accel,
             max_velocity_deg=self._max_vel, default_velocity_deg=self._default_vel,
@@ -1025,13 +1048,19 @@ class HuayanInterface:
                     f"acc={cmd.accel_deg} radius={cmd.radius_mm} profile={self.profile_digest}")
                 if cancel_flag.is_set():
                     return self._cancel_motion()
+                if strict and (self.profile_digest != grant.profile_digest or
+                               self.vacuum_sample.source_instance != grant.controller_session or
+                               (k == 0 and time.monotonic_ns() >= grant.expires_monotonic_ns)):
+                    if k == 0:
+                        return self._fail_motion("WayPoint authorization expired or changed")
+                    return self._fail_motion("WayPoint profile changed during motion")
                 rc = self._issue_motion(
                     hrif_waypoint_joint, cmd.joints_deg, cmd.vel_deg, cmd.accel_deg,
                     cmd.radius_mm, str(cmd.index))
                 if rc != 0:
                     return self._fail_motion(f"HRIF_WayPoint failed (code {rc})")
                 result = self._wait_for_waypoint(
-                    is_last=k == len(built.commands) - 1, feedback_fn=feedback_fn,
+                    is_last=strict or k == len(built.commands) - 1, feedback_fn=feedback_fn,
                     cancel_flag=cancel_flag, start=start, target=cmd.joints_deg)
                 if result != RESULT_SUCCESSFUL:
                     return result

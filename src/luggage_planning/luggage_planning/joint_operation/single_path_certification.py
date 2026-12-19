@@ -1,10 +1,9 @@
 """Independently certify a timed path in its full unloaded or attached scene."""
 from dataclasses import dataclass
 import hashlib
-import math
 import time
 
-from luggage_planning.joint_operation.certification import _valid_response, _wire_leg
+from luggage_planning.joint_operation.certification import _valid_response, _wire_leg, execution_limits
 from luggage_planning.joint_operation.rpc import OperationRpc
 from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 
@@ -19,13 +18,10 @@ class ViewMotionCertificate:
 class NativeSinglePathCertificationPort:
     def __init__(self,node,model,*,velocity_limits,acceleration_limits,max_samples,recorder,rpc=None):
         from luggage_msgs.srv import ValidateRouteV2
-        for limits in (velocity_limits,acceleration_limits):
-            if len(limits)!=6 or any(not math.isfinite(v) or v<=0 for v in limits):
-                raise ValueError('SIX_POSITIVE_VIEW_CERTIFICATION_LIMITS_REQUIRED')
         if type(max_samples) is not int or not 2<=max_samples<=50000:
             raise ValueError('BOUNDED_VIEW_CERTIFICATION_SAMPLES_REQUIRED')
         self.model,self.max_samples = model,max_samples
-        self.velocity_limits,self.acceleration_limits = tuple(velocity_limits),tuple(acceleration_limits)
+        self.velocity_limits,self.acceleration_limits = execution_limits(velocity_limits, acceleration_limits)
         self.service = ValidateRouteV2
         self.client = node.create_client(self.service,'/validate_route_v2')
         self.recorder = recorder

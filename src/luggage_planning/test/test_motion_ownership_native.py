@@ -60,7 +60,7 @@ def driver(native_gate, controller, request):
     scene = Path(__file__).parents[2]/'luggage_description/config/scene_tf_deploy_update.yaml'
     node = module.MotionPlannerNode(context=native_gate.node.context, parameter_overrides=[
         Parameter('scene_tf_config', value=str(scene)), Parameter('atlas_enabled', value=False),
-        Parameter('debug_capture', value=False)])
+        Parameter('enable_legacy_interfaces', value=True), Parameter('debug_capture', value=False)])
     c = controller
     c.state.mode = 'success'
     c.state.accept_gate.set()
@@ -142,7 +142,7 @@ def driver(native_gate, controller, request):
     worker = threading.Thread(target=executor.spin, daemon=True)
     worker.start()
     strict = StrictOperationMotionPort(node, motion_lock=node._motion_owner.motion_lock,
-        start_tolerance_rad=.01, end_tolerance_rad=.01, max_joint_age_ns=10**9, recorder=c.record)
+        synthetic_controller=True, start_tolerance_rad=.01, end_tolerance_rad=.01, max_joint_age_ns=10**9, recorder=c.record)
     def start(kind):
         typ, _ = interfaces[kind]
         goal = typ.Goal()

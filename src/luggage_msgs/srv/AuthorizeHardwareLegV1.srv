@@ -1,0 +1,30 @@
+# Planning host only. PROFILE reads the current immutable WayPoint identity.
+# AUTHORIZE reserves exactly one matching FJT. STOP revokes a pending grant
+# or cancels its bound FJT. STATUS correlates the MoveIt and controller goals.
+uint8 PROFILE=0
+uint8 AUTHORIZE=1
+uint8 STOP=2
+uint8 STATUS=3
+uint8 command
+string authorization_id
+string request_id
+string plan_digest
+uint32 leg_index
+string leg_name
+string trajectory_digest
+string profile_digest
+string expected_backend
+string controller_session
+# Host CLOCK_MONOTONIC, applies through admission at the executor.
+uint64 expires_monotonic_ns
+---
+bool accepted
+string reason
+string authorization_id
+string controller_session
+string profile_digest
+string backend
+float64 velocity_deg_s
+float64 acceleration_deg_s2
+string goal_id
+bool succeeded

@@ -111,6 +111,13 @@ class VacuumReading:
                 and self.count >= 3 and self.stamp_ns - self.run_start_ns >= CONFIRM_SPAN_NS)
 
 
+def update_vacuum_samples(samples, message):
+    stamp_ns = message.stamp.sec * 10**9 + message.stamp.nanosec
+    samples.update(message.source_instance, message.sequence, stamp_ns,
+                   message.valid and message.stamp.nanosec < 10**9,
+                   (message.di0, message.do0, message.do1), message.reason)
+
+
 class VacuumSamples:
     """Thread-safe acquisition/receipt watchdog shared by hardware consumers.
 

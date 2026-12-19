@@ -100,11 +100,29 @@ def _wire_leg(leg):
     return result
 
 
+def execution_limits(velocity, acceleration, *, hardware=False):
+    """Validate in wire order. Never repair an incomplete certificate input."""
+    from luggage_planning.motion.trajectory_timing import hardware_joint_limits
+    bounds = hardware_joint_limits() if hardware else (math.inf, math.inf)
+    rows = tuple(velocity), tuple(acceleration)
+    for row, cap in zip(rows, bounds):
+        if len(row) != 6 or any(isinstance(v, bool) or not math.isfinite(v)
+                                or not 0 < v <= cap for v in row):
+            raise ValueError('SIX_VALID_EXECUTION_LIMITS_REQUIRED')
+    return rows
+
+
 def _valid_response(response, request, model_sha256):
     from luggage_planning.joint_operation.pickup_departure import scoped_support_response
+    if response.route_digest.startswith('GEOMETRIC_ONLY/'):
+        return 'GEOMETRIC_RECEIPT_NOT_EXECUTABLE'
     if (response.request_id != request.request_id or response.route_digest != request.route_digest
             or response.scene_digest != request.scene_digest or response.model_sha256 != model_sha256):
         return 'CERTIFICATION_IDENTITY_MISMATCH'
+    try:
+        execution_limits(request.joint_velocity_limits, request.joint_acceleration_limits)
+    except (AttributeError, TypeError, ValueError):
+        return 'INVALID_EXECUTION_LIMITS'
     if response.result != 0 or response.all_valid is not True:
         return 'NATIVE_CERTIFICATION_REFUSED:'+str(response.detail)
     if len(response.leg_results) != len(request.legs):
@@ -133,15 +151,13 @@ class NativeOperationCertificationPort:
         self.service = ValidateRouteV2
         self.client = node.create_client(ValidateRouteV2, '/validate_route_v2')
         self.model = endpoint_model
-        for limits in (velocity_limits, acceleration_limits):
-            if len(limits) != 6 or any(not math.isfinite(v) or v <= 0 for v in limits):
-                raise ValueError('six explicit positive certification limits required')
+        self.velocity_limits, self.acceleration_limits = execution_limits(
+            velocity_limits, acceleration_limits)
         if type(max_samples) is not int or not 12 <= max_samples <= 50000:
             raise ValueError('bounded certification sample count required')
         if type(release_drop_m) not in (float,int) or not math.isfinite(release_drop_m) or release_drop_m <= 0:
             raise ValueError('explicit positive deployment release policy required')
         self.release_drop_m = float(release_drop_m)
-        self.velocity_limits, self.acceleration_limits = tuple(velocity_limits), tuple(acceleration_limits)
         self.max_samples, self.recorder, self.inflight = max_samples, recorder, None
         self.aperture_router = aperture_router
         # Single preparation owner; request IDs distinguish repeated certification

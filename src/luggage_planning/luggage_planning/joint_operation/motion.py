@@ -54,6 +54,7 @@ class _Submission:
     stop_started: float = 0.
     stop_overdue_recorded: bool = False
     on_accept: object = None
+    ticket: object = None
     changed: threading.Event = field(default_factory=threading.Event)
 
 
@@ -68,7 +69,7 @@ class StrictOperationMotionPort:
     """
 
     def __init__(self, node, *, motion_lock, start_tolerance_rad,
-                 end_tolerance_rad, max_joint_age_ns, recorder=None):
+                 end_tolerance_rad, max_joint_age_ns, recorder=None, synthetic_controller=False):
         from moveit_msgs.action import ExecuteTrajectory
         from rclpy.action import ActionClient
         for tolerance in (start_tolerance_rad, end_tolerance_rad):
@@ -84,6 +85,20 @@ class StrictOperationMotionPort:
         self.action = ExecuteTrajectory
         self.client = ActionClient(node, ExecuteTrajectory, '/execute_trajectory')
         self._lock, self._active = threading.RLock(), None
+        self.hardware = self.watchdog = None
+        if type(synthetic_controller) is not bool:
+            raise ValueError('synthetic_controller must be an explicit boolean')
+        if not synthetic_controller and not node.get_parameter('use_sim_time').value:
+            from .hardware_dispatch import HardwareDispatch
+            from .payload_watchdog import PayloadWatchdog
+            from luggage_msgs.msg import VacuumIoV2
+            from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+            self.hardware = HardwareDispatch(node, self._record)
+            self.watchdog = PayloadWatchdog(self.cancel)
+            group = MutuallyExclusiveCallbackGroup()
+            self._vacuum_subscription = node.create_subscription(
+                VacuumIoV2, '/vacuum/io_v2', self.watchdog.update, 10, callback_group=group)
+            self._watchdog_timer = node.create_timer(.01, self.watchdog.check, callback_group=group)
         from std_msgs.msg import String
         from action_msgs.msg import GoalStatusArray
         from rclpy.qos import qos_profile_action_status_default
@@ -93,6 +108,20 @@ class StrictOperationMotionPort:
         self._status_subscription = node.create_subscription(GoalStatusArray,
             '/elfin_arm_controller/follow_joint_trajectory/_action/status',
             self._controller_status, qos_profile_action_status_default)
+
+    def _begin_leg(self, leg, deadline):
+        if self.hardware:
+            self.watchdog.enter_leg(leg.name, leg.phase == 'carry')
+            session = self.hardware.freeze(deadline)
+            if leg.phase == 'carry' and session != self.watchdog.source_instance:
+                raise ValueError('VACUUM_SESSION_MISMATCH')
+
+    def _ticket(self, goal, leg, request_id, digest, index, limits, deadline):
+        if self.hardware:
+            if self.watchdog.check():
+                raise ValueError('CARRY_FAULT')
+            return self.hardware.prepare(goal.trajectory.joint_trajectory,
+                request_id, digest, index, leg.name, limits, deadline)
 
     def _controller_status(self, message):
         with self._lock:
@@ -168,9 +197,12 @@ class StrictOperationMotionPort:
                 raise ValueError('FINITE_DEADLINE_REQUIRED')
             if cancelled() or time.monotonic() >= deadline:
                 raise ValueError('CANCELLED_OR_DEADLINE')
+            self._begin_leg(plan.legs[index], deadline)
             if source_current(plan, index) is not True:
                 raise ValueError('CURRENT_SOURCE_REFUSED')
             validation = validate_current(plan, index, deadline=deadline, cancelled=cancelled)
+            if self.watchdog and self.watchdog.check():
+                raise ValueError('CARRY_FAULT')
             if not self._admitted(validation, plan, index, geometry):
                 raise ValueError('BOUND_NATIVE_ADMISSION_REQUIRED')
             leg = plan.legs[index]
@@ -201,8 +233,13 @@ class StrictOperationMotionPort:
             self._joints(read_joints, leg.knots[0].positions, self.start_tolerance_rad)
             if cancelled() or time.monotonic() >= deadline:
                 raise ValueError('CANCELLED_OR_DEADLINE')
+            ticket = self._ticket(goal, leg, plan.identity.request_id, plan.plan_digest,
+                                  index, validation.timed_limits, deadline)
+            if ticket and ticket.request.trajectory_digest != validation.trajectory_digest:
+                raise ValueError('NATIVE_TRAJECTORY_DIGEST_MISMATCH')
             submitted = True
-            return self._send_checked_goal(goal,leg,read_joints,deadline,cancelled,on_accept=on_accept)
+            return self._send_checked_goal(goal,leg,read_joints,deadline,cancelled,
+                                           on_accept=on_accept, ticket=ticket)
         except Exception as exc:
             return MotionOutcome(False, not submitted, submitted, str(exc) or type(exc).__name__)
         finally:
@@ -251,6 +288,7 @@ class StrictOperationMotionPort:
             if not math.isfinite(deadline) or cancelled() or time.monotonic()>=deadline:
                 raise ValueError('CANCELLED_OR_DEADLINE')
             if source_current() is not True:raise ValueError('CURRENT_SOURCE_REFUSED')
+            self._begin_leg(leg, deadline)
             request,response=validate_current(leg)
             wire=_wire_leg(leg);wire.load_state_index=0;wire.carrying=False
             if (len(request.legs)!=1 or request.legs[0]!=wire
@@ -269,23 +307,43 @@ class StrictOperationMotionPort:
             self._joints(read_joints,leg.knots[0].positions,self.start_tolerance_rad)
             if cancelled() or time.monotonic()>=deadline:raise ValueError('CANCELLED_OR_DEADLINE')
             if not self.client.server_is_ready():raise ValueError('CONTROLLER_NOT_READY')
+            ticket = self._ticket(goal, leg, request.request_id, request.route_digest, 0,
+                (request.joint_velocity_limits, request.joint_acceleration_limits), deadline)
             on_dispatch()
             submitted=True
-            return self._send_checked_goal(goal,leg,read_joints,deadline,cancelled)
+            return self._send_checked_goal(goal,leg,read_joints,deadline,cancelled,ticket=ticket)
         except Exception as error:
             return MotionOutcome(False,not submitted,submitted,str(error) or type(error).__name__)
         finally:
             if not submitted:self.motion_lock.release()
 
-    def _send_checked_goal(self,goal,leg,read_joints,deadline,cancelled,on_accept=None):
+    def _send_checked_goal(self,goal,leg,read_joints,deadline,cancelled,on_accept=None,*,ticket):
         """Transport shared by certified operation and post-release view paths.
 
         Caller owns the motion lock and has checked the exact timed goal. This
         method retains that lock until an actual terminal receipt is consumed.
         """
-        session = _Submission(leg, read_joints, self.node.get_clock().now().nanoseconds, on_accept=on_accept)
+        session = _Submission(leg, read_joints, self.node.get_clock().now().nanoseconds,
+                              on_accept=on_accept, ticket=ticket)
         with self._lock:
             self._active = session
+        if self.hardware:
+            from .hardware_dispatch import GrantRefused
+            try:
+                if ticket is None or cancelled() or self.watchdog.check():
+                    raise GrantRefused('HARDWARE_DISPATCH_REFUSED')
+                self.hardware.authorize(ticket, deadline)
+            except Exception as exc:
+                with self._lock:
+                    if isinstance(exc, GrantRefused) and not session.stop_reason:
+                        self._active = None
+                        self.motion_lock.release()
+                        return MotionOutcome(False, True, False, str(exc))
+                    # A delayed reply or capture failure can leave a live grant.
+                    session.rejected = True
+                    self._stop(session, 'AUTHORIZATION_UNCERTAIN')
+                    return MotionOutcome(False, False, False, str(exc))
+        with self._lock:
             # Even a synchronous send failure can mean transmission happened.
             try:
                 trajectory=goal.trajectory.joint_trajectory
@@ -294,16 +352,21 @@ class StrictOperationMotionPort:
                     joint_names=list(trajectory.joint_names),
                     planned_duration_ns=(trajectory.points[-1].time_from_start.sec*10**9+
                         trajectory.points[-1].time_from_start.nanosec))).encode())
+                if self.hardware and (session.stop_reason or self.watchdog.check() or cancelled() or
+                                      time.monotonic_ns() >= ticket.request.expires_monotonic_ns):
+                    session.rejected = True
+                    self._stop(session, 'CANCELLED_BEFORE_SEND')
+                    return MotionOutcome(False, False, False, session.stop_reason)
                 self.client.send_goal_async(goal).add_done_callback(
                     lambda future: self._accepted(session, future))
             except Exception as exc:
                 session.uncertainty = 'GOAL_TRANSPORT_UNCERTAIN:' + type(exc).__name__
         while True:
-            outcome = self.poll_terminal()
-            if outcome is not None:
-                return outcome
             try:
-                stop = 'CANCELLED' if cancelled() else ('DEADLINE' if time.monotonic() >= deadline else '')
+                if self.watchdog and self.watchdog.check():
+                    stop = 'CARRY_FAULT'
+                else:
+                    stop = 'CANCELLED' if cancelled() else ('DEADLINE' if time.monotonic() >= deadline else '')
             except Exception:
                 stop = 'CANCELLATION_CHECK_FAILED'
             with self._lock:
@@ -311,7 +374,11 @@ class StrictOperationMotionPort:
                     self._stop(session, stop)
                 elif session.uncertainty:
                     self._stop(session, 'TRANSPORT_UNCERTAIN')
-                if stop or session.uncertainty:
+            outcome = self.poll_terminal()
+            if outcome is not None:
+                return outcome
+            with self._lock:
+                if stop or session.uncertainty or (self.hardware and session.stop_reason):
                     return MotionOutcome(False, False, True,
                         session.uncertainty or session.stop_reason)
             session.changed.wait(min(.01, max(0., deadline-time.monotonic())))
@@ -324,6 +391,11 @@ class StrictOperationMotionPort:
             from .stop_confirmation import StopConfirmation
             session.stop_confirmation = StopConfirmation(self.node.get_clock().now().nanoseconds)
             session.stop_started = time.monotonic()
+        if session.ticket is not None:
+            try:
+                self.hardware.stop(session.ticket)
+            except Exception as exc:
+                session.uncertainty = 'EXECUTOR_STOP_UNCERTAIN:' + type(exc).__name__
         # MoveIt 2.5.9 accepts ExecuteTrajectory cancel without stopping TEM.
         # Send its supported stop event only for our accepted, still-owned goal.
         if session.handle is not None and session.handle.accepted and not session.stop_sent:
@@ -335,7 +407,7 @@ class StrictOperationMotionPort:
                     stamp_ns=session.stop_confirmation.requested_stamp_ns)).encode())
             except Exception as exc:
                 session.uncertainty = 'STOP_TRANSPORT_UNCERTAIN:' + type(exc).__name__
-        if session.handle is not None and not session.cancel_sent and session.result is None:
+        if session.handle is not None and session.handle.accepted and not session.cancel_sent and session.result is None:
             session.cancel_sent = True
             try:
                 session.handle.cancel_goal_async().add_done_callback(
@@ -364,7 +436,9 @@ class StrictOperationMotionPort:
                 if handle.accepted:
                     handle.get_result_async().add_done_callback(
                         lambda result: self._result(session, result))
-                    if session.stop_reason:
+                    if self.watchdog and self.watchdog.check():
+                        self._stop(session, 'CARRY_FAULT')
+                    elif session.stop_reason:
                         self._stop(session, session.stop_reason)
                     elif session.on_accept is not None:
                         session.on_accept()
@@ -416,13 +490,37 @@ class StrictOperationMotionPort:
                 session.stop_overdue_recorded = True
             if not session.rejected and session.result is None:
                 return None
+            if session.ticket is not None:
+                if self.watchdog.check():
+                    self._stop(session, 'CARRY_FAULT')
+                if not session.stop_reason:
+                    try:
+                        if (session.rejected or session.result.status != 4
+                                or session.result.result.error_code.val != 1):
+                            self._stop(session, 'CONTROLLER_FAILED')
+                        else:
+                            succeeded = self.hardware.succeeded(session.ticket)
+                            if succeeded is None:
+                                return None
+                            if not succeeded:
+                                self._stop(session, 'EXECUTOR_SUCCESS_UNCONFIRMED')
+                    except Exception:
+                        self._stop(session, 'EXECUTOR_STATUS_UNCERTAIN')
+                if session.stop_reason:
+                    try:
+                        if not self.hardware.stopped(session.ticket, session.dispatch_stamp_ns,
+                                self.node.get_clock().now().nanoseconds):
+                            return None
+                    except Exception:
+                        return None
             if session.stop_reason and not session.rejected:
                 try:
                     confirmed = session.stop_confirmation.observe(session.read_joints(),
                         now_ns=self.node.get_clock().now().nanoseconds,
                         max_age_ns=self.max_joint_age_ns,
                         controller_inactive=(not self._controller_active and
-                            self._controller_status_stamp_ns >= session.stop_confirmation.requested_stamp_ns))
+                            self._controller_status_stamp_ns >= (session.dispatch_stamp_ns if session.ticket
+                                else session.stop_confirmation.requested_stamp_ns)))
                 except Exception:
                     confirmed = False
                 if not confirmed:
@@ -439,13 +537,28 @@ class StrictOperationMotionPort:
                 status, code = session.result.status, session.result.result.error_code.val
                 reason = session.stop_reason or ('CONTROLLER_SUCCEEDED' if status == 4 and code == 1
                                                 else 'CONTROLLER_FAILED')
-                if status == 4 and code == 1 and not session.stop_reason:
-                    try:
-                        self._joints(session.read_joints, session.leg.knots[-1].positions,
-                                     self.end_tolerance_rad, not_before=session.dispatch_stamp_ns)
-                        success = True
-                    except Exception as exc:
-                        reason = 'ENDPOINT_CHECK_FAILED:' + (str(exc) or type(exc).__name__)
+            checking_endpoint = status == 4 and code == 1 and not session.stop_reason
+        # Preserve motion_lock, but let the executor deliver status, IO and
+        # cancellation while the owner reads the measured endpoint.
+        if checking_endpoint:
+            try:
+                self._joints(session.read_joints, session.leg.knots[-1].positions,
+                             self.end_tolerance_rad, not_before=session.dispatch_stamp_ns)
+                success = True
+            except Exception as exc:
+                reason = 'ENDPOINT_CHECK_FAILED:' + (str(exc) or type(exc).__name__)
+        with self._lock:
+            if self._active is not session:
+                return None
+            if checking_endpoint:
+                if session.ticket:
+                    if self.watchdog.check():
+                        self._stop(session, 'CARRY_FAULT')
+                    elif not success or session.capture_error:
+                        # MoveIt success cannot discharge a failed physical endpoint.
+                        self._stop(session, reason if not success else 'TERMINAL_CAPTURE_FAILED')
+                if session.stop_reason:
+                    return None
             if session.capture_error:
                 success, reason = False, 'CONTROLLER_CAPTURE_FAILED:' + session.capture_error
             self._active = None

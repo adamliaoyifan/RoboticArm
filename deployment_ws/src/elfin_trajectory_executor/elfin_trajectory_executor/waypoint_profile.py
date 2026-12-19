@@ -77,11 +77,13 @@ class ControllerLimits:
             raise ValueError("invalid S20 position bounds")
         object.__setattr__(self, "joint_limits_deg", bounds)
 
-    def profile_digest(self, *, default_velocity, max_velocity, acceleration, fraction, backend):
+    def profile_digest(self, *, default_velocity, max_velocity, acceleration, fraction, backend, strict=False):
         identity = ("S20/v1", JOINT_LIMITS_RAD, S20_MAX_VELOCITY_DEG,
                     DEFAULT_COMMAND_ACCEL_DEG, VEL_ACCEL_MARGIN_DEG, self.version,
                     self.joint_limits_deg, self.vel_deg, self.acc_deg, default_velocity,
                     max_velocity, acceleration, fraction, backend)
+        if strict:
+            identity += ("all-knots/v1", 0., 0., "fixed-command-limits")
         return hashlib.sha256(json.dumps(identity, allow_nan=False).encode()).hexdigest()
 
 
@@ -320,6 +322,7 @@ def build_waypoint_profiles(
     default_velocity_deg: float = S20_MAX_VELOCITY_DEG,
     controller_limits: Optional[ControllerLimits] = None,
     controller_limit_fraction: float = MAX_CONTROLLER_LIMIT_FRACTION,
+    strict: bool = False,
     blend_radius_mm: float = BLEND_RADIUS_MM,
     final_blend_radius_mm: float = FINAL_BLEND_RADIUS_MM,
 ) -> ProfileBuild:
@@ -339,6 +342,20 @@ def build_waypoint_profiles(
         return ProfileBuild(reason=REASON_CONTROLLER_LIMIT)
     if validate_joints_deg(joints_deg, controller_limits.joint_limits_deg):
         return ProfileBuild(reason=REASON_JOINT_LIMIT)
+    if strict:
+        if list(kept) != list(range(len(joints_deg))):
+            return ProfileBuild(reason=REASON_POINT_COUNT)
+        # The registered profile fixes both command scalars for the whole leg.
+        # WayPoint has no per-knot ROS timestamp argument.
+        try:
+            velocity, acceleration = safe_waypoint_profile(
+                max_velocity_deg, command_acceleration_deg, max_velocity_deg,
+                controller_limits.vel_deg, controller_limits.acc_deg, controller_limit_fraction)
+        except ValueError as exc:
+            return ProfileBuild(reason=str(exc))
+        return ProfileBuild(commands=[
+            WaypointCommand(i, list(row), velocity, acceleration, 0.)
+            for i, row in enumerate(joints_deg)])
     commands: List[WaypointCommand] = []
     for k, i in enumerate(kept):
         is_last = k == len(kept) - 1

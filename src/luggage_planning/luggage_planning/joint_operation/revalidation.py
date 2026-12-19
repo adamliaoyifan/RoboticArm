@@ -19,7 +19,7 @@ from scipy.spatial.transform import Rotation
 
 from luggage_description.frame_contracts import vector
 from luggage_description.frame_transforms import rotate_vector
-from luggage_planning.joint_operation.certification import _wire_leg, _valid_response
+from luggage_planning.joint_operation.certification import _wire_leg, _valid_response, execution_limits
 from luggage_planning.joint_operation.contracts import OPERATION_JOINTS, admit_operation_plan, _same_pose
 from luggage_planning.joint_operation.execution import ValidationReceipt
 from luggage_planning.joint_operation.map_source import OperationMapRefresh
@@ -38,6 +38,8 @@ class OperationRevalidation:
     native_validation_id: str = ''
     current_scene_sha256: str = ''
     map_refresh: object = None
+    timed_limits: tuple = ()
+    trajectory_digest: str = ''
 
 
 def settled_box_from_release(model, plan, geometry, world_from_container, release_drop_m):
@@ -57,15 +59,13 @@ class NativeOperationRevalidationPort:
         self.service = ValidateRouteV2
         self.client = node.create_client(ValidateRouteV2, '/validate_route_v2')
         self.model = endpoint_model
-        for limits in (velocity_limits, acceleration_limits):
-            if len(limits) != 6 or any(not math.isfinite(v) or v <= 0 for v in limits):
-                raise ValueError('six positive native certification limits required')
+        self.hardware = not node.get_parameter('use_sim_time').value
+        self.velocity_limits, self.acceleration_limits = execution_limits(
+            velocity_limits, acceleration_limits, hardware=self.hardware)
         if (not math.isfinite(release_drop_m) or release_drop_m <= 0
                 or not math.isfinite(start_tolerance_rad) or start_tolerance_rad < 0
                 or type(max_samples) is not int or not 12 <= max_samples <= 50000):
             raise ValueError('explicit finite release/start policy and bounded sample cap required')
-        self.velocity_limits = tuple(velocity_limits)
-        self.acceleration_limits = tuple(acceleration_limits)
         self.release_drop_m = release_drop_m
         self.start_tolerance_rad = start_tolerance_rad
         self.max_samples, self.recorder, self.inflight = max_samples, recorder, None
@@ -93,11 +93,14 @@ class NativeOperationRevalidationPort:
         phase = ''
         q = ()
         scene_hash = ''
+        timed_digest = ''
         def result(reason, validation_id=''):
             digest = geometry.digest() if phase == 'carry' and type(geometry) is AttachmentGeometry else ''
             receipt = ValidationReceipt(plan.identity, plan.plan_digest, plan.certificate_id,
                 next_leg_index, not bool(reason), reason or 'NATIVE_SUFFIX_CHECKED', q, digest)
-            return OperationRevalidation(receipt, validation_id, scene_hash, map_refresh)
+            return OperationRevalidation(receipt, validation_id, scene_hash, map_refresh,
+                (self.velocity_limits, self.acceleration_limits) if not reason else (),
+                timed_digest if not reason else '')
         def stopped():
             return cancelled() or time.monotonic() >= deadline
         def current():
@@ -238,6 +241,13 @@ class NativeOperationRevalidationPort:
             return result('PICKUP_SUPPORT_BINDING_REFUSED:'+str(error))
         if stopped():
             return result('CANCELLED_OR_DEADLINE')
+        if self.hardware:
+            from elfin_trajectory_executor.hardware_authorization import trajectory_digest
+            try:
+                timed_digest = trajectory_digest(request.legs[0].knots)
+            except ValueError as error:
+                return result('INVALID_HARDWARE_KNOTS:' + str(error))
+
         def calculate():
             return self._calculate(request, deadline=deadline, cancelled=cancelled)
         try:
