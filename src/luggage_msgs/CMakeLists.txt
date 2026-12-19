@@ -61,6 +61,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/JointTrajectoryContractV2.msg"
   "msg/BoundaryDiagnosticV2.msg"
   "msg/MotionSegmentV2.msg"
+  "msg/ExecutorStopStateV1.msg"
   "msg/RouteContact.msg"
   "msg/PickupDepartureV2.msg"
   "msg/RouteLegV2.msg"

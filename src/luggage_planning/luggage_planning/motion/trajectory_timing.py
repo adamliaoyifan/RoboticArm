@@ -13,13 +13,11 @@ from dataclasses import dataclass, replace
 # Match elfin_moveit_config/config/joint_limits.yaml.
 JOINT_VEL_LIMIT_RAD = 1.57
 JOINT_ACC_LIMIT_RAD = 3.14
-# Proven S20 WayPoint velocity cap (executor.yaml). ServoJ has no
-# acceleration field: the point spacing is the accel. 60 deg/s^2 on the
-# way up (pick_retreat) and on the brake (pre_grasp) both tripped the
-# controller collision monitor. Both ramps stay at 20 deg/s^2.
-HARDWARE_VEL_RAD = math.radians(60.0)
-HARDWARE_ACC_RAD = math.radians(20.0)
-HARDWARE_DECEL_RAD = math.radians(20.0)
+# Planned derivative bounds (rad/s, rad/s^2). Unlabelled replay and
+# simulation callers retain their original 60/20 timing envelope.
+SIM_VEL_RAD = math.radians(60.0)
+HARDWARE_VEL_RAD = math.radians(18.0)
+HARDWARE_ACC_RAD = HARDWARE_DECEL_RAD = math.radians(20.0)
 
 _EPS_S = 1e-12
 _TIME_BUMP_S = 1e-6
@@ -39,24 +37,46 @@ class TimedPath:
     time_scale: float = 1.0
 
 
-def cartesian_joint_limits(vel_scale, acc_scale):
-    """Scaled URDF limits, capped to 60 deg/s and 20 deg/s^2."""
+def hardware_joint_limits(vel_scale=1., acc_scale=1., *, command_profile_deg=None):
+    """Effective planned bounds. An already clamped (v_cmd, a_cmd) may narrow
+    these further. Scaling derivatives never changes CPS command parameters.
+    """
+    velocity, acceleration = HARDWARE_VEL_RAD, HARDWARE_ACC_RAD
+    if command_profile_deg is not None:
+        v_cmd, a_cmd = command_profile_deg
+        if not (math.isfinite(v_cmd) and math.isfinite(a_cmd)
+                and 1. <= v_cmd <= a_cmd - 1.):
+            raise ValueError("invalid S20 WayPoint command profile")
+        velocity = min(velocity, math.radians(v_cmd))
+        acceleration = min(acceleration, math.radians(a_cmd))
+    if not all(math.isfinite(x) and x > 0 for x in (vel_scale, acc_scale)):
+        raise ValueError("invalid hardware derivative scaling")
+    return min(JOINT_VEL_LIMIT_RAD * vel_scale, velocity), min(
+        JOINT_ACC_LIMIT_RAD * acc_scale, acceleration)
+
+
+def cartesian_joint_limits(vel_scale, acc_scale, *, use_sim_time=True, command_profile_deg=None):
+    """Keep legacy timing for simulation and unlabelled replay callers."""
+    if not use_sim_time:
+        return hardware_joint_limits(vel_scale, acc_scale, command_profile_deg=command_profile_deg)
     vel_scale = float(vel_scale)
     acc_scale = float(acc_scale)
     if not math.isfinite(vel_scale) or vel_scale <= 0.0:
         vel_scale = 1e-6
     if not math.isfinite(acc_scale) or acc_scale <= 0.0:
         acc_scale = 1e-6
-    v_max = min(JOINT_VEL_LIMIT_RAD * vel_scale, HARDWARE_VEL_RAD)
+    v_max = min(JOINT_VEL_LIMIT_RAD * vel_scale, SIM_VEL_RAD)
     a_max = min(JOINT_ACC_LIMIT_RAD * acc_scale, HARDWARE_ACC_RAD)
     return max(v_max, 1e-6), max(a_max, 1e-6)
 
 
-def time_parameterize_cartesian(positions_rad, vel_scale, acc_scale):
-    v_max, a_max = cartesian_joint_limits(vel_scale, acc_scale)
+def time_parameterize_cartesian(positions_rad, vel_scale, acc_scale, *,
+                                use_sim_time=True, command_profile_deg=None):
+    v_max, a_max = cartesian_joint_limits(
+        vel_scale, acc_scale, use_sim_time=use_sim_time, command_profile_deg=command_profile_deg)
     positions = [list(row) for row in positions_rad]
     timed = time_parameterize_rest_to_rest(
-        positions, v_max, a_max, a_decel=HARDWARE_DECEL_RAD)
+        positions, v_max, a_max, a_decel=HARDWARE_DECEL_RAD if use_sim_time else a_max)
     from luggage_planning.motion.spline_timing_bounds import required_time_scale
     scale = required_time_scale(positions, timed.times_s, timed.velocities_rad,
                                 timed.accelerations_rad, v_max, min(a_max,HARDWARE_DECEL_RAD))

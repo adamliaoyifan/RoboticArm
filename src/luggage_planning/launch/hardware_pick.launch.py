@@ -212,6 +212,10 @@ def _frame_nodes(context, *args, **kwargs):
         and not _bool_text(LaunchConfiguration('remote_pickup_debug', default='false').perform(context)))
     frame = _frame_runtime_params(context)
     legacy = not bool(frame.get('frame_runtime', False))
+    from luggage_planning.motion.trajectory_timing import (
+        JOINT_ACC_LIMIT_RAD, JOINT_VEL_LIMIT_RAD, hardware_joint_limits,
+    )
+    velocity, acceleration = hardware_joint_limits()
     standalone = {}
     map_nodes = []
     if not legacy:
@@ -267,10 +271,10 @@ def _frame_nodes(context, *args, **kwargs):
                 "robot_poses_config": LaunchConfiguration("robot_poses_config"),
                 "default_observe_pose": LaunchConfiguration("observe_pose_name"),
                 "named_pose_duration": 8.0,
-                "named_pose_max_vel": 1.0,
+                "named_pose_max_vel": velocity,
                 "remote_pickup_evidence": remote_evidence,
-                "velocity_scaling": 0.6,
-                "acceleration_scaling": 0.6,
+                "velocity_scaling": velocity / JOINT_VEL_LIMIT_RAD,
+                "acceleration_scaling": acceleration / JOINT_ACC_LIMIT_RAD,
                 "fjt_action": "/elfin_arm_controller/follow_joint_trajectory",
                 "enable_legacy_interfaces": legacy,
                 **standalone,
@@ -732,11 +736,9 @@ def _launch_description():
                 launch_arguments={
                     "robot_ip": LaunchConfiguration("robot_ip"),
                     "robot_port": LaunchConfiguration("robot_port"),
-                    # Huayan WayPoint min ~1 deg/s. 10/20 made MoveIt TOTG
-                    # crawl and still hit 20070; site Gate 5 uses 30/60.
-                    "default_velocity_deg": "30.0",
-                    "max_velocity_deg": "60.0",
-                    "command_acceleration_deg": "60.0",
+                    "default_velocity_deg": "18.0",
+                    "max_velocity_deg": "18.0",
+                    "command_acceleration_deg": "20.0",
                     "execution_backend": LaunchConfiguration("execution_backend"),
                     "servo_j_servo_time": LaunchConfiguration("servo_j_servo_time"),
                     "servo_j_lookahead_time": LaunchConfiguration(

@@ -19,12 +19,12 @@ def _q(j2: float):
 
 class ServoEsjTest(unittest.TestCase):
     def test_interpolate_keeps_final_point_and_grid(self):
-        joints = [_q(0.0), _q(10.0)]
+        joints = [_q(0.0), _q(-10.0)]
         times = [0.0, 0.10]
         grid, reason = interpolate_joint_grid(joints, times, dt_s=0.02)
         self.assertIsNone(reason)
         self.assertEqual(grid[0], _q(0.0))
-        self.assertEqual(grid[-1], _q(10.0))
+        self.assertEqual(grid[-1], _q(-10.0))
         self.assertGreaterEqual(len(grid), 6)
 
     def test_batch_boundaries_499_500_501(self):

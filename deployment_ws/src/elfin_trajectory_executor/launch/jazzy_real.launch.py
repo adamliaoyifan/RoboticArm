@@ -82,15 +82,14 @@ def generate_launch_description() -> LaunchDescription:
             ),
             DeclareLaunchArgument(
                 "max_velocity_deg",
-                default_value="20.0",
+                default_value="18.0",
                 description="Hard clamp on waypoint speed (deg/s).",
             ),
             DeclareLaunchArgument(
                 "command_acceleration_deg",
-                default_value="60.0",
+                default_value="20.0",
                 description=(
-                    "Scalar MoveJ acceleration (deg/s^2). Keep at the "
-                    "site-proven 60 until hardware qualification passes."
+                    "Scalar MoveJ acceleration (deg/s^2), capped at 20 on S20."
                 ),
             ),
             DeclareLaunchArgument(

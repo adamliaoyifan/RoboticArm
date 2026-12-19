@@ -51,6 +51,8 @@ class FakeCPS:
         self.stopped = False
         self.commands_after_stop = 0
         self.positions = [0.0] * 6
+        self.state = [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1]
+        self.joint_range = [360.] * 6 + [-360.] * 6 + [0.] * 12
         self.joint_max_vel = [120.0] * 6
         self.joint_max_acc = [80.0] * 6
         self.joint_max_jerk = [200.0] * 6
@@ -100,13 +102,18 @@ class FakeCPS:
     def HRIF_ReadRobotState(self, box, rbt, result):
         self._name("HRIF_ReadRobotState")
         result.clear()
-        result.extend(["0", "1"])
+        result.extend(map(str, self.state))
         return 0
 
     def HRIF_ReadVersion(self, box, rbt, result):
         self._name("HRIF_ReadVersion")
         result.clear()
         result.extend(["V1", "CPS", "Codesys", "S20"])
+        return 0
+
+    def HRIF_ReadMaxRange(self, box, rbt, result):
+        self._name("HRIF_ReadMaxRange")
+        result.extend(self.joint_range)
         return 0
 
     def HRIF_ReadJointMaxVel(self, box, rbt, result):
@@ -179,6 +186,7 @@ class FakeCPS:
         if self.stopped:
             self.commands_after_stop += 1
         self.waypoint_args.append(args)
+        self.positions = list(args[4])
         return self.waypoint_ret
 
     def HRIF_IsBlendingDone(self, box, rbt, result):
@@ -257,7 +265,7 @@ def _traj(points_deg, times_s):
                 time_from_start=SimpleNamespace(sec=sec, nanosec=nsec),
             )
         )
-    return SimpleNamespace(points=pts)
+    return SimpleNamespace(joint_names=list(HuayanInterface.JOINT_NAMES), points=pts)
 
 
 def _q(j2: float):
@@ -272,7 +280,6 @@ def _iface(**kwargs):
         node,
         poll_interval_s=0.0,
         blend_start_timeout_s=0.0,
-        stop_settle_s=0.0,
         **kwargs,
     )
     cps = FakeCPS()
@@ -311,20 +318,20 @@ class FakeCpsExecuteTest(unittest.TestCase):
         self.assertEqual(ret, RESULT_INVALID_GOAL)
         self.assertEqual(sum(1 for c in cps.calls if c == "HRIF_WayPoint"), 0)
 
-    def test_legal_54_style_profile_sends_accel_60(self):
+    def test_legacy_54_60_request_sends_s20_caps(self):
         iface, cps, _ = _iface(
             command_acceleration_deg=60.0,
             max_velocity_deg=60.0,
             default_velocity_deg=54.0,
         )
-        traj = _traj([_q(0.0), _q(25.0)], [0.0, 1.0])
+        traj = _traj([_q(0.0), _q(-25.0)], [0.0, 1.0])
         ret = iface.execute(traj, lambda _p: None, threading.Event())
         self.assertEqual(ret, RESULT_SUCCESSFUL)
         self.assertGreaterEqual(sum(1 for c in cps.calls if c == "HRIF_WayPoint"), 1)
         for args in cps.waypoint_args:
             vel = args[7]
             accel = args[8]
-            self.assertLessEqual(accel, 60.0 + 1e-9)
+            self.assertEqual((vel, accel), (18.0, 20.0))
             self.assertLessEqual(vel, accel - 1.0 + 1e-9)
         self.assertEqual(cps.set_calls, [])
 
@@ -335,7 +342,7 @@ class FakeCpsExecuteTest(unittest.TestCase):
         def feedback(_p):
             cancel.set()
 
-        traj = _traj([_q(0.0), _q(25.0), _q(50.0)], [0.0, 1.0, 2.0])
+        traj = _traj([_q(0.0), _q(-25.0), _q(-50.0)], [0.0, 1.0, 2.0])
         ret = iface.execute(traj, feedback, cancel)
         self.assertEqual(ret, RESULT_PREEMPTED)
         self.assertIn("HRIF_GrpStop", cps.calls)
@@ -348,7 +355,7 @@ class FakeCpsExecuteTest(unittest.TestCase):
         self.assertTrue(
             any("waypoint-only" in msg for _, msg in node._log.lines)
         )
-        traj = _traj([_q(0.0), _q(10.0)], [0.0, 1.0])
+        traj = _traj([_q(0.0), _q(-10.0)], [0.0, 1.0])
         ret = iface.execute(traj, lambda _p: None, threading.Event())
         self.assertEqual(ret, RESULT_SUCCESSFUL)
         self.assertGreaterEqual(sum(1 for c in cps.calls if c == "HRIF_WayPoint"), 1)
@@ -369,7 +376,7 @@ class FakeCpsExecuteTest(unittest.TestCase):
         self.assertIn('"execution_backend"', rec)
         self.assertIn("servo_esj is rejected", rec)
         self.assertIn("servo_j_servo_time", rec)
-        self.assertIn("command_acceleration_deg: 60.0", yaml)
+        self.assertIn("command_acceleration_deg: 20.0", yaml)
         pick = (
             Path(__file__).resolve().parents[4]
             / "src" / "luggage_planning" / "launch" / "hardware_pick.launch.py"
@@ -377,7 +384,7 @@ class FakeCpsExecuteTest(unittest.TestCase):
         self.assertTrue(pick.is_file(), pick)
         src = pick.read_text(encoding="utf-8")
         self.assertIn("command_acceleration_deg", src)
-        self.assertIn('"max_velocity_deg": "60.0"', src)
+        self.assertIn('"max_velocity_deg": "18.0"', src)
 
 
 if __name__ == "__main__":

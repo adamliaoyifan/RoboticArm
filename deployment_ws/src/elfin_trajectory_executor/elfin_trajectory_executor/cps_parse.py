@@ -12,7 +12,57 @@ velocities are degrees / deg/s. ``HRIF_ReadActPos`` layout (6-axis):
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import List, Optional, Sequence
+
+
+@dataclass(frozen=True)
+class RobotState:
+    moving: bool
+    enabled: bool
+    error: bool
+    error_code: int
+    error_axis: int
+    brake_released: bool
+    pause: bool
+    estop: bool
+    safety_guard: bool
+    electrified: bool
+    connected: bool
+    blending_done: bool
+    in_actual_pose: bool
+
+    @property
+    def fault(self):
+        return self.error or self.error_code != 0 or self.estop or self.safety_guard
+
+    @property
+    def motion_allowed(self):
+        return (self.connected and self.electrified and self.enabled
+                and not self.pause and not self.fault)
+
+
+def parse_robot_state(values: Optional[Sequence]) -> Optional[RobotState]:
+    """Strict HRIF_ReadRobotState layout. Reject ambiguous or partial flags."""
+    if not isinstance(values, (tuple, list)) or len(values) != 13:
+        return None
+    fields = []
+    for index, value in enumerate(values):
+        if isinstance(value, str):
+            if not value.isascii() or not value.isdecimal() or len(value) > 10:
+                return None
+            value = int(value)
+        if type(value) is not int:
+            return None
+        if index in (3, 4):
+            if not 0 <= value <= (5 if index == 4 else 2**31 - 1):
+                return None
+            fields.append(value)
+        elif value in (0, 1):
+            fields.append(bool(value))
+        else:
+            return None
+    return RobotState(*fields)
 
 
 def as_bit(values: Optional[Sequence]) -> Optional[int]:

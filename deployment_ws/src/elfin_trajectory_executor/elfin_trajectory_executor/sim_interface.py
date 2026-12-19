@@ -25,12 +25,13 @@ and the execution thread both touch it.
 
 from __future__ import annotations
 
-import math
 import threading
 import time
 from typing import Callable, List, Optional
 
 import numpy as np
+
+from . import waypoint_profile
 
 # Result codes mirrored from control_msgs to avoid importing them in this module.
 RESULT_SUCCESSFUL = 0
@@ -41,20 +42,8 @@ RESULT_INVALID_GOAL = -2
 class SimInterface:
     """Simulated trajectory executor — pure FK, no hardware."""
 
-    JOINT_NAMES: List[str] = [
-        'elfin_joint1', 'elfin_joint2', 'elfin_joint3',
-        'elfin_joint4', 'elfin_joint5', 'elfin_joint6',
-    ]
-
-    # Elfin S20 joint limits (radians).  Used for goal validation.
-    JOINT_LIMITS_RAD = [
-        (-math.pi * 2, math.pi * 2),   # J1  ±360°
-        (-math.pi * 2, math.pi * 2),   # J2  ±360°
-        (-math.pi * 2, math.pi * 2),   # J3  ±360°
-        (-math.pi * 2, math.pi * 2),   # J4  ±360°
-        (-math.pi * 2, math.pi * 2),   # J5  ±360°
-        (-math.pi * 2, math.pi * 2),   # J6  ±360°
-    ]
+    JOINT_NAMES = waypoint_profile.JOINT_NAMES
+    JOINT_LIMITS_RAD = waypoint_profile.JOINT_LIMITS_RAD
 
     def __init__(self, node) -> None:
         """
@@ -90,24 +79,7 @@ class SimInterface:
             return list(self._current_velocities)
 
     def validate_trajectory(self, trajectory) -> Optional[str]:
-        """
-        Validate joint names and position limits.
-
-        Returns
-        -------
-        str | None
-            Error message string, or None if valid.
-        """
-        for pt in trajectory.points:
-            for idx, pos in enumerate(pt.positions):
-                lo, hi = self.JOINT_LIMITS_RAD[idx]
-                if not (lo <= pos <= hi):
-                    return (
-                        f"Joint {self.JOINT_NAMES[idx]} position "
-                        f"{math.degrees(pos):.1f}° out of limits "
-                        f"[{math.degrees(lo):.0f}°, {math.degrees(hi):.0f}°]"
-                    )
-        return None
+        return waypoint_profile.validate_trajectory(trajectory)
 
     def execute(
         self,
@@ -145,9 +117,6 @@ class SimInterface:
             return RESULT_INVALID_GOAL
 
         points = trajectory.points
-        if not points:
-            self._node.get_logger().warn('[sim] Received empty trajectory.')
-            return RESULT_SUCCESSFUL
 
         # Convert time_from_start to float seconds for arithmetic.
         times_s = [

@@ -21,7 +21,7 @@ def _q(j2_rad):
 
 class TrajectoryTimingTest(unittest.TestCase):
     def test_hardware_caps_beat_scaled_urdf_acc(self):
-        v_max, a_max = cartesian_joint_limits(0.6, 0.6)
+        v_max, a_max = cartesian_joint_limits(0.6, 0.6, use_sim_time=False)
         self.assertAlmostEqual(v_max, min(1.57 * 0.6, HARDWARE_VEL_RAD))
         self.assertAlmostEqual(a_max, HARDWARE_ACC_RAD)
         self.assertLess(a_max, 3.14 * 0.6)

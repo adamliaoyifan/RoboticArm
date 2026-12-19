@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import math
+import uuid
 from typing import List, Optional
 
 import rclpy
@@ -28,6 +29,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 
 from builtin_interfaces.msg import Duration
 from control_msgs.action import FollowJointTrajectory
+from luggage_msgs.msg import ExecutorStopStateV1
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Header, String
 from std_srvs.srv import SetBool
@@ -48,7 +50,10 @@ from .execution_contract import (
     make_event,
 )
 from .goal_ownership import SingleGoalOwner
-from .huayan_interface import HuayanInterface, RESULT_ERROR
+from .huayan_interface import (
+    DEFAULT_ACCEL_DEG, DEFAULT_VELOCITY_DEG, MAX_VELOCITY_DEG,
+    HuayanInterface, RESULT_ERROR, StopReceipt,
+)
 from .servo_j import fjt_to_servo_j_deg
 from .sim_interface import (
     RESULT_INVALID_GOAL,
@@ -72,10 +77,7 @@ class TrajectoryExecutorNode(Node):
     Elfin S20 robot arm.
     """
 
-    JOINT_NAMES: List[str] = [
-        'elfin_joint1', 'elfin_joint2', 'elfin_joint3',
-        'elfin_joint4', 'elfin_joint5', 'elfin_joint6',
-    ]
+    JOINT_NAMES = list(HuayanInterface.JOINT_NAMES)
 
     def __init__(self) -> None:
         super().__init__('trajectory_executor')
@@ -86,9 +88,9 @@ class TrajectoryExecutorNode(Node):
         self.declare_parameter('mode', 'sim')
         self.declare_parameter('robot_ip', '192.168.0.10')
         self.declare_parameter('robot_port', 10003)
-        self.declare_parameter('default_velocity_deg', 30.0)
-        self.declare_parameter('max_velocity_deg', 60.0)
-        self.declare_parameter('command_acceleration_deg', 60.0)
+        self.declare_parameter('default_velocity_deg', DEFAULT_VELOCITY_DEG)
+        self.declare_parameter('max_velocity_deg', MAX_VELOCITY_DEG)
+        self.declare_parameter('command_acceleration_deg', DEFAULT_ACCEL_DEG)
         self.declare_parameter('controller_limit_fraction', 0.8)
         self.declare_parameter('execution_backend', 'waypoint')
         self.declare_parameter('servo_j_servo_time', 0.02)
@@ -152,7 +154,13 @@ class TrajectoryExecutorNode(Node):
         self._vacuum_pub = None
         self._fault_pub = None
         if mode == 'real':
+            if tuple(self._joint_names) != HuayanInterface.JOINT_NAMES:
+                raise ValueError("Hardware requires canonical S20 joint order")
+            self._source_instance = uuid.uuid4().hex
+            self._stop_pub = self.create_publisher(
+                ExecutorStopStateV1, "/trajectory_executor/stop_state_v1", _LATCHED)
             self._iface = HuayanInterface(
+                stop_callback=self._publish_stop_state,
                 node=self,
                 robot_ip=robot_ip,
                 robot_port=robot_port,
@@ -166,8 +174,7 @@ class TrajectoryExecutorNode(Node):
             apply_vacuum_io_params(self, self._iface)
             if not self._iface.connect():
                 self.get_logger().error(
-                    '[executor] Failed to connect to robot. '
-                    'Will retry on first goal.'
+                    '[executor] Failed to connect to robot.'
                 )
         else:
             self._iface = SimInterface(node=self)
@@ -228,9 +235,12 @@ class TrajectoryExecutorNode(Node):
                 lambda req, res: self._handle_set_do(1, req, res),
                 callback_group=self._cb_group)
 
-        self._publish_status('idle')
-        self._publish_event(EVENT_IDLE)
-        self.get_logger().info('[executor] Ready.')
+        if mode == 'real' and not self._iface.is_ready:
+            self._publish_status('error')
+        else:
+            self._publish_status('idle')
+            self._publish_event(EVENT_IDLE)
+            self.get_logger().info('[executor] Ready.')
 
     # ------------------------------------------------------------------
     # Action server callbacks
@@ -240,8 +250,14 @@ class TrajectoryExecutorNode(Node):
         """Accept or reject incoming goals."""
         traj = goal_request.trajectory
 
-        # Validate joint names — reorder if planner uses a different order.
-        error = self._validate_joint_names(traj.joint_names)
+        # Hardware must see the original canonical knots before any reconnect,
+        # reordering, decimation or resampling.
+        hardware = isinstance(self._iface, HuayanInterface)
+        if hardware and self._iface.motion_blocked:
+            self._publish_event(EVENT_REJECTED, error_string="controller stop latched")
+            return GoalResponse.REJECT
+        error = (self._iface.validate_trajectory(traj) if hardware else
+                 self._validate_joint_names(traj.joint_names))
         if error:
             self.get_logger().warn(f'[executor] Goal rejected: {error}')
             self._publish_event(EVENT_REJECTED, error_string=error)
@@ -271,6 +287,10 @@ class TrajectoryExecutorNode(Node):
                         EVENT_REJECTED, error_string='robot not ready')
                     return GoalResponse.REJECT
 
+            if hardware and (self._iface.validate_trajectory(traj)
+                             or not self._iface.check_motion_ready()):
+                self._publish_event(EVENT_REJECTED, error_string="S20 preflight failed")
+                return GoalResponse.REJECT
             accepted = True
             self.get_logger().info(
                 f'[executor] Goal accepted: {len(traj.points)} waypoints.'
@@ -338,7 +358,8 @@ class TrajectoryExecutorNode(Node):
         self._publish_event(EVENT_EXECUTING, goal_id=goal_id)
 
         traj = goal_handle.request.trajectory
-        ordered_traj = self._reorder_trajectory(traj)
+        hardware = isinstance(self._iface, HuayanInterface)
+        ordered_traj = traj if hardware else self._reorder_trajectory(traj)
 
         def feedback_fn(positions: List[float]) -> None:
             """Called by the backend at ~100 Hz with current positions."""
@@ -368,13 +389,26 @@ class TrajectoryExecutorNode(Node):
                         cancel_flag,
                         servo_time=self._servo_j_servo_time,
                         lookahead_time=self._servo_j_lookahead_time,
+                        goal_id=goal_id,
                     )
+            elif hardware:
+                ret = self._iface.execute(traj, feedback_fn, cancel_flag, goal_id=goal_id)
             else:
                 ret = self._iface.execute(ordered_traj, feedback_fn, cancel_flag)
         except Exception as exc:
             self.get_logger().error(
                 '[executor] Backend execution exception: %s' % exc)
+            if hardware and not self._iface.motion_blocked:
+                self._iface._safe_stop(f"backend exception: {exc}", fault=True)
             ret = RESULT_ERROR
+
+        if hardware:
+            if ret == RESULT_SUCCESSFUL and cancel_flag.is_set():
+                ret = self._iface._cancel_motion(goal_id)
+            receipt = self._iface.last_stop
+            if self._iface.motion_blocked or (ret == RESULT_PREEMPTED and (
+                    not receipt or receipt.goal_id != goal_id or not receipt.stop_confirmed)):
+                ret = RESULT_ERROR
 
         result = FollowJointTrajectory.Result()
         try:
@@ -392,7 +426,7 @@ class TrajectoryExecutorNode(Node):
                 result.error_code = FollowJointTrajectory.Result.SUCCESSFUL
                 result.error_string = 'Preempted by cancel request.'
                 goal_handle.canceled()
-                self._publish_status('idle')
+                self._publish_status('stopped' if hardware else 'idle')
                 self._publish_event(
                     EVENT_CANCELED, goal_id=goal_id,
                     error_string=result.error_string,
@@ -414,7 +448,7 @@ class TrajectoryExecutorNode(Node):
                 self.get_logger().error('[executor] Goal aborted: invalid goal.')
 
             else:  # RESULT_ERROR
-                result.error_code = FollowJointTrajectory.Result.INVALID_GOAL
+                result.error_code = FollowJointTrajectory.Result.PATH_TOLERANCE_VIOLATED
                 result.error_string = getattr(
                     self._iface, "last_error_string", ""
                 ) or 'Hardware execution error. Check robot logs.'
@@ -436,6 +470,22 @@ class TrajectoryExecutorNode(Node):
     # ------------------------------------------------------------------
     # Joint state publisher
     # ------------------------------------------------------------------
+
+    def _publish_stop_state(self, receipt: StopReceipt) -> None:
+        state = receipt.robot_state
+        msg = ExecutorStopStateV1(
+            source_instance=self._source_instance, goal_id=receipt.goal_id,
+            request_sequence=receipt.request_sequence,
+            stop_return_code=receipt.stop_return_code,
+            robot_state_valid=state is not None,
+            moving=state is None or state.moving,
+            estop=state is not None and state.estop,
+            safety_guard=state is not None and state.safety_guard,
+            standstill_confirmed=receipt.standstill_confirmed,
+            stop_confirmed=receipt.stop_confirmed,
+            fault_latched=receipt.fault_latched, reason=receipt.reason)
+        msg.stamp.sec, msg.stamp.nanosec = divmod(receipt.stamp_ns, 10**9)
+        self._stop_pub.publish(msg)
 
     def _publish_joint_motion(self) -> None:
         if self._motion_pub is None or not hasattr(self._iface, "joint_motion_dict"):
@@ -551,8 +601,9 @@ class TrajectoryExecutorNode(Node):
         servo_time = float(servo_time)
         if not math.isfinite(servo_time) or servo_time <= 0.0:
             return "servo_j_servo_time must be positive"
-        if not traj.points:
-            return []
+        error = self._iface.validate_trajectory(traj)
+        if error:
+            return error
         positions_rad = []
         times_s = []
         velocities_rad = []

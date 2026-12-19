@@ -35,9 +35,10 @@ Error / reconnect strategy
 --------------------------
 * HRIF_ calls that return nRet > 0 are treated as hard errors: execution
   stops, HRIF_GrpStop is called, and RESULT_ERROR is returned.
-* If IsConnected returns False mid-execution a reconnect is attempted up
-  to MAX_RECONNECT_RETRIES times with exponential backoff.
-* Incoming goals are rejected while the connection is not READY.
+* Reconnect is permitted only between goals. A fault or unverified stop
+  blocks reconnection and new commands for the lifetime of this interface.
+* A verified cancellation leaves the interface STOPPED until a new goal
+  explicitly goes through the full readiness check.
 """
 
 from __future__ import annotations
@@ -45,11 +46,19 @@ from __future__ import annotations
 import math
 import threading
 import time
+from dataclasses import dataclass, replace
 from enum import Enum, auto
 from typing import Callable, List, Optional, Tuple
 
+from . import waypoint_profile as profile
+from .waypoint_profile import (
+    MAX_CONTROLLER_LIMIT_FRACTION, PREFLIGHT_FAILED_LOG,
+    max_joint_delta_deg, safe_waypoint_profile,
+)
 from .record_profiles import fault_dict_from_reads, joint_motion_sample, next_acc_and_jerk
 from .cps_parse import (
+    RobotState,
+    parse_robot_state,
     acs_from_read_act_pos,
     as_bit,
     as_float_list,
@@ -59,8 +68,6 @@ from .cps_parse import (
     tcp_from_read_act_pos,
 )
 from .servo_j import (
-    SERVO_MAX_ACCEL_DEG,
-    SERVO_MAX_DECEL_DEG,
     densify_servo_j_path,
     limit_servo_braking,
     servo_j_hold_count,
@@ -85,18 +92,17 @@ UCS_NAME = 'Base'
 MAX_RECONNECT_RETRIES = 3
 CONTROLLER_START_TIMEOUT_S = 30.0
 POLL_INTERVAL_S = 0.05          # 20 Hz feedback polling
-BLEND_RADIUS_MM = 5.0           # blending on intermediate waypoints
-FINAL_BLEND_RADIUS_MM = 0.0     # exact stop at last waypoint
-DEFAULT_VELOCITY_DEG = 30.0
-DEFAULT_ACCEL_DEG = 60.0        # accepted on site; must exceed velocity
-MAX_VELOCITY_DEG = 60.0
-DEFAULT_CONTROLLER_LIMIT_FRACTION = 0.8
-MAX_CONTROLLER_LIMIT_FRACTION = 0.8
-HUAYAN_MIN_VELOCITY_DEG = 1.0   # CPS 20070 below ~1 deg/s
+DEFAULT_VELOCITY_DEG = MAX_VELOCITY_DEG = profile.S20_MAX_VELOCITY_DEG
+DEFAULT_ACCEL_DEG = profile.DEFAULT_COMMAND_ACCEL_DEG
+DEFAULT_CONTROLLER_LIMIT_FRACTION = MAX_CONTROLLER_LIMIT_FRACTION
+STOP_TIMEOUT_S = 2.0
+STOP_POLL_S = 0.020
+STOP_HOLD_NS = 100_000_000
+MAX_SAMPLE_GAP_NS = 50_000_000
+STILL_RAD_S = 0.01
 BACKEND_WAYPOINT = "waypoint"
 BACKEND_SERVO_J = "servo_j"
 BACKEND_SERVO_ESJ = "servo_esj"  # rejected on this S20 (Push 20006/20007)
-PREFLIGHT_FAILED_LOG = "Trajectory profile preflight failed before motion"
 # MoveIt TOTG densifies OMPL paths to sub-degree samples. Each sample is a
 # full HRIF_WayPoint MoveJ; blasting those at default_vel looks like the
 # arm is jumping back and forth. Keep only real via points.
@@ -209,13 +215,6 @@ def hrif_push_servo_j(
     return cps.HRIF_PushServoJ(box_id, rbt_id, joints)
 
 
-def _max_joint_delta_deg(a: List[float], b: List[float]) -> float:
-    n = min(6, len(a), len(b))
-    if n <= 0:
-        return 0.0
-    return max(abs(float(a[i]) - float(b[i])) for i in range(n))
-
-
 def read_positive_joint_limits(cps, method_name: str) -> Optional[List[float]]:
     """Read one six-axis CPS limit vector, returning ``None`` if unavailable."""
     method = getattr(cps, method_name, None)
@@ -226,77 +225,7 @@ def read_positive_joint_limits(cps, method_name: str) -> Optional[List[float]]:
         n_ret = method(BOX_ID, RBT_ID, result)
     except Exception:
         return None
-    values = as_float_list(result, 6) if n_ret == 0 else None
-    if values is None or not all(math.isfinite(v) and v > 0.0 for v in values):
-        return None
-    return values
-
-
-def _positive_joint_limit_minimum(
-    values: Optional[List[float]], field_name: str,
-) -> float:
-    parsed = as_float_list(values, 6)
-    if parsed is None or not all(
-        math.isfinite(value) and value > 0.0 for value in parsed
-    ):
-        raise ValueError("controller %s limits are unavailable" % field_name)
-    return min(parsed)
-
-
-def safe_waypoint_profile(
-    estimated_velocity_deg: float,
-    command_acceleration_deg: float,
-    configured_max_velocity_deg: float,
-    controller_max_velocity_deg: Optional[List[float]],
-    controller_max_acceleration_deg: Optional[List[float]],
-    controller_limit_fraction: float = DEFAULT_CONTROLLER_LIMIT_FRACTION,
-) -> Tuple[float, float]:
-    """Clamp one scalar MoveJ profile to configured and reported CPS limits.
-
-    Huayan rejects a waypoint unless acceleration is greater than velocity.
-    This helper is deliberately pure so the complete command list can be
-    validated before the first motion command is sent.
-    """
-    requested = [
-        float(estimated_velocity_deg),
-        float(command_acceleration_deg),
-        float(configured_max_velocity_deg),
-        float(controller_limit_fraction),
-    ]
-    if not all(math.isfinite(v) and v > 0.0 for v in requested):
-        raise ValueError(
-            "velocity, acceleration, and limit fraction must be finite and "
-            "positive"
-        )
-    limit_fraction = requested[3]
-    if limit_fraction > MAX_CONTROLLER_LIMIT_FRACTION:
-        raise ValueError(
-            "controller limit fraction %.3f exceeds safety maximum %.3f"
-            % (limit_fraction, MAX_CONTROLLER_LIMIT_FRACTION)
-        )
-    controller_velocity_min = _positive_joint_limit_minimum(
-        controller_max_velocity_deg, "velocity")
-    controller_acceleration_min = _positive_joint_limit_minimum(
-        controller_max_acceleration_deg, "acceleration")
-
-    velocity_cap = min(
-        requested[2], limit_fraction * controller_velocity_min)
-
-    acceleration = min(
-        requested[1], limit_fraction * controller_acceleration_min)
-
-    if acceleration <= HUAYAN_MIN_VELOCITY_DEG:
-        raise ValueError(
-            "controller acceleration limit %.3f leaves no valid Huayan velocity"
-            % acceleration
-        )
-    velocity = min(requested[0], velocity_cap, acceleration - 1.0)
-    if velocity < HUAYAN_MIN_VELOCITY_DEG:
-        raise ValueError(
-            "controller velocity limit %.3f is below Huayan minimum %.3f"
-            % (velocity, HUAYAN_MIN_VELOCITY_DEG)
-        )
-    return velocity, acceleration
+    return profile.parse_joint_limit_row(result) if n_ret == 0 else None
 
 
 def decimate_joint_waypoints(
@@ -321,13 +250,13 @@ def decimate_joint_waypoints(
             kept.append(i)
             ref = list(q)
             continue
-        if _max_joint_delta_deg(q, ref) >= min_delta_deg:
+        if max_joint_delta_deg(q, ref) >= min_delta_deg:
             kept.append(i)
             ref = list(q)
     last_q = joints_deg[-1]
     if not kept:
         kept.append(n - 1)
-    elif _max_joint_delta_deg(last_q, joints_deg[kept[-1]]) > 1e-6:
+    elif max_joint_delta_deg(last_q, joints_deg[kept[-1]]) > 1e-6:
         kept.append(n - 1)
     else:
         kept[-1] = n - 1
@@ -339,7 +268,54 @@ class ConnectionState(Enum):
     CONNECTING = auto()
     READY = auto()
     EXECUTING = auto()
+    STOPPING = auto()
+    STOPPED = auto()
     ERROR = auto()
+
+
+@dataclass(frozen=True)
+class StopReceipt:
+    goal_id: str
+    request_sequence: int
+    stamp_ns: int
+    stop_return_code: int
+    robot_state: Optional[RobotState]
+    standstill_confirmed: bool
+    stop_confirmed: bool
+    fault_latched: bool
+    reason: str
+
+
+@dataclass
+class _StandstillWindow:
+    previous_ns: Optional[int] = None
+    previous_deg: Optional[List[float]] = None
+    since_ns: Optional[int] = None
+
+    def observe(self, stamp_ns, joints_deg):
+        if len(joints_deg) != 6 or not all(map(math.isfinite, joints_deg)):
+            raise ValueError("invalid joint sample")
+        if self.previous_ns is not None:
+            gap = stamp_ns - self.previous_ns
+            if gap <= 0:
+                raise ValueError("non-increasing joint timestamp")
+            delta = math.radians(max_joint_delta_deg(joints_deg, self.previous_deg))
+            if gap > MAX_SAMPLE_GAP_NS or delta > STILL_RAD_S * gap / 1e9:
+                self.since_ns = None
+            elif self.since_ns is None:
+                self.since_ns = self.previous_ns
+        self.previous_ns = stamp_ns
+        self.previous_deg = list(joints_deg)
+        return self.since_ns is not None and stamp_ns - self.since_ns >= STOP_HOLD_NS
+
+
+@dataclass
+class _StopProbe:
+    code: int = -1
+    acquired_ns: Optional[int] = None
+    state: Optional[RobotState] = None
+    still: bool = False
+    detail: str = "stop verification timed out"
 
 
 class HuayanInterface:
@@ -359,8 +335,8 @@ class HuayanInterface:
     max_velocity_deg : float
         Upper clamp on computed velocity.
     command_acceleration_deg : float
-        Conservative scalar MoveJ acceleration. The site-proven default is
-        60 deg/s^2; reported controller limits may reduce it further.
+        Scalar MoveJ acceleration capped at 20 deg/s^2. Reported controller
+        limits may reduce it further.
     controller_limit_fraction : float
         Fraction of reported controller velocity/acceleration limits available
         to generated commands. Values above 0.8 are rejected.
@@ -368,20 +344,8 @@ class HuayanInterface:
         If True, HRIF_BlackOut on teardown (cuts 48 V). Default False.
     """
 
-    JOINT_NAMES: List[str] = [
-        'elfin_joint1', 'elfin_joint2', 'elfin_joint3',
-        'elfin_joint4', 'elfin_joint5', 'elfin_joint6',
-    ]
-
-    # Elfin S20 joint limits in degrees (matches URDF ±360°)
-    JOINT_LIMITS_DEG: List[Tuple[float, float]] = [
-        (-360.0, 360.0),
-        (-360.0, 360.0),
-        (-360.0, 360.0),
-        (-360.0, 360.0),
-        (-360.0, 360.0),
-        (-360.0, 360.0),
-    ]
+    JOINT_NAMES = profile.JOINT_NAMES
+    JOINT_LIMITS_DEG = profile.JOINT_LIMITS_DEG
 
     def __init__(
         self,
@@ -396,7 +360,7 @@ class HuayanInterface:
         execution_backend: str = BACKEND_WAYPOINT,
         poll_interval_s: float = POLL_INTERVAL_S,
         blend_start_timeout_s: float = BLEND_START_TIMEOUT_S,
-        stop_settle_s: float = 0.1,
+        stop_callback: Optional[Callable[[StopReceipt], None]] = None,
     ) -> None:
         self._node = node
         self._ip = robot_ip
@@ -430,7 +394,13 @@ class HuayanInterface:
         self._execution_backend = backend
         self._poll_interval_s = float(poll_interval_s)
         self._blend_start_timeout_s = float(blend_start_timeout_s)
-        self._stop_settle_s = float(stop_settle_s)
+        self._stop_callback = stop_callback
+        self._stop_sequence = 0
+        self._stop_lock = threading.Lock()
+        self._fault_latched = False
+        self._goal_id = ""
+        self.last_stop: Optional[StopReceipt] = None
+        self._limits: Optional[profile.ControllerLimits] = None
         self.last_error_string = ""
         self.last_preflight_reason = ""
         self.command_log: List[dict] = []
@@ -479,8 +449,8 @@ class HuayanInterface:
         self._fault_cache = None
         self._fault_error_code = None
         self._fault_error_text = ""
-        self._controller_max_velocity_deg: Optional[List[float]] = None
-        self._controller_max_acceleration_deg: Optional[List[float]] = None
+        self._controller_max_velocity_deg = None
+        self._controller_max_acceleration_deg = None
         self._controller_max_jerk_deg: Optional[List[float]] = None
 
     # ------------------------------------------------------------------
@@ -488,12 +458,38 @@ class HuayanInterface:
     # ------------------------------------------------------------------
 
     @property
+    def motion_blocked(self) -> bool:
+        with self._state_lock:
+            return self._fault_latched or self._state == ConnectionState.STOPPING
+
+    @property
+    def profile_digest(self) -> str:
+        limits = self._limits
+        if limits is None:
+            return ""
+        return limits.profile_digest(
+            default_velocity=self._default_vel, max_velocity=self._max_vel,
+            acceleration=self._command_accel, fraction=self._controller_limit_fraction,
+            backend=self._execution_backend)
+
+    @property
     def is_ready(self) -> bool:
         with self._state_lock:
-            return self._state == ConnectionState.READY
+            return self._state == ConnectionState.READY and not self._fault_latched
+
+    def _issue_motion(self, fn, *args):
+        # Serialize the final authorization check and SDK write against the
+        # STOPPING transition, including ServoJ reinitialization.
+        with self._state_lock:
+            if self._state != ConnectionState.EXECUTING or self._fault_latched:
+                raise RuntimeError("motion authorization lost")
+            return fn(self._cps, *args)
 
     def _set_state(self, state: ConnectionState) -> None:
         with self._state_lock:
+            if (self._fault_latched or self._state == ConnectionState.STOPPING) and state in (
+                    ConnectionState.READY, ConnectionState.EXECUTING, ConnectionState.CONNECTING):
+                raise RuntimeError("controller stop latched")
             self._state = state
         self._node.get_logger().info(f'[huayan] State → {state.name}')
 
@@ -509,6 +505,9 @@ class HuayanInterface:
         It does not electrify, reset, or enable the servo — use that for
         bag recording. Full connect() is required before FollowJointTrajectory.
         """
+        if self.motion_blocked or self._state == ConnectionState.EXECUTING:
+            return False
+        self._goal_id = ""
         self._monitor_only = monitor_only
         self._set_state(ConnectionState.CONNECTING)
         if self._cps is None:
@@ -659,7 +658,7 @@ class HuayanInterface:
     def joint_motion_dict(self) -> dict:
         """Position, velocity, acceleration, jerk, command, and controller limits."""
         fault = self.read_robot_fault()
-        return joint_motion_sample(
+        sample = joint_motion_sample(
             self.current_positions_deg,
             self.current_velocities_deg,
             self.current_accelerations_deg,
@@ -674,6 +673,8 @@ class HuayanInterface:
             self._controller_max_jerk_deg,
             fault,
         )
+        sample["profile_digest"] = self.profile_digest
+        return sample
 
     @property
     def current_tcp_mm_deg(self) -> List[float]:
@@ -760,6 +761,13 @@ class HuayanInterface:
         if n_ret != 0:
             self._fault_cache = None
             return None
+        # Recorder-only sessions must never issue commands. Executor telemetry
+        # can observe a transient guard trip between two motion polls.
+        observed = parse_robot_state(result)
+        if (observed and observed.fault and not getattr(self, "_monitor_only", True)
+                and self._state in (ConnectionState.READY, ConnectionState.EXECUTING,
+                                    ConnectionState.STOPPED)):
+            self._safe_stop("controller fault observed", fault=True)
         error_code = 0
         if len(result) > 3:
             try:
@@ -778,70 +786,64 @@ class HuayanInterface:
         self._fault_cache = fault_dict_from_reads(result, fsm_id, fsm_desc, text)
         return self._fault_cache
 
+    @property
+    def joint_limits_deg(self):
+        return self._limits.joint_limits_deg if self._limits else self.JOINT_LIMITS_DEG
+
     def validate_trajectory(self, trajectory) -> Optional[str]:
-        """Return error string or None if trajectory is valid."""
-        previous_time = -1.0
-        for point_index, pt in enumerate(trajectory.points):
-            if len(pt.positions) != len(self.JOINT_NAMES):
-                return (
-                    "Waypoint %s has %s positions; expected %s"
-                    % (point_index, len(pt.positions), len(self.JOINT_NAMES))
-                )
-            point_time = _duration_to_sec(pt.time_from_start)
-            if not math.isfinite(point_time) or point_time < 0.0:
-                return "Waypoint %s has invalid time_from_start" % point_index
-            if point_index > 0 and point_time <= previous_time:
-                return "Waypoint times must be strictly increasing"
-            previous_time = point_time
-            for field_name in ("velocities", "accelerations"):
-                values = getattr(pt, field_name, None) or []
-                if values and len(values) != len(self.JOINT_NAMES):
-                    return (
-                        "Waypoint %s has %s %s; expected 0 or %s"
-                        % (
-                            point_index,
-                            len(values),
-                            field_name,
-                            len(self.JOINT_NAMES),
-                        )
-                    )
-                if any(not math.isfinite(float(v)) for v in values):
-                    return "Waypoint %s has non-finite %s" % (
-                        point_index, field_name,
-                    )
-            for idx, pos in enumerate(pt.positions):
-                pos_deg = math.degrees(pos)
-                if not math.isfinite(pos_deg):
-                    return "Waypoint %s has a non-finite position" % point_index
-                lo, hi = self.JOINT_LIMITS_DEG[idx]
-                if not (lo <= pos_deg <= hi):
-                    return (
-                        f"Joint {self.JOINT_NAMES[idx]} at {pos_deg:.1f}° "
-                        f"out of limits [{lo:.0f}°, {hi:.0f}°]"
-                    )
-        return None
+        return profile.validate_trajectory(trajectory, self.joint_limits_deg)
 
     def validate_servo_j_path(self, joint_path_deg) -> Optional[str]:
-        """Return error string or None for absolute ServoJ ACS degrees."""
-        if not joint_path_deg:
-            return "ServoJ path has no points"
-        for point_index, joints_deg in enumerate(joint_path_deg):
-            if len(joints_deg) != len(self.JOINT_NAMES):
-                return (
-                    "ServoJ point %s has %s joints; expected %s"
-                    % (point_index, len(joints_deg), len(self.JOINT_NAMES))
-                )
-            for idx, pos_deg in enumerate(joints_deg):
-                pos_deg = float(pos_deg)
-                if not math.isfinite(pos_deg):
-                    return "ServoJ point %s has a non-finite joint" % point_index
-                lo, hi = self.JOINT_LIMITS_DEG[idx]
-                if not (lo <= pos_deg <= hi):
-                    return (
-                        f"Joint {self.JOINT_NAMES[idx]} at {pos_deg:.1f}° "
-                        f"out of limits [{lo:.0f}°, {hi:.0f}°]"
-                    )
-        return None
+        try:
+            return profile.validate_joints_deg(joint_path_deg, self.joint_limits_deg)
+        except (TypeError, ValueError, OverflowError):
+            return "Malformed ServoJ path"
+
+    def _invalid(self, reason):
+        self._goal_id = ""
+        self.last_preflight_reason = reason
+        self.last_error_string = f"{PREFLIGHT_FAILED_LOG}: {reason}"
+        self._node.get_logger().error(f"[huayan] {self.last_error_string}")
+        return RESULT_INVALID_GOAL
+
+    def _command_limits(self):
+        if self._limits is None:
+            raise ValueError("controller limits unavailable")
+        if not math.isfinite(self._default_vel) or self._default_vel <= 0:
+            raise ValueError("invalid default velocity")
+        return safe_waypoint_profile(
+            self._max_vel, self._command_accel, self._max_vel,
+            self._limits.vel_deg, self._limits.acc_deg, self._controller_limit_fraction)
+
+    def check_motion_ready(self) -> bool:
+        """Require a fresh idle controller before accepting a hardware goal."""
+        if not self.is_ready or self._monitor_only or not self._limits:
+            return False
+        try:
+            self._command_limits()
+        except ValueError as exc:
+            self._invalid(str(exc))
+            return False
+        state = self._read_robot_state()
+        if state is None or not state.motion_allowed or state.moving:
+            self._safe_stop("unsafe controller at goal admission", fault=True)
+            return False
+        return self.is_ready
+
+    def _fail_motion(self, reason):
+        self.last_error_string = reason
+        self._node.get_logger().error(f"[huayan] {reason}")
+        if not self.motion_blocked:
+            self._safe_stop(reason, fault=True)
+        return RESULT_ERROR
+
+    def _cancel_motion(self, goal_id=None):
+        if goal_id is not None:
+            self._goal_id = goal_id
+        receipt = self._safe_stop("cancel requested")
+        if receipt.stop_confirmed and not receipt.fault_latched and not self.motion_blocked:
+            return RESULT_PREEMPTED
+        return RESULT_ERROR
 
     def execute_servo_j_path(
         self,
@@ -850,310 +852,184 @@ class HuayanInterface:
         cancel_flag: threading.Event,
         servo_time: float = 0.02,
         lookahead_time: float = 0.1,
+        *, goal_id: str = "",
     ) -> int:
-        """Execute absolute joint-degree targets with StartServo/PushServoJ.
-
-        This CPS returns 40071 (ServoEsJ not initialized) on the first
-        PushServoJ unless InitServoEsJ has cleared the buffer. PushServoEsJ
-        stays unused: on this S20 it returns 20006/20007. The caller supplies
-        a fixed-grid path; every point is pushed with the same ``servo_time``.
-        """
-        if self._monitor_only:
-            self._node.get_logger().error(
-                '[huayan] monitor_only is set; refusing ServoJ')
+        """Bound the entire absolute grid, including entry and final hold."""
+        if self._monitor_only or self.motion_blocked or self._state == ConnectionState.EXECUTING:
             return RESULT_ERROR
-        servo_time = float(servo_time)
-        lookahead_time = float(lookahead_time)
-        if (
-            not math.isfinite(servo_time)
-            or not math.isfinite(lookahead_time)
-            or servo_time <= 0.0
-            or lookahead_time <= 0.0
-        ):
-            self._node.get_logger().error(
-                '[huayan] invalid ServoJ timing: servo_time=%s lookahead=%s'
-                % (servo_time, lookahead_time)
-            )
-            return RESULT_INVALID_GOAL
+        self._goal_id = goal_id
+        self.last_error_string = self.last_preflight_reason = ""
         error = self.validate_servo_j_path(joint_path_deg)
         if error:
-            self._node.get_logger().error(f'[huayan] {error}')
-            return RESULT_INVALID_GOAL
-        max_vel = float(getattr(self, "_max_vel", 0.0) or 0.0)
-        frac = float(getattr(self, "_controller_limit_fraction", 1.0) or 1.0)
-        cap = max_vel * frac if max_vel > 0.0 and frac > 0.0 else 0.0
-        path = densify_servo_j_path(list(joint_path_deg), servo_time, cap)
-        if len(path) != len(joint_path_deg):
-            self._node.get_logger().info(
-                "[huayan] ServoJ densified %d -> %d points (cap %.1f deg/s)"
-                % (len(joint_path_deg), len(path), cap)
-            )
-        limited = limit_servo_braking(path, servo_time, SERVO_MAX_DECEL_DEG)
-        if len(limited) != len(path):
-            self._node.get_logger().info(
-                "[huayan] ServoJ accel limited %d -> %d points "
-                "(accel/decel cap %.0f/%.0f deg/s^2)"
-                % (len(path), len(limited), SERVO_MAX_ACCEL_DEG, SERVO_MAX_DECEL_DEG)
-            )
-        path = limited
-        error = self.validate_servo_j_path(path)
-        if error:
-            self._node.get_logger().error(f'[huayan] {error}')
-            return RESULT_INVALID_GOAL
-        hold_n = servo_j_hold_count(lookahead_time, servo_time)
-        stream = list(path) + [list(path[-1])] * hold_n
+            return self._invalid(error)
+        if not all(math.isfinite(x) and x > 0 for x in (servo_time, lookahead_time)):
+            return self._invalid("invalid ServoJ timing")
+        try:
+            self._command_limits()
+        except ValueError as exc:
+            return self._invalid(str(exc))
         if not self._ensure_connected():
             return RESULT_ERROR
-        fsm_id, fsm_desc = self._read_fsm()
-        if fsm_id == FSM_COLLISION_STOP:
-            self._node.get_logger().error(
-                "[huayan] refusing StartServo: FSM 21 RobotCollisionStop. "
-                "Clear the collision on the pendant (GrpReset) to StandBy 33."
-            )
-            return RESULT_ERROR
-        if fsm_id is not None and fsm_id < FSM_STANDBY:
-            self._node.get_logger().error(
-                "[huayan] refusing StartServo: FSM %s (%s); need StandBy 33"
-                % (fsm_id, fsm_desc)
-            )
-            return RESULT_ERROR
+        try:
+            cap, accel = self._command_limits()
+        except ValueError as exc:
+            return self._invalid(str(exc))
+        try:
+            _, start = self._read_joint_sample()
+        except Exception as exc:
+            return self._fail_motion(f"Missing initial ACS: {exc}")
+        try:
+            # The first push must also be reachable from measured rest.
+            path = [start] + list(joint_path_deg)
+            error = self.validate_servo_j_path(path)
+            if error:
+                return self._invalid(error)
+            path = densify_servo_j_path(path, servo_time, cap)
+            path = limit_servo_braking(path, servo_time, accel)
+            path.extend([path[-1]] * servo_j_hold_count(lookahead_time, servo_time))
+            error = self.validate_servo_j_path(path)
+            if error:
+                return self._invalid(error)
+            previous_velocity = [0.] * 6
+            for before, after in zip(path, path[1:]):
+                velocity = [(q - p) / servo_time for p, q in zip(before, after)]
+                if (max(map(abs, velocity)) > cap + 1e-9
+                        or max_joint_delta_deg(velocity, previous_velocity) / servo_time > accel + 1e-8):
+                    return self._invalid("ServoJ grid exceeds S20 derivative limits")
+                previous_velocity = velocity
+        except (ValueError, TypeError) as exc:
+            return self._invalid(str(exc))
 
+        fsm, desc = self._read_fsm()
+        if fsm != FSM_STANDBY:
+            return self._fail_motion(f"ServoJ requires StandBy, got FSM {fsm} ({desc})")
         self._set_state(ConnectionState.EXECUTING)
         try:
             if cancel_flag.is_set():
-                self._node.get_logger().info('[huayan] ServoJ preempted.')
-                self._safe_stop()
-                return RESULT_PREEMPTED
-            if not self._open_servo_j(servo_time, lookahead_time):
-                return RESULT_ERROR
-
-            next_push = time.monotonic()
-            rearmed = False
-            for index, joints_deg in enumerate(stream):
+                return self._cancel_motion()
+            self._open_servo_j(servo_time, lookahead_time, cancel_flag)
+            for index, joints in enumerate(path):
+                if index and cancel_flag.wait(servo_time):
+                    return self._cancel_motion()
+                state = self._read_robot_state()
+                if state is None or not state.motion_allowed:
+                    return self._fail_motion("unsafe ServoJ state")
                 if cancel_flag.is_set():
-                    self._node.get_logger().info('[huayan] ServoJ preempted.')
-                    self._safe_stop()
-                    return RESULT_PREEMPTED
-                wait_s = next_push - time.monotonic()
-                if wait_s > 0.0:
-                    time.sleep(wait_s)
-                n_ret = hrif_push_servo_j(self._cps, list(joints_deg))
-                # A finished ServoJ segment, or a DO command between
-                # segments, drops the EsJ session. The next segment's
-                # first push then returns 40071 even after StartServo.
-                # Re-open once and push this point again.
-                if n_ret == 40071 and not rearmed:
-                    rearmed = True
-                    self._node.get_logger().warning(
-                        "[huayan] PushServoJ %d returned 40071; "
-                        "re-initializing ServoEsJ" % index)
-                    if not self._open_servo_j(servo_time, lookahead_time):
-                        return RESULT_ERROR
-                    n_ret = hrif_push_servo_j(self._cps, list(joints_deg))
-                if n_ret != 0:
-                    msg = self._get_error_str(n_ret)
-                    self._node.get_logger().error(
-                        f'[huayan] HRIF_PushServoJ {index} failed '
-                        f'(code {n_ret}): {msg}')
-                    self._safe_stop()
-                    self._set_state(ConnectionState.ERROR)
-                    return RESULT_ERROR
-                self._refresh_positions()
-                feedback_fn(self.current_positions)
-                next_push += servo_time
+                    return self._cancel_motion()
+                rc = self._issue_motion(hrif_push_servo_j, joints)
+                # Only the first uninitialized Push can be retried safely.
+                if rc == 40071 and index == 0 and not cancel_flag.is_set():
+                    self._node.get_logger().warning("[huayan] First PushServoJ returned 40071")
+                    self._open_servo_j(servo_time, lookahead_time, cancel_flag)
+                    if cancel_flag.is_set():
+                        return self._cancel_motion()
+                    rc = self._issue_motion(hrif_push_servo_j, joints)
+                if rc != 0:
+                    return self._fail_motion(f"HRIF_PushServoJ {index} failed (code {rc})")
+                _, actual = self._read_joint_sample()
+                feedback_fn([math.radians(q) for q in actual])
+            if cancel_flag.is_set():
+                return self._cancel_motion()
+            state = self._read_robot_state()
+            if (state is None or not state.motion_allowed or state.moving
+                    or not state.in_actual_pose or self._read_fsm()[0] != FSM_STANDBY):
+                return self._fail_motion("ServoJ completion unconfirmed")
         except Exception as exc:
-            self._node.get_logger().error(f'[huayan] ServoJ exception: {exc}')
-            self._safe_stop()
-            self._set_state(ConnectionState.ERROR)
+            return self._fail_motion(f"ServoJ exception: {exc}")
+        if self.motion_blocked:
             return RESULT_ERROR
-
-        fsm_id, fsm_desc = self._read_fsm()
-        if fsm_id == FSM_COLLISION_STOP:
-            self._node.get_logger().error(
-                "[huayan] ServoJ ended in FSM 21 RobotCollisionStop (%s)"
-                % fsm_desc
-            )
-            self._set_state(ConnectionState.ERROR)
-            return RESULT_ERROR
-        self._node.get_logger().info(
-            "[huayan] ServoJ execution complete (hold %d at goal)." % hold_n
-        )
+        self._goal_id = ""
         self._set_state(ConnectionState.READY)
         return RESULT_SUCCESSFUL
 
-    def _open_servo_j(self, servo_time, lookahead_time):
-        """StartServo, then InitServoEsJ. Init after Start: Start can clear
-        the buffer flag that PushServoJ checks (40071)."""
-        n_ret = hrif_start_servo(self._cps, servo_time, lookahead_time)
-        if n_ret != 0:
-            msg = self._get_error_str(n_ret)
-            self._node.get_logger().error(
-                f'[huayan] HRIF_StartServo failed (code {n_ret}): {msg}')
-            fsm_after, _ = self._read_fsm()
-            if fsm_after != FSM_COLLISION_STOP:
-                self._safe_stop()
-            self._set_state(ConnectionState.ERROR)
-            return False
-        n_ret = hrif_init_servo_esj(self._cps)
-        if n_ret != 0:
-            msg = self._get_error_str(n_ret)
-            self._node.get_logger().error(
-                f'[huayan] HRIF_InitServoEsJ failed (code {n_ret}): {msg}')
-            self._safe_stop()
-            self._set_state(ConnectionState.ERROR)
-            return False
-        return True
+    def _open_servo_j(self, servo_time, lookahead_time, cancel_flag):
+        state = self._read_robot_state()
+        if state is None or not state.motion_allowed or state.moving:
+            raise RuntimeError("unsafe StartServo state")
+        if cancel_flag.is_set():
+            return
+        rc = self._issue_motion(hrif_start_servo, servo_time, lookahead_time)
+        if rc != 0:
+            raise RuntimeError(f"HRIF_StartServo failed (code {rc})")
+        if not cancel_flag.is_set():
+            rc = self._issue_motion(hrif_init_servo_esj)
+            if rc != 0:
+                raise RuntimeError(f"HRIF_InitServoEsJ failed (code {rc})")
 
     def execute(
         self,
         trajectory,
         feedback_fn: Callable[[List[float]], None],
         cancel_flag: threading.Event,
+        *, goal_id: str = "",
     ) -> int:
-        """
-        Execute a JointTrajectory on the real robot.
-
-        Sends each trajectory point as a HRIF_WayPoint (joint-space move)
-        with blending on intermediate points and an exact stop at the final
-        waypoint.  Polls HRIF_IsBlendingDone (intermediate) and
-        HRIF_IsMotionDone (final) for completion.
-
-        Parameters
-        ----------
-        trajectory : trajectory_msgs.msg.JointTrajectory
-        feedback_fn : callable
-            Called with current joint positions (radians) during execution.
-        cancel_flag : threading.Event
-            Set by the action server on preemption.
-
-        Returns
-        -------
-        int  RESULT_SUCCESSFUL | RESULT_PREEMPTED | RESULT_ERROR | RESULT_INVALID_GOAL
-        """
-        if self._monitor_only:
-            self._node.get_logger().error(
-                '[huayan] monitor_only is set; refusing FollowJointTrajectory'
-            )
+        """Validate all original knots and freeze all commands before MoveJ."""
+        if self._monitor_only or self.motion_blocked or self._state == ConnectionState.EXECUTING:
             return RESULT_ERROR
-
+        self._goal_id = goal_id
+        self.last_error_string = self.last_preflight_reason = ""
         error = self.validate_trajectory(trajectory)
         if error:
-            self.last_error_string = error
-            self._node.get_logger().error(f'[huayan] {error}')
-            return RESULT_INVALID_GOAL
-
+            return self._invalid(error)
+        try:
+            self._command_limits()
+        except ValueError as exc:
+            return self._invalid(str(exc))
         if not self._ensure_connected():
             return RESULT_ERROR
 
-        self._set_state(ConnectionState.EXECUTING)
-
+        # A reconnect may have narrowed the active controller envelope.
+        error = self.validate_trajectory(trajectory)
+        if error:
+            return self._invalid(error)
         points = trajectory.points
-        if not points:
-            self._set_state(ConnectionState.READY)
-            return RESULT_SUCCESSFUL
-
-        # Convert trajectory times to seconds for velocity estimation.
-        times_s = [_duration_to_sec(pt.time_from_start) for pt in points]
-        all_deg = [
-            [math.degrees(a) for a in pt.positions] for pt in points
-        ]
-        self._refresh_positions()
-        start_deg = list(self._current_positions_deg)
-        kept = decimate_joint_waypoints(
-            all_deg, min_delta_deg=WAYPOINT_MIN_DELTA_DEG, start_deg=start_deg,
-        )
-        self._node.get_logger().info(
-            '[huayan] MoveJ %s/%s TOTG points (min Δ=%.1f°)'
-            % (len(kept), len(points), WAYPOINT_MIN_DELTA_DEG)
-        )
-
-        # Build and validate the complete command list before sending the
-        # first waypoint. This prevents a later point from producing 40083
-        # after the robot has already moved partway through the goal.
-        commands = []
+        times = [profile.duration_to_sec(pt.time_from_start) for pt in points]
+        joints = [[math.degrees(a) for a in pt.positions] for pt in points]
         try:
-            for k, i in enumerate(kept):
-                is_last = (k == len(kept) - 1)
-                pt = points[i]
-                joints_deg = all_deg[i]
-                next_i = kept[k + 1] if not is_last else None
-                next_deg = all_deg[next_i] if next_i is not None else None
-                dt = (
-                    times_s[next_i] - times_s[i]
-                    if next_i is not None else None
-                )
-                estimated_velocity = self._estimate_velocity(
-                    pt, joints_deg, next_deg, dt,
-                )
-                velocity, acceleration = safe_waypoint_profile(
-                    estimated_velocity,
-                    self._command_accel,
-                    self._max_vel,
-                    self._controller_max_velocity_deg,
-                    self._controller_max_acceleration_deg,
-                    self._controller_limit_fraction,
-                )
-                radius = FINAL_BLEND_RADIUS_MM if is_last else BLEND_RADIUS_MM
-                commands.append(
-                    (i, is_last, joints_deg, velocity, acceleration, radius)
-                )
-        except (TypeError, ValueError) as exc:
-            self.last_preflight_reason = str(exc)
-            self.last_error_string = "%s: %s" % (PREFLIGHT_FAILED_LOG, exc)
-            self._node.get_logger().error(
-                '[huayan] %s' % self.last_error_string
-            )
-            self._set_state(ConnectionState.READY)
-            return RESULT_INVALID_GOAL
+            _, start = self._read_joint_sample()
+        except Exception as exc:
+            return self._fail_motion(f"Missing initial ACS: {exc}")
+        if profile.validate_joints_deg([start], self.joint_limits_deg):
+            return self._fail_motion("Measured start outside S20 limits")
+        kept = decimate_joint_waypoints(joints, start_deg=start)
+        built = profile.build_waypoint_profiles(
+            joints, times, kept,
+            point_velocities_rad=[getattr(pt, "velocities", ()) for pt in points],
+            command_acceleration_deg=self._command_accel,
+            max_velocity_deg=self._max_vel, default_velocity_deg=self._default_vel,
+            controller_limits=self._limits,
+            controller_limit_fraction=self._controller_limit_fraction)
+        if built.reason:
+            return self._invalid(built.reason)
 
+        self._set_state(ConnectionState.EXECUTING)
         try:
-            for k, command in enumerate(commands):
-                if cancel_flag.is_set():
-                    self._node.get_logger().info('[huayan] Trajectory preempted.')
-                    self._safe_stop()
-                    return RESULT_PREEMPTED
-
-                i, is_last, joints_deg, vel_deg, accel_deg, radius = command
-
+            for k, cmd in enumerate(built.commands):
+                state = self._read_robot_state()
+                if state is None or not state.motion_allowed or (k == 0 and state.moving):
+                    return self._fail_motion("unsafe state before WayPoint")
+                if k:
+                    _, start = self._read_joint_sample()
                 self._node.get_logger().info(
-                    f'[huayan] WP {k+1}/{len(kept)} (totg {i})  '
-                    f'J={[f"{d:.1f}" for d in joints_deg]}°  '
-                    f'vel={vel_deg:.1f}°/s  acc={accel_deg:.1f}°/s²  '
-                    f'r={radius}mm'
-                )
-
-                nRet = hrif_waypoint_joint(
-                    self._cps, joints_deg, vel_deg, accel_deg, radius, str(i),
-                )
-
-                if nRet != 0:
-                    msg = self._get_error_str(nRet)
-                    self.last_error_string = (
-                        'HRIF_WayPoint failed (code %s): %s' % (nRet, msg)
-                    )
-                    self._node.get_logger().error(
-                        f'[huayan] {self.last_error_string}'
-                    )
-                    self._safe_stop()
-                    self._set_state(ConnectionState.ERROR)
-                    return RESULT_ERROR
-
-                # Poll for completion and publish feedback.
+                    f"[huayan] WP {cmd.index} {cmd.joints_deg} vel={cmd.vel_deg} "
+                    f"acc={cmd.accel_deg} radius={cmd.radius_mm} profile={self.profile_digest}")
+                if cancel_flag.is_set():
+                    return self._cancel_motion()
+                rc = self._issue_motion(
+                    hrif_waypoint_joint, cmd.joints_deg, cmd.vel_deg, cmd.accel_deg,
+                    cmd.radius_mm, str(cmd.index))
+                if rc != 0:
+                    return self._fail_motion(f"HRIF_WayPoint failed (code {rc})")
                 result = self._wait_for_waypoint(
-                    is_last=is_last,
-                    feedback_fn=feedback_fn,
-                    cancel_flag=cancel_flag,
-                )
+                    is_last=k == len(built.commands) - 1, feedback_fn=feedback_fn,
+                    cancel_flag=cancel_flag, start=start, target=cmd.joints_deg)
                 if result != RESULT_SUCCESSFUL:
                     return result
-
         except Exception as exc:
-            self._node.get_logger().error(f'[huayan] Execution exception: {exc}')
-            self._safe_stop()
-            self._set_state(ConnectionState.ERROR)
+            return self._fail_motion(f"WayPoint exception: {exc}")
+        if self.motion_blocked:
             return RESULT_ERROR
-
-        self._node.get_logger().info('[huayan] Trajectory execution complete.')
+        self._goal_id = ""
         self._set_state(ConnectionState.READY)
         return RESULT_SUCCESSFUL
 
@@ -1193,6 +1069,8 @@ class HuayanInterface:
         Electrify then refuse with 20018. Treat those as already-done.
         Do not GrpReset a standing arm.
         """
+        if self.motion_blocked:
+            return False
         log = self._node.get_logger()
 
         if not self._cps.HRIF_IsConnected(BOX_ID):
@@ -1208,7 +1086,8 @@ class HuayanInterface:
         fsm_id, fsm_desc = self._read_fsm()
         if fsm_id is not None:
             log.info('[huayan] Current robot FSM: %s (%s)' % (fsm_id, fsm_desc))
-        if fsm_id in (FSM_ESTOP, FSM_ERROR):
+        if fsm_id in (FSM_ESTOP, FSM_ERROR, FSM_COLLISION_STOP):
+            self._safe_stop("controller fault during connect", fault=True)
             log.error(
                 '[huayan] Robot is in fault/e-stop (%s). Clear it on the pendant.'
                 % fsm_id)
@@ -1249,15 +1128,16 @@ class HuayanInterface:
             if not self._wait_controller_started():
                 return False
 
-        if already_motion_ready(fsm_id) or self._is_enabled():
-            log.info('[huayan] Servos already enabled (FSM=%s)' % fsm_id)
-        else:
-            if fsm_id == FSM_DISABLE:
-                self._cps_step(
-                    'HRIF_GrpReset',
-                    lambda: self._cps.HRIF_GrpReset(BOX_ID, RBT_ID),
-                    True)
-                time.sleep(0.3)
+        state = self._read_robot_state()
+        if state is None or state.fault or state.pause or state.moving or not state.connected:
+            self._safe_stop("controller fault during connect", fault=True)
+            log.error("[huayan] Missing or unsafe robot state, refusing enable")
+            return False
+        if not self._read_controller_motion_limits():
+            return False
+        if not state.enabled:
+            if self.motion_blocked:
+                return False
             # 20018 is OK if enable raced with the FSM read (already StandBy).
             if not self._cps_step(
                     'HRIF_GrpEnable',
@@ -1266,18 +1146,17 @@ class HuayanInterface:
                 return False
             time.sleep(0.5)
 
-        self._refresh_positions()
-        if not self._read_controller_motion_limits():
-            log.error(
-                '[huayan] Required controller motion limits unavailable; '
-                'refusing hardware readiness'
-            )
+        state = self._read_robot_state()
+        if state is None or not state.motion_allowed or state.moving:
+            self._safe_stop("controller failed readiness check", fault=True)
             return False
+        self._refresh_positions()
         log.info('[huayan] Robot ready.')
         return True
 
     def _read_controller_motion_limits(self) -> bool:
-        """Cache limits and report whether motion-critical reads passed."""
+        """Invalidate the previous session before freezing fresh readbacks."""
+        self._limits = None
         log = self._node.get_logger()
         version = []
         try:
@@ -1295,14 +1174,20 @@ class HuayanInterface:
         self._controller_max_jerk_deg = read_positive_joint_limits(
             self._cps, 'HRIF_ReadJointMaxJerk',
         )
-        if (
-            self._controller_max_velocity_deg is None
-            or self._controller_max_acceleration_deg is None
-        ):
-            log.warn(
-                '[huayan] Required controller velocity/acceleration limits '
-                'unavailable; hardware motion is disabled'
-            )
+        try:
+            row = []
+            if self._cps.HRIF_ReadMaxRange(BOX_ID, RBT_ID, row) != 0:
+                raise ValueError("HRIF_ReadMaxRange failed")
+            limits = profile.ControllerLimits(
+                self._controller_max_velocity_deg, self._controller_max_acceleration_deg,
+                profile.intersect_joint_limits_deg(row), version if n_ver == 0 else ())
+            self._controller_max_velocity_deg = limits.vel_deg
+            self._controller_max_acceleration_deg = limits.acc_deg
+            self._limits = limits
+            log.info(f"[huayan] S20 motion profile {self.profile_digest}")
+        except Exception as exc:
+            self._limits = None
+            log.warn(f"[huayan] Refusing motion without valid controller limits: {exc}")
             return False
         log.info(
             '[huayan] Controller limits vel=%s deg/s acc=%s deg/s^2 jerk=%s '
@@ -1356,13 +1241,29 @@ class HuayanInterface:
             return False
         return n_ret == 0 and result and str(result[0]) == '1'
 
-    def _is_enabled(self) -> bool:
-        result = []
+    def _read_robot_state(self) -> Optional[RobotState]:
+        row = []
         try:
-            n_ret = self._cps.HRIF_ReadRobotState(BOX_ID, RBT_ID, result)
+            if self._cps.HRIF_ReadRobotState(BOX_ID, RBT_ID, row) == 0:
+                return parse_robot_state(row)
         except Exception:
-            return False
-        return n_ret == 0 and len(result) > 1 and str(result[1]) == '1'
+            pass
+        return None
+
+    def _read_joint_sample(self):
+        """Read ACS directly, independent of the reentrant telemetry cache."""
+        row = []
+        if self._cps.HRIF_ReadActPos(BOX_ID, RBT_ID, row) != 0:
+            raise ValueError("HRIF_ReadActPos failed")
+        stamp = time.monotonic_ns()
+        joints = acs_from_read_act_pos(row)
+        if joints is None or not all(map(math.isfinite, joints)):
+            raise ValueError("invalid measured joint positions")
+        return stamp, joints
+
+    def _is_enabled(self) -> bool:
+        state = self._read_robot_state()
+        return state is not None and state.enabled
 
     def _wait_controller_started(self) -> bool:
         deadline = time.monotonic() + CONTROLLER_START_TIMEOUT_S
@@ -1370,7 +1271,8 @@ class HuayanInterface:
             if self._controller_started():
                 return True
             fsm_id, _ = self._read_fsm()
-            if fsm_id in (FSM_ESTOP, FSM_ERROR):
+            if fsm_id in (FSM_ESTOP, FSM_ERROR, FSM_COLLISION_STOP):
+                self._safe_stop("controller fault during startup", fault=True)
                 self._node.get_logger().error(
                     '[huayan] fault/e-stop while waiting for controller (%s)'
                     % fsm_id)
@@ -1385,7 +1287,8 @@ class HuayanInterface:
         Check connection health; reconnect with backoff if needed.
         Returns True when ready, False after exhausting retries.
         """
-        if self._cps is None:
+        if (self._cps is None or self.motion_blocked
+                or self._state == ConnectionState.EXECUTING):
             return False
 
         tcp_up = False
@@ -1412,6 +1315,8 @@ class HuayanInterface:
                 f'in {wait}s...'
             )
             time.sleep(wait)
+            if self.motion_blocked:
+                return False
             if self._do_connect():
                 self._set_state(ConnectionState.READY)
                 return True
@@ -1420,79 +1325,41 @@ class HuayanInterface:
         self._set_state(ConnectionState.ERROR)
         return False
 
-    def _wait_for_waypoint(
-        self,
-        is_last: bool,
-        feedback_fn: Callable[[List[float]], None],
-        cancel_flag: threading.Event,
-    ) -> int:
-        """
-        Poll for waypoint/motion completion.
-
-        For intermediate points we check HRIF_IsBlendingDone (waypoint queue
-        consumed) since the robot keeps moving during blending.
-        For the last point we wait for HRIF_IsMotionDone (full stop).
-
-        IsBlendingDone is true while idle. Wait until it goes false (motion
-        started) before treating true as "this waypoint consumed"; otherwise
-        every TOTG sample is queued immediately and the arm chatters.
-        """
+    def _wait_for_waypoint(self, is_last, feedback_fn, cancel_flag, *, start, target):
+        """Require measured progress and a fresh, consistent controller completion."""
+        initial = max_joint_delta_deg(start, target)
         saw_busy = False
-        busy_deadline = time.monotonic() + getattr(
-            self, "_blend_start_timeout_s", BLEND_START_TIMEOUT_S)
+        progressed = is_last and initial <= 1e-4  # final hold at the current pose
+        deadline = time.monotonic() + self._blend_start_timeout_s
+        method = "HRIF_IsMotionDone" if is_last else "HRIF_IsBlendingDone"
         while True:
+            if self.motion_blocked:
+                return RESULT_ERROR
             if cancel_flag.is_set():
-                self._safe_stop()
-                return RESULT_PREEMPTED
-
-            self._refresh_positions()
-            feedback_fn(self.current_positions)
-
+                return self._cancel_motion()
             result = []
-            if is_last:
-                nRet = self._cps.HRIF_IsMotionDone(BOX_ID, RBT_ID, result)
-                if (
-                    nRet != 0
-                    or len(result) != 1
-                    or not isinstance(result[0], bool)
-                ):
-                    return self._poll_failure(
-                        'HRIF_IsMotionDone', nRet, result)
-                done = result[0]
-                if done:
+            rc = getattr(self._cps, method)(BOX_ID, RBT_ID, result)
+            if rc != 0 or len(result) != 1 or type(result[0]) is not bool:
+                detail = f"code {rc}" if rc else f"malformed success payload {result!r}"
+                return self._fail_motion(f"{method} failed ({detail})")
+            state = self._read_robot_state()
+            if state is None or not state.motion_allowed:
+                return self._fail_motion("invalid or unsafe WayPoint robot state")
+            _, actual = self._read_joint_sample()
+            feedback_fn([math.radians(q) for q in actual])
+            if cancel_flag.is_set():
+                return self._cancel_motion()
+            remaining = max_joint_delta_deg(actual, target)
+            progressed |= remaining < initial - 1e-4
+            saw_busy |= not result[0] or not state.blending_done
+            if progressed and result[0] and state.blending_done:
+                if is_last and not state.moving and state.in_actual_pose:
                     return RESULT_SUCCESSFUL
-            else:
-                nRet = self._cps.HRIF_IsBlendingDone(BOX_ID, RBT_ID, result)
-                if (
-                    nRet != 0
-                    or len(result) != 1
-                    or not isinstance(result[0], bool)
-                ):
-                    return self._poll_failure(
-                        'HRIF_IsBlendingDone', nRet, result)
-                blending_done = result[0]
-                if not blending_done:
-                    saw_busy = True
-                elif saw_busy:
+                if not is_last and (saw_busy or remaining <= 1e-4):
                     return RESULT_SUCCESSFUL
-                elif time.monotonic() >= busy_deadline:
-                    return RESULT_SUCCESSFUL
-
-            interval = getattr(self, "_poll_interval_s", POLL_INTERVAL_S)
-            if interval > 0.0:
-                time.sleep(interval)
-
-    def _poll_failure(self, method_name: str, n_ret: int, result) -> int:
-        """Stop and enter ERROR on a failed or malformed CPS completion poll."""
-        if n_ret != 0:
-            detail = 'code %s: %s' % (n_ret, self._get_error_str(n_ret))
-        else:
-            detail = 'malformed success payload %r' % (result,)
-        self._node.get_logger().error(
-            '[huayan] %s failed (%s)' % (method_name, detail))
-        self._safe_stop()
-        self._set_state(ConnectionState.ERROR)
-        return RESULT_ERROR
+            if time.monotonic() >= deadline and not (progressed and saw_busy):
+                return self._fail_motion(f"{method} without measured progress and completion")
+            cancel_flag.wait(self._poll_interval_s)
 
     def _refresh_positions(self) -> None:
         """One complete CPS snapshot. Never reuse a stale field under a new stamp.
@@ -1659,21 +1526,94 @@ class HuayanInterface:
             n_ret = self._cps.HRIF_ReadBoxDO(BOX_ID, int(bit), result)
         return as_bit(result) if n_ret == 0 else None
 
-    def _safe_stop(self) -> None:
-        """Best-effort emergency stop."""
+    def _safe_stop(self, reason="stop requested", *, fault=False) -> StopReceipt:
+        """Share one receipt across concurrent fault and cancellation paths."""
+        with self._stop_lock:
+            if self._fault_latched and self.last_stop is not None:
+                return self.last_stop
+            return self._verify_stop(reason, fault)
+
+    def _collect_stop_evidence(self, probe, deadline):
         try:
-            if self._cps is not None:
-                self._cps.HRIF_GrpStop(BOX_ID, RBT_ID)
-                settle = getattr(self, "_stop_settle_s", 0.1)
-                if settle > 0.0:
-                    time.sleep(settle)
-                self._cps.HRIF_GrpReset(BOX_ID, RBT_ID)
+            rc = self._cps.HRIF_GrpStop(BOX_ID, RBT_ID)
+            probe.acquired_ns = time.time_ns()
+            if type(rc) is int and -(2**31) <= rc < 2**31:
+                probe.code = rc
+            window = _StandstillWindow()
+            while time.monotonic() < deadline:
+                tick = time.monotonic()
+                state = probe.state = self._read_robot_state()
+                if state is None or not state.connected:
+                    probe.detail = "invalid or disconnected ReadRobotState"
+                    return
+                if state.fault:
+                    probe.detail = f"controller safety fault (code {state.error_code})"
+                    return
+                if probe.code != 0:
+                    probe.detail = f"GrpStop returned {probe.code}"
+                    return
+                if state.moving:
+                    window = _StandstillWindow()
+                else:
+                    stamp, joints = self._read_joint_sample()
+                    now = time.monotonic_ns()
+                    if not 0 <= now - stamp <= MAX_SAMPLE_GAP_NS:
+                        raise ValueError("stale joint sample")
+                    if window.observe(stamp, joints) and time.monotonic() <= deadline:
+                        probe.still = True
+                        probe.detail = "standstill verified"
+                        return
+                if tick + STOP_POLL_S >= deadline:
+                    return
+                time.sleep(max(0., tick + STOP_POLL_S - time.monotonic()))
         except Exception as exc:
-            self._node.get_logger().warn(f'[huayan] Stop error: {exc}')
-        finally:
-            with self._state_lock:
-                if self._state == ConnectionState.EXECUTING:
-                    self._state = ConnectionState.READY
+            probe.acquired_ns = probe.acquired_ns or time.time_ns()
+            probe.detail = f"stop verification error: {exc}"
+
+    def _verify_stop(self, reason, fault):
+        with self._state_lock:
+            self._state = ConnectionState.STOPPING
+            self._stop_sequence += 1
+            sequence, goal_id = self._stop_sequence, self._goal_id
+            fault = fault or self._fault_latched
+            self._fault_latched = True
+
+        # A single vendor socket call can block longer than the diagnostic
+        # window. A late worker has no authority to change the latch or receipt.
+        deadline = time.monotonic() + STOP_TIMEOUT_S
+        probe = _StopProbe()
+        worker = threading.Thread(target=self._collect_stop_evidence,
+                                  args=(probe, deadline), daemon=True)
+        try:
+            worker.start()
+            worker.join(max(0., deadline - time.monotonic()))
+            if worker.is_alive():
+                probe = _StopProbe(probe.code, probe.acquired_ns)
+        except RuntimeError as exc:
+            probe = _StopProbe(detail=f"stop verification unavailable: {exc}")
+        state = probe.state
+        confirmed = (probe.still and probe.code == 0 and state is not None
+                     and state.connected and not state.moving and not state.fault)
+        receipt = StopReceipt(
+            goal_id, sequence, probe.acquired_ns or time.time_ns(), probe.code,
+            state, probe.still, confirmed, fault or not confirmed, f"{reason}: {probe.detail}")
+        # Keep admission locked through publication. A failed handoff must
+        # never produce a successful cancellation action result.
+        if self._stop_callback:
+            try:
+                self._stop_callback(receipt)
+            except Exception as exc:
+                receipt = replace(receipt, fault_latched=True,
+                                  reason=f"{receipt.reason}, receipt publication failed: {exc}")
+        with self._state_lock:
+            self.last_stop = receipt
+            self._fault_latched = receipt.fault_latched
+            self._state = ConnectionState.ERROR if receipt.fault_latched else ConnectionState.STOPPED
+            self._goal_id = ""
+        if receipt.fault_latched:
+            self.last_error_string = receipt.reason
+            self._node.get_logger().error(f"[huayan] Motion locked: {receipt.reason}")
+        return receipt
 
     def _get_error_str(self, code: int) -> str:
         """Return human-readable description for an HRIF error code."""
@@ -1685,38 +1625,6 @@ class HuayanInterface:
         except Exception:
             pass
         return f'(unknown error {code})'
-
-    def _estimate_velocity(
-        self,
-        pt,
-        joints_deg: List[float],
-        next_joints_deg: Optional[List[float]],
-        dt: Optional[float],
-    ) -> float:
-        """Velocity for one MoveJ after TOTG decimation.
-
-        Dense TOTG sample speeds are often << 1 deg/s (Huayan 20070). Flooring
-        every sample to default_vel made the arm reverse between nearby
-        points. After decimation each MoveJ is a real via, so use at least
-        default_vel and never below Huayan's 1 deg/s floor.
-        """
-        hi = float(self._max_vel)
-        fallback = max(HUAYAN_MIN_VELOCITY_DEG, float(self._default_vel))
-
-        def _clamp(vel):
-            return max(fallback, min(float(vel), hi))
-
-        if pt.velocities:
-            max_vel = max(abs(math.degrees(v)) for v in pt.velocities)
-            if max_vel > 0.0:
-                return _clamp(max_vel)
-
-        if next_joints_deg is not None and dt is not None and dt > 1e-6:
-            vel = _max_joint_delta_deg(next_joints_deg, joints_deg) / dt
-            if vel > 0.0:
-                return _clamp(vel)
-
-        return fallback
 
     @staticmethod
     def _import_cps():
@@ -1747,12 +1655,3 @@ class HuayanInterface:
                 break
         from CPS import CPSClient  # noqa: PLC0415
         return CPSClient()
-
-
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-def _duration_to_sec(duration) -> float:
-    """Convert builtin_interfaces/Duration to float seconds."""
-    return float(duration.sec) + float(duration.nanosec) * 1e-9

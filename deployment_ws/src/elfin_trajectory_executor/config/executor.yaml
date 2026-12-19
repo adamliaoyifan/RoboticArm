@@ -34,13 +34,11 @@ trajectory_executor:
     #
     # IMPORTANT: HuayanRobot requires acceleration > velocity.
     # The executor reads the controller's actual joint limits and preflights
-    # every waypoint before motion. Site evidence proves 60 deg/s^2 was
-    # accepted and 108 deg/s^2 was rejected; do not raise this before the
-    # hardware acceptance checklist passes.
+    # every waypoint before motion. S20 caps are 18 deg/s and 20 deg/s^2.
     # ---------------------------------------------------------------
-    default_velocity_deg: 30.0
-    max_velocity_deg: 60.0
-    command_acceleration_deg: 60.0
+    default_velocity_deg: 18.0
+    max_velocity_deg: 18.0
+    command_acceleration_deg: 20.0
     controller_limit_fraction: 0.8
     # Production pick stays on HRIF_WayPoint. servo_j is opt-in.
     # servo_esj is rejected on this S20 (Push 20006/20007).

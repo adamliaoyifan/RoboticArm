@@ -89,7 +89,7 @@ class WaypointProfileTest(unittest.TestCase):
     def test_build_accepts_two_kept_waypoints(self):
         q0 = [0.0] * 6
         q1 = [0.0] * 6
-        q1[1] = 25.0
+        q1[1] = -25.0
         built = build_waypoint_profiles(
             [q0, q1], [0.0, 1.0], [0, 1],
             max_velocity_deg=20.0,
@@ -102,7 +102,8 @@ class WaypointProfileTest(unittest.TestCase):
         self.assertIsNone(built.reason)
         self.assertEqual(len(built.commands), 2)
         for cmd in built.commands:
-            self.assertLessEqual(cmd.accel_deg, 60.0)
+            self.assertEqual(cmd.accel_deg, 20.0)
+            self.assertEqual(cmd.vel_deg, 18.0)
             self.assertLessEqual(cmd.vel_deg, cmd.accel_deg - 1.0)
             self.assertGreaterEqual(cmd.vel_deg, 1.0)
 

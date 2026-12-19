@@ -21,22 +21,22 @@ def _q(j2_rad: float):
 
 class ServoJPathTest(unittest.TestCase):
     def test_moveit_010s_knots_resample_to_002s_grid(self):
-        positions = [_q(0.0), _q(math.radians(10.0))]
+        positions = [_q(0.0), _q(math.radians(9.0))]
         times = [0.0, 0.10]
         grid, reason = fjt_to_servo_j_deg(positions, times, dt_s=0.02)
         self.assertIsNone(reason)
         self.assertEqual(grid[0][1], 0.0)
-        self.assertAlmostEqual(grid[-1][1], 10.0, places=6)
+        self.assertAlmostEqual(grid[-1][1], 9.0, places=6)
         self.assertEqual(len(grid), 6)
 
     def test_site_13_waypoint_010s_span(self):
         n = 13
         times = [0.1 * i for i in range(n)]
-        positions = [_q(math.radians(float(i))) for i in range(n)]
+        positions = [_q(math.radians(-float(i))) for i in range(n)]
         grid, reason = fjt_to_servo_j_deg(positions, times, dt_s=0.02)
         self.assertIsNone(reason)
         self.assertGreater(len(grid), n)
-        self.assertAlmostEqual(grid[-1][1], float(n - 1), places=5)
+        self.assertAlmostEqual(grid[-1][1], -float(n - 1), places=5)
 
     def test_densify_inserts_steps_under_velocity_cap(self):
         start = [0.0] * 6
@@ -93,7 +93,7 @@ class ServoJPathTest(unittest.TestCase):
         self.assertEqual(servo_j_hold_count(0.0, 0.02), 1)
 
     def test_knot_velocities_use_hermite_not_linear_chord(self):
-        positions = [_q(0.0), _q(math.radians(2.0)), _q(math.radians(10.0))]
+        positions = [_q(0.0), _q(math.radians(2.0)), _q(math.radians(9.0))]
         times = [0.0, 0.20, 0.40]
         velocities = [
             [0.0] * 6,
@@ -110,7 +110,7 @@ class ServoJPathTest(unittest.TestCase):
         linear_mid = linear[5][1]
         self.assertNotAlmostEqual(mid, linear_mid, places=3)
         self.assertAlmostEqual(hermite[0][1], 0.0, places=6)
-        self.assertAlmostEqual(hermite[-1][1], 10.0, places=6)
+        self.assertAlmostEqual(hermite[-1][1], 9.0, places=6)
 
 
 if __name__ == "__main__":

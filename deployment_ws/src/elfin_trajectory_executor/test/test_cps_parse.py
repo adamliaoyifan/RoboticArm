@@ -223,12 +223,12 @@ class CpsParseTest(unittest.TestCase):
         self.assertEqual(
             safe_waypoint_profile(
                 54.0, 60.0, 60.0, [100.0] * 6, [100.0] * 6),
-            (54.0, 60.0),
+            (18.0, 20.0),
         )
         self.assertEqual(
             safe_waypoint_profile(
                 70.0, 60.0, 60.0, [100.0] * 6, [100.0] * 6),
-            (59.0, 60.0),
+            (18.0, 20.0),
         )
         self.assertEqual(
             safe_waypoint_profile(
@@ -236,7 +236,7 @@ class CpsParseTest(unittest.TestCase):
                 controller_max_velocity_deg=[20.0] * 6,
                 controller_max_acceleration_deg=[50.0] * 6,
             ),
-            (16.0, 40.0),
+            (16.0, 20.0),
         )
         with self.assertRaises(ValueError):
             safe_waypoint_profile(
@@ -281,12 +281,13 @@ class CpsParseTest(unittest.TestCase):
 
         class _Trajectory:
             def __init__(self):
+                self.joint_names = HuayanInterface.JOINT_NAMES
                 self.points = [
                     _Point([0, 3, 0, 0, 0, 0], 0.2),
                     _Point([0, 6, 0, 0, 0, 0], 0.4),
                 ]
 
-        iface = HuayanInterface.__new__(HuayanInterface)
+        iface = HuayanInterface(_Node())
         iface._monitor_only = False
         iface._node = _Node()
         iface._cps = _Cps()

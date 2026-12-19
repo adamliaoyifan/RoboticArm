@@ -5,6 +5,8 @@ ROS-free MoveJ command profiles. Tests import this without rclpy or CPS.so.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import math
 from dataclasses import dataclass, field
 from typing import List, Optional, Sequence, Tuple
@@ -12,7 +14,9 @@ from typing import List, Optional, Sequence, Tuple
 from .cps_parse import as_float_list
 
 HUAYAN_MIN_VELOCITY_DEG = 1.0
-DEFAULT_COMMAND_ACCEL_DEG = 60.0
+S20_MAX_VELOCITY_DEG = 18.0
+DEFAULT_COMMAND_ACCEL_DEG = 20.0
+MAX_CONTROLLER_LIMIT_FRACTION = 0.8
 VEL_ACCEL_MARGIN_DEG = 1.0
 SITE_REJECT_ACCEL_DEG = 108.0
 BLEND_RADIUS_MM = 5.0
@@ -27,36 +31,92 @@ REASON_POINT_COUNT = "point_count"
 
 PREFLIGHT_FAILED_LOG = "Trajectory profile preflight failed before motion"
 
-JOINT_NAMES: List[str] = [
-    "elfin_joint1",
-    "elfin_joint2",
-    "elfin_joint3",
-    "elfin_joint4",
-    "elfin_joint5",
-    "elfin_joint6",
-]
-
-JOINT_LIMITS_DEG: List[Tuple[float, float]] = [
-    (-360.0, 360.0),
-    (-360.0, 360.0),
-    (-360.0, 360.0),
-    (-360.0, 360.0),
-    (-360.0, 360.0),
-    (-360.0, 360.0),
-]
+JOINT_NAMES = tuple(f"elfin_joint{i}" for i in range(1, 7))
+# Exact S20.urdf.xacro radians. Rounding to whole degrees widens the envelope.
+JOINT_LIMITS_RAD = (
+    (-6.28, 6.28), (-3.3158, 0.1745), (-2.9319, 2.9319),
+    (-6.28, 6.28), (-6.28, 6.28), (-6.28, 6.28),
+)
+JOINT_LIMITS_DEG = tuple((math.degrees(lo), math.degrees(hi))
+                         for lo, hi in JOINT_LIMITS_RAD)
 
 
-@dataclass
+def intersect_joint_limits_deg(row):
+    """HRIF_ReadMaxRange returns six maxima then six minima in ACS degrees."""
+    if len(row) not in (12, 24):
+        raise ValueError("malformed controller joint range")
+    values = as_float_list(row, 12)
+    if values is None or not all(map(math.isfinite, values)):
+        raise ValueError("unavailable controller joint range")
+    limits = tuple((max(lo, values[i+6]), min(hi, values[i]))
+                   for i, (lo, hi) in enumerate(JOINT_LIMITS_DEG))
+    if any(lo >= hi for lo, hi in limits):
+        raise ValueError("empty S20/controller joint range")
+    return limits
+
+
+@dataclass(frozen=True)
 class ControllerLimits:
-    vel_deg: Optional[List[float]] = None
-    acc_deg: Optional[List[float]] = None
-    jerk_deg: Optional[List[float]] = None
+    """Immutable controller readback. Velocity and acceleration are allowances."""
+    vel_deg: tuple
+    acc_deg: tuple
+    joint_limits_deg: tuple = JOINT_LIMITS_DEG
+    version: tuple = ()
 
-    def min_vel(self) -> Optional[float]:
-        return _min_positive(self.vel_deg)
+    def __post_init__(self):
+        for field_name in ("vel_deg", "acc_deg"):
+            values = parse_joint_limit_row(getattr(self, field_name))
+            if values is None:
+                raise ValueError(f"invalid controller {field_name}")
+            object.__setattr__(self, field_name, tuple(values))
+        object.__setattr__(self, "version", tuple(map(str, self.version)))
+        bounds = tuple(map(tuple, self.joint_limits_deg))
+        if len(bounds) != 6 or any(
+                not low <= lo < hi <= high
+                for (lo, hi), (low, high) in zip(bounds, JOINT_LIMITS_DEG)):
+            raise ValueError("invalid S20 position bounds")
+        object.__setattr__(self, "joint_limits_deg", bounds)
 
-    def min_acc(self) -> Optional[float]:
-        return _min_positive(self.acc_deg)
+    def profile_digest(self, *, default_velocity, max_velocity, acceleration, fraction, backend):
+        identity = ("S20/v1", JOINT_LIMITS_RAD, S20_MAX_VELOCITY_DEG,
+                    DEFAULT_COMMAND_ACCEL_DEG, VEL_ACCEL_MARGIN_DEG, self.version,
+                    self.joint_limits_deg, self.vel_deg, self.acc_deg, default_velocity,
+                    max_velocity, acceleration, fraction, backend)
+        return hashlib.sha256(json.dumps(identity, allow_nan=False).encode()).hexdigest()
+
+
+def validate_trajectory(trajectory, joint_limits_deg=JOINT_LIMITS_DEG):
+    """Validate every original knot, before resampling or decimation."""
+    try:
+        if tuple(trajectory.joint_names) != JOINT_NAMES:
+            return "Expected canonical S20 joint order"
+        if not trajectory.points:
+            return "Empty trajectory"
+        previous = -1
+        for index, point in enumerate(trajectory.points):
+            duration = point.time_from_start
+            if (type(duration.sec) is not int or type(duration.nanosec) is not int
+                    or duration.sec < 0 or not 0 <= duration.nanosec < 10**9):
+                return f"Waypoint {index} has invalid time_from_start"
+            stamp = duration.sec * 10**9 + duration.nanosec
+            if stamp <= previous:
+                return "Waypoint times must be strictly increasing"
+            previous = stamp
+            for field_name in ("positions", "velocities", "accelerations", "effort"):
+                values = getattr(point, field_name, ())
+                if field_name != "positions" and len(values) == 0:
+                    continue
+                if len(values) != 6 or not all(
+                        not isinstance(v, bool) and math.isfinite(v) for v in values):
+                    return f"Waypoint {index} has invalid {field_name}"
+            for axis, position in enumerate(point.positions):
+                lo, hi = JOINT_LIMITS_RAD[axis]
+                lower, upper = joint_limits_deg[axis]
+                if not (lo <= position <= hi and lower <= math.degrees(position) <= upper):
+                    return f"Waypoint {index} {JOINT_NAMES[axis]} out of limits"
+    except (AttributeError, TypeError, ValueError, OverflowError):
+        return "Malformed S20 trajectory"
+    return None
 
 
 @dataclass
@@ -74,17 +134,11 @@ class ProfileBuild:
     reason: Optional[str] = None
 
 
-def _min_positive(values: Optional[Sequence[float]]) -> Optional[float]:
-    if not values or len(values) < 6:
-        return None
-    finite = [float(v) for v in values[:6] if math.isfinite(float(v)) and float(v) > 0.0]
-    if len(finite) < 6:
-        return None
-    return min(finite)
-
-
 def parse_joint_limit_row(values: Optional[Sequence], n: int = 6) -> Optional[List[float]]:
     """Six finite positive CPS limit values, or None."""
+    if not isinstance(values, (list, tuple)) or len(values) != n or any(
+            isinstance(v, bool) for v in values):
+        return None
     parsed = as_float_list(values, n)
     if parsed is None:
         return None
@@ -120,7 +174,7 @@ def clamp_command_profile(
     min_velocity_deg: float = HUAYAN_MIN_VELOCITY_DEG,
     vel_accel_margin_deg: float = VEL_ACCEL_MARGIN_DEG,
 ) -> Tuple[Optional[float], Optional[float], Optional[str]]:
-    """Return (vel, accel, None) or (None, None, reason).
+    """Historical CPS rules only. Hardware calls safe_waypoint_profile first.
 
     Accel is the configured command value, never vel*1.5 / vel*2. The
     historically rejected 108 deg/s^2 profile is always illegal.
@@ -159,6 +213,39 @@ def clamp_command_profile(
     return vel, accel, None
 
 
+def safe_waypoint_profile(
+    estimated_velocity_deg, command_acceleration_deg, configured_max_velocity_deg,
+    controller_max_velocity_deg, controller_max_acceleration_deg,
+    controller_limit_fraction=MAX_CONTROLLER_LIMIT_FRACTION,
+) -> Tuple[float, float]:
+    """Scalar WayPoint parameters, distinct from planned knot derivatives."""
+    fraction = controller_limit_fraction
+    if not all(math.isfinite(x) and x > 0 for x in (
+            estimated_velocity_deg, command_acceleration_deg,
+            configured_max_velocity_deg, fraction)):
+        raise ValueError("invalid S20 command parameters")
+    if fraction > MAX_CONTROLLER_LIMIT_FRACTION:
+        raise ValueError("controller limit fraction exceeds safety maximum")
+    velocity = parse_joint_limit_row(controller_max_velocity_deg)
+    acceleration = parse_joint_limit_row(controller_max_acceleration_deg)
+    if velocity is None:
+        raise ValueError("controller velocity limits are unavailable")
+    if acceleration is None:
+        raise ValueError("controller acceleration limits are unavailable")
+    cap = min(configured_max_velocity_deg, S20_MAX_VELOCITY_DEG, fraction * min(velocity))
+    if min(estimated_velocity_deg, cap) < HUAYAN_MIN_VELOCITY_DEG:
+        raise ValueError("below Huayan minimum velocity")
+    vel, acc, reason = clamp_command_profile(
+        estimated_velocity_deg, max_velocity_deg=cap,
+        command_acceleration_deg=min(command_acceleration_deg, DEFAULT_COMMAND_ACCEL_DEG),
+        min_controller_acc=fraction * min(acceleration))
+    if reason:
+        raise ValueError(reason)
+    if vel > acc - VEL_ACCEL_MARGIN_DEG:
+        raise ValueError(REASON_ACCEL_BELOW_MIN_VEL_RULE)
+    return vel, acc
+
+
 def estimate_raw_velocity_deg(
     *,
     point_velocities_rad: Optional[Sequence[float]],
@@ -170,10 +257,10 @@ def estimate_raw_velocity_deg(
 ) -> float:
     """Unsigned command speed before accel-margin clamp."""
     fallback = max(HUAYAN_MIN_VELOCITY_DEG, float(default_velocity_deg))
-    hi = max(fallback, float(max_velocity_deg))
+    hi = float(max_velocity_deg)
 
     def _clip(vel: float) -> float:
-        return max(fallback, min(float(vel), hi))
+        return max(HUAYAN_MIN_VELOCITY_DEG, min(float(vel), hi))
 
     if point_velocities_rad:
         max_vel = max(abs(math.degrees(v)) for v in point_velocities_rad)
@@ -189,6 +276,8 @@ def estimate_raw_velocity_deg(
 def validate_times_s(times_s: Sequence[float]) -> Optional[str]:
     if not times_s:
         return REASON_POINT_COUNT
+    if times_s[0] < 0:
+        return REASON_TIME_NOT_INCREASING
     for t in times_s:
         if not math.isfinite(float(t)):
             return REASON_NONFINITE
@@ -205,9 +294,11 @@ def validate_joints_deg(
     if not joints_deg:
         return REASON_POINT_COUNT
     for q in joints_deg:
-        if len(q) < 6:
+        if len(q) != 6:
             return REASON_POINT_COUNT
         for idx in range(6):
+            if isinstance(q[idx], (bool, str, bytes)):
+                return REASON_NONFINITE
             val = float(q[idx])
             if not math.isfinite(val):
                 return REASON_NONFINITE
@@ -225,14 +316,15 @@ def build_waypoint_profiles(
     point_velocities_rad: Optional[Sequence[Optional[Sequence[float]]]] = None,
     joint_limits_deg: Sequence[Tuple[float, float]] = JOINT_LIMITS_DEG,
     command_acceleration_deg: float = DEFAULT_COMMAND_ACCEL_DEG,
-    max_velocity_deg: float = 20.0,
-    default_velocity_deg: float = 20.0,
+    max_velocity_deg: float = S20_MAX_VELOCITY_DEG,
+    default_velocity_deg: float = S20_MAX_VELOCITY_DEG,
     controller_limits: Optional[ControllerLimits] = None,
+    controller_limit_fraction: float = MAX_CONTROLLER_LIMIT_FRACTION,
     blend_radius_mm: float = BLEND_RADIUS_MM,
     final_blend_radius_mm: float = FINAL_BLEND_RADIUS_MM,
 ) -> ProfileBuild:
     """Build every kept MoveJ command, or a fail-closed reason with no commands."""
-    if not kept:
+    if not kept or len(joints_deg) != len(times_s):
         return ProfileBuild(reason=REASON_POINT_COUNT)
     time_reason = validate_times_s(times_s)
     if time_reason:
@@ -243,8 +335,10 @@ def build_waypoint_profiles(
     if any(i < 0 or i >= len(joints_deg) or i >= len(times_s) for i in kept):
         return ProfileBuild(reason=REASON_POINT_COUNT)
 
-    min_vel = controller_limits.min_vel() if controller_limits else None
-    min_acc = controller_limits.min_acc() if controller_limits else None
+    if controller_limits is None:
+        return ProfileBuild(reason=REASON_CONTROLLER_LIMIT)
+    if validate_joints_deg(joints_deg, controller_limits.joint_limits_deg):
+        return ProfileBuild(reason=REASON_JOINT_LIMIT)
     commands: List[WaypointCommand] = []
     for k, i in enumerate(kept):
         is_last = k == len(kept) - 1
@@ -262,15 +356,13 @@ def build_waypoint_profiles(
             default_velocity_deg=default_velocity_deg,
             max_velocity_deg=max_velocity_deg,
         )
-        vel, accel, reason = clamp_command_profile(
-            raw_vel,
-            command_acceleration_deg=command_acceleration_deg,
-            max_velocity_deg=max_velocity_deg,
-            min_controller_vel=min_vel,
-            min_controller_acc=min_acc,
-        )
-        if reason or vel is None or accel is None:
-            return ProfileBuild(reason=reason or REASON_CONTROLLER_LIMIT)
+        try:
+            vel, accel = safe_waypoint_profile(
+                raw_vel, command_acceleration_deg, max_velocity_deg,
+                controller_limits.vel_deg, controller_limits.acc_deg,
+                controller_limit_fraction)
+        except ValueError as exc:
+            return ProfileBuild(reason=str(exc))
         radius = final_blend_radius_mm if is_last else blend_radius_mm
         commands.append(
             WaypointCommand(

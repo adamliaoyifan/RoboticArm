@@ -2,6 +2,10 @@
 
 import threading
 import unittest
+from types import SimpleNamespace
+
+from elfin_trajectory_executor.cps_parse import parse_robot_state
+from elfin_trajectory_executor.waypoint_profile import ControllerLimits
 
 from elfin_trajectory_executor.huayan_interface import (
     ConnectionState,
@@ -40,20 +44,27 @@ class _Node:
 
 
 def _polling_interface(cps):
-    iface = HuayanInterface.__new__(HuayanInterface)
-    iface._node = _Node()
+    iface = HuayanInterface(_Node())
     iface._cps = cps
-    iface._current_positions_deg = [0.0] * 6
+    iface._limits = ControllerLimits([100.] * 6, [80.] * 6)
+    iface._read_joint_sample = lambda: (0, [0.] * 6)
+    iface._read_robot_state = lambda: parse_robot_state([0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1])
     iface._refresh_positions = lambda: None
     iface._get_error_str = lambda code: "decoded-%s" % code
     iface.stop_calls = 0
     iface.states = []
 
-    def stop():
+    def stop(reason, *, fault=False):
         iface.stop_calls += 1
+        iface.states.append(ConnectionState.ERROR if fault else ConnectionState.STOPPED)
+        return SimpleNamespace(stop_confirmed=True, fault_latched=fault)
 
     iface._safe_stop = stop
-    iface._set_state = iface.states.append
+    def record_state(state):
+        iface.states.append(state)
+        iface._state = state
+
+    iface._set_state = record_state
     return iface
 
 
@@ -70,6 +81,7 @@ class HardwareSafetyTest(unittest.TestCase):
         cps = _Cps()
         iface = _polling_interface(cps)
         result = iface._wait_for_waypoint(
+            start=[0.] * 6, target=[0.] * 6,
             is_last=False,
             feedback_fn=lambda _positions: None,
             cancel_flag=threading.Event(),
@@ -89,6 +101,7 @@ class HardwareSafetyTest(unittest.TestCase):
 
         iface = _polling_interface(_Cps())
         result = iface._wait_for_waypoint(
+            start=[0.] * 6, target=[0.] * 6,
             is_last=True,
             feedback_fn=lambda _positions: None,
             cancel_flag=threading.Event(),
@@ -107,6 +120,7 @@ class HardwareSafetyTest(unittest.TestCase):
 
         iface = _polling_interface(_Cps())
         result = iface._wait_for_waypoint(
+            start=[0.] * 6, target=[0.] * 6,
             is_last=True,
             feedback_fn=lambda _positions: None,
             cancel_flag=threading.Event(),
@@ -125,6 +139,7 @@ class HardwareSafetyTest(unittest.TestCase):
 
         iface = _polling_interface(_Cps())
         result = iface._wait_for_waypoint(
+            start=[0.] * 6, target=[0.] * 6,
             is_last=True,
             feedback_fn=lambda _positions: None,
             cancel_flag=threading.Event(),
@@ -136,6 +151,10 @@ class HardwareSafetyTest(unittest.TestCase):
 
     def test_required_limits_fail_closed_but_jerk_is_diagnostic(self):
         class _Cps:
+            def HRIF_ReadMaxRange(self, _box, _robot, result):
+                result.extend([360.] * 6 + [-360.] * 6 + [0.] * 12)
+                return 0
+
             def HRIF_ReadJointMaxVel(self, _box, _robot, result):
                 result.extend([100.0] * 6)
                 return 0
@@ -144,7 +163,7 @@ class HardwareSafetyTest(unittest.TestCase):
                 result.extend([80.0] * 6)
                 return 0
 
-        iface = HuayanInterface.__new__(HuayanInterface)
+        iface = HuayanInterface(_Node())
         iface._node = _Node()
         iface._cps = _Cps()
         iface._controller_limit_fraction = 0.8
@@ -191,7 +210,6 @@ class HardwareSafetyTest(unittest.TestCase):
         iface._ensure_connected = lambda: True
         iface._refresh_positions = lambda: None
         iface._current_positions_deg = [0.0] * 6
-        iface._max_vel = 0.0
         iface._controller_limit_fraction = 0.8
         iface._read_fsm = lambda: (33, "RobotStandBy")
 
@@ -245,7 +263,6 @@ class HardwareSafetyTest(unittest.TestCase):
         iface._ensure_connected = lambda: True
         iface._refresh_positions = lambda: None
         iface._current_positions_deg = [0.0] * 6
-        iface._max_vel = 0.0
         iface._controller_limit_fraction = 0.8
         iface._read_fsm = lambda: (33, "RobotStandBy")
 
@@ -278,7 +295,6 @@ class HardwareSafetyTest(unittest.TestCase):
         iface = _polling_interface(_Cps())
         iface._monitor_only = False
         iface._ensure_connected = lambda: True
-        iface._max_vel = 0.0
         iface._read_fsm = lambda: (21, "RobotCollisionStop")
 
         result = iface.execute_servo_j_path(
@@ -291,8 +307,8 @@ class HardwareSafetyTest(unittest.TestCase):
 
         self.assertEqual(result, RESULT_ERROR)
         self.assertEqual(iface._cps.calls, [])
-        self.assertEqual(iface.stop_calls, 0)
-        self.assertEqual(iface.states, [])
+        self.assertEqual(iface.stop_calls, 1)
+        self.assertEqual(iface.states, [ConnectionState.ERROR])
         self.assertIn("RobotCollisionStop", iface._node.logger.errors[0])
 
     def test_servo_j_cancel_calls_grp_stop_path(self):
