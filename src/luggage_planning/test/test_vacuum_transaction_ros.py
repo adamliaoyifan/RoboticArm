@@ -13,13 +13,19 @@ from geometry_msgs.msg import TransformStamped
 from rclpy.executors import MultiThreadedExecutor
 from std_srvs.srv import SetBool
 
-from luggage_msgs.msg import VacuumIoV2
+from luggage_description.runtime_identity import scene_revision_from_path
+from luggage_msgs.msg import SuctionCandidate, VacuumIoV2
 from luggage_msgs.srv import VacuumCommandV2
+from luggage_perception.hardware_pickup_epoch import HardwarePickupEpoch
 from luggage_planning.attachment.vacuum_backend import (
     EMPTY, HardwareVacuumBackend, VacuumPhase,
 )
-from test_attachment_revision_propagation import _request, LIVE
+from test_attachment_revision_propagation import _request
 from test_vacuum import FakeVacuumIo
+
+SITE_SCENE = str(Path(__file__).parents[2] / "luggage_description/config/scene_tf_site_20261210.yaml")
+SITE_REV = scene_revision_from_path(SITE_SCENE)
+EPOCH = HardwarePickupEpoch(str(uuid.UUID(int=2)), 2, 1, SITE_REV)
 
 
 def script(name):
@@ -48,14 +54,17 @@ def controller(monkeypatch):
     module = script("vacuum_controller_node")
     monkeypatch.setattr(module.tf2_ros, "TransformListener", lambda *a, **k: None)
     prefix = "/test_" + uuid.uuid4().hex
-    args = ["--ros-args", "-p", "backend:=hardware"]
+    args = ["--ros-args", "-p", "backend:=hardware",
+            "-p", "scene_tf_config:=" + SITE_SCENE,
+            "-p", "frame_scene_revision:=" + SITE_REV]
     for topic in ("/elfin/vacuum/set_do0", "/elfin/vacuum/set_do1", "/vacuum/io_v2",
-                  "/vacuum/command_v2", "/vacuum/state", "/vacuum/events_json"):
+                  "/vacuum/command_v2", "/vacuum/state", "/vacuum/events_json",
+                  "/luggage/hardware_pickup_epoch_v1"):
         args.extend(("-r", topic + ":=" + prefix + topic))
     rclpy.init(args=args)
     node = module.VacuumControllerNode()
-    node._identity = ("pickup_box_0001_carryon", 2)
-    node._frame_runtime = SimpleNamespace(identity={"scene_revision": LIVE},
+    node._hardware_epoch.update(EPOCH.encode())
+    node._frame_runtime = SimpleNamespace(identity={"scene_revision": SITE_REV},
         admit_request=lambda *a, **k: None, authorize_effect=lambda *a, **k: None)
 
     def transform(*args):
@@ -88,9 +97,17 @@ def fake(controller):
 
 
 def request(enable=True):
-    req = _request(LIVE)
+    req = _request(SITE_REV)
     req.enable = enable
     req.request_id = "attach" if enable else "release"
+    req.box_id = EPOCH.identity[0]
+    req.generation = EPOCH.arrival_sequence
+    req.measured_box.id = EPOCH.identity[0]
+    req.measured_box.suction_candidates = [
+        SuctionCandidate(header=req.measured_box.header,
+                         instance_id=EPOCH.identity[0],
+                         generation=EPOCH.arrival_sequence),
+    ]
     return req
 
 
