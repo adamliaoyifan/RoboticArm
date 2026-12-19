@@ -73,8 +73,13 @@ def _pipeline_gate(context, *args, **kwargs):
     import math
     from pathlib import Path
     pickup = launch_pickup(context.launch_configurations)
-    if pickup.scene in ("g4", "g10") and not _plan_only(context):
-        raise ValueError("PREVIEW_REQUIRES_PLAN_ONLY")
+    from luggage_planning.deploy.hardware_packing_launch import validate_preview
+    profile = LaunchConfiguration('preview_profile_sha256', default='').perform(context)
+    run_dir = LaunchConfiguration('operation_run_dir', default='').perform(context)
+    validate_preview(pickup, 'stub' if _plan_only(context) else 'hardware',
+                     _external_map(context), 'lidar', profile, run_dir)
+    if profile and not _joint_pipeline(context):
+        raise ValueError('G10_REQUIRES_JOINT_OPERATION')
     context.launch_configurations.update(pickup_parameters(pickup))
     pipeline = LaunchConfiguration('planning_pipeline', default='isolated_pick').perform(context)
     if pipeline not in ('isolated_pick','joint_operation'):

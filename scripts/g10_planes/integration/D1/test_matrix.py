@@ -33,7 +33,7 @@ def study(size, side, turn):
     return SimpleNamespace(dimensions=size, ranked=[proposal], padding_m=.01)
 
 
-@pytest.mark.parametrize('label,side,turn', product('AB', [False, True], range(4)))
+@pytest.mark.parametrize('label,side,turn', list(product('AB', [False, True], range(4))))
 def test_directed_geometry(tmp_path, label, side, turn):
     size = dimensions(label)
     original = study(size, side, turn)
@@ -103,3 +103,28 @@ def test_expiry_and_tamper_after_warm_read(tmp_path):
         stream.write(b' ')
     with pytest.raises(ValueError, match='STUDY_CATALOG_CORRUPT'):
         read_target(tmp_path, digest, key)
+
+
+@pytest.mark.parametrize('before,after', [(.280, .290), (.290, .280)])
+def test_exact_cell_boundary(tmp_path, before, after):
+    original = study((.32, .20, before), False, 0)
+    digest = freeze_catalog(tmp_path, {}, original, ORIGIN)
+    data = read_catalog(tmp_path, digest)
+    row = dict(data['rows'][0], dimensions=data['dimensions'])
+    with pytest.raises(ValueError, match='STUDY_CANDIDATE_STALE'):
+        resolve_target(row, study((.32, .20, after), False, 0))
+
+
+def test_session_consumes_each_manual_observation_once(tmp_path):
+    from luggage_planning.joint_operation.study_target import claim_capture
+
+    def claim(i, domain, stamp, confirmation):
+        claim_capture(tmp_path, SimpleNamespace(
+            observation_id=i, domain_sha256=domain, stamp_ns=stamp), confirmation)
+
+    claim('a', 'one', 10, 9)
+    claim('b', 'two', 13, 11)
+    for i, domain, confirmation in [('a', 'three', 14), ('c', 'one', 14), ('c', 'three', 13)]:
+        with pytest.raises(ValueError, match='STUDY_CANDIDATE_STALE'):
+            claim(i, domain, 15, confirmation)
+    claim('c', 'three', 15, 14)

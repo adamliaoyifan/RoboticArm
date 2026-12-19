@@ -29,6 +29,20 @@ Callable local, connection, timing and certification stages retain the original
 geometry and execution boundaries. A partial local witness is never execution
 authority. Legacy remains the default search policy during qualification.
 
+### Directed read-only selection
+
+The study service publishes all four footprint families in a session while
+automatic comparison uses only the original upright shortlist. Both paths
+use `PlacementRotation` for the measured box, envelope, contact bottom and
+grasp transform. Reversing a heading changes the target even when the
+footprint stays fixed. A directed request restricts preparation to one
+server-issued placement. Failure ends that request.
+
+The study launch requires a G10 profile, an external lidar map, plan-only
+mode and a stub vacuum backend. Check the preview selectors before any
+executor include. The study node can return six independently checked static
+segments. Its private scene has no issuance, actuation or map commit port.
+
 The joint scheduler admits a work item only when its full frozen native solver
 allowance fits the active request deadline. The solver enforces that allowance;
 transport, serialization, evidence capture and result bookkeeping consume the

@@ -1,5 +1,6 @@
 """Resolve a server-issued placement in a newly measured study of the same face."""
 from dataclasses import asdict
+from decimal import Decimal
 from hashlib import sha256
 import json
 from time import monotonic_ns
@@ -57,6 +58,27 @@ def lookup(session, wire):
     return dict(row, dimensions=catalog['dimensions'])
 
 
+def claim_capture(session, binding, confirmed_ns):
+    """StudyNode serializes claims. Persist consumed evidence across restarts."""
+    path = session/'captures.json'
+    history = json.loads(path.read_bytes()) if path.exists() else []
+    if (history and confirmed_ns <= history[-1]['stamp_ns']) or any(
+            binding.observation_id == old['observation_id'] or
+            binding.domain_sha256 == old['domain_sha256'] for old in history):
+        raise ValueError('STUDY_CANDIDATE_STALE')
+    history.append(dict(observation_id=binding.observation_id,
+                        domain_sha256=binding.domain_sha256, stamp_ns=binding.stamp_ns))
+    pending = session/'captures.tmp'
+    pending.write_text(json.dumps(history))
+    pending.replace(path)
+
+
+def _within_cell(a, b):
+    """Compare the decimal measurements, including exact 10 mm boundary pairs."""
+    delta = Decimal(str(a)) - Decimal(str(b))
+    return delta.is_finite() and abs(delta) < Decimal('0.010')
+
+
 def _bottom(pose, dimensions):
     x, y, z = pose.translation
     height = placement_rotation(pose.quaternion_xyzw).base_size(dimensions)[2]
@@ -76,7 +98,7 @@ def resolve_target(row, study):
         if (window.depth_up != row['depth_up'] or window.pose_id != row['display']['pose_id'] or
                 heading not in proposal.headings_deg or
                 (window.width, window.depth) != (row['width'], row['depth']) or
-                any(abs(a-b) >= .010 for a,b in zip(study.dimensions, row['dimensions'], strict=True))):
+                any(not _within_cell(a, b) for a,b in zip(study.dimensions, row['dimensions'], strict=True))):
             break
         # G10 uses 10 mm cells. A new height measurement moves the box centre,
         # but the contact point and directed footprint must remain identical.

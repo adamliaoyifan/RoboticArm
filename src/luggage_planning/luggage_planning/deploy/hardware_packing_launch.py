@@ -21,6 +21,20 @@ from luggage_mapping.composition import map_observer_nodes
 from luggage_planning.deploy.ranker_launch import launch_ranker, ranker_binding
 
 
+def validate_preview(pickup, vacuum_backend, external_map, map_sources, preview_profile_sha256, run_dir):
+    if pickup.scene in ("g4", "g10") and vacuum_backend != "stub":
+        raise ValueError("PREVIEW_REQUIRES_PLAN_ONLY")
+    if preview_profile_sha256:
+        import re
+        if (vacuum_backend != 'stub' or not external_map or map_sources != 'lidar'
+                or not re.fullmatch('[0-9a-f]{64}', preview_profile_sha256)):
+            raise ValueError('G10_REQUIRES_PLAN_ONLY_EXTERNAL_LIDAR')
+    study = bool(run_dir) and os.getenv('G10_STUDY_RUN') == str(Path(run_dir))
+    if study and (not preview_profile_sha256 or pickup.scene != 'g10' or vacuum_backend != 'stub'):
+        raise ValueError('G10_STUDY_PROFILE_REQUIRED')
+    return study
+
+
 def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
                   observer_config, vacuum_backend, collision_margin_m, vertical_collision_margin_m,
                   search_mode='legacy',pipeline_mode='reference',placement_policy='legacy',settled_geometry_policy_file='',settled_geometry_calibration_file='',
@@ -30,13 +44,8 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
                   pickup=None, external_map=False, preview_profile_sha256='', resolution_override='', position_ranker='native', policy_weights=''):
     if pickup is None:
         pickup = resolve_pickup_profile()
-    if pickup.scene in ("g4", "g10") and vacuum_backend != "stub":
-        raise ValueError("PREVIEW_REQUIRES_PLAN_ONLY")
-    if preview_profile_sha256:
-        import re
-        if (vacuum_backend != 'stub' or not external_map or map_sources != 'lidar'
-                or not re.fullmatch('[0-9a-f]{64}', preview_profile_sha256)):
-            raise ValueError('G10_REQUIRES_PLAN_ONLY_EXTERNAL_LIDAR')
+    study = validate_preview(pickup, vacuum_backend, external_map, map_sources,
+                             preview_profile_sha256, run_dir)
     if map_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('UNSUPPORTED_MAP_SOURCES')
     if self_mask_padding_m is None:
@@ -110,9 +119,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
             output='screen',parameters=[common,kinematics,dict(**pickup_parameters(pickup), evidence_dir=str(folder/'prepare'),
                 search_allowed_orientations=orientations,
                 **{key: ParameterValue(value, value_type=str) for key, value in binding.items()})])]
-    if os.getenv('G10_STUDY_RUN') == str(folder):
-        if not preview_profile_sha256 or pickup.scene != 'g10' or vacuum_backend != 'stub':
-            raise ValueError('G10_STUDY_PROFILE_REQUIRED')
+    if study:
         nodes.append(Node(executable='/usr/bin/python3', output='screen',
             arguments=['-m', 'luggage_planning.joint_operation.study_node'],
             parameters=[common, kinematics, dict(**pickup_parameters(pickup),

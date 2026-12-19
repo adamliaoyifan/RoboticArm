@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 
+from luggage_description.placement_rotation import PlacementRotation
 from luggage_mapping.snapshot import MapSnapshot, MapVolume, require_surface_volume_binding
 from luggage_mapping.source import OperationMapSource
 from luggage_mapping.surface import ConfirmedSurface
@@ -184,7 +185,8 @@ class StudySceneProvider:
             if ((self._owned_pickup_id is not None or pickup_object_id in self._world_ids)
                     and pickup_object_id != self._owned_pickup_id):
                 raise ValueError('STUDY_PAYLOAD_NOT_OWNED')
-            if geometry.measured_dimensions_wdh[1 if self._depth_up else 2] != self.identity.envelope_height_m:
+            rotation = PlacementRotation(0., self._depth_up)
+            if rotation.base_size(geometry.measured_dimensions_wdh)[2] != self.identity.envelope_height_m:
                 raise ValueError('STUDY_PAYLOAD_HEIGHT_MISMATCH')
             key = input_key('study-overlay-v1', self._base_key, arguments)
             hit = key == self._overlay_key

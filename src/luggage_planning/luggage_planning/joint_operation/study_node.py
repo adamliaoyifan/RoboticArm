@@ -31,7 +31,7 @@ from .prepare_node import PlanningInputsNode
 from .study_catalog import corners, freeze_catalog, identity, publish_catalog
 from .study_scene import StudySceneProvider
 from .study_search import DirectedStudy, compare, manual_failure
-from .study_target import lookup, open_request, resolve_target
+from .study_target import claim_capture, lookup, open_request, resolve_target
 from .study_validation import project_path, recheck
 
 
@@ -130,15 +130,14 @@ class StudyNode(PlanningInputsNode):
                     self.connection_sessions.finish()
             except Exception as error:
                 (folder/'refusal.log').write_text(traceback.format_exc())
-                finished = report.get('search_finished_ns', monotonic_ns())
-                reason = 'SEARCH_INCOMPLETE' if finished >= deadline*1e9 else str(error)
+                reason = 'SEARCH_INCOMPLETE' if monotonic() >= deadline else str(error)
                 result = StudyResult(diagnostic=reason or type(error).__name__)
             report.update(diagnostic=result.diagnostic,
-                          solver_ns=report.pop('search_finished_ns', monotonic_ns()) - started)
+                          solver_ns=monotonic_ns() - started)
             if not manual and 'catalog_id' in report:
                 publishing = monotonic_ns()
                 publish_catalog(folder, report)
-                report['catalog_ns'] += monotonic_ns() - publishing
+                report['recommendation_publish_ns'] = monotonic_ns() - publishing
             report['elapsed_ns'] = monotonic_ns() - started
             pending = folder/'summary.tmp'
             dump(pending, report)
@@ -171,6 +170,8 @@ class StudyNode(PlanningInputsNode):
             self._current(request, frozen_domain=domain)
 
         retain(deadline)
+        if row is not None:
+            claim_capture(folder.parent.parent, observation.binding, wire.confirmed_stamp_ns)
         current = self.map_port.capture(scene_revision=self.revision, request_id=request.request_id,
             expected_epoch=e.restored_epoch, expected_revision=e.restored_revision,
             deadline=deadline, require_latest=False)
@@ -203,7 +204,20 @@ class StudyNode(PlanningInputsNode):
         enumeration_started = monotonic_ns()
         study = study_plane(current, selection, domain.box_wdh, padding_m=self.limits.planar_padding_m,
                             include_depth_up=depth_up)
-        enumeration_ns = monotonic_ns() - enumeration_started
+        if row is None:
+            manual_started = monotonic_ns()
+            catalog = append_depth_up(current, study)
+            catalog_id = freeze_catalog(folder, identity(wire), catalog, self.container,
+                                        capture=asdict(observation.binding))
+            pending = dict(report, catalog_id=catalog_id, diagnostic='SEARCH_PENDING')
+            publish_catalog(folder, pending)
+            marker = folder/'summary.tmp'
+            dump(marker, pending)
+            marker.replace(folder/'summary.json')
+            ready = monotonic_ns()
+            report.update(catalog_id=catalog_id, catalog_ns=ready - enumeration_started,
+                          enumeration_started_ns=enumeration_started, catalog_ready_ns=ready,
+                          manual_catalog_ns=ready - manual_started)
         dump(folder/'shortlist.json', [asdict(p) for p in study.shortlist])
         body = BoundPlacementAdmission(current.surface, current.volume, self.container,
             release_gap_m=PLACE_RELEASE_GAP_M, obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))
@@ -275,22 +289,11 @@ class StudyNode(PlanningInputsNode):
                 return StudyResult(diagnostic=reason or 'SEARCH_INCOMPLETE')
             return verified_result(target, *result)
 
-        try:
-            chosen = compare(study, attempt, report,
-                             lambda: monotonic()+self.preparation.planner.reserve_s >= deadline)
-            if not chosen:
-                return StudyResult(diagnostic='SEARCH_INCOMPLETE' if study.ranked else 'NO_GEOMETRIC_WINDOW')
-            return verified_result(*chosen)
-        finally:
-            # The manual catalog uses the same pinned map and immutable upright
-            # proposals. Never spend or extend the solver deadline to enumerate it.
-            manual_started = monotonic_ns()
-            report['search_finished_ns'] = manual_started
-            catalog = append_depth_up(current, study)
-            report['catalog_id'] = freeze_catalog(folder, identity(wire), catalog, self.container,
-                                                  capture=asdict(observation.binding))
-            report['manual_catalog_ns'] = monotonic_ns() - manual_started
-            report['catalog_ns'] = enumeration_ns + report['manual_catalog_ns']
+        chosen = compare(study, attempt, report,
+                         lambda: monotonic()+self.preparation.planner.reserve_s >= deadline)
+        if not chosen:
+            return StudyResult(diagnostic='SEARCH_INCOMPLETE' if study.ranked else 'NO_GEOMETRIC_WINDOW')
+        return verified_result(*chosen)
 
 
 def main():

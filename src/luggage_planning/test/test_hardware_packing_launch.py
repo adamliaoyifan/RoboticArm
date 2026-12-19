@@ -104,3 +104,20 @@ def test_trial_camera_digest_in_read_only_launch_only(tmp_path, monkeypatch):
     assert receipt['profile_sha256'] == 'b'*64
     assert receipt['calibration_scope'] == 'coarse_preview'
     assert receipt['startup_authorizes_motion'] is False
+
+
+@pytest.mark.parametrize('trigger', ['profile', 'study_run'])
+def test_preview_rejected_before_executor_include(tmp_path, monkeypatch, trigger):
+    module = launch_module()
+    ctx = context(tmp_path)
+    values = ctx.launch_configurations
+    values.update(plan_only='false', start_executor='true', map_owner='external')
+    if trigger == 'profile':
+        values.update(preview_profile_sha256='b'*64)
+        expected = 'G10_REQUIRES_PLAN_ONLY_EXTERNAL_LIDAR'
+    else:
+        monkeypatch.setenv('G10_STUDY_RUN', values['operation_run_dir'])
+        expected = 'G10_STUDY_PROFILE_REQUIRED'
+    with pytest.raises(ValueError, match=expected):
+        module._pipeline_gate(ctx)
+    assert not (tmp_path/'operation').exists()

@@ -534,6 +534,27 @@ rehearsal and prior enabled. It returns at the detected-input hook before pickup
 it is an input capture tool, not a successful cycle. `--dump-dir` also captures
 exact typed service requests/responses before client-side slot-index remapping.
 
+### Study catalog and recapture
+
+The study server publishes a digest-bound catalog before automatic search.
+A pending catalog has no recommendation or path. Measure availability from
+the first enumeration to the atomic publication of its summary. The final
+summary adds the automatic decision. The request lock serializes planning
+and consumption of fresh observations within the study process.
+
+For a manual request, verify the session, version, catalog and placement IDs
+and both file digests on each lookup. A single immutable byte snapshot may
+supply the row index. Age must be at least zero and below 300 seconds.
+Check the original box, mask, map, generation and policy. Each confirmation
+must follow the preceding measurement. Retained observations and domain
+digests are single-use across requests. Recheck the selected row before
+returning a path.
+
+Require each measured dimension to change by strictly less than 10 mm.
+Recompute the directed bottom from the measured height and verify it against
+the saved bottom. Rebuild support, full-volume clearance, the private scene
+and both motion certificates. A failed request has no alternate placement.
+
 ### Independent complete-operation preparation
 
 `joint_operation_prepare_node.py` serves `/joint_operation/prepare`

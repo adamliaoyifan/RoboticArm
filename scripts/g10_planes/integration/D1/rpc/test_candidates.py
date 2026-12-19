@@ -76,7 +76,7 @@ def negative_controls(adapter, session, wire, capture):
 
     # Give each mutation a valid retention of the same sensor input under its own request ID.
     stale = 'STUDY_CANDIDATE_STALE'
-    for label, field, replacement, expected in (
+    controls = (
         ('unknown', 'placement_id', '0' * 64, 'UNKNOWN_PLACEMENT'),
         ('wrong-catalog', 'catalog_id', '0' * 64, 'STUDY_CATALOG_EXPIRED'),
         ('old-map', 'evidence.restored_revision', wire.evidence.restored_revision - 1, stale),
@@ -86,7 +86,10 @@ def negative_controls(adapter, session, wire, capture):
         ('old-observation', 'suction.observation_id', capture['observation_id'], stale),
         ('old-domain', 'suction.domain_sha256', capture['domain_sha256'], stale),
         ('wrong-policy', 'suction.quality_policy_sha256', '0' * 64, stale),
-    ):
+    )
+    if os.environ.get('D1_REFERENCE_CASES'):
+        controls += (('reused', None, None, stale),)
+    for label, field, replacement, expected in controls:
         changed = deepcopy(wire)
         changed.request_id += '-' + label
         retained = adapter.f.root.observed_contacts.retain(
@@ -95,10 +98,11 @@ def negative_controls(adapter, session, wire, capture):
             cancelled=lambda: False)
         assert retained.retained, retained.reason
         changed.suction = binding_to_message(retained.observation.binding)
-        parent, _, name = field.rpartition('.')
-        target = getattr(changed, parent) if parent else changed
-        assert getattr(target, name) != replacement
-        setattr(target, name, replacement)
+        if field:
+            parent, _, name = field.rpartition('.')
+            target = getattr(changed, parent) if parent else changed
+            assert getattr(target, name) != replacement
+            setattr(target, name, replacement)
         reason, output, report = submit(adapter, session, changed, label)
         assert reason == expected and report
         assert not (output / 'attempts.jsonl').exists()
@@ -136,7 +140,7 @@ def verify_selection(adapter, session, wire, item, *, recommended):
                                   'ALIGN_CONNECTION_MISS', 'CARRY_CONNECTION_MISS')), reason
         return
 
-    if 'settled_quaternion_xyzw' in report:
+    if os.environ.get('D1_REFERENCE_CASES'):
         q = wire.evidence.world_from_container.rotation
         world = Rotation.from_quat([q.x, q.y, q.z, q.w]) * expected
         settled = Rotation.from_quat(report['settled_quaternion_xyzw'])
@@ -154,7 +158,7 @@ def verify_selection(adapter, session, wire, item, *, recommended):
 
 def compare_cases(path):
     rows = list(map(json.loads, Path(path).read_text().splitlines()))
-    return [(r['label'], r['pose'], r['heading'], r['diagnostic']) for r in rows]
+    return [(r['label'], r['pose'], r['heading'], r['diagnostic']) for r in rows if r['label'] != 'reused']
 
 
 @pytest.mark.parametrize('prepare_stack', ['pickup_detector_observer'], indirect=True)
@@ -186,10 +190,13 @@ def test_directed_candidate_rpc(prepare_stack, observer_owner, pickup_detector):
                session_id=view.session_id, version=view.version, catalog_id=catalog['catalog_id'],
                placement_id=catalog['recommended_id'], diagnostic=reply.result.diagnostic,
                solver_ns=auto['solver_ns'], catalog_ns=auto['catalog_ns'],
+               manual_catalog_ns=auto['manual_catalog_ns'], total_ns=auto['elapsed_ns'],
                recheck_ns=auto['validation']['recheck_ns'], directions=auto['directions'],
                items=len(catalog['items']), pose=auto['pose_id'], heading=auto['heading'],
                observation=capture['observation_id'], domain=capture['domain_sha256'],
                capture_ns=capture['stamp_ns'], revision=snapshot.source.map_revision)
+        if os.environ.get('D1_REFERENCE_CASES'):
+            assert auto['catalog_ready_ns'] - auto['enumeration_started_ns'] == auto['catalog_ns']
         assert auto['catalog_ns'] <= 10_000_000_000 and auto['solver_ns'] <= 30_000_000_000
         assert auto['validation']['recheck_ns'] <= 2_000_000_000
         assert auto['pose_id'] in ('WDH', 'DWH') and auto['comparison_complete']
