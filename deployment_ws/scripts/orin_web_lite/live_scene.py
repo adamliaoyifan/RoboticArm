@@ -38,6 +38,7 @@ class LiveScene:
         self.dashboard = dashboard
         self.node = dashboard.node
         self.surface = dashboard.surface
+        self.prescan = None
         self.model = model
         self.ordered_angles = ordered_angles
         self.subscription = self.listener = self.tf = self.cloud = None
@@ -56,10 +57,16 @@ class LiveScene:
 
     async def metadata(self, request):
         g = self.surface.geometry
-        return web.json_response(dict(**self.model.meta, shape=self.surface.shape,
+        reference = self.model.state(self.model.home)
+        if self.dashboard.feedback:
+            # Only fixed frames are useful without a valid joint sample.
+            fixed = ('world', 'container_link', 'elfin_base_link')
+            reference = dict(armMissing=True, matrices={
+                k: reference['matrices'][k] for k in fixed})
+        return web.json_response(dict(**self.model.meta, prescan=self.prescan, shape=self.surface.shape,
             origin=[-g.half_x, -g.half_y, g.floor_z], resolution=self.surface.resolution,
             height=g.height, floorY=g.chamfer.floor_y if g.chamfer else g.half_y,
-            reference=self.model.state(self.model.home)))
+            reference=reference))
 
     async def mesh(self, request):
         response = web.Response(body=bytes(self.model.binary), content_type='application/octet-stream')
@@ -166,7 +173,8 @@ class LiveScene:
     async def frame(self, request):
         clock = time.monotonic()
         now = self.node.get_clock().now().nanoseconds
-        pose, reason = self.pose(now)
+        feedback = self.dashboard.feedback
+        pose, reason = feedback.joints(now, clock) if feedback else self.pose(now)
         cloud_info, stamp, points = '已关闭', '', b''
         if request.query.get('cloud') == '1':
             self.want_cloud = clock + IDLE_SECONDS
@@ -187,6 +195,8 @@ class LiveScene:
         age = round((now-self.height_stamp)/1e9, 2) if self.height_stamp and key else None
         header = dict(pose=pose, reason=reason, cloud=cloud_info, stamp=stamp, key=key,
                       error=self.error, age=age, bytes=len(data))
+        if feedback:
+            header['detection'] = feedback.detection(now, clock)
         # uint32 JSON length, UTF-8 JSON, optional uint16 grid, then float32 XYZ.
         payload = json.dumps(header, ensure_ascii=False, allow_nan=False).encode()
         return web.Response(body=struct.pack('<I', len(payload))+payload+data+points,

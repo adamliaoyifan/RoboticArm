@@ -13,6 +13,7 @@ from launch import LaunchContext
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, SetLaunchConfiguration
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
+from ros2launch.api.api import parse_launch_arguments
 
 ROOT = Path(__file__).resolve().parents[4]
 CLI = ROOT / 'deployment_ws/scripts/acceptance.sh'
@@ -29,7 +30,7 @@ def test_orin_acceptance_graph(tmp_path, monkeypatch):
     command = shlex.split(run('orin', '--dry-run').splitlines()[-1])
     assert command[1] == '--with-map'
     context = LaunchContext()
-    context.launch_configurations.update(dict(arg.split(':=', 1) for arg in command[2:]))
+    context.launch_configurations.update(parse_launch_arguments(command[2:]))
     monkeypatch.setenv('ROBOTICARM_ROOT', str(ROOT))
     monkeypatch.setenv('ROS_HOME', str(tmp_path))
     sdk = tmp_path / 'lib'
@@ -99,6 +100,30 @@ def test_one_command_remote_only_starts_perception():
     assert shlex.split(ssh[-1]) == ['exec', 'env', 'ROS_DOMAIN_ID=174',
                                     '/cell/robot arm/deployment_ws/scripts/acceptance.sh', 'orin']
     run('plan', '--dry-run', '--orin-host', 'user@orin', success=False)
+
+
+def test_remote_strict_policy_uses_remote_device_and_planner_digest():
+    output = run('plan', '--dry-run', '--orin-host', 'user@orin', '--orin-root', '/cell/robot arm',
+                 '--pickup-policy', 'strict')
+    settings = json.loads(output.split('hardware_packing.launch.py ', 1)[1])
+    ssh = shlex.split(next(line for line in output.splitlines() if line.startswith('ssh ')))
+    remote = shlex.split(ssh[-1])
+    # Execute only the dry-run CLI locally, using exactly the arguments sent over SSH.
+    args = remote[remote.index('orin'):]
+    command = shlex.split(run(*args, '--dry-run').splitlines()[-1])
+    perception = dict(parse_launch_arguments(command[2:]))
+    assert perception['pickup_policy'] == settings['pickup_policy'] == 'strict'
+    assert perception['pickup_contact_hash'] == settings['pickup_contact_hash']
+    assert settings['suction_contact_model_config'] not in remote
+    run('orin', '--dry-run', '--pickup-policy', 'strict', '--pickup-contact-hash', '0'*64, success=False)
+
+
+@pytest.mark.parametrize("extra", [[], ["--plane-study"]])
+def test_g10_shortcut_rejects_launch_overrides(tmp_path, extra):
+    result = subprocess.run([CLI, "g10", tmp_path, *extra, "start_executor:=true"],
+                            capture_output=True, text=True)
+    assert result.returncode == 2
+    assert "--dry-run" in result.stderr
 
 
 def test_record_exact_selection_and_defaults():

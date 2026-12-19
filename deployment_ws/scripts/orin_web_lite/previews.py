@@ -139,3 +139,9 @@ class SurfaceReader:
             return height, occupied, lease
         finally:
             await self.call(ReleaseSnapshot, handle=lease.handle)
+
+
+def study_detection(data):
+    """Keep the frozen RGB with its own acquisition metadata. Never sample live."""
+    from base64 import b64encode
+    return dict(rgb=b64encode(data['rgb_jpeg']).decode(), detection=data['detection'])

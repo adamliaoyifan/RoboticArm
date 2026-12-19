@@ -1,5 +1,18 @@
 'use strict';
 const $ = id => document.getElementById(id);
+// Passive Web Lite uses /dashboard. Only the isolated study app mounts this page at /.
+if(location.pathname==='/'){
+  $('monitor').replaceWith($('plane-study').content);
+  const script=document.createElement('script');
+  script.src='/render.js';
+  script.onload=()=>import('/study.js').then(module=>module.start());
+  script.onerror=()=>$('studyStatus').textContent='无法加载绘图组件，请刷新';
+  document.head.append(script);
+}else{
+  $('monitor').hidden=false;
+  startDashboard();
+}
+function startDashboard(){
 const ctx = $('view').getContext('2d');
 const clock = () => new Date().toLocaleTimeString('zh-CN', {hour12: false});
 let paused=false, last={}, displayed=null, reading=false;
@@ -156,3 +169,4 @@ async function read(key){
 $('grab').onclick=()=>read($('source').value);
 $('surface').onclick=()=>read('surface');
 loop();
+}

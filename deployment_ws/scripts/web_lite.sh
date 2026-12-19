@@ -2,6 +2,11 @@
 # Passive Orin dashboard. No driver or planner startup.
 set -eo pipefail
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+for arg in "$@"; do
+  if [[ "$arg" == --plane-study ]]; then
+    unset PYTHONPATH AMENT_PREFIX_PATH COLCON_PREFIX_PATH LD_LIBRARY_PATH
+  fi
+done
 source /opt/ros/humble/setup.bash
 source "$here/../../install/local_setup.bash"
 source "$here/acceptance_dds.bash"

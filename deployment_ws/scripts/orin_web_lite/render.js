@@ -1,6 +1,6 @@
 'use strict';
 // Orthographic projection and a local depth buffer work on Orin browsers without WebGL.
-function renderer(canvas,meta,raw){
+function renderer(canvas,meta,raw,homeZoom=217){
   const ctx=canvas.getContext('2d');
   const width=canvas.width, height=canvas.height;
   const frame=ctx.createImageData(width,height), rgba=new Uint32Array(frame.data.buffer);
@@ -21,7 +21,15 @@ function renderer(canvas,meta,raw){
     const [r,g,b]=heat[j].map((v,k)=>Math.round(v*(1-t)+heat[j+1][k]*t));
     return (255<<24)|(b<<16)|(g<<8)|r;
   });
-  let yaw=.68,pitch=.39,zoom=217,center=[-.8,.2,1.12],pan=[0,0];
+  // Preserve the height hue while keeping the selected support visually distinct.
+  const backdrop=colors.map(rgb=>0xff000000|((rgb&0xfefefe)>>>1));
+  let yaw=.68,pitch=.39,zoom=homeZoom,center=[-.8,.2,1.12],pan=[0,0];
+  const study=meta.study;
+  function resetStudy(top){
+    yaw=top?0:.45;pitch=top?Math.PI/2:.85;
+    center=study.center;zoom=top?study.topZoom:homeZoom;pan=[0,0];
+  }
+  if(study)resetStudy(false);
   function triangle(v,i,color){
     const x=v[i],y=v[i+1],z=v[i+2],ax=v[i+3]-x,ay=v[i+4]-y,az=v[i+5]-z;
     const bx=v[i+6]-x,by=v[i+7]-y,bz=v[i+8]-z;
@@ -46,7 +54,50 @@ function renderer(canvas,meta,raw){
       }
     }
   }
-  function draw(state,grid,points){
+  // Box coordinates are world metres. Each corner index encodes x, y, z in bits 0..2.
+  function drawBoxes(plan,liveBox,xy){
+    const cyan='#56dfff',mint='#69ef9e',violet='#d7a0ff';
+    ctx.save();
+    for(const [corners,color,dash] of [
+      [plan?.sourceCorners,cyan,[]],[plan?.destinationCorners,mint,[]],
+      [plan?.boundCorners,'#ffc068',[7,5]],[liveBox?.corners,violet,[3,3]]
+    ]){
+      if(corners?.length!==8)continue;
+      const vertices=corners.map(point=>xy('world',point));
+      ctx.beginPath();
+      for(let i=0;i<8;i++)for(const axis of [1,2,4]){
+        if(i&axis)continue;
+        ctx.moveTo(...vertices[i]);ctx.lineTo(...vertices[i|axis]);
+      }
+      ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.font='bold 17px sans-serif';ctx.textBaseline='middle';
+    const labels=[];
+    for(const [point,label,color,radius,dy] of [
+      [plan?.target,'箱心',cyan,8,0],[plan?.pick,'抓取','#ff91ca',12,-30],
+      [plan?.settled,'落稳',mint,4,30],[liveBox?.center,'实测',violet,16,-60]
+    ]){
+      if(!point)continue;
+      const [x,y]=xy('world',point);
+      if(x<0||x>width||y<0||y>height)continue;
+      // Concentric rings keep coincident anchors visible, including in the top view.
+      ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);
+      ctx.lineWidth=4;ctx.strokeStyle='#091421';ctx.stroke();
+      ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();
+      const left=x+70<=width?x+20:x-68;
+      const mid=Math.max(14,Math.min(height-14,y+dy));
+      const row=[0,-28,28,-56,56].map(delta=>mid+delta).find(v=>
+        v>=14&&v<=height-14&&!labels.some(([u,w])=>Math.abs(u-left)<50&&Math.abs(w-v)<27));
+      labels.push([left,row??mid,label,color]);
+    }
+    for(const [left,row,label,color] of labels){
+      ctx.fillStyle='#091421';ctx.fillRect(left,row-12,48,24);
+      ctx.fillStyle=color;ctx.fillText(label,left+7,row);
+    }
+    ctx.restore();
+  }
+  function draw(state,grid,points,plan,liveBox){
     const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch);
     const project={};
     for(const [name,m] of Object.entries(state.matrices)){
@@ -75,7 +126,7 @@ function renderer(canvas,meta,raw){
     }
     const [left,near,floor]=meta.origin;
     const floorY=meta.floorY??Math.max(...meta.hull.flat().filter(v=>Math.abs(v[2]-floor)<1e-6).map(v=>v[1]));
-    if($('shell').checked){
+    if(!study && $('shell').checked){
       for(const edge of meta.hull)line('container_link',...edge,'#6a99b7',1.8);
       for(let x=left;x<=-left;x+=.1)
         line('container_link',[x,near,floor],[x,floorY,floor],'#245067');
@@ -84,7 +135,7 @@ function renderer(canvas,meta,raw){
       for(let i=0;i<4;i++)line('container_link',meta.aperture[i],meta.aperture[(i+1)%4],'#50e9d0',3);
     }
     rgba.fill(0);depth.fill(-Infinity);
-    if($('arm').checked)for(const {name,local,v} of parts){
+    if(!study && !state.armMissing && $('arm').checked)for(const {name,local,v} of parts){
       const p=project[name];
       for(let j=0;j<v.length;j+=3){
         const x=local[j],y=local[j+1],z=local[j+2];
@@ -96,17 +147,38 @@ function renderer(canvas,meta,raw){
       for(let i=0;i<v.length;i+=9)triangle(v,i,color);
     }
     const p=project.container_link;
-    function dot(x,y,z,r,color,bias){
+    function dot(x,y,z,r,color,bias,hollow=false){
       const u=Math.round(p[0]*x+p[1]*y+p[2]*z+p[3]);
       const v=Math.round(p[4]*x+p[5]*y+p[6]*z+p[7]);
       const w=p[8]*x+p[9]*y+p[10]*z+p[11]+bias;
       for(let row=Math.max(0,v-r);row<=Math.min(height-1,v+r);row++)
         for(let col=Math.max(0,u-r);col<=Math.min(width-1,u+r);col++){
           const k=row*width+col;
+          if(hollow && Math.abs(row-v)<r && Math.abs(col-u)<r)continue;
           if(w>depth[k]){depth[k]=w;rgba[k]=color}
         }
     }
-    if(grid && $('height').checked){
+    const highlighted=[];
+    if(study){
+      const radius=Math.max(1,Math.floor(zoom*meta.resolution*.57));
+      const nx=meta.shape[1],step=meta.resolution;
+      for(let j=0;j<grid.length;j++){
+        const x=left+(j%nx+.5)*step,y=near+(Math.floor(j/nx)+.5)*step,z=grid[j];
+        const color=state.colors[j];
+        if(state.selected?.[j])highlighted.push([...xy('container_link',[x,y,z]),z]);
+        dot(x,y,z,radius,color,0,state.holes?.[j]);
+      }
+    }else if(canvas.studySurface && $('height').checked && $('mode').value==='prescan'){
+      const {width:nx,resolution:step,origin,heights,measured,holes,conflict}=canvas.studySurface;
+      const r=Math.max(1,Math.ceil(zoom*step*.55));
+      for(let j=0;j<heights.length;j++){
+        const z=heights[j];
+        if(!Number.isFinite(z))continue;
+        const level=Math.max(0,Math.min(255,Math.round(255*(z-origin[2])/meta.height)));
+        const color=measured[j]?0xff94f769:conflict[j]?0xff4363ff:holes[j]?0xff58d5ff:backdrop[level];
+        dot(origin[0]+(j%nx+.5)*step,origin[1]+(Math.floor(j/nx)+.5)*step,z,r,color,0,holes[j]);
+      }
+    }else if(grid && $('height').checked){
       const nx=meta.shape[1], step=meta.resolution, r=Math.ceil(zoom*($('mode').value==='scan' ? .025 : step*.55));
       for(let j=0;j<grid.length;j++){
         if(!grid[j])continue;
@@ -119,11 +191,15 @@ function renderer(canvas,meta,raw){
       dot(points[j],points[j+1],points[j+2],1,0xff84d3ff,zoom*.012);
     }
     layer.putImageData(frame,0,0);ctx.drawImage(layer.canvas,0,0);
-    for(const [v,label,color] of [[[.34,0,0],'X','#ff9380'],[[0,.34,0],'Y','#76df9a'],[[0,0,.34],'Z','#79bfff']]){
+    if(study)return {matrix:Array.from(p),centers:highlighted};
+    if(project.elfin_base_link)for(const [v,label,color] of [[[.34,0,0],'X','#ff9380'],[[0,.34,0],'Y','#76df9a'],[[0,0,.34],'Z','#79bfff']]){
       line('elfin_base_link',[0,0,0],v,color,3);
       ctx.fillStyle=color;ctx.font='bold 16px monospace';ctx.fillText(label,...xy('elfin_base_link',v));
     }
+    if(plan||liveBox)drawBoxes(plan,liveBox,xy);
+    canvas.drawPlacements?.(xy);
   }
+  const repaint=study?study.redraw:()=>redraw();
   let drag;
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,e.button===2]};
@@ -134,15 +210,24 @@ function renderer(canvas,meta,raw){
       const k=Math.max(width/canvas.clientWidth,height/canvas.clientHeight);
       pan[0]+=dx*k;pan[1]+=dy*k;
     }else{yaw+=dx*.009;pitch=Math.max(-1.57,Math.min(Math.PI/2,pitch+dy*.009))}
-    drag=[e.clientX,e.clientY,drag[2]];redraw();
+    drag=[e.clientX,e.clientY,drag[2]];repaint();
   };
   canvas.onlostpointercapture=()=>drag=null;
-  canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(65,Math.min(850,zoom*Math.exp(-e.deltaY*.001)));redraw()};
-  canvas.ondblclick=$('home').onclick=()=>{yaw=.68;pitch=.39;zoom=217;center=[-.8,.2,1.12];pan=[0,0];redraw()};
+  canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(65,Math.min(850,zoom*Math.exp(-e.deltaY*.001)));repaint()};
+  if(study){
+    canvas.ondblclick=$('home').onclick=()=>{resetStudy(false);repaint()};
+    $('top').onclick=()=>{resetStudy(true);repaint()};
+    return draw;
+  }
+  canvas.ondblclick=$('home').onclick=()=>{yaw=.68;pitch=.39;zoom=homeZoom;center=[-.8,.2,1.12];pan=[0,0];redraw()};
   $('top').onclick=()=>{yaw=0;pitch=Math.PI/2;zoom=235;center=[-.8,0,1];pan=[0,0];redraw()};
-  $('focus').onclick=()=>{
+  function focusContainer(){
     const m=meta.reference.matrices.container_link;
-    center=[m[3],m[7],m[11]+floor+meta.height/2];yaw=.6;pitch=.55;zoom=236;pan=[0,0];redraw();
-  };
+    center=[m[3],m[7],m[11]+meta.origin[2]+meta.height/2];yaw=.6;pitch=.55;zoom=canvas.studySurface?248:236;pan=[0,0];
+  }
+  $('focus').onclick=()=>{focusContainer();redraw()};
+  // The model and authenticated snapshot may arrive in either order.
+  canvas.focusSupport=focusContainer;
+  if(canvas.studySurface)focusContainer();
   return draw;
 }

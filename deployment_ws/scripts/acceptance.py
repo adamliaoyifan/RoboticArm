@@ -27,9 +27,22 @@ def cli():
         command = roles.add_parser(role, help=help_text)
         mode = command.add_mutually_exclusive_group()
         mode.add_argument('--dry-run', action='store_true')
+        command.add_argument('--prescan', type=Path, help='启动本机地图前恢复原生预扫描目录')
         command.add_argument('--scene', type=Path, default=SCENE)
         command.add_argument('--observer', type=Path, default=OBSERVER)
-        if role == 'plan':
+        policies = ('dynamic', 'strict') if role == 'orin' else ('dynamic', 'strict', 'g4', 'g10')
+        command.add_argument('--pickup-policy', choices=policies, default='dynamic',
+                             help='显式选择吸取规则。区域配置只选箱')
+        if role == 'orin':
+            command.add_argument('--pickup-contact-hash', default='', help='校验规划端的生效吸取摘要')
+        else:
+            command.add_argument('--pickup-peak', default='', help='显式覆盖 G4/G10 峰谷差，例如 6mm 或 record')
+            command.add_argument('--preview-suction-file', type=Path, help='G4/G10 吸取规则 YAML')
+            command.add_argument('--g10-camera', action='store_true',
+                                 help='仅限 G10 本机只读预览，试用相机粗标和会话地面')
+            command.add_argument('--pickup-region', type=Path, help='本机只读单箱抓取区 YAML')
+            command.add_argument('--prescan-interval-ms', type=int, default=0,
+                                 help='仅 local 只读预览，可选预扫描增量采样间隔。默认连续融合')
             mode.add_argument('--preflight', action='store_true',
                               help='只检查当前 ROS 域的发布者冲突，不启动设备和规划')
             command.add_argument('--local-orin', choices=('start', 'existing'),
@@ -96,9 +109,10 @@ def planning_args(args, common):
 
 
 def orin_command(common):
+    """Leave empty defaults to the launch declarations. ROS rejects name:=."""
     return [str(HERE / 'orin_perception.sh'), '--with-map', 'semantic_device:=cuda',
             'publish_suction_top_domain:=true', 'pickup_mode:=continuous',
-            *(key + ':=' + value for key, value in common.items())]
+            *(key + ':=' + value for key, value in common.items() if value != '')]
 
 
 def perception_command(args, common):
@@ -120,6 +134,9 @@ def perception_command(args, common):
         raise SystemExit('自定义配置请在两台主机上分别启动，核对配置摘要')
     command = ['env', 'ROS_DOMAIN_ID=' + os.environ['ROS_DOMAIN_ID'],
                str(args.orin_root / 'deployment_ws/scripts/acceptance.sh'), 'orin']
+    if args.pickup_policy == 'strict':
+        # Use the sensor host's local device file and pin it to the planner's effective policy.
+        command.extend(['--pickup-policy', 'strict', '--pickup-contact-hash', common['pickup_contact_hash']])
     return ['ssh', '-tt', '-oBatchMode=yes', '-oConnectTimeout=10', '--', args.orin_host,
             'exec ' + shlex.join(command)]
 
@@ -228,10 +245,28 @@ def check_map(node, receipts, geometry, config):
 
     expected = ObserverConfiguration.load(geometry, config)
     state = query(node, '/uld_occ_observer/get_validity', GetValidity, GetValidity.Request())
-    print('OCC', state.state, state.reason, 'epoch', state.epoch, 'revision', state.observed_revision)
+    print('OCC', state.state, state.reason, 'epoch', state.epoch, 'transition R', state.map_revision)
+    if len(state.reset_id) == 64:
+        import rclpy
+        from rcl_interfaces.srv import GetParameters
+        params = query(node, '/uld_occ_observer/uld_occ_observer/get_parameters', GetParameters,
+                       GetParameters.Request(names=['initial_checkpoint_sha256', 'prescan_interval_ms']))
+        if params.values[0].string_value == state.reset_id:
+            interval = params.values[1].integer_value / 1000
+            print('预扫描 SHA256', state.reset_id, '增量采样间隔秒', interval, flush=True)
+            if interval and not any(r.status == 'INTEGRATED' for r in receipts):
+                end = time.monotonic() + interval + 2
+                while time.monotonic() < end and not any(r.status == 'INTEGRATED' for r in receipts):
+                    rclpy.spin_once(node, timeout_sec=.1)
+                state = query(node, '/uld_occ_observer/get_validity', GetValidity, GetValidity.Request())
+    integrated = [r.identity for r in receipts if r.status == 'INTEGRATED' and r.identity.epoch == state.epoch]
+    if integrated:
+        print('最新融合 R', integrated[-1].map_revision, 'observed', integrated[-1].observed_revision)
     if (state.geometry_hash != expected.descriptor()['geometry_hash']
             or state.config_digest != expected.config_digest):
         raise SystemExit('Orin 地图与规划端几何或配置不一致')
+    if integrated and not any(r.free_keys or r.hit_keys for r in receipts if r.status == 'INTEGRATED'):
+        print('本次回执没有舱内空闲或命中栅格，请核对 Livox 视角和 TF。静态推演不能替代实时验收。')
     if (node.count_publishers('/uld_occ_observer/receipts') != 1 or state.state != 'VALID'
             or not any(r.status == 'INTEGRATED' and r.accepted_points and r.hit_keys + r.free_keys
                        and r.identity.epoch == state.epoch and r.identity.geometry_hash == state.geometry_hash
@@ -339,6 +374,74 @@ def graph(role, s20_only=False, local_orin=None):
         rclpy.shutdown()
 
 
+def launch_settings(args):
+    """Pin shared policy once. Only the perception host restores the native checkpoint."""
+    common = dict(scene_tf_config=str(args.scene.resolve()), observer_config_file=str(args.observer.resolve()))
+    for path in common.values():
+        if not Path(path).is_file():
+            raise SystemExit(f'找不到配置文件 {path}')
+        print(path, hashlib.sha256(Path(path).read_bytes()).hexdigest())
+    mapping = common.copy()
+    region = getattr(args, 'pickup_region', None)
+    if region:
+        if args.local_orin != 'start':
+            raise SystemExit('--pickup-region 仅用于新启动的 local')
+        from luggage_perception.pickup_region import PickupRegion
+        print('单箱抓取区', PickupRegion.load(region))
+        mapping['pickup_region_file'] = str(region.resolve())
+    if args.role == 'plan' and (args.pickup_policy != 'dynamic' or args.preview_suction_file
+                                or args.pickup_peak or args.g10_camera):
+        from luggage_description.pickup_profile import resolve_pickup_profile, pickup_parameters, peak_override
+        policy = args.preview_suction_file
+        if args.pickup_policy in ('g10', 'g4'):
+            if args.local_orin != 'start' or not args.prescan:
+                raise SystemExit('G4/G10 吸取规则需要本机预扫描')
+            policy = policy or HERE.parent/'config/g10_suction.yaml'
+        if args.g10_camera and (args.pickup_policy != 'g10' or not region):
+            raise SystemExit('--g10-camera 需要 --pickup-policy g10、本机预扫描和抓取区')
+        camera = HERE.parent/'config/g10_camera_preview.yaml' if args.g10_camera else None
+        profile = resolve_pickup_profile(
+            scene=args.pickup_policy, suction_file=policy or '', camera_file=camera or '',
+            overrides=peak_override(args.pickup_peak),
+            camera_sha256=json.loads(camera.read_text())['profile_sha256'] if camera else '')
+        if args.pickup_policy != 'dynamic':
+            parameters = pickup_parameters(profile)
+            common.update(parameters)
+            mapping.update(parameters)
+            print('吸取规则', profile.scene, profile.source, profile.source_sha256,
+                  '生效 SHA256', profile.model.identity_hash)
+        if policy:
+            limit = profile.model.max_peak_to_valley_m
+            print(profile.scene.upper(), '峰谷差', '只记录' if limit is None else f'{limit*1000:g} mm', policy)
+        if camera:
+            print('G10 相机候选粗标，仅只读预览', profile.camera_sha256)
+            mapping.update(preview_profile_file=str(camera), preview_profile_sha256=profile.camera_sha256)
+            common['preview_profile_sha256'] = profile.camera_sha256
+    elif args.role == 'orin' and (args.pickup_policy == 'strict' or args.pickup_contact_hash):
+        from luggage_description.pickup_profile import resolve_pickup_profile, pickup_parameters
+        profile = resolve_pickup_profile(scene=args.pickup_policy, expected_contact_hash=args.pickup_contact_hash)
+        mapping.update(pickup_parameters(profile))
+    interval = getattr(args, 'prescan_interval_ms', 0)
+    if interval and (not args.prescan or not 0 < interval <= 86400000):
+        raise SystemExit('--prescan-interval-ms 需要 --prescan，范围 1 至 86400000')
+    if args.prescan:
+        if args.role != 'orin' and args.local_orin != 'start':
+            raise SystemExit('--prescan 仅用于 local 或 orin 新启动的地图')
+        from luggage_mapping.prescan import load_bundle
+        try:
+            meta = load_bundle(args.prescan, args.scene)
+        except (ValueError, KeyError, OSError) as error:
+            raise SystemExit(f'预扫描拒绝加载，{error}') from error
+        if interval:
+            mapping['prescan_interval_ms'] = str(interval)
+            print('只读预览，OCC 采样间隔 ms', interval)
+        mapping['prescan'] = str(args.prescan.resolve())
+        if meta['schema'] == 'orin_prescan_v1':
+            mapping['legacy_masks_file'] = str(HERE.parent/'config/g10_legacy_masks.json')
+        print('预扫描', meta['checkpoint_sha256'], 'R', meta['identity']['map_revision'])
+    return common, mapping
+
+
 def main():
     args = cli()
     print('ROS_DOMAIN_ID=' + os.environ['ROS_DOMAIN_ID'], flush=True)
@@ -357,13 +460,9 @@ def main():
             print(BY_ID[key].name, value.count, value.issue)
         return int(any(row.issue for row in report.readings.values()))
 
-    common = dict(scene_tf_config=str(args.scene.resolve()), observer_config_file=str(args.observer.resolve()))
-    for path in common.values():
-        if not Path(path).is_file():
-            raise SystemExit(f'找不到配置文件 {path}')
-        print(path, hashlib.sha256(Path(path).read_bytes()).hexdigest())
+    common, mapping = launch_settings(args)
     if args.role == 'orin':
-        cmd = orin_command(common)
+        cmd = orin_command(mapping)
         print(shlex.join(cmd), flush=True)
         if not args.dry_run:
             graph('orin')
@@ -372,7 +471,7 @@ def main():
             os.execv(cmd[0], cmd)
         return
     settings = planning_args(args, common)
-    perception = perception_command(args, common)
+    perception = perception_command(args, mapping)
     if perception:
         print(shlex.join(perception))
     elif args.local_orin:

@@ -2,6 +2,7 @@
 import argparse
 import asyncio
 from collections import defaultdict, deque
+from hashlib import sha256
 import json
 import math
 import os
@@ -17,7 +18,9 @@ from std_msgs.msg import String
 import yaml
 
 from luggage_description.container_geometry import descriptor_from_scene_config
-from luggage_msgs.msg import YoloDetections
+from luggage_description.payload_geometry.transforms import rotate_vector
+from luggage_msgs.msg import DetectionFrame, YoloDetections
+from plan_layer import read_review
 from uld_occ_observer.msg import UpdateReceipt
 from previews import SOURCES, SurfaceReader, camera_jpeg, lidar_xyz, take_frame
 
@@ -25,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE.parents[2] / 'src'
 TOPICS = {
     'joints': (JointState, '/joint_states'),
+    'detection': (DetectionFrame, '/luggage/perception/detection_frame'),
     'yolo': (YoloDetections, '/luggage/semantic/yolo_detections'),
     'mask': (String, '/luggage/observation/lidar_status'),
     'occ': (String, '/uld_occ_observer/health'),
@@ -33,8 +37,28 @@ TOPICS = {
 }
 
 
+def live_box(frame, size):
+    """Use the measured box centre and directed axes, independent of G10."""
+    box = frame.box
+    if (not box.height_valid or frame.header.frame_id != 'world'
+            or box.header.frame_id not in ('', 'world')):
+        return None
+    p, q = box.pose.position, box.pose.orientation
+    center = [p.x, p.y, p.z]
+    rotation = (q.x, q.y, q.z, q.w)
+    if not all(map(math.isfinite, center)) or not math.isclose(
+            sum(v*v for v in rotation), 1., abs_tol=1e-6):
+        return None
+    corners = []
+    for i in range(8):
+        local = [d * (.5 if i & (1 << axis) else -.5) for axis, d in enumerate(size)]
+        corners.append([a+b for a, b in zip(center, rotate_vector(rotation, local))])
+    return dict(center=center, corners=corners)
+
+
 class Dashboard:
-    def __init__(self, node, surface):
+    def __init__(self, node, surface, feedback=None):
+        self.feedback = feedback
         self.node = node
         self.surface = surface
         self.last = {}
@@ -52,7 +76,10 @@ class Dashboard:
         if key == 'receipt' and message.status == 'INTEGRATED':
             self.last['integrated'] = message.identity
         self.last[key] = message
-        self.arrivals[key].append(time.monotonic())
+        clock = time.monotonic()
+        self.arrivals[key].append(clock)
+        if self.feedback:
+            self.feedback.receive(key, message, clock)
 
     def current(self, key):
         if self.arrivals[key] and time.monotonic() - self.arrivals[key][-1] < 2:
@@ -77,6 +104,15 @@ class Dashboard:
             result['yolo'] = dict(width=yolo.image_width, height=yolo.image_height, boxes=[
                 dict(rect=[int(v) for v in b.bbox], name=b.prompt, score=round(b.confidence*100), held=b.held)
                 for b in yolo.detections if math.isfinite(b.confidence)])
+        frame = self.current('detection')
+        if frame and frame.pca_valid:
+            box = frame.box
+            size = [box.width, box.depth, box.height if box.height_valid else None]
+            if all(math.isfinite(v) and v > 0 for v in size if v is not None):
+                result['measured'] = size
+                geometry = live_box(frame, size)
+                if geometry:
+                    result['liveBox'] = geometry
         mask = self.current('mask')
         if mask:
             result['mask'] = mask.data.partition('reason=')[2].split(' slices=')[0][:100]
@@ -147,7 +183,7 @@ class Dashboard:
             self.busy = False
 
 
-async def serve(args):
+def load_live(args, app, *, study=False):
     import sys
     sys.path.insert(0, str(HERE.parent))
     from perception_web.scene import Scene, ordered_angles
@@ -157,11 +193,50 @@ async def serve(args):
     geometry = descriptor_from_scene_config(config)
     model = Scene(args.scene, config)
     resolution = yaml.safe_load(args.observer.read_text())['resolution_m']
-    node = rclpy.create_node('orin_web_lite', enable_rosout=False, start_parameter_services=False)
-    dashboard = Dashboard(node, SurfaceReader(node, geometry, resolution))
-    app = web.Application()
+    node = rclpy.create_node('study_live' if study else 'orin_web_lite',
+                             enable_rosout=False, start_parameter_services=False)
+    feedback = None
+    if study:
+        from study_feedback import StudyFeedback
+        feedback = StudyFeedback(node, TOPICS, model, ordered_angles, live_box)
+    dashboard = Dashboard(node, SurfaceReader(node, geometry, resolution), feedback)
     live = LiveScene(dashboard, model, ordered_angles)
+    if args.prescan:
+        from base64 import b64encode
+        import numpy as np
+        from packing_review.report import archived_map
+        from live_scene import encode_grid
+        identity, step, height = archived_map(args.prescan, args.scene)
+        if (identity['geometry_hash'] != geometry.geometry_hash or step != resolution
+                or height.shape != dashboard.surface.shape):
+            raise ValueError('预扫描几何或分辨率不匹配')
+        live.prescan = dict(epoch=identity['epoch'], revision=identity['map_revision'],
+            grid=b64encode(encode_grid(height, np.isfinite(height))).decode())
     live.routes(app)
+    return live
+
+
+async def spin(live):
+    # ROS callbacks and HTTP handlers share a thread.
+    while rclpy.ok():
+        rclpy.spin_once(live.node, timeout_sec=0)
+        live.tick(time.monotonic())
+        await asyncio.sleep(.003 if live.subscription else .006)
+
+
+async def serve(args):
+    app = web.Application()
+    live = load_live(args, app)
+    dashboard = live.dashboard
+    scene_hash = sha256(args.scene.read_bytes()).hexdigest()
+
+    async def boxes(request):
+        data = dashboard.status()
+        review = read_review(Path.home()/'robotarm_bags', scene_hash, args.review)
+        return web.json_response(dict(yolo=data.get('yolo'), measured=data.get('measured'),
+                                      liveBox=data.get('liveBox'), review=review), headers={'Cache-Control': 'no-store'})
+
+    app.router.add_get('/live/boxes', boxes)
 
     async def asset(request):
         name = {'/': 'world.html', '/dashboard': 'index.html'}.get(request.path, request.path[1:])
@@ -177,24 +252,33 @@ async def serve(args):
     try:
         await web.TCPSite(runner, args.host, args.port).start()
         print(f'http://{args.host}:{args.port}  ROS_DOMAIN_ID={os.getenv("ROS_DOMAIN_ID","0")}', flush=True)
-        # ROS callbacks and HTTP handlers share a thread. No cross-thread subscription changes.
-        while rclpy.ok():
-            rclpy.spin_once(node, timeout_sec=0)
-            live.tick(time.monotonic())
-            await asyncio.sleep(.003 if live.subscription else .006)
+        await spin(live)
     finally:
         await runner.cleanup()
-        node.destroy_node()
+        live.node.destroy_node()
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--prescan', type=Path, help='静态预扫描或历史导出目录，仅显示')
+    parser.add_argument('--review', type=Path, help='指定 G10 复核输出目录，默认跟随最新一箱')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8789)
     parser.add_argument('--scene', type=Path, default=SRC/'luggage_description/config/scene_tf_site_20261210.yaml')
     parser.add_argument('--observer', type=Path, default=SRC/'uld_occ_observer/config/observer.yaml')
+    parser.add_argument('--plane-study', action='store_true', help='只读选面会话，仅限 127.0.0.1')
     options = parser.parse_args()
     cv2.setNumThreads(1)
+    if options.plane_study:
+        if options.host != '127.0.0.1' or not options.prescan:
+            parser.error('--plane-study requires --prescan and --host 127.0.0.1')
+        import sys
+        sys.path.insert(0, str(HERE.parent))
+        from packing_review.study_web import open_backend
+        from study_web import create_app
+        with open_backend(options) as backend:
+            web.run_app(create_app(backend, options), host=options.host, port=options.port, access_log=None)
+        sys.exit(0)
     rclpy.init(args=[])
     try:
         asyncio.run(serve(options))

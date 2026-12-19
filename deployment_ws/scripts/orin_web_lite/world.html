@@ -23,12 +23,23 @@ footer{justify-content:space-between;border-top:1px solid #1c344b}
 #hz{font:600 14px monospace;color:#69e6c5}#legend{color:#ecf4ff}#pts{color:#ffd384}
 @media(max-width:850px){header,footer,nav{gap:7px;font-size:12px}header,footer{padding:10px}h1{font-size:15px}.bar{top:8px}
 #telemetry{top:50px;font-size:11px;line-height:1.5;padding:6px 9px}button,a,select{padding:6px 8px}#connection{font-size:12px;bottom:8px}footer small{display:none}}
+#boxes{background:#101e2e;border-top:1px solid #24374c;padding:9px 2vw;line-height:1.7}
+#boxes summary{cursor:pointer;color:#afc8de;overflow-wrap:anywhere}
+#boxGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:6px 24px;margin-top:6px}
+#boxGrid section{min-width:0}#boxGrid span{float:right;font:14px/1.7 monospace}
+#pixels{max-height:5em;overflow:auto;overflow-wrap:anywhere}
+#liveCenter{color:#d7a0ff}#target,#measured{color:#56dfff}#bound{color:#ffc068}#pick{color:#ff91ca}#settled{color:#69ef9e}
+.study-world header a,.study-world #pause,.study-world #boxGrid section:not(:first-child){display:none}
+.study-world #boxGrid section{display:flex;gap:2vw;flex-wrap:wrap}
+.study-world #boxGrid span{margin-left:10px}
+.study-world #review{color:#d7a0ff}
 </style>
 <main>
 <header><h1><b>ORIN</b>S20 / ULD 联合视图</h1>
 <nav><label><input type="checkbox" id="arm" checked>机械臂</label><label><input type="checkbox" id="shell" checked>ULD</label>
 <label><input type="checkbox" id="height" checked>高程</label><select id="mode" aria-label="高程来源"><option value="scan">单帧雷达 · 快速</option><option value="occ">OCC 融合</option></select><label id="pts"><input type="checkbox" id="points" checked>● 雷达点云</label></nav>
 <button id="pause">暂停</button><a href="/dashboard">轻量面板</a></header>
+<div id="workbench" style="display:contents">
 <section id="viewport">
 <canvas id="world" width="1200" height="700"></canvas>
 <div class="bar"><button id="home">全景</button><button id="top">俯视</button><button id="focus">聚焦货舱</button></div>
@@ -40,6 +51,27 @@ footer{justify-content:space-between;border-top:1px solid #1c344b}
 </div>
 <span id="connection">加载现场模型…</span>
 </section>
+<aside id="placements" hidden aria-label="放置候选">
+  <div class="intro"><h2>放置候选</h2><button id="expand-choices">展开全部</button></div>
+  <div id="pose-filters" role="group" aria-label="按箱体姿态筛选"></div>
+  <div id="surface-key" hidden></div>
+  <div id="planning-limit" hidden></div>
+  <div id="choices"></div>
+  <div class="paging"><button id="prev-choices">上一页</button><span id="choice-range">—</span><button id="next-choices">下一页</button></div>
+  <div id="selection" role="status"></div>
+</aside>
+</div>
+<details id="boxes" open>
+<summary><span id="box-title">箱体与抓放点</span>　<span id="review">等待规划快照</span></summary>
+<div id="boxGrid">
+<section><small>实时检测 · 独立采样 · 世界系</small>
+<div id="pixels">YOLO　—</div><div>实测宽×深×高 mm<span id="liveSize">—</span></div>
+<div>实测中心 XYZ mm<span id="liveCenter">—</span></div></section>
+<section><small>规划快照 · 宽×深×高 mm</small>
+<div>目标箱实测<span id="measured">—</span></div><div>保守包围盒<span id="bound">—</span></div></section>
+<section><small>规划快照 · 世界系 X / Y / Z mm</small>
+<div>目标箱心<span id="target">—</span></div><div>吸盘抓取点<span id="pick">—</span></div><div>落稳箱心<span id="settled">—</span></div></section>
+</div></details>
 <footer><span id="legend">舱底 0 m　<i></i>　<span id="scale">—</span></span><small>拖动旋转 · 右键平移 · 滚轮缩放 · 双击复位</small><span>只读预览 · 各层按独立时间戳更新</span></footer>
 </main>
 <script src="/render.js"></script><script src="/world.js"></script></html>

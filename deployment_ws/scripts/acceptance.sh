@@ -11,6 +11,9 @@ S20 / Orin 只读验收    仓库根目录运行 ./deployment_ws/scripts/accepta
 
 按现场状态选一行，勿重复启动设备或场景
   单机，尚未启动       local                     规划 + 场景 + 感知 + OCC
+  单机，恢复预扫描     local --prescan 目录      用 packing.sh save 创建的原生地图
+  G10 只读推演         g10 预扫描目录          试用相机粗标、冻结地面和单箱抓取区
+  G10 选面研究         g10 预扫描目录 --plane-study   额外启动独立只读求解器
   单机，已有 orin      local --plan-only         复用感知和 OCC，补规划与场景
   双机，分开启动       规划机运行 plan，Orin 运行 orin
   双机，SSH 联启       plan --orin-host user@orin --orin-root /远端仓库绝对路径
@@ -24,6 +27,7 @@ S20 / Orin 只读验收    仓库根目录运行 ./deployment_ws/scripts/accepta
   角色可选 local、plan、orin、sensors、web、record。local --plan-only 登记为 plan。
 
 另开终端，按需使用
+  ./deployment_ws/scripts/web_lite.sh --prescan 目录 [--plane-study]  轻量查看器，默认 8789
   web --port 8788       Orin 查看器 http://127.0.0.1:8788
   check                 规划端检查整条链路，单查规划端用 check --s20-only
   record --topics acceptance   录制已有话题，选题用 record --list
@@ -42,6 +46,27 @@ if [[ ${ROS_DISTRO:-humble} != humble || -n ${CONDA_PREFIX:-} ]]; then
 fi
 # Keep device and viewer setup in their original scripts.
 case "$1" in
+  g10)
+    if [[ -z "${2:-}" || "$2" == -* ]]; then
+      echo '用法 acceptance.sh g10 预扫描目录 [--plane-study] [--dry-run]' >&2
+      exit 2
+    fi
+    prescan="$2"
+    shift 2
+    if [[ ${1:-} == --plane-study ]]; then
+      shift
+      if (( $# > 1 )) || [[ $# == 1 && "$1" != --dry-run ]]; then
+        echo 'g10 选面只接受预扫描目录和可选的 --dry-run' >&2
+        exit 2
+      fi
+      source "$here/packing_review/environment.bash"
+      exec /usr/bin/python3 -B "$here/packing_review/study_launch.py" "$prescan" "$@"
+    fi
+    if (( $# > 1 )) || [[ $# == 1 && "$1" != --dry-run ]]; then
+      echo 'g10 仅接受预扫描目录和可选的 --dry-run' >&2
+      exit 2
+    fi
+    exec "$here/orin_plan.sh" --pickup-policy g10 --g10-camera --prescan "$prescan" --pickup-region "$here/../config/g10_pickup.yaml" "$@" ;;
   local)
     shift
     exec "$here/orin_plan.sh" "$@" ;;

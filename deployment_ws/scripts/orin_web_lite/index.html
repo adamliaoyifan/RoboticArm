@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orin · 现场监视器</title>
 <link rel="stylesheet" href="/style.css">
-<main>
+<main id="monitor" hidden>
 <header>
   <svg width="42" height="42" viewBox="0 0 42 42" fill="none" aria-hidden="true">
     <rect width="42" height="42" rx="12" fill="#087868"/>
@@ -59,5 +59,41 @@
 </section>
 <div class="foot"><span id="updated">尚未刷新</span><span>只读监视 · 状态每秒刷新 · 图像、点云与高程按需读取</span></div>
 </main>
+<template id="plane-study">
+<main id="study">
+<header><h1>ORIN <span>选面复核</span></h1><em>只读 · 不可执行</em>
+  <div class="right" id="identity"></div><button id="reselect" hidden>重新选面</button><button id="show-world">查看现场三维</button></header>
+<article id="studyStatus" role="status">正在读取上料状态…</article>
+<section id="studyViews" hidden>
+<div class="studyGrid">
+  <article>
+    <h2>本箱 RGB <small>初检</small></h2>
+    <div class="studyStage"><img id="rgb" alt="本箱初检"></div>
+    <footer id="detection"></footer>
+  </article>
+  <article>
+    <h2>高程图 <small>10 mm · +Y ↑</small><button id="out" aria-label="缩小">−</button><button id="fit">复位</button><button id="in" aria-label="放大">+</button></h2>
+    <div class="studyStage"><canvas id="elevation" aria-label="点击实测格选面"></canvas></div>
+    <footer id="flatSummary"></footer>
+  </article>
+  <article>
+    <h2>3D OCC <button id="top">俯视</button><button id="home">复位</button></h2>
+    <div class="studyStage"><canvas id="occ" width="820" height="820" aria-label="拖动旋转，滚轮缩放"></canvas></div>
+    <footer id="occSummary"></footer>
+  </article>
+</div>
+<div class="foot"><div class="studyKey">
+  <span>实测选面</span><span>推断孔洞</span><span>突出占用</span><span>未知</span><span>非活动</span>
+</div><div class="right"><button id="cancel" disabled>取消</button>
+<button id="confirm" class="primary" disabled>确认并只读规划</button></div></div>
+<article id="studyReport" hidden></article>
+<details><summary>冻结快照</summary><p id="provenance"></p></details>
+</section>
+</main>
+<section id="world-panel" hidden>
+  <header><button id="back-study">返回选面与报告</button><em>只读 · 不可执行</em></header>
+  <iframe id="study-world" title="S20 / ULD 现场三维"></iframe>
+</section>
+</template>
 <script src="/dashboard.js"></script>
 </html>

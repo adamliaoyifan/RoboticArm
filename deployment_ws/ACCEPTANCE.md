@@ -57,6 +57,21 @@ colcon build --base-paths src deployment_ws/src \
   --cmake-args -DBUILD_TESTING=OFF
 ```
 
+## G10 只读选面
+
+在 Orin 上将 `B` 设为已核验的原生预扫描目录。历史体素导出只能用于显示。先核对场景、相机和吸取摘要。
+
+```bash
+./deployment_ws/scripts/acceptance.sh g10 "$B" --plane-study --dry-run
+```
+
+1. 确认原有规划、感知和执行器已退出。运行 `./deployment_ws/scripts/acceptance.sh g10 "$B" --plane-study`。
+2. 等待地图恢复并收到新的融合回执。另开终端运行 `./deployment_ws/scripts/acceptance.sh check`。
+3. 同一 ROS 域另开终端，运行 `./deployment_ws/scripts/web_lite.sh --prescan "$B" --plane-study`。在本机访问 <http://127.0.0.1:8789>。
+4. 按[人工复核步骤](scripts/packing_review/README.md)运行 `./deployment_ws/scripts/packing.sh g10 1 --plane-study`。预览不授权运动或真空操作。
+
+选面需要外部 LiDAR 地图、模拟真空接口和禁用执行的 MoveIt。执行器在线、缺少当前地图回执或摘要过期时，先核对 `launch.json`、当前地图和 ROS 域。退出时在各终端按 Ctrl+C，再用 `acceptance.sh status` 核对本机登记任务。
+
 ## 两台主机的职责
 
 | 运行位置 | 数据与服务 |
@@ -194,3 +209,48 @@ PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q src/luggage_perception/tes
 ```
 
 按 Ctrl+C 停止单机感知后，核对七个进程均正常退出，无 SDK 绑定失败、内存释放错误、QoS 冲突、重复关闭或无效上下文发布。确认设备端口已释放再重启。
+
+## 箱体顶面只读测量
+
+在仓库根目录加载环境。每次使用新的输出目录。两机分别运行 watch，
+确认两机加载同一构建的消息，且地图有效性只有一个发布者。
+启用快速顶面时，两机都要先构建并加载含 BoxTopEstimate 的 luggage_msgs，
+确认 topics.G 存在且有发布者。旧版消息仍可测完整检测。
+
+```bash
+source scripts/setup/env.sh
+probe=src/luggage_perception/scripts/box_plane_bench.py
+python3 "$probe" watch --warmup 15 --seconds 30 --out "$OUT/live"
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 "$probe" replay --input "$INPUT" --out "$OUT/replay"
+```
+
+watch 记录预热、到达窗口和两秒收尾的 frames.jsonl。timings.csv 保留单调时钟和阶段耗时。
+summary.json 按窗口到达时间统计 YOLO、G、D、V、O。J 取 Orin 的
+`/luggage_detector/plane_trace` 中 joined 的单调时钟，并要求同戳 tf_ready。
+只在 Orin 使用 J、G/J、D/J 和匹配延迟。规划机按 G_with_tail 核对接收。
+无事件的旧版无法测 J。raw_pair 只统计 join_trace 中深度和掩膜时间相等的记录，
+历史浮点秒精度不足以证明纳秒匹配。losses 为每个 YOLO 戳保留一个终态。
+空窗口、时钟回跳和缺失测量均不可据此宣布通过。
+
+另行开启现场环形录制。失败时保留前后各两秒的 RGB、深度、内参、掩膜、TF、
+关联输入、平面、吸取输出、队列事件和地图回执。探针只保存元数据。
+回放仅接受固定 SHA256 的可信 fresh.bin 和 cases.bin。每种输入预热一轮，
+再记录一轮，按输入分别统计成功数、拒绝原因和最近秩 P95。
+
+在 `orin_perception.launch.py` 或 `pick_observe.launch.py` 上设置以下参数。三个开关默认均为 false。
+
+| 参数 | 含义 |
+|---|---|
+| `publish_plane_trace:=true` | 在检测端记录配对、TF 和排队结果。测 J 时在基线和候选两侧都启用。 |
+| `publish_box_top:=true` | 在动态模式发布 `/luggage/perception/box_top`。仅使用 valid 的本帧几何，yaw_valid 为假时忽略偏航。 |
+| `async_suction:=true` | 需要同时启用快速顶面、语义分割和动态顶面。连续模式下单个评估线程最多保留一帧待处理输入，优先保留新鲜实测帧。request 和 event 仍同步评估。 |
+
+BoxTopEstimate 的 header 使用采集时间和世界坐标系，frame_seq 来自 YOLO。
+不要用它替代包含吸取结果的 DetectionFrame 或给拾取授权。比较两机时保留
+stamp、generation、instance_id、世界系和光学系。缺少身份字段的旧汇总需要重新生成。
+关闭异步评估后再关闭快速顶面。两机都需重新构建消息，当前配置不会热切换。
+
+用 `python3 src/luggage_perception/luggage_perception/eval/box_plane_gate.py campaign.json --out report.json`
+汇总。campaign.json 的 S 和 E 分别是单箱和空场的 5 轮数组。每轮包含 base、parent、
+orin、planning 四个相对目录，各含独立的 summary.json。parent_fast 为真表示父版本也有快速顶面。
+报告只判定性能与观测到的身份错误，场景切换、版本和拾取授权另行验收。
