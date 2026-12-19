@@ -13,3 +13,14 @@
   durability: volatile
   history: keep_last
   depth: 50
+
+/camera/d555/depth/image_rect_raw: &d555
+  reliability: best_effort
+  durability: volatile
+  history: keep_last
+  depth: 20
+/camera/d555/depth/camera_info: *d555
+/camera/d555/aligned_depth_to_color/image_raw: *d555
+/camera/d555/aligned_depth_to_color/camera_info: *d555
+/camera/d555/depth/metadata: *d555
+/clock_sync/d555: *d555
