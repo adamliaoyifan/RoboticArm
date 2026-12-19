@@ -1,5 +1,7 @@
 """Freeze a read-only catalog from the same immutable proposals used for automatic search."""
+from copy import deepcopy
 from dataclasses import asdict
+from functools import lru_cache
 from hashlib import sha256
 import json
 from time import monotonic_ns
@@ -83,17 +85,37 @@ def freeze_catalog(folder, binding, study, world_from_container, *, capture=None
     return sha256(raw).hexdigest()
 
 
-def read_catalog(folder, catalog_id):
+def _verified_bytes(folder, catalog_id):
     raw = (folder/'targets.json').read_bytes()
     if sha256(raw).hexdigest() != catalog_id:
         raise ValueError('STUDY_CATALOG_CORRUPT')
-    return json.loads(raw)
+    return raw
+
+
+def read_catalog(folder, catalog_id):
+    return json.loads(_verified_bytes(folder, catalog_id))
+
+
+@lru_cache(maxsize=1)
+def _index(raw):
+    """Share one immutable byte snapshot between publication and hot reads."""
+    metadata = json.loads(raw)
+    rows = metadata.pop('rows')
+    indexed = {row['display']['id']: row for row in rows}
+    if len(indexed) != len(rows):
+        raise ValueError('STUDY_CATALOG_CORRUPT')
+    return metadata, indexed
+
+
+def read_target(folder, catalog_id, placement_id):
+    metadata, indexed = _index(_verified_bytes(folder, catalog_id))
+    return deepcopy(metadata), deepcopy(indexed.get(placement_id))
 
 
 def publish_catalog(folder, report):
     """The atomic summary is the ready marker for this immutable pair of files."""
-    catalog = read_catalog(folder, report['catalog_id'])
-    rows = catalog['rows']
+    catalog, indexed = _index(_verified_bytes(folder, report['catalog_id']))
+    rows = indexed.values()
     recommended = None
     if report['diagnostic'] == 'STUDY_VERIFIED':
         recommended, = (row['display']['id'] for row in rows

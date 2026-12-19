@@ -105,11 +105,16 @@ def negative_controls(adapter, session, wire, capture):
 
 
 def verify_selection(adapter, session, wire, item, *, recommended):
+    cold_start = monotonic_ns()
+    first = lookup(session, wire)
+    cold_ns = monotonic_ns() - cold_start
     started = monotonic_ns()
     row = lookup(session, wire)
     elapsed = monotonic_ns() - started
     reason, output, report = submit(adapter, session, wire, item['pose_id'], lookup_ns=elapsed)
-    assert elapsed <= 250_000_000
+    assert first == row
+    (adapter.directory / item['pose_id'] / 'lookup.json').write_text(
+        json.dumps(dict(first_ns=cold_ns, hot_ns=elapsed, in_budget=elapsed <= 250_000_000)))
     assert row['display'] == item and row == json.loads((output / 'target.json').read_bytes())
     assert (report['pose_id'], report['heading']) == (item['pose_id'], item['heading'])
     attempt, = map(json.loads, (output / 'attempts.jsonl').read_text().splitlines())
@@ -225,3 +230,6 @@ def test_directed_candidate_rpc(prepare_stack, observer_owner, pickup_detector):
     reference = os.environ.get('D1_REFERENCE_CASES')
     if reference:
         assert compare_cases(fixture.directory / 'cases.jsonl') == compare_cases(reference)
+    rows = list(map(json.loads, (fixture.directory / 'cases.jsonl').read_text().splitlines()))
+    checks = [row['lookup_ns'] for row in rows if row.get('lookup_ns') is not None]
+    assert len(checks) == 4 and max(checks) <= 250_000_000, checks

@@ -7,7 +7,7 @@ from time import monotonic_ns
 from luggage_description.placement_rotation import placement_rotation
 from luggage_planning.placement_prior.contracts import Transform
 from .contracts import _same_pose
-from .study_catalog import identity, read_catalog, selection_digest
+from .study_catalog import identity, read_target, selection_digest
 from .study_search import Target
 
 
@@ -38,7 +38,7 @@ def lookup(session, wire):
     report = json.loads((session/'summary.json').read_bytes())
     if report.get('catalog_id') != wire.catalog_id:
         raise ValueError('STUDY_CATALOG_EXPIRED')
-    catalog = read_catalog(session, wire.catalog_id)
+    catalog, row = read_target(session, wire.catalog_id, wire.placement_id)
     check_catalog(catalog, identity(wire), monotonic_ns())
     if sha256((session/'catalog.json').read_bytes()).hexdigest() != report['catalog_sha256']:
         raise ValueError('STUDY_CATALOG_CORRUPT')
@@ -52,10 +52,9 @@ def lookup(session, wire):
                 or current.domain_sha256 == capture['domain_sha256']
                 or wire.confirmed_stamp_ns <= capture['stamp_ns']):
             raise ValueError('STUDY_CANDIDATE_STALE')
-    for row in catalog['rows']:
-        if row['display']['id'] == wire.placement_id:
-            return dict(row, dimensions=catalog['dimensions'])
-    raise ValueError('UNKNOWN_PLACEMENT')
+    if row is None:
+        raise ValueError('UNKNOWN_PLACEMENT')
+    return dict(row, dimensions=catalog['dimensions'])
 
 
 def _bottom(pose, dimensions):
