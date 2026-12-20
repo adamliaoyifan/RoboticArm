@@ -71,8 +71,18 @@ def test_policy_and_digest_are_independent_of_collision_content(tmp_path):
 
     other = lease(mean=.535)
     assert data.source == other.source and digest != other.volume.elevation_evidence_digest
-    assert refresh_verdict(data, data, geometry, target, admission=admission) == (True, 'PLAN_READY', [])
-    assert refresh_verdict(data, other, geometry, target, admission=admission) == (
+    # Routine live-sensor lifecycle fast path avoids redundant capture/recertification.
+    capture_calls = []
+    def spy_capture(deadline):
+        capture_calls.append(deadline)
+        return data
+    assert refresh_verdict(data, data, geometry, target, admission=admission,
+                           capture=spy_capture) == (True, 'PLAN_READY', [])
+    assert capture_calls == []
+    # When refresh actually runs (e.g. non-current source), contradictory digest on
+    # the identical source still fails closed.
+    assert refresh_verdict(data, other, geometry, target, admission=admission,
+                           source_current=lambda *_: False) == (
         False, 'REFRESH_ELEVATION_LEASE_MISMATCH', [])
     captured = []
     runtime = SimpleNamespace(last_map=other, original_source=data.source, prepared_elevation=digest,
@@ -86,6 +96,41 @@ def test_policy_and_digest_are_independent_of_collision_content(tmp_path):
     assert captured[-1]['verdict']['min_support_ratio'] == .8
     ok, reason, calls = refresh_verdict(data, runtime.last_map, geometry, target, admission=admission)
     assert ok and calls == [geometry.digest()], reason
+
+
+def test_continuous_refresh_admits_quantized_pixel_toggle_and_rejects_lost_support():
+    data = lease(revision=3, mean=.54)
+    geometry = freeze_geometry((.2, .1, .2), (0., 0., .1), (1., 0., 0., 0.), LIMITS)
+    target = Transform((-.25, 0., .35), (0., 0., 0., 1.))
+    admission = gate(data)
+    assert admission.check(geometry, target)['accepted']
+
+    # Newer lease where one non-protruding cell under the footprint changed state
+    # while volume floor clearance and continuous_plane_contact_v2 support stay valid.
+    newer = lease(revision=4, mean=.542)
+    rec = newer.surface.record()
+    rec['state'][2][5] = 'unknown'
+    rec['confidence'][2][5] = 'unknown'
+    surface_toggled = replace(newer.surface, record_json=freeze(rec))
+    snap_toggled = replace(newer.snapshot,
+                           surface_content_hash=hashlib.sha256(surface_toggled.record_json).hexdigest())
+    fresh_toggled = replace(newer, surface=surface_toggled, snapshot=snap_toggled)
+    # Legacy v1 fails closed on pixel change; continuous v2 re-evaluates BoundPlacementAdmission.
+    v1_admission = BoundPlacementAdmission(data.surface, data.volume, I, release_gap_m=.05, min_support_ratio=.8)
+    assert refresh_verdict(data, fresh_toggled, geometry, target, admission=v1_admission) == (
+        False, 'REFRESH_PLACEMENT_SUPPORT_CHANGED', [])
+    ok, reason, calls = refresh_verdict(data, fresh_toggled, geometry, target, admission=admission)
+    assert ok and reason == 'PLAN_READY' and calls == [geometry.digest()]
+
+    # Negative control: obstacle protrusion above floor still fails closed without recertifying.
+    rec_bump = newer.surface.record()
+    rec_bump['surface_z_container'][2][5] = .26
+    surface_bump = replace(newer.surface, record_json=freeze(rec_bump))
+    snap_bump = replace(newer.snapshot,
+                        surface_content_hash=hashlib.sha256(surface_bump.record_json).hexdigest())
+    fresh_bump = replace(newer, surface=surface_bump, snapshot=snap_bump)
+    ok, reason, calls = refresh_verdict(data, fresh_bump, geometry, target, admission=admission)
+    assert not ok and reason == 'REFRESH_EDGE_OCCUPIED_OVERLAP' and calls == []
 
 
 def test_missing_capability_and_corrupt_elevation_are_refused():

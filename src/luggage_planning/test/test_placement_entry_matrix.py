@@ -70,7 +70,7 @@ def slot(target):
         orientation_semantics='box_axis_pi',position=target.translation,quaternion_xyzw=target.quaternion_xyzw))
 
 
-def refresh_verdict(old,fresh,g,target,admission=None):
+def refresh_verdict(old,fresh,g,target,admission=None,*,source_current=None,capture=None):
     original=example_plan()
     settled,released,tool,entry,retreat=placement_waypoints(I,target,
         Transform(g.t_tool_box_translation,g.t_tool_box_quaternion_xyzw).inverse(),measured_height=.2)
@@ -94,8 +94,10 @@ def refresh_verdict(old,fresh,g,target,admission=None):
         return OperationCertification(draft.identity,draft.candidate_id,draft.plan_digest,
             updated.scenes.digests,True,'explicit native spy','fixture-certificate')
     finalizer=LatestMapFinalizer(original_surface=old.surface,original_source=old.source,
-        original_snapshot=old.snapshot,baseline_hash=proposal_scene_hash(old.baseline),capture=lambda deadline:fresh,
-        read_baseline=lambda deadline:fresh.baseline,source_current=lambda value,deadline:value==fresh.source,
+        original_snapshot=old.snapshot,baseline_hash=proposal_scene_hash(old.baseline),
+        capture=capture or (lambda deadline:fresh),
+        read_baseline=lambda deadline:fresh.baseline,
+        source_current=source_current or (lambda value,deadline:value==fresh.source),
         observation_current=lambda deadline:True,certification=NS(certify=certify),clock=lambda:0.)
     inputs=NS(snapshot=old.snapshot,placement_admission=admission or BoundPlacementAdmission(old.surface,old.volume,I,
         release_gap_m=.05))

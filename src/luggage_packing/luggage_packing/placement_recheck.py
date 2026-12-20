@@ -8,12 +8,14 @@ import math
 from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
 
 
-def recheck_placement(before, after, volume, *, center_container, box_size, yaw_rad):
+def recheck_placement(before, after, volume, *, center_container, box_size, yaw_rad,
+                      require_exact_surface=True):
     """Return None if the original placement proof survives, otherwise a reason.
 
     The caller has admitted both complete surface/volume snapshots. Exact local
-    state/height/confidence equality preserves the original support decision;
-    remote observations may change. No measurement tolerance is guessed here.
+    state/height/confidence equality preserves the original v1 support decision;
+    remote observations may change. When require_exact_surface is False, the
+    caller must immediately run BoundPlacementAdmission on the fresh lease.
     """
     fixed = ('geometry_hash', 'scene_revision', 'frame_id', 'resolution_m',
              'origin_xy_container', 'floor_z_container', 'ceiling_z_container')
@@ -45,11 +47,12 @@ def recheck_placement(before, after, volume, *, center_container, box_size, yaw_
         if lo < 0 or hi > count or lo >= hi:
             return 'REFRESH_PLACEMENT_SUPPORT_OUTSIDE'
         bounds.append((lo, hi))
-    for x in range(*bounds[0]):
-        for y in range(*bounds[1]):
-            if any(before[key][x][y] != after[key][x][y]
-                   for key in ('state', 'surface_z_container', 'confidence')):
-                return 'REFRESH_PLACEMENT_SUPPORT_CHANGED'
+    if require_exact_surface:
+        for x in range(*bounds[0]):
+            for y in range(*bounds[1]):
+                if any(before[key][x][y] != after[key][x][y]
+                       for key in ('state', 'surface_z_container', 'confidence')):
+                    return 'REFRESH_PLACEMENT_SUPPORT_CHANGED'
     verdict = KnownFreeVolume(evidence_from_volume(volume))(
         dict(center_container=center_container, size=box_size, footprint=footprint))
     return 'REFRESH_PLACEMENT_' + verdict.upper() if verdict else None

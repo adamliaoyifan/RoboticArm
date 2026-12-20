@@ -100,10 +100,13 @@ class LatestMapFinalizer:
             if not observation():return finish('REFRESH_OBSERVATION_OR_START_CHANGED')
             scene = timing.call('baseline_read', self.read_baseline, deadline)
             if not observation():return finish('REFRESH_OBSERVATION_OR_START_CHANGED')
-            # The observer's lifecycle check permits saturated observations.
-            # It cannot attest the current elevation layer. V2 requires the
-            # complete lease before reusing a support decision.
-            if (not continuous and timing.call('source_current', self.source_current, self.source, deadline)
+            # Same metadata-only lifecycle fast path as v1 (2026-12-11 ruling):
+            # routine live-sensor updates within the same valid epoch do not
+            # force redundant Prepare recertification. For continuous v2,
+            # candidate_id seals the Prepare elevation digest and Execute
+            # always captures a fresh lease and re-runs BoundPlacementAdmission
+            # plus native certification before moving.
+            if (timing.call('source_current', self.source_current, self.source, deadline)
                     and proposal_scene_hash(scene) == self.baseline_hash):
                 if stopped():return finish('REFRESH_CANCELLED_OR_DEADLINE')
                 trace.append(('map_finalization', 'ORIGINAL_SOURCE_CURRENT', self.source.map_revision))
@@ -144,7 +147,8 @@ class LatestMapFinalizer:
                 reason = timing.call('placement_proof', recheck_placement, self.surface.record(), record,
                     fresh.volume, center_container=placed.translation,
                     box_size=plan.predicted_attachment.measured_dimensions_wdh,
-                    yaw_rad=2 * math.atan2(qz, qw))
+                    yaw_rad=2 * math.atan2(qz, qw),
+                    require_exact_surface=not (continuous and gate is not None))
                 if reason:return finish(reason)
                 candidate_id = candidate.candidate_id
                 if gate is not None:
