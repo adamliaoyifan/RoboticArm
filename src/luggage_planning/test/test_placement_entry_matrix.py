@@ -70,7 +70,7 @@ def slot(target):
         orientation_semantics='box_axis_pi',position=target.translation,quaternion_xyzw=target.quaternion_xyzw))
 
 
-def refresh_verdict(old,fresh,g,target):
+def refresh_verdict(old,fresh,g,target,admission=None):
     original=example_plan()
     settled,released,tool,entry,retreat=placement_waypoints(I,target,
         Transform(g.t_tool_box_translation,g.t_tool_box_quaternion_xyzw).inverse(),measured_height=.2)
@@ -82,7 +82,11 @@ def refresh_verdict(old,fresh,g,target):
         world_from_place_box=released,world_from_place_tool=tool,world_from_settled_box=settled,plan_digest=''))
     scenes=build_operation_scenes(old.snapshot,pickup_object_id='pickup_box',geometry=g,
         world_from_pick_box=plan.world_from_pick_box,world_from_settled_box=settled)
-    candidate=OperationCandidate('candidate',plan.world_from_pick_box,plan.world_from_pick_tool,released,tool,
+    if admission is not None:
+        from luggage_packing.continuous_support import support_candidate_id
+        plan=seal_operation_plan(replace(plan,plan_digest='',
+            candidate_id=support_candidate_id(plan.candidate_id,admission.support_params)))
+    candidate=OperationCandidate(plan.candidate_id,plan.world_from_pick_box,plan.world_from_pick_tool,released,tool,
         settled,g,scenes,plan.world_from_pick_tool,plan.world_from_pick_tool,entry,retreat)
     calls=[]
     def certify(draft,updated,**kwargs):
@@ -93,7 +97,7 @@ def refresh_verdict(old,fresh,g,target):
         original_snapshot=old.snapshot,baseline_hash=proposal_scene_hash(old.baseline),capture=lambda deadline:fresh,
         read_baseline=lambda deadline:fresh.baseline,source_current=lambda value,deadline:value==fresh.source,
         observation_current=lambda deadline:True,certification=NS(certify=certify),clock=lambda:0.)
-    inputs=NS(snapshot=old.snapshot,placement_admission=BoundPlacementAdmission(old.surface,old.volume,I,
+    inputs=NS(snapshot=old.snapshot,placement_admission=admission or BoundPlacementAdmission(old.surface,old.volume,I,
         release_gap_m=.05))
     result=finalizer.finalize(plan,candidate,inputs,30.)
     return result.plan is not None,result.reason,calls
@@ -153,7 +157,7 @@ def test_actual_entry_preserves_bound_geometry_and_phase_admission(offset,tilt,h
                 record.update(accepted=accepted,reason=reason,native_certificate_digests=calls)
             else:
                 captured=[]
-                root=NS(released=False,last_map=old,container=I,margin=0.,vertical_margin=0.,
+                root=NS(released=False,release_gap_m=.05,last_map=old,container=I,margin=0.,vertical_margin=0.,
                     record=lambda kind,data:captured.append(json.loads(data)))
                 accepted=OperationRuntimePorts.settled_admission(root,old.snapshot,g,target)
                 assert accepted==expected['accepted']

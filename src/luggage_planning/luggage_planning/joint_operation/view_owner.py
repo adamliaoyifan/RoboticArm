@@ -205,7 +205,11 @@ class PickupViewPrepareOwner:
                 'PICKUP_VIEW_TARGET','prepare_owner','joint_operation',original.request_id,
                 node.revision,'container_link','box_center','scene'))
             target=Transform(pose['position'],pose['quaternion_xyzw'])
-            if admit_placement_targets(surface,domain.box_wdh,(target,),volume=volume)!=(True,):
+            from .placement_admission import domain_support
+            policy = getattr(getattr(node, 'cpp_decision', None), 'support_settings', {})
+            support = domain_support(domain, policy, node.min_support_ratio) if policy else None
+            if admit_placement_targets(surface,domain.box_wdh,(target,),volume=volume,
+                                       support_params=support)!=(True,):
                 raise ValueError('ORIGINAL_PLACEMENT_NO_LONGER_ADMITTED')
             baseline=node._scene(deadline);baseline_hash=proposal_scene_hash(baseline)
             snapshot=build_private_snapshot(surface,baseline,node.model.model_sha256,node.container,

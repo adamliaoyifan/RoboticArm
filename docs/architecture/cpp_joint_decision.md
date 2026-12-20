@@ -56,9 +56,10 @@ clearance evidence. The optional `clearance_columns` rectangles carry the
 snapshot identity and minimum clear container Z derived from model projection
 and sensor free cells under the [stacking contract](placement.md#stacking).
 They may only complete the known area of an already supported pose. They
-supply no contact, edge proposals or new height layers. A lower face
-contributes known area only. Only faces at the bottom within 1e-9 m contribute
-contact area. Higher faces refuse the pose. A strict majority guarantees centre
+supply no contact, edge proposals or new height layers. Under the default native policy a lower
+face contributes known area only. Only faces at the bottom within 1e-9 m
+contribute contact area. See the [continuous policy](#continuous-support-wire-contract)
+for the optional settlement interval. Higher faces refuse the pose. A strict majority guarantees centre
 support, so the kernel rejects policies at or below one half. Inputs without
 a contact policy retain full coplanar support. Neither rule changes the raster
 or certifies physical flatness.
@@ -228,3 +229,15 @@ completion. The latest non-scored inputs03 diagnostic stopped at the reserved
 search deadline before completing a route. Its failed inputs and stage timings
 remain in the evidence index. Five single-scene and paired ten-box scoring,
 loading-rate parity and production integration remain unqualified in WP-M0–M2.
+
+### Continuous support wire contract
+
+For `continuous_plane_contact_v2` the Python adapter owns segmentation
+once per lease. Both admissions use the same disjoint rectangles, measured
+owner, layer ID, physical height at the source column and fit diagnostics.
+Native upper faces remain container-absolute. Invalidated columns retain
+their native blocking face without bearing authority. Floor-only rectangles
+cannot complete elevated coverage. Quotas and alternative-footprint scores
+use canonical layer identity and conservative altitude. A layer mean cannot
+authorize clearance. Hypothetical tops have no v2 measurement authority.
+The scene carries the collision identity and a separate elevation digest.

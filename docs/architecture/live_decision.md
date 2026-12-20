@@ -208,3 +208,25 @@ volume 70.69%. The historical single-sweep medians were 85.73% and
 72.02%. One separate two-view run G21 gave 86.17% and 64.29%. The
 single-box top ratio measures only the released payload and cannot qualify
 the ten-box scene. Retain the opt-in profile while coverage is unresolved.
+
+### Opt-in continuous support
+
+The measured C++ simulation path reads `ELFIN_SUPPORT_POLICY` at startup
+(default `native_horizontal_contact_v1`). Both endpoints must select
+`continuous_plane_contact_v2` and enable observer elevation statistics.
+Prepare pins the support settings, minimum ratio and measured bearing in
+the sealed candidate identity, together with the elevation evidence digest.
+Refresh reads a complete lease before reusing a support decision and
+re-evaluates the target when rebinding a lease. Execute checks the
+settings and re-admits against each captured lease even with a reusable
+collision scene. An unchanged lease cannot acquire a different elevation
+digest. Missing statistics or a mixed policy refuse admission. The
+collision content hash continues to identify native geometry alone.
+
+Both processes may supply the same JSON object in `ELFIN_SUPPORT_THRESHOLDS`.
+Unspecified limits default to 30 mm maximum predicted drop, 1 mm upper
+contact allowance, 10 mm total coplanarity span, 3 mm RMS including
+temporal variance, and one degree tilt. These experimental limits only
+classify measured support. Higher native occupancy still vetoes the pose.
+The ROS `min_support_ratio` must match on both processes. The default
+native policy at 0.6 retains the legacy candidate ID.

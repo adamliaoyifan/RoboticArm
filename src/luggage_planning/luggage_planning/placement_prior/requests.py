@@ -47,11 +47,17 @@ def _placement_surface(confirmed):
         raise ValueError('placement solver requires a centered container grid')
     if metadata.get('source') == 'observer' and metadata.get('observer_source'):
         surface['observer_source'] = metadata['observer_source']
+    if 'elevation_stats_v1' in metadata or 'elevation_evidence_digest' in metadata:
+        from luggage_mapping.surface import require_elevation_binding
+        require_elevation_binding(record, metadata)
+        surface.update(elevation_stats_v1=metadata['elevation_stats_v1'],
+                       elevation_evidence_digest=metadata['elevation_evidence_digest'])
     return surface, descriptor
 
 
 def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=None,
-                            geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.)):
+                            geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.),
+                            support_params=None):
     """Admit actual poses; optionally emit the same predicate's bounded verdict.
 
     ``on_verdict`` is synchronous evidence capture, never another permission.
@@ -61,8 +67,17 @@ def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=N
     from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
     surface, _ = _placement_surface(confirmed)
     from luggage_packing.attachment_geometry_adapter import placement_geometry
+    verifier = KnownFreeVolume(evidence_from_volume(volume))
+    params = dict(support_params or {})
+    model = None
+    if params.get('support_policy') == 'continuous_plane_contact_v2':
+        from luggage_decision_tools.input_geometry import continuous_model
+        model = continuous_model(confirmed, volume, surface, verifier, params['min_support_ratio'],
+                                 params['support_thresholds'])
+        if params.setdefault('elevation_evidence_digest', model.digest) != model.digest:
+            raise ValueError('ELEVATION_LEASE_MISMATCH')
     admission = SelectedPoseAdmission(surface, box_wdh,
-        volume_verifier=KnownFreeVolume(evidence_from_volume(volume)),
+        volume_verifier=verifier, params=params, support_model=model,
         geometry=placement_geometry(geometry) if geometry is not None else None,
         release_gap_m=release_gap_m,obstacle_margin_xyz=obstacle_margin_xyz)
     accepted = []

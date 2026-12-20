@@ -9,6 +9,7 @@ import math
 import time
 
 from luggage_mapping.source import OperationMapSource
+from luggage_packing.continuous_support import CONTINUOUS, support_candidate_id
 from luggage_packing.placement_recheck import recheck_placement
 from luggage_planning.joint_operation.contracts import seal_operation_plan
 from luggage_planning.joint_operation.planner import certificate_matches
@@ -89,15 +90,26 @@ class LatestMapFinalizer:
                         plan.identity.model_sha256) != (self.source.scene_revision, self.source.geometry_hash,
                                                        self.source.map_revision, self.snapshot.model_hash)):
                 return finish('REFRESH_ORIGINAL_IDENTITY_MISMATCH')
+            gate = getattr(inputs, 'placement_admission', None)
+            params = getattr(gate, 'support_params', {})
+            continuous = params.get('support_policy') == CONTINUOUS
+            if continuous or '|support=' in plan.candidate_id:
+                if (plan.candidate_id != support_candidate_id(plan.candidate_id, params)
+                        or gate.confirmed.identity != self.surface.identity):
+                    return finish('REFRESH_SUPPORT_IDENTITY_MISMATCH')
             if not observation():return finish('REFRESH_OBSERVATION_OR_START_CHANGED')
             scene = timing.call('baseline_read', self.read_baseline, deadline)
             if not observation():return finish('REFRESH_OBSERVATION_OR_START_CHANGED')
-            if (timing.call('source_current', self.source_current, self.source, deadline)
+            # The observer's lifecycle check permits saturated observations.
+            # It cannot attest the current elevation layer. V2 requires the
+            # complete lease before reusing a support decision.
+            if (not continuous and timing.call('source_current', self.source_current, self.source, deadline)
                     and proposal_scene_hash(scene) == self.baseline_hash):
                 if stopped():return finish('REFRESH_CANCELLED_OR_DEADLINE')
                 trace.append(('map_finalization', 'ORIGINAL_SOURCE_CURRENT', self.source.map_revision))
                 return finish('PLAN_READY', plan, self.source)
             previous = self.source
+            previous_digest = params.get('elevation_evidence_digest')
             for attempt in range(1, self.attempts + 1):
                 if stopped():return finish('REFRESH_CANCELLED_OR_DEADLINE')
                 fresh = timing.call('complete_capture', self.capture, deadline)
@@ -112,6 +124,19 @@ class LatestMapFinalizer:
                         or fresh.volume is None or fresh.volume.source != fresh.source
                         or snapshot.surface_content_hash != hashlib.sha256(fresh.surface.record_json).hexdigest()):
                     return finish('REFRESH_CAPTURE_IDENTITY_MISMATCH')
+                if continuous:
+                    digest = fresh.volume.elevation_evidence_digest
+                    if not digest or (fresh.source == previous and digest != previous_digest):
+                        return finish('REFRESH_ELEVATION_LEASE_MISMATCH')
+                    if (fresh.source == self.source and fresh.surface.identity == self.surface.identity
+                            and snapshot.identity == self.snapshot.identity
+                            and proposal_scene_hash(fresh.baseline) == self.baseline_hash
+                            and timing.call('source_current', self.source_current, fresh.source, deadline)):
+                        if not observation():return finish('REFRESH_OBSERVATION_OR_START_CHANGED')
+                        if stopped():return finish('REFRESH_CANCELLED_OR_DEADLINE')
+                        trace.append(('map_finalization', 'ORIGINAL_SUPPORT_CURRENT', digest))
+                        return finish('PLAN_READY', plan, self.source)
+                    previous_digest = digest
                 placed = snapshot.world_from_container.inverse().compose(plan.world_from_settled_box)
                 qx, qy, qz, qw = placed.quaternion_xyzw
                 if abs(qx) > 1e-6 or abs(qy) > 1e-6:
@@ -121,24 +146,30 @@ class LatestMapFinalizer:
                     box_size=plan.predicted_attachment.measured_dimensions_wdh,
                     yaw_rad=2 * math.atan2(qz, qw))
                 if reason:return finish(reason)
-                if getattr(inputs,'placement_admission',None) is not None:
+                candidate_id = candidate.candidate_id
+                if gate is not None:
                     from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
+                    settings = dict(params)
+                    settings.pop('elevation_evidence_digest', None)
+                    settings.setdefault('min_support_ratio', gate.min_support_ratio)
                     admission=BoundPlacementAdmission(fresh.surface,fresh.volume,snapshot.world_from_container,
-                        min_support_ratio=inputs.placement_admission.min_support_ratio,
+                        **settings,
                         release_gap_m=inputs.placement_admission.release_gap_m,
                         obstacle_margin_xyz=inputs.placement_admission.margin)
                     verdict=timing.call('bound_placement_proof',admission.check,plan.predicted_attachment,placed)
                     trace.append(('bound_placement_admission',verdict))
                     if not verdict['accepted']:return finish('REFRESH_'+str(verdict['reason']).upper())
+                    if continuous:
+                        candidate_id = support_candidate_id(candidate_id, admission.support_params)
                 if stopped():return finish('REFRESH_CANCELLED_OR_DEADLINE')
                 scenes = timing.call('phase_scenes', build_operation_scenes, snapshot,
                     pickup_object_id=candidate.scenes.pickup_object_id, geometry=plan.predicted_attachment,
                     world_from_pick_box=plan.world_from_pick_box,
                     world_from_settled_box=plan.world_from_settled_box)
-                refreshed = replace(candidate, scenes=scenes)
+                refreshed = replace(candidate, scenes=scenes, candidate_id=candidate_id)
                 identity = replace(plan.identity, map_revision=snapshot.map_revision,
                     snapshot_id=hashlib.sha256(repr(snapshot.identity).encode()).hexdigest())
-                draft = seal_operation_plan(replace(plan, identity=identity,
+                draft = seal_operation_plan(replace(plan, identity=identity, candidate_id=candidate_id,
                     certificate_id='pending-native-certification', plan_digest=''))
                 trace.append(('map_recertification', attempt, previous.map_revision,
                               fresh.source.map_revision, scenes.digests, draft.plan_digest))

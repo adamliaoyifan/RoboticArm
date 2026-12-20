@@ -3,6 +3,7 @@ import json
 from dataclasses import asdict
 
 from luggage_description.operation_ratios import MIN_SUPPORT_RATIO, checked_ratio
+from luggage_packing.continuous_support import CONTINUOUS, NATIVE, support_settings
 from luggage_packing.attachment_geometry_adapter import placement_geometry
 from luggage_packing.placement_volume_query import KnownFreeVolume, UnknownBlockerProbe, evidence_from_volume
 from luggage_packing.selected_pose_admission import SelectedPoseAdmission
@@ -10,14 +11,26 @@ from luggage_planning.placement_prior.requests import _placement_surface
 from .admission_replay import AdmissionReplayStore, digest, geometry_record, pose_record
 
 
+def domain_support(domain, settings, min_support_ratio):
+    params = dict(settings, min_support_ratio=min_support_ratio)
+    if settings['support_policy'] == CONTINUOUS:
+        from luggage_decision_tools.input_geometry import domain_bearing_direction
+        params['bearing_direction'] = domain_bearing_direction(
+            domain.normal_world, domain.box_quaternion_xyzw, domain.box_wdh,
+            max(domain.shape)*domain.cell_size_m)
+    return params
+
+
 class BoundPlacementAdmission:
     def __init__(self, surface, volume, world_from_container, *, release_gap_m, min_support_ratio=MIN_SUPPORT_RATIO,
+                 support_policy=NATIVE, support_thresholds=None, bearing_direction=None,
                  obstacle_margin_xyz=(0.,0.,0.), replay_store=None, request_id='', observation_id=''):
         self.min_support_ratio = checked_ratio('min_support_ratio', min_support_ratio)
         self.request_id, self.observation_id = request_id, observation_id
         self.observation_needs = []
         self.post_release_no_extra_views = bool(getattr(volume, 'cargo_geometry_json', ()))
         self.confirmed = surface
+        self._volume = volume
         self.surface = None
         self._volume_evidence = evidence_from_volume(volume)
         self.volume = KnownFreeVolume(self._volume_evidence)
@@ -29,6 +42,22 @@ class BoundPlacementAdmission:
         self._map_revision = None
         self.replay_store = (replay_store if isinstance(replay_store,AdmissionReplayStore) else
             AdmissionReplayStore(replay_store,request_id=request_id) if replay_store is not None else None)
+
+        self.pin_support(support_policy, support_thresholds, bearing_direction)
+
+    def pin_support(self, support_policy, support_thresholds=None, bearing_direction=None):
+        if self._snapshot_sha256 is not None or getattr(self, 'support_model', None) is not None:
+            raise ValueError('SUPPORT_ALREADY_PINNED')
+        self.support_params = dict(support_settings(support_policy, support_thresholds),
+                                   min_support_ratio=self.min_support_ratio)
+        self.support_model = None
+        if support_policy == CONTINUOUS:
+            from luggage_decision_tools.input_geometry import continuous_model
+            self.surface, _ = _placement_surface(self.confirmed)
+            self.support_model = continuous_model(self.confirmed, self._volume, self.surface, self.volume,
+                self.min_support_ratio, self.support_params['support_thresholds'])
+            self.support_params.update(bearing_direction=bearing_direction,
+                                       elevation_evidence_digest=self.support_model.digest)
 
     def for_release(self, gap):
         # Reuse frozen observation evidence, never a verdict for another gap.
@@ -50,15 +79,17 @@ class BoundPlacementAdmission:
                 confirmation=json.loads(self.confirmed.confirmation_json),
                 surface_identity=self.confirmed.identity, map_source=self._source,
                 world_from_container=pose_record(self.container))
+            if self.support_model is not None:
+                snapshot['support_params'] = self.support_params
             self._snapshot_sha256 = (self.replay_store.put(snapshot) if self.replay_store else digest(snapshot))
             self._map_revision = confirmed_record['map_revision']
         geometry_digest = geometry.digest()
         if geometry_digest!=self._geometry_digest:
-            support = self._admission.support if self._admission is not None else None
+            support = self._admission.support if self._admission is not None else self.support_model
             self._admission = SelectedPoseAdmission(self.surface,geometry.measured_dimensions_wdh,
                 volume_verifier=self.volume,geometry=placement_geometry(geometry),
                 release_gap_m=self.release_gap_m,obstacle_margin_xyz=self.margin,
-                params={'min_support_ratio': self.min_support_ratio}, support_model=support)
+                params=self.support_params, support_model=support)
             self._geometry_digest=geometry_digest
         detail = self._admission.pose_verdict(target.translation, target.quaternion_xyzw)
         # A first-failure unknown verdict alone cannot authorize observation:
@@ -71,7 +102,7 @@ class BoundPlacementAdmission:
             diagnostic = SelectedPoseAdmission(self.surface, geometry.measured_dimensions_wdh,
                 volume_verifier=probe, geometry=placement_geometry(geometry),
                 release_gap_m=self.release_gap_m, obstacle_margin_xyz=self.margin,
-                params={'min_support_ratio': self.min_support_ratio}, support_model=self._admission.support)
+                params=self.support_params, support_model=self._admission.support)
             after = diagnostic.pose_verdict(target.translation, target.quaternion_xyzw)
             if after.get('accepted') and probe.complete and probe.keys:
                 from .container_observation import ContainerObservationNeed

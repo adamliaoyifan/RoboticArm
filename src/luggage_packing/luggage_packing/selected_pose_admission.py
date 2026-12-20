@@ -5,6 +5,8 @@ snapping it, and is also used by the production search query. Volume evidence
 must have been bound to the same surface by the caller.
 """
 import math
+from dataclasses import asdict
+from luggage_packing.continuous_support import CONTINUOUS, NATIVE, ContinuousPlaneContact
 
 from luggage_packing.placement_solver import (
     _default_params, _resolved_hull_margin, _hull_legal,
@@ -17,7 +19,7 @@ from luggage_packing.horizontal_contact_support import HorizontalContactSupport
 class SelectedPoseAdmission:
     def __init__(self, surface, box_size, *, volume_verifier, params=None, placed_aabbs=(),
                  geometry=None, release_gap_m=0., obstacle_margin_xyz=(0.,0.,0.),
-                 support_model=None):
+                 support_model=None, support_policy=None):
         self.surface, self.size = surface, tuple(map(float, box_size))
         if len(self.size) != 3 or min(self.size) <= 0 or not all(map(math.isfinite, self.size)):
             raise ValueError('positive finite box dimensions required')
@@ -29,9 +31,23 @@ class SelectedPoseAdmission:
         # Prefix integrals depend on the pinned surface, not the attachment.
         # Footprint, bottom and threshold remain part of each support query.
         levels = getattr(self.volume, 'clearance_levels', None)
-        if support_model is not None and (type(support_model) is not HorizontalContactSupport
-                                          or support_model.surface is not surface
-                                          or support_model.clearance is not levels):
+        policy = self.cfg.get('support_policy', support_policy or NATIVE)
+        if support_policy is not None and support_policy != policy:
+            raise ValueError('SUPPORT_POLICY_MISMATCH')
+        if policy == CONTINUOUS:
+            if (type(support_model) is not ContinuousPlaneContact
+                    or not surface.get('elevation_stats_v1')
+                    or support_model.digest != surface.get('elevation_evidence_digest')
+                    or self.cfg.get('elevation_evidence_digest', support_model.digest) != support_model.digest
+                    or self.cfg.get('support_thresholds', asdict(support_model.thresholds))
+                    != asdict(support_model.thresholds)
+                    or self.cfg['min_support_ratio'] != support_model.min_support_ratio):
+                raise ValueError('VERIFIED_ELEVATION_REQUIRED')
+            self.cfg.update(support_policy=policy, elevation_evidence_digest=support_model.digest,
+                            support_thresholds=asdict(support_model.thresholds))
+        elif policy != NATIVE or (support_model is not None and type(support_model) is not HorizontalContactSupport):
+            raise ValueError('SAME_SURFACE_SUPPORT_REQUIRED')
+        if support_model is not None and (support_model.surface is not surface or support_model.clearance is not levels):
             raise ValueError('SAME_SURFACE_SUPPORT_REQUIRED')
         self.support = support_model if support_model is not None else HorizontalContactSupport(surface, clearance=levels)
         self.origin_xy_container = self.support.origin_xy_container
@@ -120,6 +136,10 @@ class SelectedPoseAdmission:
             detail.update({key: value for key, value in support.items() if key != 'reason'})
         if support['reason']:
             return support['reason']
+        if self.cfg.get('support_policy') == CONTINUOUS:
+            reason = self.support.direction_verdict(support, candidate['heading_theta'], cfg.get('bearing_direction'))
+            if reason:
+                return reason
         reason, _ = placement_constraint_verdict(candidate, surface['inner_size'][2],
             placed_aabbs=self.placed, inner_size=surface['inner_size'],
             smallest_size=self.size, hull=self.hull, floor_z=self.hull.floor_z,

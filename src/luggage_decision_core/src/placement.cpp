@@ -187,7 +187,8 @@ double remaining_footprints(const SceneGeometry& scene, const Placement& selecte
   std::vector<Bounds> alternatives;
   for (const auto& other : batch.placements) {
     const auto& a=other.envelope;
-    if (std::abs(a.lower.z()-b.lower.z())>contact_epsilon_m) continue;
+    if (other.layer_id!=selected.layer_id ||
+        std::abs(a.lower.z()-b.lower.z())>contact_epsilon_m) continue;
     if ((a.lower.head<2>().array()<shadow.upper.head<2>().array()).all() &&
         (a.upper.head<2>().array()>shadow.lower.head<2>().array()).all()) continue;
     alternatives.push_back(a);
@@ -211,15 +212,20 @@ void forecast_placement(SceneGeometry& scene,const Binding& binding,
   next.reserve(scene.supports.size()+4);
   std::vector<SupportPatch> visible;
   if ((top.upper.head<2>().array()>top.lower.head<2>().array()).all()) {
-    visible.push_back({top,top.upper.z(),false,"hypothetical:"+p.box_id,true});
-    if (carried_direction) {
+    SupportPatch forecast;
+    forecast.bounds=top;
+    forecast.z_container=top.upper.z();
+    forecast.authority="hypothetical:"+p.box_id;
+    forecast.predicted=true;
+    visible.push_back(std::move(forecast));
+    if (carried_direction && scene.support_policy==native_support) {
       // The patch records the surface's end direction in the container
       // frame: the carried body direction turned by the placement yaw.
       const double yaw=std::atan2(p.container_from_box.linear()(1,0),
                                   p.container_from_box.linear()(0,0));
       visible.back().measured_direction=DirectionEvidence{
           wrap_angle(yaw+carried_direction->yaw_rad),carried_direction->kind,
-          carried_direction->uncertainty_rad,carried_direction->confidence};
+          carried_direction->uncertainty_rad,0.};
     }
   }
   for (auto& patch : scene.supports) {
@@ -234,6 +240,81 @@ void forecast_placement(SceneGeometry& scene,const Binding& binding,
   }
   next.insert(next.end(),visible.begin(),visible.end());
   scene.supports=std::move(next);
+}
+namespace {
+bool alternates(const DirectionEvidence& carried, double yaw, const SupportPatch& patch) {
+  if (!patch.measured_direction) return false;
+  const auto& prior=*patch.measured_direction;
+  const double tolerance=carried.uncertainty_rad+prior.uncertainty_rad;
+  const double separation=std::abs(wrap_angle(wrap_angle(yaw+carried.yaw_rad)-prior.yaw_rad));
+  return tolerance<pi/2. && pi-separation<=tolerance+1e-12;
+}
+
+int layer_of(const SceneGeometry& scene,const SupportPatch& patch) {
+  if (patch.predicted || !patch.observed || patch.authority!=scene.identity || patch.non_bearing)
+    return -1;
+  if (patch.z_container==scene.hull.lower.z()) return 0;
+  return patch.physical ? patch.physical->layer_id : -1;
+}
+
+bool continuous_contact(const SceneGeometry& scene,const Box& box,Placement& placement) {
+  const auto& b=placement.envelope;
+  const double bottom=b.lower.z();
+  const bool raised=bottom>scene.hull.lower.z()+contact_epsilon_m;
+  const double footprint=(b.upper-b.lower).head<2>().prod();
+  const auto& limits=scene.support_thresholds;
+  if (scene.elevation_evidence_digest.empty() || scene.min_support_ratio<.6 ||
+      (raised && !box.bearing_direction)) return false;
+  const double yaw=std::atan2(placement.container_from_box.linear()(1,0),
+                              placement.container_from_box.linear()(0,0));
+  auto clipped_area=[&](const Bounds& bounds) {
+    const Vector3 d=b.upper.cwiseMin(bounds.upper)-b.lower.cwiseMax(bounds.lower);
+    return d.x()>1e-12 && d.y()>1e-12 ? d.x()*d.y() : 0.;
+  };
+  struct Layer {double area=0.; bool directed=true;};
+  std::map<int,Layer> contact;
+  double known=0.;
+  for (const auto& patch : scene.supports) {
+    const double area=clipped_area(patch.bounds);
+    if (!area) continue;
+    if (patch.z_container>bottom+contact_epsilon_m) return false;
+    if (!patch.observed || patch.predicted || patch.authority!=scene.identity ||
+        (raised && patch.floor_only)) continue;
+    known+=area;
+    const int id=layer_of(scene,patch);
+    if (id<0 || raised!=(id>0)) continue;
+    if (raised) {
+      const auto& p=*patch.physical;
+      const double drop=bottom-p.physical_z_container;
+      if (drop>limits.max_predicted_settlement_m+1e-12 || drop< -limits.contact_upper_epsilon_m-1e-12 ||
+          p.plane_rms_m>limits.max_plane_rms_m || p.tilt_rad>limits.max_plane_tilt_rad) continue;
+    }
+    auto& layer=contact[id];
+    layer.area+=area;
+    if (raised && layer.directed) layer.directed=alternates(*box.bearing_direction,yaw,patch);
+  }
+  if (raised) {
+    for (const auto& column : scene.clearance_columns) {
+      const double area=clipped_area(column);
+      if (area && column.lower.z()>bottom+1e-12) return false;
+      known+=area;
+    }
+    if (known<footprint*(1.-1e-12)) return false;
+  }
+  // The wire adapter verifies pairwise disjointness. A single layer must
+  // independently supply a strict majority, proving convex centre support.
+  for (const auto& [id,layer] : contact) {
+    const double ratio=layer.area/footprint;
+    if (!layer.directed || ratio<scene.min_support_ratio-1e-9) continue;
+    placement.layer_id=id;
+    placement.support_ratio=ratio>=1.-1e-12 ? 1. : ratio;
+    placement.support_authority=scene.identity+";";
+    placement.elevation_evidence_digest=scene.elevation_evidence_digest;
+    placement.stack_alternated=raised;
+    return true;
+  }
+  return false;
+}
 }
 bool PlacementRegions::admit(const SceneGeometry& scene, const Box& box, Placement& placement) const {
   const auto& b=placement.envelope;
@@ -278,6 +359,8 @@ bool PlacementRegions::admit(const SceneGeometry& scene, const Box& box, Placeme
     placement.admissible_gaps_m=std::move(clear);
   }
   placement.support_authority.clear();
+  if (scene.support_policy==continuous_support) return continuous_contact(scene,box,placement);
+  if (scene.support_policy!=native_support) return false;
   std::vector<Bounds> contact, known;
   std::vector<const SupportPatch*> contact_sources;
   for (const auto& patch : scene.supports) {
@@ -301,15 +384,10 @@ bool PlacementRegions::admit(const SceneGeometry& scene, const Box& box, Placeme
     const auto& carried=*box.bearing_direction;
     const double yaw=std::atan2(placement.container_from_box.linear()(1,0),
                                 placement.container_from_box.linear()(0,0));
-    const double placed_end=wrap_angle(yaw+carried.yaw_rad);
-    for (const auto* patch : contact_sources) {
-      if (!patch->measured_direction) return false;
-      const auto& prior=*patch->measured_direction;
-      const double tolerance=carried.uncertainty_rad+prior.uncertainty_rad;
-      const double separation=std::abs(wrap_angle(placed_end-prior.yaw_rad));
-      if (tolerance>=pi/2. || pi-separation>tolerance+1e-12) return false;
-    }
-    placement.stack_alternated=true;
+    for (const auto* patch : contact_sources)
+      if (!alternates(carried,yaw,*patch)) return false;
+    placement.stack_alternated=std::all_of(contact_sources.begin(),contact_sources.end(),
+        [](const auto* patch){return patch->observed && !patch->predicted;});
     // A model column supplies no contact. Its first independently free
     // lower face must be at or below the bottom even with full support.
     for (const auto& patch : scene.clearance_columns) {
@@ -337,17 +415,34 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
   require_box(box);
   if (scene.identity.empty() || limit == 0) throw std::invalid_argument("INVALID_SCENE_OR_CAPACITY");
   PlacementBatch result;
-  std::set<double> layers;
-  for (const auto& patch : scene.supports) if (patch.usable()) layers.insert(patch.z_container);
+  const bool continuous=scene.support_policy==continuous_support;
+  std::set<std::pair<double,int>> layers;
+  // Enumerate one conservative upper face per physical layer, never the
+  // arithmetic mean. Exact faces are retained for every admission check.
+  if (continuous) {
+    std::map<int,double> ceilings;
+    for (const auto& patch : scene.supports) {
+      int id=layer_of(scene,patch);
+      if (id<0) continue;
+      auto& z=ceilings.try_emplace(id,patch.z_container).first->second;
+      z=std::max(z,patch.z_container);
+    }
+    for (auto [id,z] : ceilings) layers.emplace(z,id);
+  } else {
+    for (const auto& patch : scene.supports) if (patch.usable()) layers.emplace(patch.z_container,-1);
+  }
   const auto original_layers=layers.size();
   // Only divide the quota among heights that could cover a footprint.
   // Sum is an upper bound. Admission still checks the actual union.
   const double half_height=box.dimensions_wdh.z()/2.;
   for (auto it=layers.begin();it!=layers.end();) {
-    const double bottom=(*it+half_height)-half_height;
+    const double bottom=(it->first+half_height)-half_height;
     double area=0.;
     for (const auto& patch : scene.supports) {
-      if (!patch.usable() || patch.authority.empty() || std::abs(patch.z_container-bottom)>contact_epsilon_m) continue;
+      if (continuous) {
+        if (layer_of(scene,patch)!=it->second) continue;
+      } else if (!patch.usable() || patch.authority.empty() ||
+                 std::abs(patch.z_container-bottom)>contact_epsilon_m) continue;
       const Vector3 size=patch.bounds.upper-patch.bounds.lower;
       area+=std::max(0.,size.x())*std::max(0.,size.y());
     }
@@ -361,16 +456,16 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
   std::vector<Placement> alternatives;
   // Enumerate independently by actual support height. An upper source can never hide floor candidates.
   SceneGeometry layer=scene;
-  for (double z : layers) {
+  for (auto [z,id] : layers) {
     if (result.placements.size()==limit) {result.truncated=true;break;}
-    if (scene.min_support_ratio==1.) layer.supports.clear();
+    if (!continuous && scene.min_support_ratio==1.) layer.supports.clear();
     layer.blocked.clear();
     const double bottom=(z+half_height)-half_height;
     double gap_top=.05;
     if (!release_gap_candidates_m.empty())
       gap_top=*std::max_element(release_gap_candidates_m.begin(),release_gap_candidates_m.end());
     const double top=(z+half_height)+half_height+gap_top;
-    if (scene.min_support_ratio==1.)
+    if (!continuous && scene.min_support_ratio==1.)
       for (const auto& patch : scene.supports)
         if (patch.usable() && !patch.authority.empty() && std::abs(patch.z_container-bottom)<=contact_epsilon_m)
           layer.supports.push_back(patch);
@@ -402,7 +497,8 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
       };
       for (const auto& old : scene.placed) add_edges(old.bounds);
       for (const auto& support : scene.supports)
-        if (support.usable() && support.z_container==z) add_edges(support.bounds);
+        if (continuous ? layer_of(scene,support)==id : support.usable() && support.z_container==z)
+          add_edges(support.bounds);
       // Wrist reach is only an outer bound. Reserve distinct lanes and
       // fallback depths so a row of near-identical IK failures cannot fill the beam.
       const bool spare_lanes=deep_first && scene.min_support_ratio<1. && scene.release_reach;
@@ -426,7 +522,7 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
           p.envelope={Vector3(x-size.x()/2.,y-size.y()/2.,z),
                       Vector3(x+size.x()/2.,y+size.y()/2.,z+size.z())};
           ++result.considered;
-          if (!admit(layer,box,p)) {++result.rejected;continue;}
+          if (!admit(layer,box,p) || p.layer_id!=id) {++result.rejected;continue;}
           // Capacity belongs to usable (placement, contact) combinations. Nominal
           // wall-flush boxes whose conservative payload envelopes all collide must
           // not consume the region quota and hide the interior representatives.

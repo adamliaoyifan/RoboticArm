@@ -92,7 +92,11 @@ class PickupViewExecutionPorts:
         pose=pose_from_message(placement,'slot',BoundaryContext('PICKUP_VIEW_TARGET','prepare_owner',
             'joint_operation',self.plan.task_request_id,self.base.revision,'container_link','box_center','scene'))
         target=Transform(pose['position'],pose['quaternion_xyzw'])
-        if admit_placement_targets(current.surface,self.domain.box_wdh,(target,),volume=current.volume)!=(True,):
+        from .placement_admission import domain_support
+        policy = getattr(self.base, 'support_settings', {})
+        support = domain_support(self.domain, policy, self.base.min_support_ratio) if policy else None
+        if admit_placement_targets(current.surface,self.domain.box_wdh,(target,),volume=current.volume,
+                                   support_params=support)!=(True,):
             raise ValueError('PICKUP_VIEW_ORIGINAL_TARGET_REFUSED')
         derived=pickup_view_scene(snapshot,self.domain,self.base.pickup_id,admit_static_scene=self.static_world.admit)
         self.parent.record('pickup_view_current_scene',derived.scene_cdr)

@@ -229,9 +229,9 @@ are `occupied` (commit rasterized as `SOURCE_GEOMETRY`, or sensor-occupied
 once depth integration exists). Face contact with a placed AABB is allowed;
 positive-volume overlap is a capacity reject.
 
-The production `placement_query` and `SelectedPoseAdmission` share one
-`HorizontalContactSupport` calculation. A horizontal stack candidate is feasible
-when:
+By default `placement_query` and `SelectedPoseAdmission` share one
+`HorizontalContactSupport` calculation. The optional
+[continuous policy](#continuous-physical-support) changes raised contact estimation. The native policy requires all of the following.
 
 - every positively overlapped column above the floor has a known surface or
   independent clearance evidence as specified below;
@@ -1025,3 +1025,22 @@ root attribution is report-only and included in its measured accounting interval
 Connection paths use immutable bytes-backed binary64 rows. Search traces seal
 only recursively immutable builtin rows into internal blocks; mutable rows keep
 original aliases. Public plan/trace materialization preserves values and order.
+
+### Continuous physical support
+
+The default remains `native_horizontal_contact_v1`. The opt-in
+`continuous_plane_contact_v2` separates the issued collision bottom from
+the fitted physical plane and a bounded predicted vertical drop. Python
+receives the bottom relative to the interior floor and compares it with
+container-absolute patches after adding the floor once. A drop estimate
+never moves the box, changes a voxel or shrinks a retained solid.
+
+The observer lease supplies verified elevation statistics. Only valid
+sensor-occupied columns on connected, uniquely attributed tops can earn
+raised contact. Fit a robust plane within bounded height spans, retain
+measured inliers only and cluster their predicted heights by a fixed
+lower anchor. One layer must independently cover the required fraction
+of the nominal footprint with clipped, disjoint patches. A strict majority
+proves centre inclusion. All contributing directions must alternate.
+Unknown space, higher native faces, model clearance and exact cargo and
+release collision checks remain independent vetoes.

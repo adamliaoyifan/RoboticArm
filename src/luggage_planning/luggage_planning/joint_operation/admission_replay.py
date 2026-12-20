@@ -166,8 +166,30 @@ def prepare_replay(record, snapshot):
                  'release_conservative_rotation_container'):
         if canonical(inputs[name])!=canonical(exact[name]):
             raise ValueError('REPLAY_TRANSFORM_OR_PHASE_MISMATCH:'+name)
+    verifier = KnownFreeVolume(snapshot['volume'])
+    model = None
+    params = inputs['solver_params']
+    if params.get('support_policy') == 'continuous_plane_contact_v2' or 'support_params' in snapshot:
+        from luggage_mapping.snapshot import MapVolume
+        from luggage_mapping.source import OperationMapSource
+        from luggage_mapping.surface import ConfirmedSurface
+        from luggage_decision_tools.input_geometry import continuous_model
+        from luggage_planning.placement_prior.requests import _placement_surface
+        settings = snapshot['support_params']
+        if any(params[k] != value for k, value in settings.items()):
+            raise ValueError('REPLAY_SUPPORT_POLICY_MISMATCH')
+        confirmed = ConfirmedSurface(snapshot['confirmed_record_json'], b'', snapshot['confirmation_json'])
+        if canonical(_placement_surface(confirmed)[0]) != canonical(snapshot['surface']):
+            raise ValueError('REPLAY_SUPPORT_SURFACE_MISMATCH')
+        evidence = snapshot['volume']
+        volume = MapVolume(OperationMapSource(**snapshot['map_source']), verifier.resolution,
+            verifier.origin, verifier.dimensions, evidence['states'], tuple(evidence['active']),
+            evidence['evidence_sources'], tuple(evidence['cargo_geometry_json']),
+            elevation_evidence_digest=settings['elevation_evidence_digest'])
+        model = continuous_model(confirmed, volume, snapshot['surface'], verifier,
+                                 settings['min_support_ratio'], settings['support_thresholds'])
     gate = SelectedPoseAdmission(snapshot['surface'],geometry.measured_dimensions_wdh,
-        volume_verifier=KnownFreeVolume(snapshot['volume']), params=inputs['solver_params'],
+        volume_verifier=verifier, params=params, support_model=model,
         geometry=placement_geometry(geometry), release_gap_m=inputs['release_gap_m'],
         obstacle_margin_xyz=inputs['obstacle_margin_xyz'])
     return gate, target

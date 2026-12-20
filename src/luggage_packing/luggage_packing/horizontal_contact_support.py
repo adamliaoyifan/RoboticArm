@@ -84,13 +84,17 @@ class HorizontalContactSupport:
             self._last_key = key
         return self._last_result
 
-    def _evaluate(self, center, footprint, bottom, min_ratio):
+    def _grid_bounds(self, center, footprint):
         lower = [(center[a]-footprint[a]/2-self.origin_xy_container[a])/self.resolution
                  for a in range(2)]
         upper = [(center[a]+footprint[a]/2-self.origin_xy_container[a])/self.resolution
                  for a in range(2)]
         first = [math.floor(v+1e-9) for v in lower]
         stop = [math.ceil(v-1e-9) for v in upper]
+        return lower, upper, first, stop
+
+    def _native_checks(self, center, footprint, bottom, min_ratio):
+        lower, upper, first, stop = self._grid_bounds(center, footprint)
         result = dict(support_model='native_horizontal_contact_v1',
             contact_height_numeric_epsilon_m=HEIGHT_NUMERIC_EPSILON_M,
             physical_flatness='not_established_by_native_grid',
@@ -99,7 +103,7 @@ class HorizontalContactSupport:
         if any(first[a] < 0 or stop[a] > self.shape[a] for a in range(2)):
             result['reason'] = 'outside_hull'
             return result
-        contact, prefix, penetration = self._layer(bottom)
+        _, prefix, penetration = self._layer(bottom)
         penetrating = self._count(penetration, first, stop)
         unknown = self._count(self.unknown_prefix, first, stop)
         total = math.prod(upper[a]-lower[a] for a in range(2))
@@ -124,7 +128,14 @@ class HorizontalContactSupport:
             result['reason'] = 'edge_occupied_overlap'
         elif unknown and abs(bottom) > HEIGHT_NUMERIC_EPSILON_M:
             result['reason'] = 'unknown_above_floor'
-        elif ratio < min_ratio-1e-9:
+        return result
+
+    def _evaluate(self, center, footprint, bottom, min_ratio):
+        result = self._native_checks(center, footprint, bottom, min_ratio)
+        if result['reason']:
+            return result
+        ratio = result['support_ratio']
+        if ratio < min_ratio-1e-9:
             result['reason'] = 'insufficient_support'
         else:
             # A line through the centre divides this rectangle into equal
@@ -134,7 +145,8 @@ class HorizontalContactSupport:
             if ratio > .5+1e-9:
                 inside, method = True, 'greater_than_half_footprint_area'
             else:
-                inside = self._centre_in_contact_polygon(contact, first, stop, lower, upper)
+                lower, upper, first, stop = self._grid_bounds(center, footprint)
+                inside = self._centre_in_contact_polygon(self._layer(bottom)[0], first, stop, lower, upper)
                 method = 'clipped_contact_polygon'
             result.update(centre_in_support_polygon=inside, centre_support_method=method)
             if not inside:

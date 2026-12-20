@@ -73,6 +73,9 @@ def geometry_dto(fixture):
     return observed_geometry(load_scene_tf_config(fixture['launch']['resolved']['scene_tf_config']),
                              fixture['snapshot'], fixture['raw_scene'],
                              min_support_ratio=replay_ratios(fixture['launch']).min_support_ratio,
+                             support_policy=fixture['launch']['resolved'].get(
+                                 'support_policy', 'native_horizontal_contact_v1'),
+                             support_thresholds=fixture['launch']['resolved'].get('support_thresholds'),
                              eval_placement_inset_m=fixture['launch']['resolved'].get(
                                  'eval_placement_inset_m', 0.))
 
@@ -231,8 +234,51 @@ def placed_directions(records, surface, confirmation, min_support_ratio):
     return result
 
 
+def placed_boxes(records):
+    placed=[]
+    for item in records:
+        position,orientation=item.collision_pose
+        collision=dict(pose=dict(translation=position,quaternion_xyzw=orientation),
+                       dimensions=item.geometry.collision_dimensions_wdh,
+                       version=item.geometry.version,digest=item.geometry.digest())
+        centre,quat=item.nominal_translation,item.nominal_quaternion_xyzw
+        half=np.abs(Rotation.from_quat(quat).as_matrix())@np.asarray(item.geometry.nominal_dimensions_wdh)/2.
+        placed.append(dict(id=item.geometry.object_id,collision=collision,
+                           lower=(np.asarray(centre)-half).tolist(),upper=(np.asarray(centre)+half).tolist()))
+    return placed
+
+
+def continuous_model(confirmed, volume, surface, verifier, min_support_ratio, support_thresholds):
+    """Adapt one verified observer lease, shared by the wire and bound predicate."""
+    from luggage_mapping.surface import require_elevation_binding
+    from luggage_description.container_geometry import normalize_descriptor
+    from luggage_packing.continuous_support import (
+        ContinuousPlaneContact, SupportThresholds, physical_patches)
+    if (not getattr(volume, 'elevation_evidence_digest', '') or not surface.get('elevation_stats_v1')
+            or volume.elevation_evidence_digest != surface.get('elevation_evidence_digest')
+            or surface.get('observer_source') != asdict(volume.source)):
+        raise ValueError('VERIFIED_ELEVATION_REQUIRED')
+    record = confirmed.record()
+    metadata = confirmed.confirmation()
+    require_elevation_binding(record, metadata, volume)
+    if metadata['elevation_stats_v1'] != surface['elevation_stats_v1']:
+        raise ValueError('SUPPORT_SNAPSHOT_MISMATCH')
+    thresholds = SupportThresholds(**support_thresholds)
+    records = verifier.cargo.records
+    directions = placed_directions(records, record, surface, min_support_ratio)
+    hull = normalize_descriptor(surface['geometry_descriptor'])
+    patches = list(floor_contacts(record, volume, hull))
+    patches.extend(physical_patches(dict(record, elevation_stats_v1=metadata['elevation_stats_v1']),
+                                   volume, placed_boxes(records), directions, thresholds,
+                                   rectangles, DIRECTION_ATTRIBUTION_Z_SLACK_M))
+    return ContinuousPlaneContact(surface, clearance=verifier.clearance_levels,
+                                  patches=patches, thresholds=thresholds,
+                                  min_support_ratio=checked_ratio('min_support_ratio', min_support_ratio))
+
+
 def observed_geometry(config, snapshot, raw_scene, *, min_support_ratio=MIN_SUPPORT_RATIO,
-                      eval_placement_inset_m=0.):
+                      eval_placement_inset_m=0., support_policy='native_horizontal_contact_v1',
+                      support_thresholds=None, support_model=None):
     from luggage_description.scene_tf_config_utils import world_transform
     from luggage_description.container_geometry import descriptor_from_scene_config,require_horizontal_rotation
     from luggage_packing.cargo_constraints import CargoConstraints
@@ -250,18 +296,34 @@ def observed_geometry(config, snapshot, raw_scene, *, min_support_ratio=MIN_SUPP
     if volume.source!=snapshot.source:
         raise ValueError('CARGO_SNAPSHOT_SOURCE_MISMATCH')
     surface=snapshot.surface.record();r=float(surface['resolution_m']);origin=surface['origin_xy_container']
-    calibrated = (snapshot.source.producer == 'observer' and
-                  snapshot.surface.confirmation().get('lidar_floor_range_error_m'))
-    admitted = ('occupied',) if calibrated else ('free', 'occupied')
-    values=[]
-    for heights,states,confidence in zip(surface['surface_z_container'],surface['state'],surface['confidence']):
-        values.append([float(h) if h is not None and math.isfinite(h) and state in admitted and source=='sensor' else None
-                       for h,state,source in zip(heights,states,confidence)])
-    supports=[dict(lower=[origin[0]+x0*r,origin[1]+y0*r,z],upper=[origin[0]+x1*r,origin[1]+y1*r,z],
-                   z_container=z,observed=True,authority=snapshot.source.content_sha256)
-              for x0,x1,y0,y1,z in rectangles(values)]
-    if calibrated:
-        supports.extend(floor_contacts(surface, volume, hull))
+    from luggage_packing.continuous_support import CONTINUOUS, support_settings
+    settings = support_settings(support_policy, support_thresholds)
+    if support_policy == CONTINUOUS:
+        if support_model is None:
+            from luggage_planning.placement_prior.requests import _placement_surface
+            from luggage_packing.placement_volume_query import KnownFreeVolume
+            support_model = continuous_model(snapshot.surface, volume, _placement_surface(snapshot.surface)[0],
+                KnownFreeVolume(evidence_from_volume(volume)), min_support_ratio, settings['support_thresholds'])
+        if (support_model.digest != volume.elevation_evidence_digest
+                or support_model.surface['observer_source'] != asdict(snapshot.source)
+                or asdict(support_model.thresholds) != settings['support_thresholds']
+                or support_model.min_support_ratio != min_support_ratio):
+            raise ValueError('SUPPORT_SNAPSHOT_MISMATCH')
+    elif support_model is not None:
+        raise ValueError('INVALID_SUPPORT_POLICY')
+    else:
+        calibrated = (snapshot.source.producer == 'observer' and
+                      snapshot.surface.confirmation().get('lidar_floor_range_error_m'))
+        admitted = ('occupied',) if calibrated else ('free', 'occupied')
+        values=[]
+        for heights,states,confidence in zip(surface['surface_z_container'],surface['state'],surface['confidence']):
+            values.append([float(h) if h is not None and math.isfinite(h) and state in admitted and source=='sensor' else None
+                           for h,state,source in zip(heights,states,confidence)])
+        supports=[dict(lower=[origin[0]+x0*r,origin[1]+y0*r,z],upper=[origin[0]+x1*r,origin[1]+y1*r,z],
+                       z_container=z,observed=True,authority=snapshot.source.content_sha256)
+                  for x0,x1,y0,y1,z in rectangles(values)]
+        if calibrated:
+            supports.extend(floor_contacts(surface, volume, hull))
     # Unknown/inactive cells inside the declared hull remain blockers. Run-length
     # encoding is exact and is not a geometric inference or a prior-free claim.
     nx,ny,nz=volume.dimensions_xyz;vr=volume.resolution_m;vo=np.asarray(volume.origin_container)
@@ -280,17 +342,10 @@ def observed_geometry(config, snapshot, raw_scene, *, min_support_ratio=MIN_SUPP
         for y0,y1,x0,x1,_ in rectangles(mask):
             low=vo+np.array([x0,y0,iz])*vr;high=vo+np.array([x1,y1,iz+1])*vr
             blocked.append(dict(lower=low.tolist(),upper=high.tolist()))
-    placed=[]
-    for item in cargo.records:
-        position,orientation=item.collision_pose
-        collision=dict(pose=dict(translation=position,quaternion_xyzw=orientation),
-                       dimensions=item.geometry.collision_dimensions_wdh,
-                       version=item.geometry.version,digest=item.geometry.digest())
-        centre,quat=item.nominal_translation,item.nominal_quaternion_xyzw
-        half=np.abs(Rotation.from_quat(quat).as_matrix())@np.asarray(item.geometry.nominal_dimensions_wdh)/2.
-        placed.append(dict(id=item.geometry.object_id,collision=collision,
-                           lower=(np.asarray(centre)-half).tolist(),upper=(np.asarray(centre)+half).tolist()))
-    if placed:
+    placed = placed_boxes(cargo.records)
+    if support_model is not None:
+        supports = list(support_model.patches)
+    elif placed:
         directions = placed_directions(cargo.records, surface, snapshot.surface.confirmation(),
                                        min_support_ratio)
         stamp_measured_directions(supports, placed, directions, r)
@@ -310,6 +365,8 @@ def observed_geometry(config, snapshot, raw_scene, *, min_support_ratio=MIN_SUPP
         min_support_ratio=checked_ratio('min_support_ratio', min_support_ratio),
         hull_margin_m=_resolved_hull_margin(safety,r),top_clearance_m=safety['clearance_margin'],
         eval_placement_inset_m=checked_inset(eval_placement_inset_m))
+    if support_model is not None:
+        result.update(**settings, elevation_evidence_digest=support_model.digest)
     if placed:
         result['cargo_scene_sha256']=sha256(raw_scene)
         if 'observer_source' in evidence:

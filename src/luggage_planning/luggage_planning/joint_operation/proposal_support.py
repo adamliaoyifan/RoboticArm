@@ -8,16 +8,24 @@ import math
 import numpy as np
 
 from luggage_description.container_geometry import normalize_descriptor
+from luggage_packing.continuous_support import CONTINUOUS, NATIVE, ContinuousPlaneContact
 from luggage_packing.horizontal_contact_support import HorizontalContactSupport
 from luggage_description.operation_ratios import MIN_SUPPORT_RATIO, checked_ratio
 from luggage_planning.placement_prior.contracts import Transform
 
 
 class ProposalSupport:
-    def __init__(self, surface, dimensions, *, min_support_ratio=MIN_SUPPORT_RATIO):
+    def __init__(self, surface, dimensions, *, min_support_ratio=MIN_SUPPORT_RATIO,
+                 support_policy=NATIVE, support_model=None, bearing_direction=None):
         self.surface = surface
         self.dimensions = tuple(dimensions)
-        self.model = HorizontalContactSupport(surface)
+        self.bearing_direction = bearing_direction
+        if support_policy == CONTINUOUS and type(support_model) is ContinuousPlaneContact and support_model.surface is surface:
+            self.model = support_model
+        elif support_policy == NATIVE and support_model is None:
+            self.model = HorizontalContactSupport(surface)
+        else:
+            raise ValueError('SAME_SURFACE_SUPPORT_REQUIRED')
         self.floor_z_container = normalize_descriptor(surface['geometry_descriptor']).floor_z
         self.min_ratio = checked_ratio('min_support_ratio', min_support_ratio)
 
@@ -40,7 +48,10 @@ class ProposalSupport:
         bottom = max(0., float(np.max(heights)))
         if not math.isfinite(bottom):
             return None
-        if self.model.evaluate(center, footprint, bottom, self.min_ratio)['reason']:
+        result = self.model.evaluate(center, footprint, bottom, self.min_ratio)
+        if result['reason']:
+            return None
+        if isinstance(self.model, ContinuousPlaneContact) and self.model.direction_verdict(result, yaw, self.bearing_direction):
             return None
         return Transform((*center, self.floor_z_container+bottom+self.dimensions[2]/2),
                          pose.quaternion_xyzw)

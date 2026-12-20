@@ -190,7 +190,8 @@ void check_forecast_stamps_carried_direction() {
   bool stamped=false;
   for (const auto& patch : forecast.supports)
     if (patch.authority=="hypothetical:upper" && patch.measured_direction &&
-        patch.measured_direction->yaw_rad==core::pi-0.01) stamped=true;
+        patch.measured_direction->yaw_rad==core::pi-0.01 &&
+        patch.measured_direction->confidence==0. && !patch.observed) stamped=true;
   require(stamped,"forecast keeps the carried direction on the next bearing");
   // A rotated placement turns the patch direction with it (container frame).
   auto rotated=scene;
@@ -208,6 +209,40 @@ void check_forecast_stamps_carried_direction() {
   for (const auto& patch : unmeasured.supports)
     if (patch.authority=="hypothetical:upper")
       require(!patch.measured_direction,"absent evidence leaves the bearing unmeasured");
+}
+
+void check_continuous_forecast_and_layers() {
+  auto scene=stack_scene();
+  scene.support_policy=core::continuous_support;
+  scene.elevation_evidence_digest=std::string(64,'b');
+  scene.hull.upper.z()=1.6;
+  scene.supports.clear();
+  core::Binding binding;
+  binding.placement=raised_placement();
+  binding.placement.layer_id=1;
+  core::forecast_placement(scene,binding,direction(core::pi));
+  require(scene.supports.size()==1,"one forecast top");
+  const auto& top=scene.supports.front();
+  require(top.predicted && !top.observed && !top.measured_direction && !top.physical,
+          "forecast cannot inherit measured direction or a physical plane");
+  auto box=carrying_box();
+  box.bearing_direction=direction(0.);
+  auto next=raised_placement();
+  next.envelope.lower.z()+=.25;
+  next.envelope.upper.z()+=.25;
+  next.container_from_box.translation().z()+=.25;
+  require(!core::PlacementRegions().admit(scene,box,next),"forecast cannot authorize a stack");
+
+  auto other=binding.placement;
+  other.envelope.lower.x()+=.8;
+  other.envelope.upper.x()+=.8;
+  core::PlacementBatch alternatives;
+  alternatives.placements.push_back(other);
+  require(core::remaining_footprints(scene,binding.placement,alternatives)>.99,
+          "same physical layer counts");
+  alternatives.placements.front().layer_id=2;
+  require(core::remaining_footprints(scene,binding.placement,alternatives)==0.,
+          "different physical layers at one collision altitude stay distinct");
 }
 
 void check_json_adapter() {
@@ -312,6 +347,7 @@ int main() {
     check_cross_yaw_rejects();
     check_floor_unaffected_by_raised_evidence();
     check_forecast_stamps_carried_direction();
+    check_continuous_forecast_and_layers();
     check_json_adapter();
     check_full_contact_still_checks_volume();
     std::cout<<"stack direction controls passed"<<std::endl;

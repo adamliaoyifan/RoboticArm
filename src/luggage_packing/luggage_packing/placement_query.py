@@ -40,7 +40,7 @@ def ranking_only_atlas(annotate):
 def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
                     params=None, placed_aabbs=(), volume_verifier=None,
                     atlas_annotate=None, geometry=None, release_gap_m=0.,
-                    obstacle_margin_xyz=(0.,0.,0.)):
+                    obstacle_margin_xyz=(0.,0.,0.), support_model=None):
     """Common hard gates and bounded directed pool for Compute and prepare.
 
     ``placed_aabbs`` may contain only admitted measured/committed geometry, in
@@ -64,7 +64,7 @@ def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
 
     from luggage_packing.selected_pose_admission import SelectedPoseAdmission
     admission = SelectedPoseAdmission(surface, box_size, volume_verifier=verifier,
-                                      params=cfg, placed_aabbs=placed_aabbs,
+                                      params=cfg, placed_aabbs=placed_aabbs, support_model=support_model,
                                       geometry=geometry,release_gap_m=release_gap_m,
                                       obstacle_margin_xyz=obstacle_margin_xyz)
 
@@ -82,7 +82,7 @@ def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
         params=cfg, candidate_validator=validate, volume_verifier=verifier,
         atlas_annotate=ranking_only_atlas(atlas_annotate), support_model=admission.support)
     result['admission_policy'] = dict(name='shared_observed_volume',
-        support='native_horizontal_contact_v1',
+        support=cfg.get('support_policy', 'native_horizontal_contact_v1'),
         nominal_side_gap_m=cfg['same_layer_clearance_m'],
         straight_corridor='ranking_only', center_atlas='ranking_only',
         motion_authority='bound_full_model_trajectory')

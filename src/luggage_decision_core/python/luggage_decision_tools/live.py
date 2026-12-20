@@ -9,6 +9,7 @@ import numpy as np
 from ament_index_python.packages import get_package_prefix
 from rclpy.serialization import deserialize_message
 from luggage_description.operation_ratios import MIN_SUPPORT_RATIO
+from luggage_packing.continuous_support import CONTINUOUS, support_candidate_id, support_settings
 from luggage_description.container_geometry import descriptor_from_scene_config
 from luggage_description.payload_geometry.payload_envelope import departure_fields
 from luggage_msgs.msg import DirectedSuctionQueryV2
@@ -113,7 +114,7 @@ def check_binding(bound, selected):
 
 
 def measured_world(config, request, snapshot, measured, *, min_support_ratio=MIN_SUPPORT_RATIO,
-                   eval_placement_inset_m=0.):
+                   eval_placement_inset_m=0., support_model=None, **support):
     source = measured.source
     if (source.producer != 'observer' or source.scene_revision != snapshot.scene_revision or str(source.epoch) != request.expected_map_epoch
             or source.geometry_hash != snapshot.geometry_hash or source.geometry_hash != request.geometry_hash
@@ -124,7 +125,8 @@ def measured_world(config, request, snapshot, measured, *, min_support_ratio=MIN
         raise ValueError('CPP_WORLD_IDENTITY_MISMATCH')
     geometry, opening = observed_geometry(config, measured, snapshot.scene_cdr,
                                           min_support_ratio=min_support_ratio,
-                                          eval_placement_inset_m=eval_placement_inset_m)
+                                          eval_placement_inset_m=eval_placement_inset_m,
+                                          support_model=support_model, **support)
     if not same_pose(snapshot.world_from_container, Transform(**geometry['world_from_container'])):
         raise ValueError('CPP_CONTAINER_POSE_MISMATCH')
     return geometry, opening
@@ -136,10 +138,12 @@ def process_identity(pid):
 
 class MeasuredDecision:
     def __init__(self, root, config, xml, semantic, preparation, *, policy,
-                 min_support_ratio=MIN_SUPPORT_RATIO, ratios_digest='', eval_placement_inset_m=0.):
+                 min_support_ratio=MIN_SUPPORT_RATIO, ratios_digest='', eval_placement_inset_m=0.,
+                 support_policy=None, support_thresholds=None):
         if policy is None:
             raise ValueError('CPP_ADAPTIVE_VERTICAL_POLICY_REQUIRED')
         self.min_support_ratio = min_support_ratio
+        self.support_settings = support_settings(support_policy, support_thresholds)
         self.ratios_digest = ratios_digest
         self.eval_placement_inset_m = checked_inset(eval_placement_inset_m)
         self.policy = policy
@@ -211,18 +215,23 @@ class MeasuredDecision:
                                           inputs.pickup_object_id, request.observation_id)
         folder = self.root/sha256(request.request_id.encode())
         folder.mkdir()
+        bearing_direction = domain_bearing_direction(
+            tuple(float(v) for v in domain.normal_world), tuple(float(v) for v in domain.box_quaternion_xyzw),
+            tuple(float(v) for v in domain.box_wdh), max(domain.shape) * domain.cell_size_m)
+        admission = inputs.placement_admission
+        if admission.min_support_ratio != self.min_support_ratio:
+            raise ValueError('SUPPORT_RATIO_MISMATCH')
+        admission.pin_support(**self.support_settings, bearing_direction=bearing_direction)
         atomic_json(folder/'identity.json', dict(operation=asdict(identity), source=asdict(measured.source),
-            operation_ratios_sha256=self.ratios_digest))
+            operation_ratios_sha256=self.ratios_digest, support=admission.support_params))
         geometry, opening = measured_world(self.config, request, snapshot, measured,
                                            min_support_ratio=self.min_support_ratio,
-                                           eval_placement_inset_m=self.eval_placement_inset_m)
+                                           eval_placement_inset_m=self.eval_placement_inset_m,
+                                           support_model=admission.support_model, **self.support_settings)
         if geometry['placed']:
             trace.append(('directed_support_patches', sum('measured_direction' in patch
                                                           for patch in geometry['supports'])))
         contact_limit = deadline - self.core.ready['certification_reserve_s'] - self.core.ready['response_reserve_s']
-        bearing_direction = domain_bearing_direction(
-            tuple(float(v) for v in domain.normal_world), tuple(float(v) for v in domain.box_quaternion_xyzw),
-            tuple(float(v) for v in domain.box_wdh), max(domain.shape) * domain.cell_size_m)
         box, contacts = self.contacts(request, inputs, contact_limit,
                                       bearing_direction=bearing_direction)
         scene, route = folder/'scene.cdr', folder/'draft.cdr'
@@ -256,6 +265,10 @@ class MeasuredDecision:
         if (placement['box_id'] != domain.instance_id or set(authorities) != {geometry['identity']}
                 or selected['contact_sha256'] not in contacts):
             raise ValueError('CPP_SELECTION_IDENTITY')
+        if admission.support_model is not None and (
+                placement.get('support_policy') != CONTINUOUS
+                or placement.get('elevation_evidence_digest') != admission.support_model.digest):
+            raise ValueError('CPP_SUPPORT_IDENTITY')
         contact = contacts[selected['contact_sha256']]
         target = PlacementCandidate('cpp-'+result['draft_sha256'][:16], Transform(**placement['container_from_box']))
         bound = binding.bind(contact, target, rank=0, pick_clearances={'pre_grasp': .25}, vertical=vertical)
@@ -268,9 +281,14 @@ class MeasuredDecision:
             inputs = replace(inputs, vertical=vertical,
                 placement_admission=inputs.placement_admission.for_release(vertical.release_gap_m))
             trace.append(('chosen_vertical', asdict(vertical)))
+        bound = replace(bound, candidate_id=support_candidate_id(bound.candidate_id, admission.support_params))
         check_binding(bound, selected)
         verdict = inputs.placement_admission(bound)
         trace.append(('bound_placement_admission', bound.candidate_id, verdict))
+        if admission.support_model is not None and verdict['accepted'] and (
+                verdict['layer_id'] != placement['layer_id']
+                or abs(verdict['support_ratio']-placement['support_ratio']) > 1e-9):
+            raise ValueError('CPP_SUPPORT_PARITY')
         if not verdict['accepted']:
             raise ValueError('CPP_PLACEMENT_REFUSED:'+verdict['reason'])
         bound = replace(bound, place_entry=Transform(**selected['place_entry']),

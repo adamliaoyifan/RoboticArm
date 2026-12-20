@@ -35,6 +35,18 @@ struct DirectionEvidence {
   double uncertainty_rad = 0.;
   double confidence = 0.;
 };
+inline constexpr char native_support[] = "native_horizontal_contact_v1";
+inline constexpr char continuous_support[] = "continuous_plane_contact_v2";
+struct SupportThresholds {
+  double max_predicted_settlement_m=0., contact_upper_epsilon_m=0., coplanarity_band_m=0.;
+  double max_plane_rms_m=0., max_plane_tilt_rad=0.;
+};
+struct PhysicalSupport {
+  double physical_z_container, plane_rms_m, mean_var_z_m2, tilt_rad;
+  double settlement_m, max_settlement_m;
+  int layer_id;
+  std::string owner_id;
+};
 struct SupportPatch {
   Bounds bounds;
   double z_container = 0.;
@@ -48,6 +60,7 @@ struct SupportPatch {
   // admits measured anti-parallel alternation.
   std::optional<DirectionEvidence> measured_direction;
   bool non_bearing=false;
+  std::optional<PhysicalSupport> physical;
   bool usable() const { return observed || predicted; }
 };
 struct CollisionBox {
@@ -113,6 +126,8 @@ struct SceneGeometry {
   // Unknown and occupied non-cargo volumes; unknown is never presumed free.
   std::vector<Bounds> blocked;
   std::string identity;
+  std::string support_policy=native_support, elevation_evidence_digest;
+  SupportThresholds support_thresholds;
 };
 struct Placement {
   std::string box_id;
@@ -128,6 +143,8 @@ struct Placement {
   // alternation of this placement's measured end direction. Never set
   // without measured evidence on every contact patch.
   bool stack_alternated = false;
+  int layer_id=-1;
+  std::string elevation_evidence_digest;
 };
 struct Binding {
   Placement placement;

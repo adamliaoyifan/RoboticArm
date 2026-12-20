@@ -54,10 +54,19 @@ class OperationRuntimePorts:
         if not self.revision:raise ValueError('EXPLICIT_OPERATION_SCENE_REVISION_REQUIRED')
         self.container = Transform(param('container_translation',[float('nan')]*3),
                                    param('container_quaternion_xyzw',[float('nan')]*4))
-        from luggage_description.operation_ratios import checked_ratio
+        from luggage_description.operation_ratios import MIN_SUPPORT_RATIO, checked_ratio
+        from luggage_packing.continuous_support import support_settings
+        self.support_settings = support_settings()
         from rcl_interfaces.msg import ParameterDescriptor
+
+        def fixed_ratio(name, default):
+            if node.has_parameter(name):
+                return node.get_parameter(name).value
+            return node.declare_parameter(name, default, ParameterDescriptor(read_only=True)).value
+
+        self.min_support_ratio = checked_ratio('min_support_ratio', fixed_ratio('min_support_ratio', MIN_SUPPORT_RATIO))
         self.release_observation_min_ratio = checked_ratio('post_place_min_coverage_ratio',
-            node.declare_parameter('release_observation_min_ratio', 1.0, ParameterDescriptor(read_only=True)).value)
+            fixed_ratio('release_observation_min_ratio', 1.0))
         self.margin = float(param('collision_margin_m',0.))
         self.vertical_margin = float(param('vertical_collision_margin_m',self.margin))
         from luggage_planning.joint_operation.preparation_profile import (
@@ -222,6 +231,13 @@ class OperationRuntimePorts:
         self.detection = copy.deepcopy(goal.detection)
         self.observation = RetainedContactObservation(binding_from_message(checked.frozen_observation),domain)
         self.original_source = map_source_from_message(checked.map_source)
+        from .placement_admission import domain_support
+        from luggage_packing.continuous_support import prepared_elevation
+        self.support_params = domain_support(domain, self.support_settings, self.min_support_ratio)
+        self.prepared_elevation = ''
+        if (self.vertical_policy is not None or '|support=' in self.plan.candidate_id
+                or self.support_settings['support_policy'] == 'continuous_plane_contact_v2'):
+            self.prepared_elevation = prepared_elevation(self.plan.candidate_id, self.support_params)
         if self.original_source.producer != self.map_backend:
             raise ValueError('OPERATION_MAP_BACKEND_MISMATCH')
         # The user-confirmed operation premise keeps all other cargo/static
@@ -411,8 +427,14 @@ class OperationRuntimePorts:
                 compared_released_target=(asdict(compared_target) if compared_target is not None else None)))
             return accepted
         target = self.container.inverse().compose(settled)
+        if getattr(self, 'prepared_elevation', ''):
+            current = self.last_map
+            if (current.source == self.original_source and
+                    current.volume.elevation_evidence_digest != self.prepared_elevation):
+                raise ValueError('ELEVATION_LEASE_MISMATCH')
         return admit_placement_targets(self.last_map.surface,geometry.measured_dimensions_wdh,
             (target,),volume=self.last_map.volume,on_verdict=record_verdict,geometry=geometry,
+            support_params=getattr(self, 'support_params', None),
             release_gap_m=self.release_gap_m,
             obstacle_margin_xyz=(self.margin,self.margin,self.vertical_margin))[0]
 

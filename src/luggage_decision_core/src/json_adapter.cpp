@@ -1,6 +1,7 @@
 #include "luggage_decision_core/json_adapter.hpp"
 #include <algorithm>
 #include <fstream>
+#include <map>
 #include <set>
 
 namespace luggage_decision_core {
@@ -74,6 +75,27 @@ SceneGeometry read_geometry(const Json::Value& value) {
   scene.min_support_ratio=number(value.get("min_support_ratio",1.));
   if (scene.min_support_ratio<=.5 || scene.min_support_ratio>1.)
     throw std::invalid_argument("INVALID_MIN_SUPPORT_RATIO");
+  scene.support_policy=value.get("support_policy",native_support).asString();
+  const bool continuous=scene.support_policy==continuous_support;
+  if (continuous) {
+    scene.elevation_evidence_digest=value["elevation_evidence_digest"].asString();
+    const auto& digest=scene.elevation_evidence_digest;
+    if (digest.size()!=64 || digest.find_first_not_of("0123456789abcdef")!=std::string::npos ||
+        scene.surface_pitch_m<=0. || scene.min_support_ratio<.6)
+      throw std::invalid_argument("VERIFIED_ELEVATION_REQUIRED");
+    const auto& t=value["support_thresholds"];
+    auto& limits=scene.support_thresholds;
+    limits={number(t["max_predicted_settlement_m"]),number(t["contact_upper_epsilon_m"]),
+            number(t["coplanarity_band_m"]),number(t["max_plane_rms_m"]),number(t["max_plane_tilt_rad"])};
+    if (limits.max_predicted_settlement_m<0. || limits.contact_upper_epsilon_m<0. ||
+        limits.coplanarity_band_m<0. || limits.max_plane_rms_m<0. ||
+        limits.max_plane_tilt_rad<0. || limits.max_plane_tilt_rad>=pi/2.)
+      throw std::invalid_argument("INVALID_SUPPORT_THRESHOLDS");
+  } else if (scene.support_policy!=native_support || value.isMember("support_thresholds") ||
+             value.isMember("elevation_evidence_digest")) {
+    throw std::invalid_argument("INVALID_SUPPORT_POLICY");
+  }
+  std::map<int,std::pair<double,double>> spans;
   scene.hull_margin_m=number(value.get("hull_margin_m",0.));
   scene.top_clearance_m=number(value.get("top_clearance_m",0.));
   scene.eval_placement_inset_m=number(value.get("eval_placement_inset_m",0.));
@@ -102,6 +124,50 @@ SceneGeometry read_geometry(const Json::Value& value) {
         throw std::invalid_argument("INVALID_FLOOR_SUPPORT");
       support.floor_only=true;
     }
+    if (support.authority.rfind("hypothetical:",0)==0 || patch.isMember("predicted") || (!continuous && (patch.isMember("physical_z_container") ||
+        patch.isMember("support_valid")))) throw std::invalid_argument("INVALID_SUPPORT_PROVENANCE");
+    if (continuous) {
+      const auto& b=support.bounds;
+      const auto z=support.z_container;
+      if (!support.observed || support.authority!=scene.identity || support.non_bearing ||
+          b.lower.z()!=z || b.upper.z()!=z || z<scene.hull.lower.z() ||
+          (b.lower.head<2>().array()>=b.upper.head<2>().array()).any())
+        throw std::invalid_argument("INVALID_SUPPORT_FACE");
+      if (z==scene.hull.lower.z()) {
+        if (patch.isMember("support_valid") || patch.isMember("physical_z_container") ||
+            support.measured_direction || patch.get("source",1).asInt()!=1)
+          throw std::invalid_argument("INVALID_FLOOR_SUPPORT");
+      } else if (!patch["support_valid"].isBool()) {
+        throw std::invalid_argument("SUPPORT_VALID_REQUIRED");
+      } else if (!patch["support_valid"].asBool()) {
+        if (support.measured_direction || patch.isMember("physical_z_container"))
+          throw std::invalid_argument("INVALID_SUPPORT_PROVENANCE");
+        support.non_bearing=true;
+      } else {
+        if (!patch["source"].isInt() || patch["source"].asInt()!=1 ||
+            patch["elevation_evidence_digest"].asString()!=scene.elevation_evidence_digest ||
+            !patch["layer_id"].isInt() || patch["layer_id"].asInt()<=0)
+          throw std::invalid_argument("INVALID_SUPPORT_PROVENANCE");
+        const PhysicalSupport plane{number(patch["physical_z_container"]),number(patch["plane_rms_m"]),
+            number(patch["mean_var_z_m2"]),number(patch["tilt_rad"]),number(patch["settlement_m"]),
+            number(patch["max_settlement_m"]),patch["layer_id"].asInt(),patch["owner_id"].asString()};
+        const auto& limits=scene.support_thresholds;
+        if (plane.owner_id.empty() || plane.physical_z_container<=scene.hull.lower.z() ||
+            plane.physical_z_container>scene.hull.upper.z() ||
+            plane.plane_rms_m<0. || plane.plane_rms_m>limits.max_plane_rms_m ||
+            plane.mean_var_z_m2<0. || plane.mean_var_z_m2>limits.max_plane_rms_m*limits.max_plane_rms_m ||
+            plane.tilt_rad<0. || plane.tilt_rad>limits.max_plane_tilt_rad ||
+            plane.max_settlement_m!=limits.max_predicted_settlement_m ||
+            std::abs(plane.settlement_m-std::max(0.,z-plane.physical_z_container))>1e-12)
+          throw std::invalid_argument("INVALID_PHYSICAL_SUPPORT");
+        auto& span=spans.try_emplace(plane.layer_id,plane.physical_z_container,plane.physical_z_container).first->second;
+        span.first=std::min(span.first,plane.physical_z_container);
+        span.second=std::max(span.second,plane.physical_z_container);
+        if (span.second-span.first>limits.coplanarity_band_m+1e-12)
+          throw std::invalid_argument("NON_COPLANAR_SUPPORT_LAYER");
+        support.physical=plane;
+      }
+    }
     scene.supports.push_back(support);
   }
   std::set<std::string> ids;
@@ -120,6 +186,17 @@ SceneGeometry read_geometry(const Json::Value& value) {
         throw std::invalid_argument("INVALID_CARGO_DIMENSIONS");
     }
     scene.placed.push_back(std::move(item));
+  }
+  if (continuous) {
+    for (const auto& patch : scene.supports) if (patch.physical) {
+      const auto owner=std::find_if(scene.placed.begin(),scene.placed.end(),
+          [&](const auto& item){return item.id==patch.physical->owner_id;});
+      if (owner==scene.placed.end() ||
+          std::abs(owner->bounds.upper.z()-patch.z_container)>.03 ||
+          (owner->bounds.lower.head<2>().array()>patch.bounds.lower.head<2>().array()).any() ||
+          (owner->bounds.upper.head<2>().array()<patch.bounds.upper.head<2>().array()).any())
+        throw std::invalid_argument("INVALID_SUPPORT_OWNER");
+    }
   }
   if (value.isMember("clearance_columns")) {
     const auto& columns=value["clearance_columns"];
@@ -159,6 +236,18 @@ SceneGeometry read_geometry(const Json::Value& value) {
     }
   }
   for (const auto& blocked : value["blocked"]) scene.blocked.push_back(bounds(blocked));
+  if (continuous) {
+    // Disjointness is required for direct clipped sums. Clearance never
+    // overlaps contact, even when the input has been edited for replay.
+    std::vector<const Bounds*> sorted;
+    for (const auto& p : scene.supports) sorted.push_back(&p.bounds);
+    for (const auto& b : scene.clearance_columns) sorted.push_back(&b);
+    std::sort(sorted.begin(),sorted.end(),[](auto a,auto b){return a->lower.x()<b->lower.x();});
+    for (auto i=sorted.begin();i!=sorted.end();++i)
+      for (auto j=std::next(i);j!=sorted.end() && (*j)->lower.x()<(*i)->upper.x();++j)
+        if ((*i)->lower.y()<(*j)->upper.y() && (*i)->upper.y()>(*j)->lower.y())
+          throw std::invalid_argument("OVERLAPPING_SUPPORT_FACES");
+  }
   return scene;
 }
 Box read_box(const Json::Value& value) {
@@ -256,6 +345,11 @@ Json::Value write_placement(const Placement& p) {
   value["lower"]=vector3(p.envelope.lower);value["upper"]=vector3(p.envelope.upper);
   value["directed_yaw_deg"]=p.directed_yaw_deg;value["support_ratio"]=p.support_ratio;
   value["support_authority"]=p.support_authority;
+  if (p.layer_id>=0) {
+    value["layer_id"]=p.layer_id;
+    value["support_policy"]=continuous_support;
+    value["elevation_evidence_digest"]=p.elevation_evidence_digest;
+  }
   if (!p.admissible_gaps_m.empty()) {
     value["admissible_gaps_m"]=Json::Value(Json::arrayValue);
     for (double gap : p.admissible_gaps_m) value["admissible_gaps_m"].append(gap);
