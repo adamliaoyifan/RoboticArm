@@ -39,7 +39,9 @@ from luggage_planning.joint_operation.adapters import operation_plan_from_messag
 from luggage_planning.joint_operation.issuance import IssuedOperationRegistry
 from luggage_planning.joint_operation.map_source import map_source_to_message
 from luggage_mapping.snapshot import MapSnapshot
+from luggage_packing.continuous_support import CONTINUOUS
 from luggage_planning.joint_operation.map_inputs import operation_map_port
+from luggage_planning.joint_operation.support_parameters import node_support_settings, require_support_elevation
 from luggage_planning.joint_operation.endpoints import NativeOperationEndpointPort
 from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
 from luggage_planning.joint_operation.aperture_geometry import ApertureGeometry
@@ -67,6 +69,8 @@ class JointOperationPrepareNode(Node):
         diagnostic_roots()
         super().__init__('joint_operation_prepare',**kwargs)
         def param(name,default): return self.declare_parameter(name,default).value
+        self.map_backend = str(param('map_backend','observer'))
+        self.support_settings = node_support_settings(self, self.map_backend)
         from luggage_description.operation_ratios import MIN_SUPPORT_RATIO, checked_ratio
         self.min_support_ratio = checked_ratio('min_support_ratio',
             self.declare_parameter('min_support_ratio', MIN_SUPPORT_RATIO, ParameterDescriptor(read_only=True)).value)
@@ -224,6 +228,13 @@ class JointOperationPrepareNode(Node):
             atlas_unavailable_reason='ATLAS_DISABLED',budget=self.budget)
         from .vertical_selection import node_policy
         self.vertical_policy = node_policy(param, self.margin, self.vertical_margin)
+        canonical_geometry = param('canonical_phase_geometry', search_configuration.mode == 'canonical')
+        if canonical_geometry != (search_configuration.mode == 'canonical'):
+            raise ValueError('SEARCH_AND_GEOMETRY_MODE_MISMATCH')
+        self.map_port = operation_map_port(self, backend=self.map_backend,
+            scene_config=scene_config, param=param, call=self._call, recorder=self._record,
+            canonical_geometry=canonical_geometry,pipeline_mode=search_configuration.pipeline_mode)
+        require_support_elevation(self.support_settings, self.map_port)
         self.cpp_decision = None
         if param('simulation_cpp_decision', False):
             if (not self.get_parameter('use_sim_time').value or not self._evidence
@@ -233,20 +244,17 @@ class JointOperationPrepareNode(Node):
             from luggage_decision_tools.live import MeasuredDecision
             self.cpp_decision = MeasuredDecision(Path(self._evidence)/'cpp', scene_config, xml, semantic,
                                                  self.preparation, policy=self.vertical_policy,
+                                                 support_policy=self.support_settings['support_policy'],
+                                                 support_thresholds=self.support_settings.get('support_thresholds'),
                                                  min_support_ratio=self.min_support_ratio,
                                                  ratios_digest=ratios_digest,
                                                  eval_placement_inset_m=self.eval_placement_inset_m)
             self.context.on_shutdown(self.cpp_decision.close)
+        elif self.support_settings['support_policy'] == CONTINUOUS:
+            raise ValueError('CONTINUOUS_SUPPORT_REQUIRES_CPP_DECISION')
         elif self.vertical_policy is not None:
             raise ValueError('VERTICAL_POLICY_REQUIRES_SIMULATION_CPP')
         self.scene_client = self.create_client(GetPlanningScene,'/get_planning_scene')
-        self.map_backend = str(param('map_backend','observer'))
-        canonical_geometry = param('canonical_phase_geometry', search_configuration.mode == 'canonical')
-        if canonical_geometry != (search_configuration.mode == 'canonical'):
-            raise ValueError('SEARCH_AND_GEOMETRY_MODE_MISMATCH')
-        self.map_port = operation_map_port(self, backend=self.map_backend,
-            scene_config=scene_config, param=param, call=self._call, recorder=self._record,
-            canonical_geometry=canonical_geometry,pipeline_mode=search_configuration.pipeline_mode)
         from luggage_planning.joint_operation.view_owner import PickupViewPrepareOwner
         self.pickup_views=PickupViewPrepareOwner(self,param=param,connections=connections,
             velocity_scale=velocity,acceleration_scale=acceleration,

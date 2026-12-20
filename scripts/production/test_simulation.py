@@ -315,16 +315,18 @@ def test_clock_probe_never_admits_motion_or_implicit_engine(monkeypatch, tmp_pat
 def test_gazebo_and_newton_ratio_overrides_match(tmp_path, support, coverage):
     from luggage_description.operation_defaults import resolve_operation
     from luggage_description.operation_ratios import OperationRatios
+    from luggage_description.runtime_profile import load_profile
     from luggage_newton.operation import resolved_configuration
     runner = module('simulation')
     profile = runner.ROOT / 'scripts/production/config/observed_cpp_vertical.yaml'
     options = dict(min_support_ratio=support, post_place_min_coverage_ratio=coverage)
     command = runner.simulation_launch_command(profile, tmp_path, '/deps', 'observer', **options)
     overrides = dict(item.split(':=', 1) for item in command if ':=' in item)
-    overrides.pop('profile_config')
-    gazebo = resolve_operation('/share', {}, overrides)
+    gazebo = resolve_operation('/share', load_profile(overrides.pop('profile_config')), overrides)
     newton = resolved_configuration(profile, tmp_path, **options)
     for config in (gazebo, newton):
+        assert config['operation_support_policy'] == 'continuous_plane_contact_v2'
+        assert config['operation_elevation_max_age_ms'] == '3600000'
         assert OperationRatios.from_config(config) == OperationRatios(support, coverage)
         assert all(config.sources[key] == 'CLI' for key in options)
 
@@ -512,4 +514,4 @@ def test_motion_wait_bound_requires_explicit_simulation_truth(monkeypatch, flag,
     monkeypatch.setattr(nodes, 'simulation_motion_nodes', lambda *args: ({}, {'parameters': []}))
     _, _, motion, _ = launch._motion_nodes({}, dict(robot_description='', robot_description_semantic='',
                                                    frame_scene_revision=0))
-    assert motion['parameters'] == expected
+    assert motion['parameters'] == [dict(operation_exploration_uld_guard=True), *expected]

@@ -460,6 +460,9 @@ def test_default_launch_keeps_the_policy_out_of_consumers(tmp_path, monkeypatch)
     xml, semantic = '<robot name="test"><link name="world"/></robot>', '<robot name="test"/>'
     nodes, runtime = operation_launch.operation_composition(settings, xml, semantic)
     manifest = json.loads((Path(settings['operation_run_dir'])/'launch.json').read_text())
+    assert manifest['elevation_stats'] == {'enabled': False}
+    assert manifest['support_policy'] == dict(policy='native_horizontal_contact_v1', thresholds=None)
+    assert runtime['support_policy'] == 'native_horizontal_contact_v1'
     assert 'vertical_policy' not in manifest
     assert 'vertical_policy_file' not in runtime and 'vertical_policy_digest' not in runtime
     assert all('vertical_policy_file' not in block
@@ -533,18 +536,75 @@ def test_observed_profile_matches_headless_resolution(tmp_path):
     expected = resolve_operation(get_package_share_directory('luggage_description'),
                                  load_profile(path), overrides)
     assert gazebo.receipt() == expected.receipt()
+    assert gazebo['operation_elevation_max_age_ms'] == '3600000'
+    assert gazebo['operation_support_policy'] == 'continuous_plane_contact_v2'
     assert gazebo is module._resolved_launch_config(context)
+
+
+@pytest.mark.parametrize('change', [
+    dict(occupancy_backend='grid_g'),
+    dict(operation_elevation_stats_enabled='false'),
+    dict(operation_cpp_decision='false'),
+    dict(operation_support_policy='unknown'),
+    dict(operation_support_policy='native_horizontal_contact_v1', operation_support_thresholds_json='{}'),
+    dict(operation_elevation_stats_enabled='1'),
+    dict(operation_elevation_step_reset_m='0'),
+    dict(operation_elevation_consistency_band_m='nan'),
+    dict(operation_elevation_history_scans='1.5'),
+    dict(operation_elevation_max_age_ms=str(2**32)),
+    *[dict(operation_support_thresholds_json=value) for value in (
+        '{', 'null', '[]', '{"unknown":0}', '{"max_plane_rms_m":true}',
+        '{"max_plane_rms_m":"1"}', '{"max_plane_rms_m":-1}', '{"max_plane_rms_m":NaN}',
+        '{"max_plane_rms_m":1e999}', '{"max_plane_rms_m":false,"max_plane_rms_m":0}',
+        '{"max_plane_tilt_rad":1.5707963267948966}')],
+])
+def test_invalid_support_refused_before_run_creation(tmp_path, change):
+    from luggage_description.operation_defaults import resolve_operation
+    from luggage_sim_runtime.operation_launch import operation_composition
+
+    settings = dict(_vertical_settings(tmp_path), occupancy_backend='observer', operation_cpp_decision='true',
+                    operation_atlas_mode='disabled', trajectory_postprocess_backend='off',
+                    operation_search_mode='canonical',
+                    operation_elevation_stats_enabled='true',
+                    operation_support_policy='continuous_plane_contact_v2')
+    settings.update(change)
+    with pytest.raises(ValueError):
+        resolve_operation('/share', settings, {})
+    with pytest.raises(ValueError):
+        validate_operation_selection(settings)
+    with pytest.raises(ValueError):
+        operation_composition(settings, '<robot/>', '<robot/>')
+    assert not (tmp_path/'fresh').exists()
+
+
+def test_all_continuous_threshold_fields_round_trip():
+    from dataclasses import asdict
+    import json
+    from luggage_description.operation_defaults import operation_support, resolve_operation
+    from luggage_packing.continuous_support import CONTINUOUS, SupportThresholds
+
+    thresholds = asdict(SupportThresholds())
+    profile = dict(operation_cpp_decision=True, operation_elevation_stats_enabled=True,
+                   operation_support_policy=CONTINUOUS, operation_support_thresholds_json=json.dumps(thresholds))
+    _, policy, fields = operation_support(resolve_operation('/share', profile, {}))
+    assert policy == CONTINUOUS and fields == thresholds
 
 
 @pytest.mark.parametrize('support,coverage', [(.6, .6), (.8, .6), (.6, .8), (.8, .8)])
 def test_joint_ratio_consumers(tmp_path, monkeypatch, support, coverage):
+    from dataclasses import asdict
     import json
     from pathlib import Path
     from launch import LaunchContext
     from launch_ros.utilities import evaluate_parameters, normalize_parameters
     from luggage_description.operation_ratios import replay_ratios
+    from luggage_mapping.observer import ObserverConfiguration
+    from luggage_packing.continuous_support import CONTINUOUS, support_settings
+    from luggage_planning.deploy.production_nodes import simulation_motion_nodes
     from luggage_sim_runtime import operation_launch
 
+    monkeypatch.setenv('ELFIN_SUPPORT_POLICY', 'invalid')
+    monkeypatch.setenv('ELFIN_SUPPORT_THRESHOLDS', 'invalid')
     module, context = _sim_world_context(None)
     run = tmp_path / 'run'
     context.launch_configurations.update(
@@ -552,17 +612,33 @@ def test_joint_ratio_consumers(tmp_path, monkeypatch, support, coverage):
                            'scripts/production/config/observed_cpp_vertical.yaml'),
         operation_run_dir=str(run), min_support_ratio=str(support),
         post_place_min_coverage_ratio=str(coverage))
+    overrides = {'max_plane_rms_m': .002} if support == .8 else {}
+    if overrides:
+        context.launch_configurations['operation_support_thresholds_json'] = json.dumps(overrides)
     settings = module._resolved_launch_config(context)
     monkeypatch.setattr(operation_launch, 'Node', lambda **kwargs: kwargs)
     nodes, runtime = operation_launch.operation_composition(
         settings, '<robot name="test"><link name="world"/></robot>', '<robot name="test"/>')
     prepare, = [node for node in nodes if node['name'] == 'joint_operation_prepare']
-    params = {}
-    for group in evaluate_parameters(LaunchContext(), normalize_parameters(prepare['parameters'])):
-        params.update(group)
-    assert params['min_support_ratio'] == support
-    assert runtime['release_observation_min_ratio'] == coverage
-    assert 'release_observation_min_ratio' not in params and 'min_support_ratio' not in runtime
-    archived = replay_ratios(json.loads((run / 'launch.json').read_text()))
+    _, motion = simulation_motion_nodes(settings, {}, runtime)
+    def evaluated(node):
+        groups = evaluate_parameters(LaunchContext(), normalize_parameters(node['parameters']))
+        return {k: v for group in groups for k, v in group.items()}
+    params, execute = evaluated(prepare), evaluated(motion)
+    manifest = json.loads((run / 'launch.json').read_text())
+    thresholds = support_settings(CONTINUOUS, overrides)['support_thresholds']
+    assert manifest['support_policy'] == dict(policy=CONTINUOUS, thresholds=thresholds)
+    assert manifest['elevation_stats'] == dict(enabled=True, history_scans=16, step_reset_m=.05,
+                                             max_age_ms=3600000, consistency_band_m=.01)
+    for node in (params, execute):
+        assert node['min_support_ratio'] == support
+        assert node['support_policy'] == CONTINUOUS
+        assert json.loads(node['support_thresholds_json']) == thresholds
+        assert node['observer_config_file'] == manifest['map_owner']['config_file']
+        owner = ObserverConfiguration.load(node['observer_geometry_file'], node['observer_config_file'])
+        assert asdict(owner.elevation_stats) == manifest['elevation_stats']
+    assert execute['release_observation_min_ratio'] == coverage
+    assert 'release_observation_min_ratio' not in params
+    archived = replay_ratios(manifest)
     assert params['operation_ratios_sha256'] == archived.digest
     assert (archived.min_support_ratio, archived.post_place_min_coverage_ratio) == (support, coverage)

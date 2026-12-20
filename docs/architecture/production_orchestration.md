@@ -839,6 +839,27 @@ window, not unrecorded older geometry extrema. An optional separate Gazebo
 reference process records actual poses and contact examples by execution phase;
 reference data never enter the online sensor/map/attachment interfaces.
 
+### Observed C++ vertical simulation profile
+
+`observed_cpp_vertical.yaml` enables `elevation_stats_v1` with
+`operation_elevation_stats_enabled` and selects `continuous_plane_contact_v2`
+with `operation_support_policy`. Launch rejects this combination without the
+observer and C++ decision path. Prepare and Execute require simulated time
+and an elevation-enabled observer configuration. Both receive the same
+read-only `support_policy`, `support_thresholds_json` and `min_support_ratio`.
+The default remains `native_horizontal_contact_v1` with elevation disabled.
+
+The profile assumes stationary cargo in the ULD between placements. Its
+session horizon of `operation_elevation_max_age_ms: 3600000` lets a settled
+box remain out of LiDAR view for several minutes. A measured `FREE` voxel
+invalidates local support, a step resets column history, and an observer
+reset clears the grid. The 3D occupancy and collision checks remain in force.
+
+`launch.json` records the effective `elevation_stats` fields (or just
+`enabled: false`) and `support_policy` with the policy name and canonical
+thresholds for replay. S20 hardware C++ activation and clock qualification
+remain deferred to Follow-up B.
+
 ### Joint simulation sensor density and render-resource lifecycle
 
 The named joint profile samples actual paired depth pixels with stride2; bare

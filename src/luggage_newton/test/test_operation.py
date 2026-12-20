@@ -147,6 +147,9 @@ def test_observed_profile_resolves_and_passes_production_validation(tmp_path):
     assert config['operation_o_sources'] == 'lidar'
     assert config['operation_cpp_decision'] == 'true'
     assert config['operation_vertical_policy_file'] == 'builtin_adaptive'
+    assert config['operation_elevation_stats_enabled'] == 'true'
+    assert config['operation_elevation_max_age_ms'] == '3600000'
+    assert config['operation_support_policy'] == 'continuous_plane_contact_v2'
     assert validate_operation_selection(config) is True
     with pytest.raises(ValueError, match='LIDAR_ONLY'):
         from luggage_sim_runtime.newton_operation_launch import newton_operation_composition

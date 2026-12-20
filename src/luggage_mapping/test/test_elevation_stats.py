@@ -1,16 +1,51 @@
 """Adversarial cross-layer joins on a nonzero floor and asymmetric grid."""
 from copy import deepcopy
-from dataclasses import replace
+from dataclasses import asdict, replace
 import hashlib
+from pathlib import Path
 import struct
 
+from ament_index_python.packages import get_package_share_directory
 import pytest
+import yaml
 
 from luggage_description.container_geometry import cuboid_from_inner_size
-from luggage_mapping.configuration import ElevationConfig
+from luggage_mapping.configuration import ElevationConfig, owner_configuration
 from luggage_mapping.observer import ObserverConfiguration, assemble_snapshot, normalize_identity
 from luggage_mapping.snapshot import require_surface_volume_binding
 from luggage_mapping.surface import ConfirmedSurfaceStore, freeze
+
+
+def test_owner_binds_exact_elevation_settings_and_preserves_legacy_bytes(tmp_path):
+    scene = Path(get_package_share_directory('luggage_description'))/'config/scene_tf_deploy_update.yaml'
+    config = Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'
+    args = dict(backend='observer', scene=scene, observer_config=config,
+                resolution_override='.02', artifact_root=tmp_path)
+    legacy = owner_configuration(**args)
+    assert owner_configuration(**args, elevation_stats=None) == legacy
+    expected = dict(yaml.safe_load(config.read_bytes()), resolution_m=.02)
+    assert Path(legacy.observer_config_file).read_bytes() == yaml.safe_dump(expected, sort_keys=True).encode()
+
+    stats = ElevationConfig(enabled=True, history_scans=9, max_age_ms=3600000)
+    owner = owner_configuration(**args, elevation_stats=stats)
+    assert owner == owner_configuration(**args, elevation_stats=asdict(stats))
+    path = Path(owner.observer_config_file)
+    assert path != Path(legacy.observer_config_file)
+    assert yaml.safe_load(path.read_bytes()) == dict(expected, elevation_stats=asdict(stats))
+    assert ObserverConfiguration.load(owner.geometry_file, path).elevation_stats == stats
+
+
+@pytest.mark.parametrize('bad', [dict(unknown=True), dict(enabled=1), dict(history_scans=True),
+    dict(max_age_ms=2**32), dict(step_reset_m=0), ElevationConfig(consistency_band_m=-.01)])
+def test_owner_refuses_invalid_elevation_before_writing(tmp_path, bad):
+    with pytest.raises(ValueError, match='INVALID_ELEVATION_STATS'):
+        owner_configuration(backend='observer', scene='', elevation_stats=bad, artifact_root=tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_grid_g_refuses_even_disabled_elevation_config():
+    with pytest.raises(ValueError, match='ELEVATION_STATS_REQUIRES_OBSERVER'):
+        owner_configuration(backend='grid_g', scene='', elevation_stats={'enabled': False})
 
 
 @pytest.fixture

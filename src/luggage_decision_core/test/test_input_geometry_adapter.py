@@ -13,6 +13,33 @@ ROOT = Path(__file__).resolve().parents[3]
 RESTORE=Path('/home/adamliao/work/elfin_humble_ws/docs/status/evidence/planning_line1_diag_self_collision/20261211')
 
 
+@pytest.mark.parametrize('source', ['manifest', 'flat', 'operation', 'legacy', 'absent'])
+def test_geometry_replays_recorded_support_without_environment(monkeypatch, source):
+    from luggage_decision_tools import input_geometry
+    from luggage_packing.continuous_support import CONTINUOUS, NATIVE, support_settings
+
+    monkeypatch.setenv('ELFIN_SUPPORT_POLICY', 'invalid')
+    monkeypatch.setattr('luggage_description.scene_tf_config_utils.load_scene_tf_config', lambda path: {})
+    monkeypatch.setattr(input_geometry, 'observed_geometry', lambda *args, **kwargs: kwargs)
+    resolved = dict(scene_tf_config='scene.yaml')
+    launch = dict(resolved=resolved)
+    thresholds = dict(max_plane_rms_m=.002)
+    if source == 'manifest':
+        thresholds = support_settings(CONTINUOUS, thresholds)['support_thresholds']
+        launch['support_policy'] = dict(policy=CONTINUOUS, thresholds=thresholds)
+        resolved['operation_support_policy'] = NATIVE
+    elif source == 'flat':
+        launch.update(support_policy=CONTINUOUS, support_thresholds=thresholds)
+    elif source == 'operation':
+        resolved.update(operation_support_policy=CONTINUOUS,
+                        operation_support_thresholds_json=json.dumps(thresholds))
+    elif source == 'legacy':
+        resolved.update(support_policy=CONTINUOUS, support_thresholds=thresholds)
+    params = geometry_dto(dict(launch=launch, snapshot=None, raw_scene=b''))
+    assert params['support_policy'] == (NATIVE if source == 'absent' else CONTINUOUS)
+    assert params['support_thresholds'] == (None if source == 'absent' else thresholds)
+
+
 def test_exact_raster_encoding_retains_unknown_and_separate_levels():
     source=[[.53,.53,None],[.53,.53,.73],[.73,None,.73]]
     reconstructed=[[None]*3 for _ in range(3)]

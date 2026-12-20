@@ -31,6 +31,12 @@ runtime:
   operation_connection_routing: ordered
   trajectory_postprocess_backend: "off"
   operation_cpp_decision: true
+  operation_elevation_stats_enabled: true
+  operation_elevation_history_scans: 16
+  operation_elevation_step_reset_m: 0.05
+  operation_elevation_max_age_ms: 3600000
+  operation_elevation_consistency_band_m: 0.01
+  operation_support_policy: continuous_plane_contact_v2
   operation_vertical_policy_file: builtin_adaptive
   observation_postprocess_backend: ompl_totg
   operation_connection_max_edge_s: 5.0

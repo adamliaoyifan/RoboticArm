@@ -6,7 +6,7 @@ from types import MethodType, SimpleNamespace as NS
 
 import pytest
 
-from luggage_mapping.configuration import owner_configuration
+from luggage_mapping.configuration import ElevationConfig, owner_configuration
 from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
 
 from ament_index_python.packages import get_package_share_directory
@@ -105,7 +105,7 @@ def page_port(dimensions, *, damage=None):
             response.states = response.states[:-1]
         return response
     port = object.__new__(ObserverSnapshotPort)
-    port.config = NS(dimensions_xyz=dimensions)
+    port.config = NS(dimensions_xyz=dimensions, elevation_stats=ElevationConfig())
     port.services = {'read_cells': NS(Request=lambda **kwargs: NS(**kwargs))}
     port.clients = {'read_cells': object()}
     port.call = call

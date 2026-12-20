@@ -58,7 +58,7 @@ def test_real_root_callback_budget_gate_timing_and_unlock(budget, cap, accepted,
         looked_up.append(query.request_id)
         raise ValueError('DOMAIN_ADMISSION_PROBE')
     root = SimpleNamespace(_active=threading.Lock(), budget=PreparationBudget(cap),
-        connection_sessions=NoConnectionSession(),
+        connection_sessions=NoConnectionSession(), cpp_decision=None,
         model=SimpleNamespace(model_sha256=request.expected_model_sha256), _current=domain,
         _record=record, _begin_request_evidence=lambda:None,
         pickup_views=SimpleNamespace(contexts=SimpleNamespace(forget=forgotten.append),

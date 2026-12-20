@@ -61,10 +61,10 @@ def test_planning_current_admits_sensor_changes_without_full_map_capture(tmp_pat
     if change=='occupied':states[0]=2
     if change=='unknown':states[0]=0
     if change=='inactive':states[0]=3
+    if change=='configuration':config=replace(config,config_digest='b'*64)
     current_identity=dict(identity(config),map_revision=900,observed_revision=1000,
                           last_integrated_stamp_ns=13_000_000_000)
     if change=='epoch':current_identity['epoch']=2
-    if change=='configuration':current_identity['config_digest']='b'*64
     if change=='time_reversal':current_identity['last_integrated_stamp_ns']=11_000_000_000
     current=assemble_snapshot(config,current_identity,3 if change=='generation' else 2,
         columns_for(config,states),states,scene_revision='scene',request_id='req')

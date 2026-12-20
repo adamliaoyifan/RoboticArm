@@ -21,6 +21,7 @@ from luggage_planning.joint_operation.contracts import OperationIdentity, OPERAT
 from luggage_planning.joint_operation.adapters import operation_plan_from_message
 from luggage_planning.joint_operation.map_source import map_source_from_message, OperationMapRefresh
 from luggage_planning.joint_operation.map_inputs import operation_map_port
+from luggage_planning.joint_operation.support_parameters import node_support_settings, require_support_elevation
 from luggage_mapping.snapshot import same_native_collision_content
 from luggage_mapping.constraint_reuse import compare_motion_constraints
 from luggage_planning.joint_operation.revalidation import NativeOperationRevalidationPort
@@ -45,6 +46,8 @@ class OperationRuntimePorts:
         def param(name, default):
             return (node.get_parameter(name) if node.has_parameter(name)
                     else node.declare_parameter(name,default)).value
+        self.map_backend = str(param('map_backend','observer'))
+        self.support_settings = node_support_settings(node, self.map_backend)
         from .pipeline_configuration import PipelineConfiguration
         self.pipeline = PipelineConfiguration(str(param('pipeline_mode', 'reference')))
         self.revision = str(param('frame_scene_revision',''))
@@ -55,8 +58,6 @@ class OperationRuntimePorts:
         self.container = Transform(param('container_translation',[float('nan')]*3),
                                    param('container_quaternion_xyzw',[float('nan')]*4))
         from luggage_description.operation_ratios import MIN_SUPPORT_RATIO, checked_ratio
-        from luggage_packing.continuous_support import support_settings
-        self.support_settings = support_settings()
         from rcl_interfaces.msg import ParameterDescriptor
 
         def fixed_ratio(name, default):
@@ -83,12 +84,12 @@ class OperationRuntimePorts:
         self.rpc = OperationRpc(record)
         from luggage_description.scene_tf_config_utils import load_scene_tf_config
         from luggage_planning.joint_operation.scene_admission import StaticWorldAdmission
-        self.map_backend = str(param('map_backend','observer'))
         scene_config = load_scene_tf_config(param('scene_tf_config',''))
         self.static_world = StaticWorldAdmission(scene_config, self.container,
             mesh_path=str(param('container_collision_mesh','')))
         self.map_port = operation_map_port(node, backend=self.map_backend,
             scene_config=scene_config, param=param, call=self.rpc.call, recorder=record)
+        require_support_elevation(self.support_settings, self.map_port)
         self.map_age_limit_ms = self.map_port.max_age_ms
         from .recovery_hold import MAX_RECOVERY_S
         self.hold_limit_s = float(param('recovery_hold_limit_s', MAX_RECOVERY_S))

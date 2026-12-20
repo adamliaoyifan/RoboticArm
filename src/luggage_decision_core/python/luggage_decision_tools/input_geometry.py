@@ -69,15 +69,29 @@ def floor_contacts(surface, volume, hull):
 
 
 def geometry_dto(fixture):
+    from luggage_description.operation_defaults import NATIVE_SUPPORT, support_thresholds_from_json
     from luggage_description.scene_tf_config_utils import load_scene_tf_config
-    return observed_geometry(load_scene_tf_config(fixture['launch']['resolved']['scene_tf_config']),
+    launch = fixture['launch']
+    resolved = launch['resolved']
+    if 'support_policy' in launch:
+        receipt = launch['support_policy']
+        if isinstance(receipt, dict):
+            policy, thresholds = receipt.get('policy'), receipt.get('thresholds')
+        else:
+            policy, thresholds = receipt, launch.get('support_thresholds')
+    elif 'operation_support_policy' in resolved or resolved.get('operation_support_thresholds_json'):
+        policy = resolved.get('operation_support_policy', NATIVE_SUPPORT)
+        thresholds = support_thresholds_from_json(policy, resolved.get('operation_support_thresholds_json', ''))
+    else:
+        policy = resolved.get('support_policy', NATIVE_SUPPORT)
+        thresholds = resolved.get('support_thresholds')
+    if not isinstance(policy, str):
+        raise ValueError('INVALID_SUPPORT_POLICY')
+    return observed_geometry(load_scene_tf_config(resolved['scene_tf_config']),
                              fixture['snapshot'], fixture['raw_scene'],
-                             min_support_ratio=replay_ratios(fixture['launch']).min_support_ratio,
-                             support_policy=fixture['launch']['resolved'].get(
-                                 'support_policy', 'native_horizontal_contact_v1'),
-                             support_thresholds=fixture['launch']['resolved'].get('support_thresholds'),
-                             eval_placement_inset_m=fixture['launch']['resolved'].get(
-                                 'eval_placement_inset_m', 0.))
+                             min_support_ratio=replay_ratios(launch).min_support_ratio,
+                             support_policy=policy, support_thresholds=thresholds,
+                             eval_placement_inset_m=resolved.get('eval_placement_inset_m', 0.))
 
 
 def checked_inset(value):

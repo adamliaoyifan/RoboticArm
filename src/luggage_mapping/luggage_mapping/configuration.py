@@ -1,5 +1,5 @@
 """Pin one effective map-owner configuration for all integrated consumers."""
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 import hashlib
 import json
 import math
@@ -55,7 +55,13 @@ def _write_immutable(path, content):
 
 def owner_configuration(*, backend, scene, resolution_override='',
                         observer_config='', artifact_root=None, lidar_local_surface=False,
-                        lidar_ray_policy=None, lidar_floor_range_error_m=None):
+                        lidar_ray_policy=None, lidar_floor_range_error_m=None, elevation_stats=None):
+    if elevation_stats is not None:
+        if backend != 'observer':
+            raise ValueError('ELEVATION_STATS_REQUIRES_OBSERVER')
+        if isinstance(elevation_stats, ElevationConfig):
+            elevation_stats = asdict(elevation_stats)
+        elevation_stats = ElevationConfig.parse(elevation_stats)
     if backend not in ('observer', 'grid_g'):
         raise ValueError('occupancy_backend must be observer or grid_g')
     resolution = resolve_resolution(resolution_override)
@@ -77,6 +83,8 @@ def owner_configuration(*, backend, scene, resolution_override='',
         configuration['lidar_ray_policy'] = lidar_ray_policy
     if lidar_floor_range_error_m is not None:
         configuration['lidar_floor_range_error_m'] = lidar_floor_range_error_m
+    if elevation_stats is not None:
+        configuration['elevation_stats'] = asdict(elevation_stats)
     encoded = yaml.safe_dump(configuration, sort_keys=True).encode()
     identity = hashlib.sha256(geometry+b'\n'+encoded).hexdigest()
     root = (Path(artifact_root) if artifact_root is not None else

@@ -17,6 +17,9 @@ rule are in [frame_contracts.md](frame_contracts.md).
   EIT* production selection, and experimental graph reuse.
 - [Measured C++ decisions in simulation](live_decision.md) covers opt-in
   profiles, vertical policy and adoption through PrepareJointOperationV2.
+  The [observed C++ vertical simulation profile](production_orchestration.md#observed-c-vertical-simulation-profile)
+  pins `elevation_stats_v1` and `continuous_plane_contact_v2` for Prepare and
+  Execute. S20 hardware activation remains deferred to Follow-up B.
 - [C++ joint decision core](cpp_joint_decision.md) covers offline qualification,
   frame ownership, deadlines and pinned certification.
 - [Regression closure and acceptance tools](validation.md): recurring repair

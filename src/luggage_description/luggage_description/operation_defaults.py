@@ -1,12 +1,25 @@
 """Production launch settings shared by the simulation adapters. No ROS imports."""
 from collections.abc import Mapping
+import json
 import math
 import os
 import re
+import sys
 from types import MappingProxyType
 
 from .operation_ratios import MIN_SUPPORT_RATIO, POST_PLACE_MIN_COVERAGE_RATIO, checked_ratio
 from .runtime_profile import PROFILE_SENTINEL, canonical_hash, launch_text, resolve_profile
+
+
+_ELEVATION_DEFAULTS = {
+    "operation_elevation_stats_enabled": "false",
+    "operation_elevation_history_scans": "16",
+    "operation_elevation_step_reset_m": "0.05",
+    "operation_elevation_max_age_ms": "3600000",
+    "operation_elevation_consistency_band_m": "0.01",
+}
+NATIVE_SUPPORT = "native_horizontal_contact_v1"
+CONTINUOUS_SUPPORT = "continuous_plane_contact_v2"
 
 
 def operation_defaults(share):
@@ -32,6 +45,9 @@ def operation_defaults(share):
         "operation_candidate_limit": "8",
         "operation_max_native_candidates": "16",
         "operation_cpp_decision": "false",
+        **_ELEVATION_DEFAULTS,
+        "operation_support_policy": NATIVE_SUPPORT,
+        "operation_support_thresholds_json": "",
         "operation_search_mode": "legacy",
         "operation_pipeline_mode": "reference",
         "operation_placement_policy": "legacy",
@@ -187,6 +203,8 @@ class FrozenOperation(Mapping):
 
 
 def _setting(key, value, default):
+    if key.startswith(('operation_elevation_', 'operation_support_')) and isinstance(value, (list, tuple)):
+        raise ValueError(f'invalid scalar {key}')
     text = launch_text(value)
     if value is None or isinstance(value, dict):
         raise ValueError(f'invalid {key}')
@@ -209,6 +227,60 @@ def _setting(key, value, default):
     return text
 
 
+def operation_elevation_stats(config):
+    """Validate all fields, even when the observer layer is disabled."""
+    fields = {key: _setting(key, config.get(key, default), default)
+              for key, default in _ELEVATION_DEFAULTS.items()}
+    enabled = fields['operation_elevation_stats_enabled'] == 'true'
+    history = int(fields['operation_elevation_history_scans'])
+    age = int(fields['operation_elevation_max_age_ms'])
+    step = float(fields['operation_elevation_step_reset_m'])
+    band = float(fields['operation_elevation_consistency_band_m'])
+    if not (0 < history < 2**32 and 0 < age < 2**32 and step > 0 and band >= 0):
+        raise ValueError('INVALID_ELEVATION_STATS')
+    if not enabled:
+        return None
+    if config.get('occupancy_backend', 'observer') != 'observer':
+        raise ValueError('ELEVATION_STATS_REQUIRES_OBSERVER')
+    return dict(enabled=True, history_scans=history, step_reset_m=step,
+                max_age_ms=age, consistency_band_m=band)
+
+
+def support_thresholds_from_json(policy, text):
+    """Check the flat launch contract without importing the packing or ROS stack."""
+    if policy not in (NATIVE_SUPPORT, CONTINUOUS_SUPPORT):
+        raise ValueError('INVALID_SUPPORT_POLICY')
+    if text == '':
+        return None
+    if policy != CONTINUOUS_SUPPORT or not isinstance(text, str):
+        raise ValueError('INVALID_SUPPORT_THRESHOLDS')
+
+    def unique_fields(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError('INVALID_SUPPORT_THRESHOLDS')
+        return fields
+
+    fields = json.loads(text, object_pairs_hook=unique_fields)
+    allowed = {'max_predicted_settlement_m', 'contact_upper_epsilon_m',
+               'coplanarity_band_m', 'max_plane_rms_m', 'max_plane_tilt_rad'}
+    if (not isinstance(fields, dict) or fields.keys() - allowed
+            or any(type(x) not in (int, float) or not 0 <= x <= sys.float_info.max for x in fields.values())
+            or fields.get('max_plane_tilt_rad', 0) >= math.pi / 2):
+        raise ValueError('INVALID_SUPPORT_THRESHOLDS')
+    return fields
+
+
+def operation_support(config):
+    elevation = operation_elevation_stats(config)
+    policy = config.get('operation_support_policy', NATIVE_SUPPORT)
+    thresholds = support_thresholds_from_json(policy, config.get('operation_support_thresholds_json', ''))
+    if policy == CONTINUOUS_SUPPORT and (
+            elevation is None or str(config.get('operation_cpp_decision', 'false')).lower() != 'true'):
+        raise ValueError('CONTINUOUS_SUPPORT_REQUIRES_ELEVATION_AND_CPP')
+    return elevation, policy, thresholds
+
+
 def resolve_operation(share, profile, overrides):
     defaults = operation_defaults(share)
     resolved = resolve_profile(defaults, profile, overrides)
@@ -224,4 +296,5 @@ def resolve_operation(share, profile, overrides):
     if resolved['operation_lidar_ray_policy'] == 'bounded_surface' and (
             resolved['occupancy_backend'] != 'observer' or resolved['operation_o_sources'] != 'lidar'):
         raise ValueError('BOUNDED_SURFACE_REQUIRES_LIDAR_OBSERVER')
+    operation_support(resolved)
     return FrozenOperation(resolved, sources)

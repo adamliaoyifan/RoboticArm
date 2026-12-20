@@ -18,7 +18,9 @@ import yaml
 from luggage_description.runtime_identity import scene_revision_from_path
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from luggage_description.container_geometry import descriptor_from_scene_config
+from luggage_description.operation_defaults import operation_elevation_stats, operation_support
 from luggage_mapping.configuration import owner_configuration
+from luggage_packing.continuous_support import support_settings
 from luggage_sim_runtime.operation_map_launch import selected_map_backend, selected_map_nodes
 from luggage_planning.deploy import production_nodes
 from luggage_planning.joint_operation.atlas_activation import require_atlas_disabled
@@ -124,6 +126,7 @@ def validate_operation_selection(config):
         raise ValueError('LEGACY_SEGMENTED_ROUTING_RETIRED: planning_pipeline must be joint_operation')
     check_operation_atlas(config)
     selected_map_backend(config)
+    operation_support(config)
     operation_search_parameters(config)
     operation_path_cache_directory(config)
     required = ('use_moveit', 'use_motion', 'use_vacuum', 'use_perception', 'use_semantic')
@@ -162,6 +165,7 @@ def operation_owner(config, folder, lidar_floor_range_error_m):
     if ray_policy == 'bounded_surface' and (backend != 'observer' or sources != 'lidar'):
         raise ValueError('BOUNDED_SURFACE_REQUIRES_LIDAR_OBSERVER')
     return owner_configuration(backend=backend, scene=scene,
+        elevation_stats=operation_elevation_stats(config),
         lidar_floor_range_error_m=lidar_floor_range_error_m,
         lidar_local_surface=local_surface == 'true',
         lidar_ray_policy=None if ray_policy == 'recorded' else ray_policy,
@@ -192,6 +196,8 @@ def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False
     # Fail closed on the policy before the evidence directory or any node exists.
     from luggage_description.operation_ratios import OperationRatios
     ratios = OperationRatios.from_config(config)
+    elevation, policy, overrides = operation_support(config)
+    thresholds = support_settings(policy, overrides).get('support_thresholds')
     check_operation_atlas(config)
     vertical_policy = operation_vertical_policy(config)
     policy_file = str(config.get('operation_vertical_policy_file') or '').strip()
@@ -220,6 +226,9 @@ def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False
                            artifact_sha256='', qualified=False)
     (folder/'atlas_preflight.json').write_text(json.dumps(atlas_preflight,indent=2)+'\n')
     common = dict(use_sim_time=True, frame_scene_revision=revision,
+        support_policy=policy,
+        support_thresholds_json=ParameterValue(
+            json.dumps(thresholds, sort_keys=True) if thresholds is not None else '', value_type=str),
         pipeline_mode=operation_search_parameters(config)['pipeline_mode'],
         **phase_parameters,
         successful_path_cache_directory=operation_path_cache_directory(config),
@@ -282,6 +291,8 @@ def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False
     (folder/'robot.urdf').write_text(robot_xml)
     (folder/'robot.srdf').write_text(semantic_xml)
     manifest = dict(pipeline='joint_operation', resolved=dict(config),
+        elevation_stats=elevation or {'enabled': False},
+        support_policy=dict(policy=policy, thresholds=thresholds),
         scene_revision=revision, model_sha256=hashlib.sha256((robot_xml+semantic_xml).encode()).hexdigest(),
         map_owner=dict(backend=owner.backend, resolution_m=owner.resolution_m,
                        geometry_file=owner.geometry_file, config_file=owner.observer_config_file),
@@ -322,6 +333,7 @@ def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False
             digest=vertical_policy.digest, **vertical_policy.as_dict())
     (folder/'launch.json').write_text(json.dumps(manifest, indent=2)+'\n')
     runtime = dict(common, **production_nodes.execution_parameters(folder),
+        min_support_ratio=ratios.min_support_ratio,
         operation_o_sources=sources,
         operation_lidar_frame=config.get('operation_lidar_frame','livox_frame'),
         max_preparation_budget_s=float(config['operation_prepare_budget_s']),
