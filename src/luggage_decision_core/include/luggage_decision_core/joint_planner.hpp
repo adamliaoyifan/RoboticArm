@@ -3,6 +3,8 @@
 #include "luggage_decision_core/carry_guide.hpp"
 #include "luggage_decision_core/phase_scenes.hpp"
 #include "luggage_decision_core/route.hpp"
+#include <map>
+#include <set>
 
 namespace luggage_decision_core {
 struct Opening {
@@ -31,7 +33,37 @@ struct JointAttempt {
   std::array<double,6> synthesis_s{}, sample_validation_s{};
   std::string guide_id;
 };
+struct PlacementCounts {
+  using XY=std::pair<double,double>;
+  std::set<XY> xy;
+  std::map<std::pair<double,int>,std::set<XY>> by_layer_yaw;
+  void record(const Placement& placement) {
+    const auto center=placement.container_from_box.translation();
+    const XY point{center.x(),center.y()};
+    xy.insert(point);
+    by_layer_yaw[{placement.envelope.lower.z(),placement.directed_yaw_deg}].insert(point);
+  }
+};
+
+struct SearchDiagnostics {
+  PlacementCounts generated, admitted, visited, selected;
+  std::size_t lookahead_expanded=0;
+  struct Jobs { std::size_t available=0, visited=0; };
+  std::map<std::pair<std::size_t,std::size_t>,Jobs> jobs;
+  std::size_t proposed=0, filtered=0, prescreened=0, routed=0;
+  struct Endpoint {
+    std::size_t probes=0, ik_calls=0;
+    std::map<std::string,std::size_t> terminal_failures;
+    double wall_s=0.;
+  };
+  std::map<std::pair<std::string,std::size_t>,Endpoint> endpoints;
+  std::size_t prefix_hits=0, prefix_failures=0, ik_calls_saved=0, checks_saved=0;
+  double placement_s=0., binding_s=0., scenes_s=0., guides_s=0., prescreen_s=0., route_s=0.;
+  std::string deadline_phase;
+};
+
 struct JointDraft {
+  SearchDiagnostics search;
   RouteDraft route;
   Binding selected;
   std::array<std::string,3> phase_identities;

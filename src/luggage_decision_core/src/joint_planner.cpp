@@ -2,6 +2,7 @@
 #include "luggage_decision_core/carry_guide.hpp"
 #include "luggage_decision_core/binding_rounds.hpp"
 #include <algorithm>
+#include <string_view>
 
 namespace luggage_decision_core {
 namespace {
@@ -75,18 +76,46 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
   targets[3].push_back(entry);return targets;
 }
 
+namespace {
+// One instance lives inside a binding, strictly within the lifetime of its
+// three phase owners and alignment scene. Start, winding, seed policy,
+// attachment and planning margin are immutable throughout that scope.
+struct PickupPrefix {
+  std::vector<EndpointProbe> probes;
+  std::size_t calls=0, checks=0;
+  bool failed=false;
+};
+
 bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
                          std::array<std::vector<Pose>,6>& targets,const Joints& start,
                          const Vector3& up,bool overflight,const std::function<bool()>& more,
                          const SceneOwner& alignment_scene,std::vector<EndpointProbe>& evidence,
-                         AcceptedEndpoints& accepted_by_leg,double margin) {
+                         AcceptedEndpoints& accepted_by_leg,double margin,
+                         PickupPrefix* prefix,SearchDiagnostics& search) {
   const CheckBreakdown::Scope stage(&CheckBreakdown::endpoint);
   constexpr std::size_t phases[]={0,0,1,1,1,2};
   constexpr const char* names[]={"pick_approach","pick","lift","opening_or_place_entry","place_release","place_retreat"};
   Joints previous=start;
-  for(std::size_t leg=0;leg<targets.size();++leg) {
+  std::size_t begin=0;
+  if(prefix && !prefix->probes.empty()) {
+    evidence=prefix->probes;
+    for(std::size_t i=0;i<3;++i) {
+      if(targets[i].size()!=1 || targets[i].front().matrix()!=evidence[i].target.matrix())
+        throw std::logic_error("PICKUP_PREFIX_TARGET_CHANGED");
+      accepted_by_leg[i].push_back(evidence[i].solution);
+    }
+    previous=evidence.back().solution;
+    begin=3;
+    ++search.prefix_hits;
+    search.ik_calls_saved+=prefix->calls;
+    search.checks_saved+=prefix->checks;
+  }
+  std::size_t calls=0, checks=0;
+  bool interrupted=false;
+  for(std::size_t leg=begin;leg<targets.size();++leg) {
     const auto& scene=leg==0 ? alignment_scene : *scenes[phases[leg]];
-    for(auto& target : targets[leg]) {
+    for(std::size_t ordinal=0;ordinal<targets[leg].size();++ordinal) {
+      auto& target=targets[leg][ordinal];
       bool accepted=false;
       const Pose preferred=target;
       const bool shorter=leg==5 &&
@@ -98,7 +127,11 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
         if(leg==3 && overflight && &target==&targets[leg].front())
           probe.endpoint="pedestal_overflight";
         probe.seeds={previous};
+        const auto started=prefix ? DeadlineOwner::steady_seconds() : 0.;
+        const auto before=prefix && leg<3 ? scene.check_counters().boolean_queries : 0;
         auto result=deterministic_ik(scene,target,{previous},more,margin);
+        interrupted|=result.interrupted;
+        std::size_t probe_calls=1;
         probe.iterations=result.iterations;
         if(result.solutions.empty() && more()) {
           std::vector<Joints> seeds{start};
@@ -116,13 +149,19 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
             }
           }
           result=deterministic_ik(scene,target,seeds,more,margin);
+          interrupted|=result.interrupted;
+          ++probe_calls;
           probe.seeds.insert(probe.seeds.end(),seeds.begin(),seeds.end());
           probe.iterations+=result.iterations;
         }
-        probe.reason=result.interrupted?"ENDPOINT_DEADLINE":result.last_reason;
+        // Multi-seed IK can return a solution before finishing all seeds.
+        // An interrupted set cannot establish the closest raw joint branch.
+        if(prefix && !more()) interrupted=true;
+        const bool expired=prefix ? interrupted : result.interrupted;
+        probe.reason=expired?"ENDPOINT_DEADLINE":result.last_reason;
         probe.solution=result.last_joints;probe.position_error_m=result.position_error_m;
         probe.orientation_error_rad=result.orientation_error_rad;
-        if(!result.solutions.empty()) {
+        if(!result.solutions.empty() && !(prefix && interrupted)) {
           auto distance=[&](const Joints& q) {
             double value=0.;for(std::size_t j=0;j<6;++j)value+=std::abs(q[j]-previous[j]);return value;
           };
@@ -133,22 +172,56 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
           previous=*selected;accepted=true;
           accepted_by_leg[leg].push_back(*selected);
         }
+        if(prefix) {
+          auto& stats=search.endpoints[{probe.endpoint,ordinal}];
+          ++stats.probes;
+          stats.ik_calls+=probe_calls;
+          stats.wall_s+=DeadlineOwner::steady_seconds()-started;
+          if(leg<3) {
+            calls+=probe_calls;
+            checks+=scene.check_counters().boolean_queries-before;
+          }
+          if(!accepted && (interrupted || !shorter || fallback))
+            ++stats.terminal_failures[probe.reason];
+        }
         evidence.push_back(std::move(probe));
-        if(accepted)break;
+        if(accepted || (prefix && interrupted))break;
       }
-      if(!accepted)return false;
+      if(!accepted) {
+        if(prefix && leg<3 && !interrupted && more()) {
+          prefix->failed=true;
+          ++search.prefix_failures;
+        }
+        return false;
+      }
+    }
+    if(prefix && leg==2 && evidence.size()==3 && !interrupted && more()) {
+      // Copy only complete evidence. Each retry restores exactly the raw
+      // solution chosen for each leg and resumes with the lift seed.
+      prefix->probes=evidence;
+      prefix->calls=calls;
+      prefix->checks=checks;
     }
   }
   return true;
 }
+}  // namespace
+
 JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vector<Box>& boxes,
                   const Opening& opening,const Joints& start,const std::string& id,DeadlineOwner& deadline,
                   bool replay_first_attempt_only,const MotionSelection& motion,const SearchConfig& config) {
   require_pose(opening.container_from_opening);
   if(!opening.lower_uv.allFinite() || !opening.upper_uv.allFinite() ||
      (opening.lower_uv.array()>=opening.upper_uv.array()).any()) throw std::invalid_argument("OPENING_BOUNDS");
-  auto more=[&]{return deadline.search_allowed();};
   JointDraft result;
+  auto& search=result.search;
+  const bool adaptive=config.vertical.adaptive && !replay_first_attempt_only;
+  std::string_view stage="placement";
+  auto more=[&] {
+    const bool allowed=deadline.search_allowed();
+    if(!allowed && search.deadline_phase.empty()) search.deadline_phase=stage;
+    return allowed;
+  };
   const auto pedestal=base.pedestal_bounds_world();
   geometry.release_reach=base.wrist_reach();
   // Project the aperture onto container Y, including a reversed or tilted frame.
@@ -157,9 +230,33 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
                       axis.dot(opening.upper_uv+opening.lower_uv)/2.;
   const double half=axis.cwiseAbs().dot(opening.upper_uv-opening.lower_uv)/2.;
   const PackingOrder order{!replay_first_attempt_only,Eigen::Vector2d(center-half,center+half)};
+  const auto placement_start=DeadlineOwner::steady_seconds();
   const auto selections=select_lookahead(geometry,boxes,config,more,order);
+  if(adaptive && !more()) {
+    search.placement_s=DeadlineOwner::steady_seconds()-placement_start;
+    result.reason="SEARCH_DEADLINE";
+    return result;
+  }
+  const auto binding_start=DeadlineOwner::steady_seconds();
+  search.placement_s=binding_start-placement_start;
+  stage="binding";
   const auto rounds=binding_rounds(geometry,boxes,selections,more,config.vertical);
-  for (const auto& round : rounds) {
+  if(adaptive) {
+    // Count placements at the scheduler boundary. Expanded also includes
+    // lookahead states that did not survive the bounded beam.
+    for(const auto& selection : selections) {
+      search.generated.record(selection.first.placement);
+      search.lookahead_expanded=selection.expanded;
+    }
+    for(std::size_t c=0;c<rounds.size();++c)
+      for(const auto& job : rounds[c]) {
+        if(c==0) search.admitted.record(job.binding.placement);
+        ++search.jobs[{c,job.gap_slot}].available;
+      }
+  }
+  search.binding_s=DeadlineOwner::steady_seconds()-binding_start;
+  for (std::size_t c=0;c<rounds.size();++c) {
+    const auto& round=rounds[c];
     if (!more()) break;
     for (const auto& job : round) {
       if (!more()) break;
@@ -174,12 +271,23 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
           continue;
         }
       }
+      if(adaptive) {
+        ++search.jobs[{c,job.gap_slot}].visited;
+        search.visited.record(binding.placement);
+      }
+      stage="scenes";
+      const auto scene_start=DeadlineOwner::steady_seconds();
       auto phases=build_phase_scenes(base,box,binding,geometry.world_from_container,
                                      config.tool_arm_planning_margin_m);
       const std::array<const SceneOwner*,3> owners{phases.owners[0].get(),phases.owners[1].get(),phases.owners[2].get()};
       const auto strict_align=owners[0]->alignment_phase(
           box.pickup_object_id.empty() ? box.id : box.pickup_object_id,config.tool_arm_planning_margin_m);
       const auto& alignment_scene=*strict_align;
+      double guide_start=DeadlineOwner::steady_seconds();
+      search.scenes_s+=guide_start-scene_start;
+      if(adaptive && !more()) break;
+      stage="guides";
+      PickupPrefix prefix;
       auto capture_replay_scenes=[&](RouteDraft& route) {
         route.request.request_id=id;route.request.scene_revision=base.identity();
         if(route.request.load_state_scenes.size()!=3) {
@@ -260,14 +368,16 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
       }
       for(const auto& guide : guides) {
         if(!more())break;
-        if(guide.overflight && !pedestal)continue;
+        ++search.proposed;
+        if(guide.overflight && !pedestal) {++search.filtered;continue;}
         std::array<std::vector<Pose>,6> targets;
         try {
           auto proposed=guide_targets(geometry,binding,opening,guide.position,guide.profile);
-          if(!proposed)continue;
+          if(!proposed) {++search.filtered;continue;}
           targets=std::move(*proposed);
         }
         catch(const std::invalid_argument& error) {
+          ++search.filtered;
           JointAttempt attempt;attempt.binding=binding;attempt.reason=error.what();
           attempt.guide_id=guide.guide_id;
           result.attempts.push_back(std::move(attempt));
@@ -279,12 +389,12 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         if(guide.overflight) {
           if(guide.cargo) {
             if(!cargo_passage(geometry,binding.contact,*pedestal,geometry.world_from_container*opening.container_from_opening,
-                              opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) continue;
+                              opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) {++search.filtered;continue;}
           } else if(guide.profile.entry_m!=guide.profile.crossing_m) {
             const auto gate=geometry.world_from_container*opening.container_from_opening;
             const auto turn=lateral_turn(*pedestal,binding.contact,gate,opening.lower_uv,opening.upper_uv,
                                          targets[2].front(),targets[3].front());
-            if(!turn) continue;
+            if(!turn) {++search.filtered;continue;}
             targets[3].insert(targets[3].begin(),*turn);
           } else {
             const auto via=pedestal_overflight(*pedestal,binding.contact,targets[2].front(),targets[3].front());
@@ -292,19 +402,23 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
               targets[3].insert(targets[3].begin(),*via);
             } else if (!try_side_passage(*pedestal,binding.contact,
                         geometry.world_from_container*opening.container_from_opening,
-                        opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) continue;
+                        opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) {++search.filtered;continue;}
           }
         }
         JointAttempt attempt;attempt.binding=binding;attempt.pedestal_overflight=guide.overflight;
         attempt.guide_id=guide.guide_id;
         const double prescreen_start=DeadlineOwner::steady_seconds();
+        search.guides_s+=prescreen_start-guide_start;
+        stage="prescreen";
+        ++search.prescreened;
         const double prescreen_checks=check_seconds();
         AcceptedEndpoints accepted;
         const bool endpoints_valid=prescreen_endpoints(owners,targets,start,
             geometry.world_from_container.linear().col(2),guide.overflight,more,alignment_scene,attempt.endpoints,
-            accepted,config.tool_arm_planning_margin_m);
+            accepted,config.tool_arm_planning_margin_m,adaptive ? &prefix : nullptr,search);
         const double prescreen_wall=DeadlineOwner::steady_seconds()-prescreen_start;
         const double prescreen_check_s=check_seconds()-prescreen_checks;
+        search.prescreen_s+=prescreen_wall;
         result.ik_prescreen_s+=prescreen_wall-prescreen_check_s;
         result.online_check_s+=prescreen_check_s;
         if(!endpoints_valid) {
@@ -313,8 +427,14 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
           if(replay_first_attempt_only) {
             capture_replay_scenes(result.route);result.reason="OFFLINE_FIRST_ATTEMPT_ENDPOINT_FAILURE";return result;
           }
+          guide_start=DeadlineOwner::steady_seconds();
+          if(adaptive && (prefix.failed || !more())) break;
+          stage="guides";
           continue;
         }
+        stage="route";
+        ++search.routed;
+        const auto route_start=DeadlineOwner::steady_seconds();
         const Pose world_opening=geometry.world_from_container*opening.container_from_opening;
         const MotionAttempt attempt_context{motion.external,alignment_scene,accepted,
             {world_opening,opening.lower_uv,opening.upper_uv},binding.contact,config.require_opening_knot,&box};
@@ -323,6 +443,8 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         const double synthesis_checks=check_seconds();
         auto route=generate_route(owners,targets,start,binding.contact.box_from_tool,id,deadline,exit,
                                   &attempt_context,config.timing,config.tool_arm_planning_margin_m);
+        guide_start=DeadlineOwner::steady_seconds();
+        search.route_s+=guide_start-route_start;
         const double route_check_s=check_seconds()-synthesis_checks;
         for(double seconds : route.synthesis_s)result.synthesis_s+=seconds;
         for(double seconds : route.sample_validation_s) {result.sample_validation_s+=seconds;result.synthesis_s+=seconds;}
@@ -335,6 +457,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         }
         result.attempts.push_back(std::move(attempt));
         if(route.complete) {
+          if(adaptive) search.selected.record(binding.placement);
           result.route=std::move(route);result.selected=binding;
           for (std::size_t i=0;i<owners.size();++i) result.phase_identities[i]=owners[i]->identity();
           result.entry=targets[3].back();result.retreat=targets[5].back();
@@ -362,8 +485,10 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         result.route=std::move(route);
         // Only the carry targets change across guides for this binding. A failed
         // deterministic prefix cannot improve by repeating it with another guide.
-        if(result.route.request.legs.size()<3)break;
+        if(result.route.request.legs.size()<3 || (adaptive && !more()))break;
+        stage="guides";
       }
+      if(stage=="guides") search.guides_s+=DeadlineOwner::steady_seconds()-guide_start;
     }
   }
   result.reason=more()?"NO_CERTIFIED_PLAN_IN_BOUNDED_CANDIDATES":"SEARCH_DEADLINE";return result;

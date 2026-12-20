@@ -39,6 +39,74 @@ Json::Value write_check_stage(const core::CheckBreakdown::Stage& stage) {
   return row;
 }
 
+Json::Value write_placements(const core::PlacementCounts& counts) {
+  Json::Value result;
+  result["unique_xy"]=Json::UInt64(counts.xy.size());
+  result["by_layer_yaw"]=Json::arrayValue;
+  std::size_t poses=0;
+  for(const auto& [key,points] : counts.by_layer_yaw) {
+    Json::Value row;
+    row["bottom_z_container"]=key.first;
+    row["directed_yaw_deg"]=key.second;
+    row["unique_xy"]=Json::UInt64(points.size());
+    result["by_layer_yaw"].append(row);
+    poses+=points.size();
+  }
+  result["directed_poses"]=Json::UInt64(poses);
+  return result;
+}
+
+Json::Value write_search(const core::SearchDiagnostics& search) {
+  Json::Value result;
+  auto& placements=result["placements"];
+  placements["lookahead_expanded"]=Json::UInt64(search.lookahead_expanded);
+  placements["generated"]=write_placements(search.generated);
+  placements["admitted"]=write_placements(search.admitted);
+  placements["visited"]=write_placements(search.visited);
+  placements["selected"]=write_placements(search.selected);
+  result["bindings"]=Json::arrayValue;
+  for(const auto& [key,jobs] : search.jobs) {
+    Json::Value row;
+    row["contact_rank"]=Json::UInt64(key.first);
+    row["gap_slot"]=Json::UInt64(key.second);
+    row["available"]=Json::UInt64(jobs.available);
+    row["visited"]=Json::UInt64(jobs.visited);
+    result["bindings"].append(row);
+  }
+  auto& guides=result["guides"];
+  guides["proposed"]=Json::UInt64(search.proposed);
+  guides["filtered"]=Json::UInt64(search.filtered);
+  guides["prescreened"]=Json::UInt64(search.prescreened);
+  guides["routed"]=Json::UInt64(search.routed);
+  result["endpoints"]=Json::arrayValue;
+  for(const auto& [key,endpoint] : search.endpoints) {
+    Json::Value row;
+    row["stage"]=key.first;
+    row["target_ordinal"]=Json::UInt64(key.second);
+    row["probes"]=Json::UInt64(endpoint.probes);
+    row["ik_calls"]=Json::UInt64(endpoint.ik_calls);
+    row["wall_s"]=endpoint.wall_s;
+    row["terminal_failures"]=Json::objectValue;
+    for(const auto& [reason,count] : endpoint.terminal_failures)
+      row["terminal_failures"][reason]=Json::UInt64(count);
+    result["endpoints"].append(row);
+  }
+  auto& prefix=result["pickup_prefix"];
+  prefix["hits"]=Json::UInt64(search.prefix_hits);
+  prefix["failures"]=Json::UInt64(search.prefix_failures);
+  prefix["ik_calls_saved"]=Json::UInt64(search.ik_calls_saved);
+  prefix["checks_saved"]=Json::UInt64(search.checks_saved);
+  auto& wall=result["wall_s"];
+  wall["placement"]=search.placement_s;
+  wall["binding"]=search.binding_s;
+  wall["scenes"]=search.scenes_s;
+  wall["guides"]=search.guides_s;
+  wall["prescreen"]=search.prescreen_s;
+  wall["route"]=search.route_s;
+  result["deadline_phase"]=search.deadline_phase;
+  return result;
+}
+
 Json::Value write_certificate(const core::CertificationResult& certificate) {
   Json::Value result;
   result["accepted"]=certificate.accepted;result["native_all_valid"]=certificate.native_all_valid;
@@ -206,6 +274,10 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
       } catch(const core::MotionProtocolError& error) {
         result["status"]="INPUT_INVALID";result["reason"]=error.what();result["complete"]=false;
         return result;
+      }
+      if(config.vertical.adaptive && !replay) {
+        result["scheduler_version"]="binding-prefix-v1";
+        result["search"]=write_search(decision.search);
       }
       if(decision.route.crossing) {
         const auto& crossing=*decision.route.crossing;

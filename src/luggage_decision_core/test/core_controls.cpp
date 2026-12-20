@@ -1,12 +1,15 @@
 #include "luggage_decision_core/route.hpp"
 #include "luggage_decision_core/branch_graph.hpp"
 #include "luggage_decision_core/binding_rounds.hpp"
+#include "luggage_decision_core/joint_planner.hpp"
+#include "luggage_decision_core/runtime_limits.hpp"
 #include "luggage_decision_core/selection_key.hpp"
 #include <limits>
 #include "luggage_decision_core/motion_port.hpp"
 #include "luggage_decision_core/deadline.hpp"
 #include "luggage_decision_core/carry_guide.hpp"
 #include <iostream>
+#include <fstream>
 #include <atomic>
 #include <thread>
 
@@ -269,6 +272,28 @@ void check_binding_rounds() {
       Eigen::AngleAxisd(core::pi,core::Vector3::UnitZ()).toRotationMatrix();
   auto yaw=core::binding_rounds({}, {a,b}, {first,rotated}, []{return true;});
   require(yaw.size()==3 && yaw.front().size()==2,"same centre distinct rotations");
+  rotated.first.placement.directed_yaw_deg=180;
+  core::PlacementCounts counts;
+  counts.record(first.first.placement);
+  counts.record(rotated.first.placement);
+  counts.record(first.first.placement);
+  require(counts.xy.size()==1 && counts.by_layer_yaw.size()==2,
+          "directed poses at one XY must not merge");
+  core::VerticalPolicy adaptive;
+  adaptive.adaptive=true;
+  for(auto* selection : {&first,&rotated})
+    selection->first.placement.admissible_gaps_m={.05,.015,.01};
+  const auto gaps=core::binding_rounds({}, {a}, {first,rotated}, []{return true;},adaptive);
+  require(gaps.size()==3,"all contact ranks");
+  for(const auto& round : gaps) {
+    require(round.size()==6,"all directed placements and admissible gaps");
+    for(std::size_t i=0;i<round.size();++i) {
+      const auto& job=round[i];
+      const auto& eligible=job.binding.placement.admissible_gaps_m;
+      require(job.gap_slot==i/2 && job.binding.release_gap_m==eligible[(i/2+i%2)%3],
+              "gap slot follows placement rotation at every contact rank");
+    }
+  }
   int remaining=1;
   const auto prefix=core::binding_rounds({}, {a,b}, selections, [&]{return remaining-- > 0;});
   require(prefix.size()==3 && prefix.front().size()==1,"no new first steps past cutoff");
@@ -279,8 +304,60 @@ void check_binding_rounds() {
   require(core::binding_rounds({}, {a,b}, selections, []{return false;}).empty(),
           "expired search may not schedule a binding");
 }
-int main() {
+// The installed fixture supplies the R01 model and scene. A small synthetic
+// floor keeps placement independent of the archived packing result.
+void check_interrupted_pickup(const char* urdf,const char* srdf,const char* scene) {
+  const auto read=[](const char* file) {
+    std::ifstream stream(file,std::ios::binary);
+    require(stream.good(),"missing pickup fixture");
+    return std::string(std::istreambuf_iterator<char>(stream),{});
+  };
+  core::SceneOwner base(read(urdf),read(srdf));
+  const auto raw=read(scene);
+  base.acquire(raw,core::sha256(raw),base.model_sha(),"pickup interruption");
+  core::SceneGeometry geometry;
+  geometry.identity="control";
+  geometry.hull={{-.6,-.6,.53},{.6,.6,1.8}};
+  geometry.supports.push_back({geometry.hull,.53,true,"control"});
+  core::Opening opening;
+  opening.lower_uv={-1.,0.};
+  opening.upper_uv={1.,2.};
+  core::Box box;
+  box.id="pickup_box";
+  box.dimensions_wdh={.55,.4,.25};
+  box.world_from_pick_box.translation()=core::Vector3(1.,0.,.984);
+  auto& contact=box.contacts.emplace_back();
+  contact.observation_id="center";
+  contact.offset_box_m={0.,0.,.125};
+  contact.box_from_tool.translation()=contact.offset_box_m;
+  contact.box_from_tool.linear().diagonal()<<1.,-1.,-1.;
+  contact.tool_from_collision_box=contact.box_from_tool.inverse();
+  contact.collision_dimensions_wdh=box.dimensions_wdh;
+  core::SearchConfig config;
+  config.vertical.adaptive=true;
+  config.vertical.release_gap_candidates_m={.05,.015};
+  config.vertical.profiles={{.01,.02,.02}};
+  const core::Joints start{1.875,-1.781,-1.059,4.444,1.764,1.853};
+  core::CheckBreakdown checks;
+  unsigned ticks=0;
+  core::DeadlineOwner deadline(core::certification_reserve_s,core::response_reserve_s,[&] {
+    // Expire inside pick IK after the approach passed its collision check.
+    return checks.endpoint.checks && ++ticks>=6 ? 6. : 0.;
+  });
+  const auto result=core::decide(base,geometry,{box},opening,start,"interrupt",deadline,false,{},config);
+  require(result.reason=="SEARCH_DEADLINE" && result.search.deadline_phase=="prescreen" &&
+          result.attempts.size()==1,"interrupted pickup stops search");
+  const auto& probes=result.attempts.front().endpoints;
+  require(probes.size()==2 && probes.front().valid && probes.back().endpoint=="pick" &&
+          probes.back().iterations>0 && probes.back().reason=="ENDPOINT_DEADLINE" &&
+          !probes.back().valid,"partial IK is not a selected branch");
+  require(!result.search.prefix_hits && !result.search.prefix_failures &&
+          !result.search.ik_calls_saved && !result.search.checks_saved,"no incomplete prefix reuse");
+}
+
+int main(int argc,char** argv) {
   try {
+    if(argc==4) check_interrupted_pickup(argv[1],argv[2],argv[3]);
     require(core::SearchConfig{}.tool_arm_planning_margin_m==.002 &&
             core::SearchConfig{}.timing.velocity==.3,"search config compatibility defaults");
     check_binding_rounds();

@@ -76,6 +76,29 @@ identical and the unit quaternion agrees up to sign and floating-point
 roundoff. The independent audit still checks every previous object and
 fixed transform against the source scene in all three phases.
 
+## Adaptive search evidence
+
+Each adaptive `decide` result includes `scheduler_version` and a request-local
+`search` object. The planner collects these counters during the search.
+
+- `placements` counts unique container XY centers and directed poses by
+  bottom height and yaw at the scheduling boundary. `generated` covers first
+  steps returned by lookahead, `admitted` covers placements with binding jobs,
+  `visited` covers jobs started and `selected` covers the completed draft.
+  `lookahead_expanded` includes expansions dropped by the beam. Raw geometric
+  candidates rejected inside the placement generator are outside this trace.
+- `bindings` counts available and visited jobs per zero-based contact rank
+  and rotated gap slot. A slot can represent different gaps across placements.
+- `guides` counts proposals reached, geometry filters, prescreens and routes.
+  `endpoints` records actual probes and IK calls by stage and zero-based
+  ordinal within a leg. A rescued preferred retreat contributes a probe
+  without a terminal failure.
+- `pickup_prefix` counts guide retries served from a complete pickup,
+  deterministic pickup failures, and the corresponding IK calls and scene
+  checks avoided on hits. Restored probes remain in each attempt's evidence.
+- `wall_s` includes collision checking within each stage. `deadline_phase`
+  records the first observed search cutoff and stays empty otherwise.
+
 ## State check timing
 
 Set `LUGGAGE_DECISION_CHECK_TIMING=1` before starting `decision_core_cli` or

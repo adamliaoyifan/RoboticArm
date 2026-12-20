@@ -145,6 +145,24 @@ may lie below release. Profile entries and retreats must each be at least
 height must pass admission. The installed profile includes 50 mm as a
 candidate. Only historical offline requests can omit the entire policy.
 
+Adaptive `decide` uses `binding-prefix-v1`. Within one contact, directed
+placement and release gap, the alignment scene and all three phase owners
+remain fixed. Prescreen pickup approach, contact and lift once. Each later
+eligible guide receives the same endpoint probes and selected raw joint
+branches, with the lift solution as its first seed. A completed pickup
+failure ends this binding. Interrupted seed searches cannot establish a
+branch or rule out the binding. Discard the prefix with the phase owners.
+The full route still requires synthesis, timed validation and certification.
+First-attempt replay and legacy search keep their original guide order and
+prescreen every attempted guide independently.
+
+The charged 44-request replay of `p0_capacity_10r.20261219_225914_3afecef8`
+retained 36 legal drafts with both the integration baseline and prefix reuse.
+The experimental contact-rank plus eligible-guide-ordinal order retained 33,
+losing R06/3, R09/3 and R10/3. Keep the full guide ladder within each binding,
+including the centered and cargo guides. The scheduler version belongs to
+result evidence and leaves the search configuration digest unchanged.
+
 For adaptive requests the selected binding exposes both
 `world_from_settled_tool` and `world_from_release_tool`. Their translation
 difference must equal the chosen gap along container Z. Preserve orientation.

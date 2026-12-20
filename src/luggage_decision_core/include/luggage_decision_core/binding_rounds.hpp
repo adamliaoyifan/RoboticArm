@@ -9,6 +9,7 @@ struct RankedBinding {
   std::size_t box_index;
   double predicted_volume_m3;
   Binding binding;
+  std::size_t gap_slot=0;
 };
 using BindingRound = std::vector<RankedBinding>;
 
@@ -76,7 +77,7 @@ inline std::vector<BindingRound> binding_rounds(
         if (slot>=entry.by_gap.size()) continue;
         const auto& bindings=entry.by_gap[(slot+p)%entry.by_gap.size()];
         if (c>=bindings.size()) continue;
-        round.push_back({entry.box_index,entry.predicted_volume_m3,bindings[c]});
+        round.push_back({entry.box_index,entry.predicted_volume_m3,bindings[c],slot});
       }
     if (round.empty()) break;
     rounds.push_back(std::move(round));
