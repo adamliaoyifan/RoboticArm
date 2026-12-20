@@ -501,22 +501,192 @@ def _signed_end_direction(normal, long_axis, run_m, rms_m, config):
     return yaw, "body_slope", uncertainty
 
 
-def bearing_from_top_samples(points, long_axis, pitch):
-    """Measure downhill orientation on an already segmented top, in the sample frame."""
-    if len(points) < 3 or not np.isfinite(points).all():
+@dataclass(frozen=True)
+class RobustTopPlane:
+    """Upward unit normal with p.n + offset = 0, all points in container_link."""
+
+    normal_container: np.ndarray
+    offset: float
+    plane_z_at_center_container: float
+    inlier_mask: np.ndarray
+    inlier_ratio: float
+    plane_rms_m: float
+    mean_var_z_m2: Optional[float]
+    tilt_rad: float
+
+    @property
+    def total_rms_m(self):
+        """Include within-column scatter when fitting per-column means."""
+        return math.hypot(self.plane_rms_m, math.sqrt(self.mean_var_z_m2 or 0.))
+
+
+def fit_robust_top_plane(points, *, pitch, variances=None, center_xy_container=None):
+    """Fit z(x, y) to one segmented, nearly horizontal top. Return None on degeneracy.
+
+    Seed at the median height. Recompute membership each iteration so a
+    sloping plane can regain its ends. At 20 mm pitch, trim beyond 5 mm,
+    use Huber weights beyond 2 mm and a 1 mm noise floor for variance
+    weighting. Count and RMS always describe unweighted measured inliers.
+    """
+    points = np.asarray(points, dtype=float)
+    if (points.ndim != 2 or points.shape[1] != 3 or len(points) < 3
+            or not np.isfinite(points).all() or not math.isfinite(pitch) or pitch <= 0):
         return None
-    normal, offset = _fit_plane_lsq(points)
-    if normal is None or normal[2] < math.cos(math.radians(1.)):
+    center = (points[:, :2].mean(axis=0) if center_xy_container is None
+              else np.asarray(center_xy_container, dtype=float))
+    if center.shape != (2,) or not np.isfinite(center).all():
         return None
-    run = float(np.ptp(points @ long_axis))
-    if run < 2 * pitch:
+    precision = 1.
+    if variances is not None:
+        variances = np.asarray(variances, dtype=float)
+        if (variances.shape != (len(points),) or not np.isfinite(variances).all()
+                or np.any(variances < 0)):
+            return None
+        precision = 1. / (variances + .001**2)
+
+    design = np.column_stack((points[:, :2] - center, np.ones(len(points))))
+    z_container = points[:, 2]
+    residual = np.abs(z_container - np.median(z_container))
+    trim, huber = pitch / 4., pitch / 10.
+    for _ in range(10):
+        weights = precision * huber / np.maximum(huber, residual)
+        scale = np.sqrt(np.where(residual <= trim, weights, 0.))
+        try:
+            coef, _, rank, _ = np.linalg.lstsq(
+                design * scale[:, None], z_container * scale, rcond=None)
+        except np.linalg.LinAlgError:
+            return None
+        if rank != 3 or not np.isfinite(coef).all():
+            return None
+        residual = np.abs(design @ coef - z_container)
+
+    inliers = residual <= trim
+    if inliers.sum() < 3 or np.linalg.matrix_rank(design[inliers]) != 3:
         return None
-    rms = float(np.sqrt(np.mean(np.square(points @ normal + offset))))
-    if rms > pitch / 2:
+    normal = np.array([-coef[0], -coef[1], 1.])
+    normal /= np.linalg.norm(normal)
+    return RobustTopPlane(
+        normal_container=normal,
+        offset=-float(normal[:2] @ center + normal[2] * coef[2]),
+        plane_z_at_center_container=float(coef[2]), inlier_mask=inliers,
+        inlier_ratio=float(inliers.mean()),
+        plane_rms_m=float(np.sqrt(np.mean(residual[inliers]**2))),
+        mean_var_z_m2=None if variances is None else float(variances[inliers].mean()),
+        tilt_rad=math.atan2(math.hypot(*normal[:2]), normal[2]))
+
+
+def elevation_top_grid(layer, shape):
+    """Convert the lease's x-fastest V1 columns to surface[x, y] order.
+
+    Invalidated columns stay missing even if legacy endpoints are available.
+    The mapping owner validates lease identity, age and occupancy.
+    """
+    def grid(key, dtype):
+        values = np.asarray(layer.get(key))
+        if values.shape != (math.prod(shape),) or (dtype is bool and values.dtype != bool):
+            raise ValueError('ELEVATION_GRID_MISMATCH')
+        return values.astype(dtype, copy=False).reshape(shape, order='F')
+
+    if not isinstance(layer, dict):
+        raise ValueError('ELEVATION_GRID_MISMATCH')
+    valid = grid('support_valid', bool)
+    if 'valid' in layer:
+        valid = valid & grid('valid', bool)
+    heights_container = np.where(valid, grid('mean_z_container', float), np.nan)
+    variances = grid('var_z_m2', float) if 'var_z_m2' in layer else None
+    return heights_container, variances
+
+
+def measured_top_samples(surface, confirmation):
+    """Return one measured point per sensor column and aligned optional variances."""
+    sensor = ((np.asarray(surface['state']) == 'occupied') &
+              (np.asarray(surface['confidence']) == 'sensor'))
+    if 'elevation_stats_v1' in confirmation:
+        heights_container, variances = elevation_top_grid(
+            confirmation['elevation_stats_v1'], sensor.shape)
+        if variances is None:
+            raise ValueError('ELEVATION_GRID_MISMATCH')
+    else:
+        variances = None
+        heights_container = np.asarray(confirmation['measured_top_z_container'], dtype=float)
+        if heights_container.shape != sensor.shape:
+            raise ValueError('BEARING_GRID_MISMATCH')
+    mask = sensor & np.isfinite(heights_container)
+    xy = ((np.argwhere(mask) + .5) * surface['resolution_m']
+          + surface['origin_xy_container'])
+    points = np.column_stack((xy, heights_container[mask]))
+    return points, None if variances is None else variances[mask]
+
+
+def box_top_mask(points, center_container, rotation, dimensions, pitch, z_slack_m):
+    """Only whole cells inside the nominal footprint and close to its top."""
+    width, depth, height = dimensions
+    local = (points - center_container) @ rotation
+    inset = np.abs(rotation[:2, :2]).sum(axis=0) * pitch / 2.
+    inside = (np.abs(local[:, :2]) <= np.array([width, depth])/2. - inset).all(axis=1)
+    return inside & (np.abs(local[:, 2] - height/2.) <= z_slack_m)
+
+
+def _consistent_descent(top, axis, along, downhill):
+    """Reject a reversal along the run or conflicting ends across the width."""
+    # Order the inliers uphill to downhill, independent of the nominal yaw.
+    distance = along * np.sign(downhill)
+    distance = (distance - distance.min()) / np.ptp(distance)
+    first, last = distance < 1./3, distance > 2./3
+    middle = ~(first | last)
+    if not middle.any():
+        return False
+    heights_container = top[:, 2]
+    if not (np.median(heights_container[first]) > np.median(heights_container[middle])
+            > np.median(heights_container[last])):
+        return False
+
+    across = top[:, :2] @ np.array([-axis[1], axis[0]])
+    left = across < (across.min() + across.max()) / 2.
+    for side in (left, ~left):
+        start_container = heights_container[side & first]
+        end_container = heights_container[side & last]
+        if (not len(start_container) or not len(end_container)
+                or np.median(start_container) <= np.median(end_container)):
+            return False
+    return True
+
+
+def bearing_from_top_samples(points, long_axis, pitch, *, variances=None,
+                             footprint_area_m2=None, min_support_ratio=.60):
+    """Measure the downhill end. The rectangle axis alone has no sign."""
+    fit = fit_robust_top_plane(points, pitch=pitch, variances=variances)
+    if fit is None or fit.normal_container[2] < math.cos(math.radians(1.)):
         return None
+    top = np.asarray(points, dtype=float)[fit.inlier_mask]
+    if not 0 < min_support_ratio <= 1 or fit.inlier_ratio < min_support_ratio:
+        return None
+    if footprint_area_m2 is not None and not (
+            0 < min_support_ratio * footprint_area_m2 <= len(top) * pitch**2):
+        return None
+    axis = np.asarray(long_axis, dtype=float)
+    if axis.shape not in ((2,), (3,)):
+        return None
+    axis = axis[:2]
+    norm = np.linalg.norm(axis)
+    if norm < 1e-9 or not np.isfinite(norm):
+        return None
+    axis = axis / norm
+    along = top[:, :2] @ axis
+    run = float(np.ptp(along))
+    rms = fit.total_rms_m
+    if run < 2 * pitch or rms > pitch / 2:
+        return None
+    normal = fit.normal_container
     yaw, kind, uncertainty = _signed_end_direction(
-        normal, long_axis, run, rms, DynamicTopConfig())
+        normal, axis, run, rms, DynamicTopConfig())
     if yaw is None:
+        return None
+
+    downhill = normal[:2] @ axis / normal[2]
+    if abs(downhill) * run <= rms:
+        return None
+    if not _consistent_descent(top, axis, along, downhill):
         return None
     return dict(yaw_rad=yaw, kind=kind, uncertainty_rad=uncertainty,
                 confidence=max(0., 1. - 2. * rms / pitch))

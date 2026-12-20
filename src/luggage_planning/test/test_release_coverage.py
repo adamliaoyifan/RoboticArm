@@ -153,3 +153,23 @@ def test_absent_measured_grid_matches_voxel_baseline_and_shape_is_checked():
     assert with_absent['matched_columns']==baseline['matched_columns']
     with pytest.raises(ValueError,match='MEASURED_TOP_GRID_SHAPE_MISMATCH'):
         release_coverage(s,target,dimensions,measured_top=[[.6]*2])
+
+
+def test_elevation_columns_are_x_fastest_and_invalid_support_has_no_fallback():
+    target = Transform((0., 0., .60), (0., 0., 0., 1.))
+    grid = surface()
+    dimensions = (.04, .04, .10)
+    baseline = release_coverage(grid, target, dimensions)
+    assert baseline == release_coverage(grid, target, dimensions, elevation_stats=None)
+    stats = dict(mean_z_container=[.65, .65, .65, .65], support_valid=[True]*4)
+    assert release_coverage(grid, target, dimensions, measured_top=[[.55]*2]*2,
+                            elevation_stats=stats)['accepted']
+    stats['support_valid'][1] = False
+    stats['mean_z_container'][3] = .60
+    result = release_coverage(grid, target, dimensions, measured_top=[[.65]*2]*2,
+                              elevation_stats=stats)
+    assert not result['accepted'] and result['matched_columns'] == 2
+    np.testing.assert_allclose(result['missing_points_container'],
+                               [[.01, -.01, .65], [.01, .01, .65]])
+    grid['state'][0][0] = 'unknown'
+    assert release_coverage(grid, target, dimensions, elevation_stats=stats)['matched_columns'] == 1

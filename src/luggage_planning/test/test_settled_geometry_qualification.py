@@ -113,3 +113,50 @@ def test_calibration_artifact_hash_is_checked(tmp_path):
     assert SpatialFreeErrorModel.load(path)==model
     artifact.write_text('changed')
     with pytest.raises(ValueError,match='ARTIFACT_MISMATCH'):SpatialFreeErrorModel.load(path)
+
+
+def engineering_request():
+    """Exercise the real qualification, transition, writer and ROS serialization."""
+    from rclpy.serialization import deserialize_message, serialize_message
+    from luggage_mapping.observer import ObserverSnapshotPort
+    from luggage_planning.joint_operation.cargo_transition import _publish
+    from luggage_planning.joint_operation.spatial_error_policy import SpatialErrorPolicy
+
+    operation = '1' * 64
+    old, observed, temporal, _ = fixture(clear_x=5)
+    old = replace(old, nominal_translation=(0., 0., .5), geometry=replace(
+        old.geometry, object_id='joint-operation-placed:' + operation))
+    observed.volume = replace(observed.volume, origin_container=(-.5, -.5, 0.),
+                              cargo_geometry_json=(old.state_json(),))
+    policy = SpatialErrorPolicy(1, 'engineering_assumption', 'container_link',
+                                (.01,)*3, ('camera',), 'synthetic control')
+    result = qualify_settled_geometry(old, observed, temporal,
+                                      policy.bind(observed.source, temporal), top_accepted=True)
+    assert result.qualified, result.reason
+    sent = []
+
+    def capture(client, request, deadline, label):
+        sent.append(deserialize_message(serialize_message(request), type(request)))
+        return NS(status='OK', identity=NS(map_revision=11))
+
+    writer = object.__new__(ObserverSnapshotPort)
+    writer.canonical_geometry = True
+    writer._cargo_writer = object()
+    writer.call = capture
+    ports = NS(plan=NS(plan_digest=operation), map_port=writer, deadline=10.,
+               record=lambda name, data: None)
+    _publish(ports, result.authority, old, source=observed.source, proof=result.proof)
+    request, = sent
+    return request, result.authority
+
+
+def test_observer_hashes_the_complete_transmitted_negative_space_proof():
+    request, candidate = engineering_request()
+    state = json.loads(json.loads(request.update_json)['state_json'])
+    proof = json.loads(request.shrink_proof_json)
+    assert 'candidate' not in proof
+    assert proof['spatial_model']['error_bound_xyz_m'] == [.01]*3
+    digest = hashlib.sha256(request.shrink_proof_json.encode()).hexdigest()
+    assert digest == state['geometry']['qualification_id'] == candidate.geometry.qualification_id
+    assert ('settled_negative_space', digest) in candidate.geometry.uncertainty_sources
+    assert hashlib.sha256((request.shrink_proof_json + ' ').encode()).hexdigest() != digest

@@ -197,35 +197,35 @@ def domain_bearing_direction(normal_world, box_quaternion_xyzw, box_wdh, run_m):
 
 
 def placed_directions(records, surface, confirmation, min_support_ratio):
-    """Use measured endpoints from this lease. Occupied voxel edges cannot determine slope."""
-    from luggage_perception.dynamic_top_surface import DynamicTopConfig, bearing_from_top_samples
-    heights = confirmation.get('measured_top_z_container')
-    if heights is None or not records:
+    """Use only measured columns from this lease, including the V1 validity mask."""
+    from luggage_perception.dynamic_top_surface import (
+        DynamicTopConfig, bearing_from_top_samples, box_top_mask, measured_top_samples)
+    if not records or ('elevation_stats_v1' not in confirmation
+                       and confirmation.get('measured_top_z_container') is None):
         return {}
     pitch = float(surface['resolution_m'])
-    z = np.asarray(heights, dtype=float)
-    sensor = ((np.asarray(surface['state']) == 'occupied') &
-              (np.asarray(surface['confidence']) == 'sensor'))
-    if z.shape != sensor.shape:
-        raise ValueError('BEARING_GRID_MISMATCH')
-    mask = np.isfinite(z) & sensor
-    xy = (np.argwhere(mask) + .5) * pitch + surface['origin_xy_container']
-    points = np.column_stack((xy, z[mask]))
+    try:
+        points, variances = measured_top_samples(surface, confirmation)
+    except (TypeError, ValueError):
+        if 'elevation_stats_v1' in confirmation:
+            return {}
+        raise
     result = {}
     for record in records:
-        width, depth, height = record.geometry.nominal_dimensions_wdh
+        dimensions = record.geometry.nominal_dimensions_wdh
+        width, depth, _ = dimensions
         if width < DynamicTopConfig().aspect_yaw_threshold * depth:
             continue
         rotation = Rotation.from_quat(record.nominal_quaternion_xyzw).as_matrix()
-        local = (points - record.nominal_translation) @ rotation
-        inset = np.abs(rotation[:2, :2]).sum(axis=0) * pitch / 2.
-        inside = (np.abs(local[:, :2]) <= np.array([width, depth])/2. - inset).all(axis=1)
         # A nominal-centred one-cell cut censors the low end of settled tops.
-        # Segment endpoints with the same settling band used to attribute patches.
-        top = points[inside & (np.abs(local[:, 2] - height/2.) <= DIRECTION_ATTRIBUTION_Z_SLACK_M)]
-        if len(top) * pitch**2 < min_support_ratio * width * depth:
+        mask = box_top_mask(points, record.nominal_translation, rotation, dimensions,
+                            pitch, DIRECTION_ATTRIBUTION_Z_SLACK_M)
+        if mask.sum() * pitch**2 < min_support_ratio * width * depth:
             continue
-        direction = bearing_from_top_samples(top, rotation[:, 0], pitch)
+        direction = bearing_from_top_samples(
+            points[mask], rotation[:, 0], pitch,
+            variances=None if variances is None else variances[mask],
+            footprint_area_m2=width * depth, min_support_ratio=min_support_ratio)
         if direction is not None:
             result[record.geometry.object_id] = direction
     return result
