@@ -258,24 +258,41 @@ void check_json_adapter() {
           "unknown carried kind refuses");
 }
 
-void check_settled_top() {
+void check_full_contact_still_checks_volume() {
   auto scene=stack_scene();
   auto box=carrying_box();
   box.bearing_direction=direction(core::pi);
+  add_bearing(scene,{{-.65,-.75,.78},{-.15,-.35,.78}}).measured_direction=direction(0.);
   auto p=raised_placement();
-  p.admissible_gaps_m={.005,.015,.05};
-  scene.placed.front().bounds.upper.z()=.79;
-  auto& top=add_bearing(scene,{{-.65,-.75,.78},{-.15,-.35,.78}});
-  auto admits=[&] {return core::PlacementRegions().admit(scene,box,p);};
-  require(!admits(),"settled top needs direction");
-  top.measured_direction=direction(core::pi);
-  require(!admits(),"settled parallel top");
-  top.measured_direction=direction(0.);
-  require(admits() && p.stack_alternated,"10 mm settled contact");
-  require(p.admissible_gaps_m==std::vector<double>{.015,.05},"release must clear nominal top");
-  scene.placed.front().bounds.upper.z()=.805;
-  require(!admits(),"25 mm penetration");
-  scene.placed.front().bounds.upper.z()=.79;
+  auto admits=[&] {
+    p.admissible_gaps_m={.005,.015,.05};
+    return core::PlacementRegions().admit(scene,box,p);
+  };
+  require(admits() && p.support_ratio==1. && p.stack_alternated,"full measured contact");
+  auto& lower=scene.placed.front();
+  lower.bounds.upper.z()=.79;
+  require(!admits(),"full support cannot waive 10 mm retained penetration");
+  lower.bounds.upper.z()=.78;
+  core::Pose pose=core::Pose::Identity();
+  pose.translation()=core::Vector3(-.4,-.55,.665);
+  lower.collision=core::CollisionBox{pose,{.5,.4,.25}};
+  require(!admits(),"exact retained solid overrides nominal face contact");
+  // Nearly parallel edges have a short cross product. Its scale must
+  // not turn a 1.5 mm penetration into numerical contact.
+  lower.collision->pose.linear()=Eigen::AngleAxisd(.001,core::Vector3::UnitZ()).toRotationMatrix();
+  lower.collision->pose.translation().z()=.6565;
+  require(!admits(),"normalised edge axes reject excess penetration");
+  lower.collision->pose.translation().z()=.6555;
+  require(lower.overlaps(p.envelope),"projection still sees sub-millimetre overlap");
+  require(admits(),"shallow physical contact uses shared tolerance");
+  lower.collision->pose.translation().z()=.655;
+  require(admits(),"exact retained face contact");
+  scene.clearance_columns.push_back({{-.4,-.55,.79},{-.38,-.53,.79}});
+  require(!admits(),"full contact cannot waive a high model column");
+  scene.clearance_columns.clear();
+  scene.blocked.push_back({{-.4,-.55,.78},{-.38,-.53,.80}});
+  require(!admits(),"one unknown volume cell blocks even full contact");
+  scene.blocked.clear();
   scene.placed.push_back({"side",{{-.16,-.75,.53},{-.05,-.35,.79}},std::nullopt});
   require(!admits(),"adjacent overlap without its own contact");
   scene.placed.back().bounds.upper.z()=1.;
@@ -296,7 +313,7 @@ int main() {
     check_floor_unaffected_by_raised_evidence();
     check_forecast_stamps_carried_direction();
     check_json_adapter();
-    check_settled_top();
+    check_full_contact_still_checks_volume();
     std::cout<<"stack direction controls passed"<<std::endl;
     return 0;
   } catch (const std::exception& error) {
