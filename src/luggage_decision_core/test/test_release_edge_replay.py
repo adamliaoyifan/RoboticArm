@@ -1,0 +1,148 @@
+"""Replay the two single-voxel refusals using the original observer pages."""
+import gzip
+import hashlib
+import json
+import os
+import time
+from dataclasses import asdict
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import numpy as np
+import pytest
+from ament_index_python.packages import get_package_prefix
+from rclpy.serialization import deserialize_message
+
+from luggage_decision_tools.core_client import CoreClient
+from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
+from luggage_packing.placement_geometry import PlacementGeometry, rotation
+from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
+from luggage_packing.selected_pose_admission import SelectedPoseAdmission
+from luggage_planning.placement_prior.requests import _placement_surface
+
+EVIDENCE = Path(os.environ.get('ELFIN_EVIDENCE_ROOT', '/home/adamliao/work/elfin_humble_ws/docs/status/evidence'))
+CAMPAIGN = EVIDENCE / 'sim-mainline/cap_pr123_10r.20261220_102344_4169f08f'
+
+
+def raw(folder, row):
+    data = gzip.decompress((folder / row['file']).read_bytes())
+    assert hashlib.sha256(data).hexdigest() == row['sha256']
+    return data
+
+
+def snapshot(case, execute=False):
+    """Replay the lease consumed by admission, including the cargo and sensor provenance."""
+    operation = case.parents[2]
+    config = next((operation / 'map_owner').glob('*/geometry.yaml'))
+    cfg = ObserverConfiguration.load(config, config.with_name('observer.yaml'))
+    identity = json.loads((case / 'identity.json').read_bytes())
+    source = identity['source']
+    if execute:
+        folder = max((operation / 'execution').iterdir())
+        rows = json.loads((folder / 'manifest.json').read_bytes())['records']
+        for row in rows:
+            row['boundary'] = row['file'].split('_', 1)[1].removesuffix('.gz')
+        last = next(row for row in reversed(rows) if row['boundary'] == 'settled_box_admission.json')
+        admission = json.loads(raw(folder, last))
+        assert admission['verdict']['reason'] == 'release_envelope_volume_occupied'
+        source = admission['map_source']
+    else:
+        folder = operation / 'prepare'
+        rows = list(map(json.loads, (folder / 'boundaries.jsonl').read_text().splitlines()))
+
+    def replay(client, query, deadline, name, **kwargs):
+        record = next(row for row in pages if row['boundary'] == name + '_response')
+        return deserialize_message(raw(folder, record), client.Response)
+
+    node = MagicMock()
+    node.create_client.side_effect = lambda service, name: MagicMock() if name.endswith('release_snapshot') else service
+    port = ObserverSnapshotPort(node, configuration=cfg, call=replay, canonical_geometry=True)
+    for i, row in enumerate(rows):
+        if row['boundary'] != 'observer_get_snapshot_response':
+            continue
+        lease = deserialize_message(raw(folder, row), port.services['get_snapshot'].Response)
+        if (lease.identity.map_revision, lease.identity.observed_revision) != (
+                source['map_revision'], source['observed_revision']):
+            continue
+        pages = iter(rows[i:])
+        data = port.capture(scene_revision=source['scene_revision'], request_id=identity['operation']['request_id'],
+                            expected_epoch=str(source['epoch']), expected_revision=source['map_revision'],
+                            deadline=float('inf'), require_latest=False)
+        assert asdict(data.source) == source
+        return data
+    raise AssertionError(source)
+
+
+def admit(data, request, selected):
+    box, = request['boxes']
+    contact = next(c for c in box['contacts'] if c['observation_id'] == selected['contact_sha256'])
+    tool, cargo = contact['box_from_tool'], contact['tool_from_collision_box']
+    axes = rotation(tool['quaternion_xyzw'])
+    envelope = PlacementGeometry(box['dimensions_wdh'], contact['collision_dimensions_wdh'],
+                                 tool['translation'] + axes @ cargo['translation'],
+                                 axes @ rotation(cargo['quaternion_xyzw']), contact['observation_id'])
+    admission = SelectedPoseAdmission(
+        _placement_surface(data.surface)[0], box['dimensions_wdh'],
+        volume_verifier=KnownFreeVolume(evidence_from_volume(data.volume)), geometry=envelope,
+        release_gap_m=selected['chosen_vertical']['release_gap_m'],
+        params={'min_support_ratio': request['geometry']['min_support_ratio']})
+    target = selected['placement']['container_from_box']
+    return admission.pose_verdict(target['translation'], target['quaternion_xyzw'])
+
+
+def frozen(run, number):
+    model = CAMPAIGN / run / 'world/operation/prepare/cpp'
+    _, case = sorted((json.loads(p.read_bytes())['operation']['observation_stamp_ns'], p.parent)
+                     for p in model.glob('*/identity.json'))[number-1]
+    return case, json.loads((case / 'input.json').read_bytes()), json.loads((case / 'result.json').read_bytes())
+
+
+def decide(tmp_path, case, request, original):
+    model = case.parent
+    prefix = Path(get_package_prefix('luggage_decision_core')).parent
+    age = original['elapsed_s'] - original['timing']['core_dispatch_s']
+    with CoreClient(prefix, tmp_path/'core', urdf=model/'robot.urdf', srdf=model/'robot.srdf') as core:
+        result = core.call(dict(request, request_start_steady_s=time.monotonic()-age,
+                                scene_cdr_path=str(case/'scene.cdr'), draft_path=str(tmp_path/'draft.cdr'),
+                                motion_path=str(tmp_path/'motion.cdr'), capture_folder=str(tmp_path/'capture')))
+    assert result['complete'], result['reason']
+    return result
+
+
+@pytest.mark.parametrize('run,number,voxel,delta', [
+    ('R03', 4, (28, 47, 11), (-.01, 0., 0.)),
+    ('R07', 2, (44, 21, 0), (0., .01, 0.)),
+])
+def test_clear_release_survives_final_sensor_hit(tmp_path, run, number, voxel, delta):
+    case, request, original = frozen(run, number)
+    prepare, execute = snapshot(case), snapshot(case, execute=True)
+    x, y, z = voxel
+    nx, ny, _ = prepare.volume.dimensions_xyz
+    index = x + nx*(y + ny*z)
+    assert [(v.states[index], v.evidence_sources[index]) for v in
+            (prepare.volume, execute.volume)] == [(2, 5), (2, 1)]
+    old = original['selected']
+    assert admit(prepare, request, old)['accepted']
+    assert admit(execute, request, old)['reason'] == 'release_envelope_volume_occupied'
+
+    result = decide(tmp_path, case, request, original)
+    selected = result['selected']
+    expected = np.array(old['placement']['container_from_box']['translation']) + delta
+    assert selected['placement']['container_from_box']['translation'] == pytest.approx(expected, abs=1e-9)
+    assert selected['chosen_vertical']['release_gap_m'] == old['chosen_vertical']['release_gap_m']
+    assert admit(prepare, request, selected)['accepted']
+    assert admit(execute, request, selected)['accepted']
+
+
+def test_cover_another_depth_and_footprint_before_retries(tmp_path):
+    # R02/4 has clear stack poses that fail prescreen. Retrying every
+    # stack contact before giving the floor a turn consumes the deadline.
+    case, request, original = frozen('R02', 4)
+    result = decide(tmp_path, case, request, original)
+    poses = [attempt['placement'] for attempt in result['attempts']]
+    assert {p['directed_yaw_deg'] % 180 for p in poses} == {0, 90}
+    depths = [p['lower'][0] for p in poses if p['directed_yaw_deg'] % 180 == 0]
+    assert max(depths) - min(depths) >= request['boxes'][0]['dimensions_wdh'][0] / 4
+    assert result['search']['deadline_phase'] == ''
+    assert all(not row['visited'] or (row['contact_rank'], row['gap_slot']) == (0, 0)
+               for row in result['search']['bindings'])

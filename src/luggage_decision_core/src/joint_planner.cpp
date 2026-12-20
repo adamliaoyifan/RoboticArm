@@ -1,6 +1,6 @@
 #include "luggage_decision_core/joint_planner.hpp"
 #include "luggage_decision_core/carry_guide.hpp"
-#include "luggage_decision_core/binding_rounds.hpp"
+#include "luggage_decision_core/release_edge_risk.hpp"
 #include <algorithm>
 #include <string_view>
 
@@ -207,6 +207,42 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
 }
 }  // namespace
 
+std::vector<ScheduledRound> schedule_bindings(const SceneGeometry& scene,
+                                              std::vector<BindingRound> rounds,bool reserve_clear) {
+  std::vector<ScheduledRound> schedule;
+  if (!reserve_clear || !(scene.surface_pitch_m>0.) || scene.placed.empty()) {
+    for (std::size_t c=0;c<rounds.size();++c) schedule.push_back({c,std::move(rounds[c])});
+    return schedule;
+  }
+
+  // Gap rotation and reach can change both contact and gap after the beam.
+  // Classify the actual jobs once, keeping the rotation within each group.
+  std::vector<ScheduledRound> clear, shared;
+  auto append=[](std::vector<ScheduledRound>& group,std::size_t rank,RankedBinding& job) {
+    if (group.empty() || group.back().contact_rank!=rank) group.push_back({rank,{}});
+    group.back().jobs.push_back(std::move(job));
+  };
+  for (std::size_t c=0;c<rounds.size();++c)
+    for (auto& job : rounds[c])
+      append(release_boundary_cells(scene,job.binding) ? shared : clear,c,job);
+
+  // Give each directed pose its first clear job before any retries. A
+  // footprint with no clear binding gets one turn after those first choices.
+  std::vector<Pose> covered;
+  std::vector<ScheduledRound> retries;
+  for (auto* group : {&clear,&shared}) {
+    for (auto& [rank,jobs] : *group) for (auto& job : jobs) {
+      const auto& pose=job.binding.placement.container_from_box;
+      const bool seen=std::any_of(covered.begin(),covered.end(),
+          [&](const Pose& prior){return prior.matrix()==pose.matrix();});
+      if (!seen) covered.push_back(pose);
+      append(seen ? retries : schedule,rank,job);
+    }
+  }
+  for (auto& round : retries) schedule.push_back(std::move(round));
+  return schedule;
+}
+
 JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vector<Box>& boxes,
                   const Opening& opening,const Joints& start,const std::string& id,DeadlineOwner& deadline,
                   bool replay_first_attempt_only,const MotionSelection& motion,const SearchConfig& config) {
@@ -240,7 +276,8 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
   const auto binding_start=DeadlineOwner::steady_seconds();
   search.placement_s=binding_start-placement_start;
   stage="binding";
-  const auto rounds=binding_rounds(geometry,boxes,selections,more,config.vertical);
+  const auto rounds=schedule_bindings(geometry,binding_rounds(geometry,boxes,selections,more,config.vertical),
+                                      adaptive && boxes.size()==1);
   if(adaptive) {
     // Count placements at the scheduler boundary. Expanded also includes
     // lookahead states that did not survive the bounded beam.
@@ -248,15 +285,14 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
       search.generated.record(selection.first.placement);
       search.lookahead_expanded=selection.expanded;
     }
-    for(std::size_t c=0;c<rounds.size();++c)
-      for(const auto& job : rounds[c]) {
+    for(const auto& [c,round] : rounds)
+      for(const auto& job : round) {
         if(c==0) search.admitted.record(job.binding.placement);
         ++search.jobs[{c,job.gap_slot}].available;
       }
   }
   search.binding_s=DeadlineOwner::steady_seconds()-binding_start;
-  for (std::size_t c=0;c<rounds.size();++c) {
-    const auto& round=rounds[c];
+  for (const auto& [c,round] : rounds) {
     if (!more()) break;
     for (const auto& job : round) {
       if (!more()) break;
