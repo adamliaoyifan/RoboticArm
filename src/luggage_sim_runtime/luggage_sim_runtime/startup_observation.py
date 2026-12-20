@@ -19,11 +19,47 @@ from scipy.spatial.transform import Rotation
 from luggage_description.scene_tf_config_utils import (load_scene_tf_config, world_transform,
     container_opening_aperture_corners_in_container, container_opening_axes_in_container)
 from luggage_mapping.observer import ObserverConfiguration
+from luggage_planning.motion.settle_criterion import SettleTracker
 from luggage_sim_runtime.startup_joint_target import StartupViewJointModel, named_positions
 from luggage_sim_runtime.startup_view_intent import select_startup_intent
 
 
 APERTURE_VIEW = 'uld_aperture_aim'
+APERTURE_GOAL_TOLERANCE_RAD = .001
+SITE_GOAL_TOLERANCE_RAD = .01
+
+
+def stationary_startup_joints(host, joint_names, target, tolerance, detail, *, check_live):
+    """Use the operation displacement rule on fresh, post-action joint samples."""
+    tracker = SettleTracker(vel_tol=.02, hold_time=.5)
+    arrival = host.get_clock().now().nanoseconds
+    detail.update(joint_names=joint_names, target_rad=list(target),
+                  tolerance_rad=tolerance, arrival_stamp_ns=arrival)
+    first = None
+    last = arrival
+    while True:
+        time.sleep(min(.01, check_live()))
+        check_live()
+        state = host.joint
+        if state is None:
+            continue
+        stamp = state.header.stamp.sec * 10**9 + state.header.stamp.nanosec
+        now = host.get_clock().now().nanoseconds
+        if stamp <= last or not 0 <= now - stamp <= 10**9:
+            continue
+        achieved = named_positions(state, joint_names)
+        if first is None:
+            first = stamp
+        last = stamp
+        if not tracker.update((stamp-first)/1e9, {}, dict(zip(joint_names, achieved))):
+            continue
+        delta = [q-goal for q, goal in zip(achieved, target, strict=True)]
+        detail.update(achieved_rad=achieved, deviation_rad=delta,
+                      max_abs_deviation_rad=max(map(abs, delta)),
+                      settled_stamp_ns=stamp, samples=tracker.diagnostics()['sample_count'])
+        if detail['max_abs_deviation_rad'] > tolerance:
+            raise RuntimeError('STARTUP_STATIONARY_JOINTS_OUT_OF_TOLERANCE')
+        return state
 
 
 def initial_view_names(args, extra_views):

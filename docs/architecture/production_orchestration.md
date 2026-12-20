@@ -102,6 +102,14 @@ flag nor a successful motion proves useful observation. Actual O validity,
 provenance and subsequent complete Prepare still decide usability. No declaration,
 reset or relaxation of unknown follows a rejected view.
 
+For observed-only startup, verify stationary named joints against each requested
+goal, including the return to pickup. The aperture goal uses ±0.001 rad and
+site poses use ±0.01 rad. At each ULD view, require a same-epoch integrated
+acquisition strictly newer than both the settled joint stamp and the prior
+observation. Receipts may wake the bounded wait. The leased snapshot supplies
+acquisition evidence, while validity reports the owner lifecycle. Record
+coverage for diagnosis only. Pickup itself requires no ULD hit.
+
 For subsequent boxes, prefer qualifying RGB-D or LiDAR observations from normal
 post-release exit/return stops; add a collision-checked observation pose only
 when relevant coverage is insufficient. A fixed portal pose is not a production

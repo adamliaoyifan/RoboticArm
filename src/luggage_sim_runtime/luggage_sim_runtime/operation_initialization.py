@@ -7,8 +7,13 @@ import time
 import json
 from dataclasses import dataclass
 
+import numpy as np
+
+from luggage_description.container_geometry import normalize_descriptor
 from luggage_mapping.snapshot import MapSnapshot
+from luggage_mapping.source import source_lifecycle_progress
 from luggage_mapping.verified_empty import VerifiedEmptyRegion, load_verified_empty
+from luggage_sim_runtime.startup_observation import stationary_startup_joints
 
 
 @dataclass(frozen=True)
@@ -23,8 +28,10 @@ class InitializationContext:
     verification: VerifiedEmptyRegion | None = None
 
 
-def _observed_capture(host, validity, *, deadline=None):
+def _observed_capture(host, validity, *, deadline=None, startup=None, check_live=None):
     deadline = min(time.monotonic()+10., deadline) if deadline is not None else time.monotonic()+10.
+    if startup is not None:
+        startup.check_validity(host, validity)
     snapshot = host.map_port.capture(
         scene_revision=host.launch['scene_revision'], request_id='observed-only-qualification',
         expected_epoch=validity.epoch, expected_revision=None,
@@ -34,11 +41,17 @@ def _observed_capture(host, validity, *, deadline=None):
         # A coherent fresh lease remains evidence while sensors keep updating.
         # Preparation captures/certifies its own map after qualification.
         deadline=deadline, require_latest=False)
+    if check_live is not None:
+        check_live()
     if snapshot.source.initialization_id:
         raise RuntimeError('OBSERVED_ONLY_EXISTING_DECLARATION')
     if getattr(snapshot.source, 'verified_empty_sha256', ''):
         raise RuntimeError('OBSERVED_ONLY_EXISTING_VERIFICATION')
     current = host.map_session.validity(deadline=deadline, stage='observed_only_capture_validity')
+    if startup is not None:
+        startup.check_validity(host, current)
+        if current.generation != validity.generation:
+            raise RuntimeError('OBSERVED_ONLY_VALIDITY_CHANGED')
     if current.state != 'VALID':
         raise RuntimeError('INSUFFICIENT_OBSERVATION:OWNER_NO_LONGER_VALID')
     if str(current.epoch) != snapshot.source.epoch:
@@ -80,15 +93,155 @@ def begin_initialization(host, *, deadline=None):
     return InitializationContext(validity.epoch, snapshot, verification)
 
 
-def finish_initialization(host, context):
+def _coverage(snapshot, config):
+    """Diagnostic area of measured floor support, clipped at the hull and chamfer."""
+    surface, volume = snapshot.surface.record(), snapshot.volume
+    hull = normalize_descriptor(config.descriptor())
+    nx, ny, _ = volume.dimensions_xyz
+    pitch = volume.resolution_m
+    ox, oy, _ = volume.origin_container
+    state = np.asarray(surface['state'])
+    floor = (state == 'free') & (np.asarray(surface['confidence']) == 'sensor')
+    if config.lidar_floor_range_error_m:
+        # Calibrated bottom evidence can support the floor under a partial
+        # column. It says nothing about the unknown cells above it.
+        def bottom(data):
+            return np.frombuffer(data, dtype=np.uint8, count=nx*ny).reshape(ny, nx).T
+
+        floor = ((floor | (state == 'unknown')) & (bottom(volume.states) == 1)
+                 & (bottom(volume.evidence_sources) == 1))
+    upper_y = hull.chamfer.floor_y if hull.chamfer else hull.half_y
+    dx = np.diff(np.clip(ox + np.arange(nx+1)*pitch, -hull.half_x, hull.half_x))
+    dy = np.diff(np.clip(oy + np.arange(ny+1)*pitch, -hull.half_y, upper_y))
+    return dict(floor_support_area_m2=float(dx @ floor @ dy),
+                known_free_volume_cells=volume.states.count(1))
+
+
+class ObservedStartup:
+    """Carry the last admitted source across the initial views and pickup return."""
+
+    def __init__(self, context):
+        self.epoch = context.epoch
+        self.source = context.snapshot.source if context.snapshot is not None else None
+        self.views = []
+        self.pickup = None
+
+    def check_validity(self, host, identity):
+        config = host.map_port.config
+        if str(identity.epoch) != str(self.epoch):
+            raise RuntimeError('OBSERVED_ONLY_EPOCH_CHANGED')
+        if (identity.geometry_hash != config.descriptor()['geometry_hash']
+                or identity.config_digest != config.config_digest or identity.clock_domain != 'ros'):
+            raise RuntimeError('OBSERVED_ONLY_SOURCE_CHANGED')
+
+    def _check_source(self, host, source, previous):
+        self.check_validity(host, source)
+        if (source.producer != 'observer' or source.scene_revision != host.launch['scene_revision']
+                or (previous is not None and not source_lifecycle_progress(previous, source))):
+            raise RuntimeError('OBSERVED_ONLY_SOURCE_CHANGED')
+
+    def _validity(self, host, deadline, check_live, *, allow_building):
+        while True:
+            check_live()
+            validity = host.map_session.validity(stage='view_validity', deadline=deadline)
+            check_live()
+            if validity.epoch != self.epoch:
+                raise RuntimeError('OBSERVED_ONLY_EPOCH_CHANGED')
+            if validity.state == 'VALID':
+                return validity
+            if validity.state != 'BUILDING' or not allow_building:
+                raise RuntimeError('INSUFFICIENT_OBSERVATION:OWNER_NO_LONGER_VALID')
+            time.sleep(min(.05, check_live()))
+
+    def _acquire(self, host, detail, deadline, check_live):
+        # GetValidity latches the transition into VALID. Only an observer
+        # lease has the current integration stamp, even for unchanged content.
+        prior = self.source
+        stamp = prior.last_integrated_stamp_ns if prior else 0
+        revision = prior.observed_revision if prior else 0
+        required = max(stamp, detail['settled_stamp_ns']) + 1
+        detail.update(prior_stamp_ns=stamp, prior_observed_revision=revision, captures=[])
+        after = revision
+        began = time.monotonic()
+        # Keep a bounded number of complete page reads even under stale hints.
+        for fraction in (.3, .6, .9):
+            if prior is not None:
+                fallback = began + fraction * (deadline - began)
+                while (remaining := fallback - time.monotonic()) > 0:
+                    hint = host.map_port.wait_for_integration(
+                        prior, required, after, min(.05, remaining, check_live()))
+                    check_live()
+                    if hint is not None:
+                        after = hint.observed_revision
+                        break
+            validity = self._validity(host, deadline, check_live, allow_building=prior is None)
+            snapshot = _observed_capture(host, validity, deadline=deadline, startup=self,
+                                         check_live=check_live)
+            check_live()
+            source = snapshot.source
+            self._check_source(host, source, prior)
+            detail['captures'].append(dict(last_integrated_stamp_ns=source.last_integrated_stamp_ns,
+                                           observed_revision=source.observed_revision))
+            if source.last_integrated_stamp_ns >= required and source.observed_revision > revision:
+                detail.update(**vars(source), **_coverage(snapshot, host.map_port.config))
+                self.source = source
+                return
+            prior = source
+            required = max(required, source.last_integrated_stamp_ns + 1)
+            revision = source.observed_revision
+            after = max(after, source.observed_revision)
+        raise TimeoutError('STARTUP_FRESH_ACQUISITION_UNAVAILABLE')
+
+    def qualify(self, host, name, joint_names, target, tolerance, *, require_uld, deadline, cancelled):
+        started = time.monotonic()
+        end = min(started + 20., deadline) if deadline is not None else started + 20.
+        detail = dict(view=name, epoch=self.epoch, require_uld=require_uld)
+
+        def check_live():
+            if cancelled():
+                raise RuntimeError('STARTUP_OBSERVATION_CANCELLED')
+            remaining = end - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError('STARTUP_OBSERVATION_TIMEOUT')
+            return remaining
+
+        try:
+            state = stationary_startup_joints(host, joint_names, target, tolerance, detail,
+                                              check_live=check_live)
+            if require_uld:
+                self._acquire(host, detail, end, check_live)
+                self.views.append(detail)
+            else:
+                self.pickup = detail
+            check_live()
+            return state
+        except Exception as error:
+            detail['failure'] = str(error)
+            raise
+        finally:
+            detail['elapsed_s'] = time.monotonic() - started
+            host.record('startup_observation.json', json.dumps(detail).encode())
+
+    def complete(self, host, snapshot):
+        if not self.views or self.pickup is None:
+            raise RuntimeError('INSUFFICIENT_OBSERVATION:STARTUP_INCOMPLETE')
+        self._check_source(host, snapshot.source, self.source)
+        host.record('startup_acquisition.json', json.dumps(dict(
+            views=self.views, return_to_pickup=self.pickup,
+            **vars(snapshot.source), **_coverage(snapshot, host.map_port.config))).encode())
+
+
+def finish_initialization(host, context, *, startup=None):
     if context.epoch is None:
         return
     validity = host.map_session.validity(stage='observed_only_view_validity')
     if validity.epoch != context.epoch:
         raise RuntimeError('OBSERVED_ONLY_EPOCH_CHANGED')
-    if (validity.state != 'VALID' or validity.observed_revision <= 0
-            or validity.last_integrated_stamp_ns <= 0):
+    if validity.state != 'VALID' or (startup is None and (
+            validity.observed_revision <= 0 or validity.last_integrated_stamp_ns <= 0)):
         raise RuntimeError('INSUFFICIENT_OBSERVATION:NO_OBSERVED_MAP')
-    _observed_capture(host, validity)
+    snapshot = _observed_capture(host, validity, startup=startup)
+    if startup is not None:
+        startup.complete(host, snapshot)
     if context.verification is not None:
         host.stage('apply_verified_empty', lambda: host.map_session.apply_verified_empty(context.verification))

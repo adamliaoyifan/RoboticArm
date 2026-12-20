@@ -16,8 +16,10 @@ from pathlib import Path
 import threading
 import time
 from luggage_sim_runtime.operation_workload import workload_count, failure_classification
-from luggage_sim_runtime.operation_initialization import begin_initialization, finish_initialization
+from luggage_sim_runtime.operation_initialization import (
+    ObservedStartup, begin_initialization, finish_initialization)
 from luggage_sim_runtime.startup_observation import (
+    APERTURE_GOAL_TOLERANCE_RAD, SITE_GOAL_TOLERANCE_RAD,
     initial_view_names, site_view, unknown_interior_scene, APERTURE_VIEW, aperture_joint_values)
 from luggage_sim_runtime.sensor_window_progress import SensorWindowProgress, wait_for_window, POST_SECONDS
 
@@ -537,7 +539,8 @@ class OperationSimDriver(Node):
         return self.call(self.scene,request,name, **({} if deadline is None else dict(deadline=deadline)))
 
     def observe_pose(self, name, *, require_uld_observation=True, protect_unknown_interior=False,
-                     initialization=None, deadline=None, extra_collision_objects=(), planning_attempts=3):
+                     initialization=None, deadline=None, extra_collision_objects=(), planning_attempts=3,
+                     startup=None):
         if name == APERTURE_VIEW:
             # Reuse the existing read before selecting an intent; no extra RPC.
             before = self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
@@ -562,9 +565,11 @@ class OperationSimDriver(Node):
         goal.request.allowed_planning_time=10.
         goal.request.max_velocity_scaling_factor=.2;goal.request.max_acceleration_scaling_factor=.1
         goal.request.start_state.is_diff=True
+        tolerance = (APERTURE_GOAL_TOLERANCE_RAD if startup is not None and name == APERTURE_VIEW
+                     else SITE_GOAL_TOLERANCE_RAD)
         goal.request.goal_constraints=[Constraints(joint_constraints=[
-            JointConstraint(joint_name=joint,position=float(value),tolerance_above=.01,
-                            tolerance_below=.01,weight=1.) for joint,value in zip(JOINTS,target['values'])])]
+            JointConstraint(joint_name=joint,position=float(value),tolerance_above=tolerance,
+                            tolerance_below=tolerance,weight=1.) for joint,value in zip(JOINTS,target['values'])])]
         goal.planning_options.plan_only=False
         if protect_unknown_interior:
             goal.planning_options.planning_scene_diff = unknown_interior_scene(self.launch)
@@ -575,19 +580,22 @@ class OperationSimDriver(Node):
         observe_timeout_s = 300. if os.environ.get('ELFIN_SIM_PICKUP_TRUTH') == '1' else 90.
         execute_observation_goal(self,goal,'observe_'+name,timeout=observe_timeout_s if deadline is None else max(0., min(observe_timeout_s, deadline-time.monotonic())))
         self.read_scene('after_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
-        # Wait for the existing stationary-depth adapter and O receipt, no guessed free-space.
-        if deadline is not None and deadline-time.monotonic() < 1.:
-            raise TimeoutError('CONTAINER_OBSERVATION_SETTLE_DEADLINE')
-        time.sleep(1.)
-        validity = self.map_session.validity(stage='view_validity', **({} if deadline is None else dict(deadline=deadline)))
-        # Pickup is outside ULD. Its view must provide measured detection, not
-        # an unrelated ULD hit; initial empty authorization comes from O.
-        if require_uld_observation and validity.last_integrated_stamp_ns<=0:
-            raise RuntimeError('NO_INTEGRATED_SENSOR_VIEW')
+        if startup is not None:
+            joints = startup.qualify(self, name, JOINTS, target['values'], tolerance,
+                require_uld=require_uld_observation, deadline=deadline, cancelled=lambda: not rclpy.ok())
+        else:
+            # Entry survey and later observation jobs own their qualification.
+            if deadline is not None and deadline-time.monotonic() < 1.:
+                raise TimeoutError('CONTAINER_OBSERVATION_SETTLE_DEADLINE')
+            time.sleep(1.)
+            validity = self.map_session.validity(stage='view_validity', **({} if deadline is None else dict(deadline=deadline)))
+            if require_uld_observation and validity.last_integrated_stamp_ns<=0:
+                raise RuntimeError('NO_INTEGRATED_SENSOR_VIEW')
+            joints = self.joint
         # Preserve this settled stage even if later motion ages it out of the
         # bounded failure sensor ring. Model bytes + joints retain camera TF.
         for key,msg in self.images.items():self.record('view_'+name+'_'+key,msg)
-        self.record('view_'+name+'_joints',self.joint)
+        self.record('view_'+name+'_joints',joints)
 
     def return_to_pick_observation(self, plan, *, pickup_present=True):
         """Adapt the shared product return runtime to this diagnostic's ports."""
@@ -639,17 +647,20 @@ class OperationSimDriver(Node):
             else:
                 initialization = self.stage('map_initialization',lambda:begin_initialization(self))
                 views=initial_view_names(self.args,self.extra_views)
-                protected=getattr(self.args,'map_initialization','declared-empty') in ('observed-only','verified-empty')
+                policy = getattr(self.args, 'map_initialization', 'declared-empty')
+                protected = policy in ('observed-only', 'verified-empty')
+                startup = ObservedStartup(initialization) if policy == 'observed-only' else None
                 # Resolve every intent before executing the first motion.
                 for pose in views:
                     if pose != APERTURE_VIEW:site_view(self.launch,self.extra_views,pose)
                 for pose in views:
                     self.stage('observe_'+pose,lambda p=pose:self.observe_pose(p,
-                        protect_unknown_interior=protected, initialization=initialization))
+                        protect_unknown_interior=protected, initialization=initialization, startup=startup))
                 self.stage('return_pick_observe',lambda:self.observe_pose(
                     self.launch['resolved']['observe_pose_name'],require_uld_observation=False,
-                    protect_unknown_interior=protected))
-                self.stage('qualify_initial_observation',lambda:finish_initialization(self,initialization))
+                    protect_unknown_interior=protected, startup=startup))
+                self.stage('qualify_initial_observation',lambda:finish_initialization(
+                    self, initialization, startup=startup))
             box_count=workload_count(self.args)
             modes=(getattr(self.args, 'first_placement_task', None),) + (None,)*(box_count-1)
             epoch=None

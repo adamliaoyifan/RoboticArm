@@ -131,3 +131,205 @@ def test_valid_pre_view_capture_is_retained_without_another_rpc():
     assert len(events) == 1
     with pytest.raises(FrozenInstanceError):
         context.epoch = 2
+
+
+def startup_probe(tmp_path, monkeypatch):
+    """Real O snapshot conversion and named joint samples on two controlled clocks."""
+    from dataclasses import replace
+    from sensor_msgs.msg import JointState
+    from luggage_sim_runtime import operation_initialization, startup_observation
+    from test_joint_operation_observer import configuration, snapshot
+
+    probe, validity, events = host(state='VALID')
+    config, geometry, owner = configuration(tmp_path)
+    initial = snapshot(config, [1]*63 + [0])
+    probe.launch['map_owner'] = dict(geometry_file=str(geometry), config_file=str(owner))
+    probe.map_port.config = config
+    # GetValidity reports the transition to VALID, even while the lease advances.
+    validity.observed_revision = validity.last_integrated_stamp_ns = 1
+    validity.config_digest = config.config_digest
+    validity.geometry_hash = config.descriptor()['geometry_hash']
+    validity.clock_domain = 'ros'
+    probe.now_ns = 13_000_000_000
+    probe.wall = 0.
+    probe.paused = probe.cancelled = False
+    probe.get_clock = lambda: NS(now=lambda: NS(nanoseconds=probe.now_ns))
+    probe.joint = JointState(name=['elfin_joint%d' % n for n in range(6, 0, -1)],
+                             position=[0.]*6)
+
+    def advance(seconds):
+        probe.wall += seconds
+        if not probe.paused:
+            probe.now_ns += round(seconds*1e9)
+            stamp = probe.joint.header.stamp
+            stamp.sec, stamp.nanosec = divmod(probe.now_ns, 10**9)
+
+    advance(0.)
+    clock = NS(monotonic=lambda: probe.wall, sleep=advance)
+    monkeypatch.setattr(operation_initialization, 'time', clock)
+    monkeypatch.setattr(startup_observation, 'time', clock)
+    probe.advance = advance
+    probe.snapshot = initial
+    probe.record = lambda name, value: events.append((name, value))
+
+    def capture(**kwargs):
+        events.append(('capture', kwargs))
+        return probe.snapshot
+
+    def integrate(source, required, after, timeout):
+        advance(timeout)
+        probe.snapshot = replace(initial, source=replace(initial.source,
+            observed_revision=after+1, last_integrated_stamp_ns=probe.now_ns))
+        return NS(observed_revision=after+1)
+
+    probe.map_port.capture = capture
+    probe.map_port.wait_for_integration = integrate
+    return probe, validity, events
+
+
+def qualify(probe, startup, *, deadline=None, pickup=False):
+    from luggage_planning.motion.offline_ik import JOINTS
+    return startup.qualify(probe, 'pickup' if pickup else 'aperture', JOINTS, [0.]*6,
+        .01 if pickup else .001, require_uld=not pickup, deadline=deadline,
+        cancelled=lambda: probe.cancelled)
+
+
+@pytest.mark.parametrize('case', ['paused', 'missing', 'equal_settle', 'equal_prior', 'same_revision'])
+def test_no_fresh_integration_is_bounded(tmp_path, monkeypatch, case):
+    from dataclasses import replace
+    from luggage_sim_runtime.operation_initialization import ObservedStartup
+    probe, _, events = startup_probe(tmp_path, monkeypatch)
+    probe.paused = case == 'paused'
+    startup = ObservedStartup(begin_initialization(probe))
+    if case == 'equal_prior':
+        # After a clock rollback, newer than settle alone is insufficient.
+        probe.now_ns = startup.source.last_integrated_stamp_ns - 1_000_000_000
+    events.clear()
+
+    def wait(source, required, after, timeout):
+        probe.advance(timeout)
+        if case == 'missing':
+            return None
+        stamp = dict(equal_settle=required-1, equal_prior=startup.source.last_integrated_stamp_ns,
+                     same_revision=probe.now_ns)[case]
+        revision = source.observed_revision + int(case != 'same_revision')
+        probe.snapshot = replace(probe.snapshot, source=replace(source,
+            observed_revision=revision, last_integrated_stamp_ns=stamp))
+        return NS(observed_revision=after+1)
+
+    probe.map_port.wait_for_integration = wait
+    with pytest.raises(TimeoutError, match='STARTUP_'):
+        qualify(probe, startup)
+    assert not startup.views and probe.wall <= 20.
+    assert sum(name == 'capture' for name, _ in events) == (0 if probe.paused else 3)
+    if case == 'missing':
+        assert probe.wall >= 18.
+
+
+def test_moving_joints_never_open_an_acquisition_window(tmp_path, monkeypatch):
+    from luggage_sim_runtime import startup_observation
+    from luggage_sim_runtime.operation_initialization import ObservedStartup
+    probe, _, events = startup_probe(tmp_path, monkeypatch)
+    startup = ObservedStartup(begin_initialization(probe))
+    events.clear()
+
+    def moving(seconds):
+        probe.advance(seconds)
+        probe.joint.position[0] = .02 - probe.joint.position[0]
+
+    monkeypatch.setattr(startup_observation.time, 'sleep', moving)
+    with pytest.raises(TimeoutError, match='STARTUP_OBSERVATION_TIMEOUT'):
+        qualify(probe, startup, deadline=1.)
+    assert all(name != 'capture' for name, _ in events)
+
+
+@pytest.mark.parametrize('damage', ['epoch', 'generation', 'config_digest', 'clock_domain',
+                                    'geometry_hash', 'lease_config', 'rollback'])
+def test_startup_rejects_changed_owner_or_regression(tmp_path, monkeypatch, damage):
+    from dataclasses import replace
+    from luggage_sim_runtime.operation_initialization import ObservedStartup
+    probe, validity, _ = startup_probe(tmp_path, monkeypatch)
+    startup = ObservedStartup(begin_initialization(probe))
+    integrate = probe.map_port.wait_for_integration
+
+    def wait(*args):
+        hint = integrate(*args)
+        if damage in ('lease_config', 'rollback'):
+            change = dict(config_digest='c'*64) if damage == 'lease_config' else dict(map_revision=2)
+            probe.snapshot = replace(probe.snapshot, source=replace(probe.snapshot.source, **change))
+        else:
+            setattr(validity, damage, dict(epoch=0, generation=3).get(damage, 'other'))
+        return hint
+
+    probe.map_port.wait_for_integration = wait
+    with pytest.raises(RuntimeError, match='OBSERVED_ONLY_'):
+        qualify(probe, startup)
+    assert not startup.views
+
+
+@pytest.mark.parametrize('when', ['before', 'wait', 'capture', 'deadline'])
+def test_startup_cancellation_and_deadline(tmp_path, monkeypatch, when):
+    from luggage_sim_runtime.operation_initialization import ObservedStartup
+    probe, _, events = startup_probe(tmp_path, monkeypatch)
+    startup = ObservedStartup(begin_initialization(probe))
+    events.clear()
+    probe.cancelled = when == 'before'
+    integrate = probe.map_port.wait_for_integration
+    capture = probe.map_port.capture
+
+    def wait(*args):
+        probe.cancelled = when == 'wait'
+        if when == 'deadline':
+            probe.advance(.53 - probe.wall)
+            return None
+        return integrate(*args)
+
+    def read(**kwargs):
+        probe.cancelled = when == 'capture'
+        return capture(**kwargs)
+
+    probe.map_port.wait_for_integration = wait
+    probe.map_port.capture = read
+    with pytest.raises((RuntimeError, TimeoutError), match='CANCELLED|TIMEOUT'):
+        qualify(probe, startup, deadline=.53)
+    assert not startup.views and probe.wall <= .53
+    assert sum(name == 'capture' for name, _ in events) == int(when == 'capture')
+
+
+@pytest.mark.parametrize('dropped', [False, True])
+def test_delayed_or_lost_receipt_requires_real_lease(tmp_path, monkeypatch, dropped):
+    from luggage_sim_runtime.operation_initialization import ObservedStartup
+    probe, _, events = startup_probe(tmp_path, monkeypatch)
+    startup = ObservedStartup(begin_initialization(probe))
+    integrate = probe.map_port.wait_for_integration
+
+    def delayed(source, required, after, timeout):
+        assert 0 < timeout <= .05
+        if probe.wall < 8.09:
+            probe.advance(timeout)
+            return None
+        hint = integrate(source, required, after, timeout)
+        return None if dropped else hint
+
+    probe.map_port.wait_for_integration = delayed
+    qualify(probe, startup)
+    view, = startup.views
+    assert view['observed_revision'] > view['prior_observed_revision']
+    assert view['last_integrated_stamp_ns'] > view['settled_stamp_ns']
+    assert view['map_revision'] == 7 and len(view['captures']) == 2
+    assert 8.09 <= probe.wall < 20.
+
+
+def test_calibrated_partial_floor_counts_only_bottom_sensor_evidence(tmp_path):
+    from dataclasses import replace
+    from luggage_sim_runtime.operation_initialization import _coverage
+    from test_joint_operation_observer import configuration, snapshot
+    config, _, _ = configuration(tmp_path, size=(.35, .4, .4))
+    states = [0]*64
+    states[3] = 1  # Half a cell inside the positive X boundary.
+    states[16] = 1  # Free above an unknown floor.
+    observed = snapshot(config, states)
+    assert _coverage(observed, config)['floor_support_area_m2'] == 0.
+    metrics = _coverage(observed, replace(config, lidar_floor_range_error_m=.001))
+    assert metrics['floor_support_area_m2'] == pytest.approx(.005)
+    assert metrics['known_free_volume_cells'] == 2

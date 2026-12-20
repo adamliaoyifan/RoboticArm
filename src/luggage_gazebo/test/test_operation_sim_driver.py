@@ -111,23 +111,31 @@ def test_disabled_atlas_reaches_sensor_readiness(tmp_path):
 
 
 def test_observed_only_runs_exact_requested_views_before_actual_cycle(tmp_path,monkeypatch):
-    from test_operation_initialization import host
+    from test_operation_initialization import startup_probe
     module=driver_module()
-    probe,validity,events=host()
+    probe,validity,events=startup_probe(tmp_path,monkeypatch)
+    validity.state = 'BUILDING'
     probe.args.run_dir=str(tmp_path/'runtime')
     probe.args.start=True;probe.args.views='authorized-one,authorized-two'
     poses=tmp_path/'explicit-poses.yaml'
     poses.write_text('poses: {}\n')
     probe.launch['resolved']['robot_poses_config']=str(poses)
-    probe.extra_views={name:dict(valid=True,values=[0.]*6) for name in ('authorized-one','authorized-two')}
+    probe.extra_views={name:dict(valid=True,values=[0.]*6) for name in ('authorized-one','authorized-two','pickup')}
     probe.readiness=lambda:None
     probe.flush=lambda **kwargs:None
     probe.launch['resolved']['observe_pose_name']='pickup'
-    def observe(name,**kwargs):
-        events.append(('view',name))
-        validity.state='VALID';validity.observed_revision+=1
-        validity.last_integrated_stamp_ns=123
-    probe.observe_pose=observe
+    probe.observe_pose=module.OperationSimDriver.observe_pose.__get__(probe)
+    probe.images={}
+    probe.read_scene=lambda name:None
+    probe.joint.position[-1] = .0005
+    probe.launch['resolved']['scene_tf_config'] = str(
+        Path(__file__).parents[2]/'luggage_description/config/scene_tf_deploy_update.yaml')
+    monkeypatch.setattr(module.rclpy, 'ok', lambda: True)
+    def execute(host, goal, name, *, timeout):
+        events.append(('view',name.removeprefix('observe_')))
+        assert goal.planning_options.planning_scene_diff.world.collision_objects
+        validity.state='VALID'
+    monkeypatch.setattr(module,'execute_observation_goal',execute)
     class ReachedActualCycle(BaseException):
         pass
     def cycle(*args,**kwargs):
@@ -136,7 +144,19 @@ def test_observed_only_runs_exact_requested_views_before_actual_cycle(tmp_path,m
     with pytest.raises(ReachedActualCycle):module.OperationSimDriver.run(capture_host(module,probe))
     assert [event for event in events if event[0]=='view']==[
         ('view','authorized-one'),('view','authorized-two'),('view','pickup')]
-    assert [event[0] for event in events]==['view','view','view','capture']
+    summary, = [json.loads(value) for key,value in events if key=='startup_acquisition.json']
+    first, second = summary['views']
+    assert first['prior_stamp_ns'] == 0
+    assert second['prior_stamp_ns'] == first['last_integrated_stamp_ns']
+    assert second['last_integrated_stamp_ns'] > second['settled_stamp_ns']
+    assert summary['known_free_volume_cells'] == 63
+    assert summary['floor_support_area_m2'] == pytest.approx(.15)
+    assert summary['observed_revision'] == second['observed_revision']
+    pickup = summary['return_to_pickup']
+    assert pickup['target_rad'] == [0.]*6
+    assert pickup['achieved_rad'] == pickup['deviation_rad'] == [.0005]+[0.]*5
+    assert pickup['tolerance_rad'] == .01
+    assert pickup['settled_stamp_ns'] > summary['last_integrated_stamp_ns']
 
 
 def driver_module():
@@ -387,6 +407,9 @@ def test_observed_only_qualification_failure_holds_without_starting_cycle(tmp_pa
         pytest.fail('observation qualification must stop before prepare/execute')
     monkeypatch.setattr(module,'run_observed_cycle',unexpected_cycle)
     assert module.OperationSimDriver.run(capture_host(module,probe))==1
+    startup = events[0][1].pop('startup')
+    assert isinstance(startup, module.ObservedStartup)
+    assert events[1][1].pop('startup') is startup
     assert events==[('uld_aperture_aim',{'protect_unknown_interior':True,
                                       'initialization':InitializationContext(1)}),
                     ('pickup',{'require_uld_observation':False,'protect_unknown_interior':True}),

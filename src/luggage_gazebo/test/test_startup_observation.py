@@ -174,3 +174,69 @@ def test_ik_missing_robot_joints_cannot_issue_movegroup_goal(tmp_path):
         record=lambda *args:None,call=lambda *args:reply,read_scene=lambda _:None)
     with pytest.raises(ValueError,match='IK_JOINTS_MISSING'):
         module.OperationSimDriver.observe_pose(owner,APERTURE_VIEW,protect_unknown_interior=True)
+
+
+@pytest.mark.parametrize('case', ['aperture', 'pickup', 'guard', 'qualified'])
+def test_startup_requires_guard_and_stationary_goal(tmp_path, monkeypatch, case):
+    import json
+    from sensor_msgs.msg import JointState
+    from test_operation_initialization import startup_probe
+    from luggage_sim_runtime.operation_initialization import ObservedStartup, begin_initialization
+
+    module = driver_module()
+    host, _, events = startup_probe(tmp_path, monkeypatch)
+    startup = ObservedStartup(begin_initialization(host))
+    host.launch['resolved'] = setup_launch(tmp_path)['resolved']
+    host.move, host.view_execution = 'plan', 'dispatch'
+    host.extra_views, host.images = {}, {}
+    host.read_scene = lambda name: NS(scene=object())
+    host.static_world = NS(admit=lambda scene: None)
+    host.uld_guard = NS(check=lambda *args: case != 'guard')
+    calls = []
+    pickup = case == 'pickup'
+    pose = 'portal_observe_sim' if pickup else APERTURE_VIEW
+    tolerance = .01 if pickup else .001
+    monkeypatch.setattr(module.rclpy, 'ok', lambda: True)
+    monkeypatch.setattr(module, 'aperture_joint_values', lambda *a, **kw: [0.]*6)
+
+    def action(client, goal, name, remaining, **kwargs):
+        calls.append(client)
+        if client == 'plan':
+            assert goal.planning_options.plan_only
+            assert goal.planning_options.planning_scene_diff.world.collision_objects
+            constraints = goal.request.goal_constraints[0].joint_constraints
+            assert all(c.tolerance_above == c.tolerance_below == tolerance for c in constraints)
+        else:
+            delta = tolerance / 2 if case == 'qualified' else tolerance + .00001
+            host.joint = JointState(name=list(reversed(module.JOINTS)), position=[delta]+[0.]*5)
+        reply = module.MoveGroup.Impl.GetResultService.Response(status=4)
+        reply.result.error_code.val = 1
+        return reply
+
+    host.action = action
+    def observe():
+        module.OperationSimDriver.observe_pose(host, pose, protect_unknown_interior=True,
+            require_uld_observation=not pickup, startup=startup)
+
+    if case == 'guard':
+        with pytest.raises(RuntimeError, match='ULD_PATH_COLLISION'):
+            observe()
+        assert calls == ['plan']*3 and not startup.views
+        return
+    if case == 'qualified':
+        observe()
+    else:
+        with pytest.raises(RuntimeError, match='STATIONARY_JOINTS_OUT_OF_TOLERANCE'):
+            observe()
+        assert not startup.views and startup.pickup is None
+    assert calls == ['plan', 'dispatch']
+    record, = [json.loads(data) for name, data in events if name == 'startup_observation.json']
+    assert record['deviation_rad'] == record['achieved_rad'] == [0.]*5+[host.joint.position[0]]
+    assert record['joint_names'] == module.JOINTS
+    assert record['target_rad'] == [0.]*6
+    assert record['tolerance_rad'] == tolerance
+    if case == 'qualified':
+        assert record['last_integrated_stamp_ns'] > record['settled_stamp_ns']
+        assert record['floor_support_area_m2'] == pytest.approx(.15)
+    else:
+        assert record['failure'] == 'STARTUP_STATIONARY_JOINTS_OUT_OF_TOLERANCE'
