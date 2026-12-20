@@ -126,7 +126,17 @@ class JointOperationRuntime:
         self.ports=OperationRuntimePorts(node,record=self.record)
         self.ports.cargo_journal=self.journal
         self.ports.controller_terminal=lambda:not self.owner.motion_lock.locked()
+        exploration_guard = None
+        if param('operation_exploration_uld_guard', False):
+            if not param('use_sim_time', False):
+                raise ValueError('SIMULATION_ULD_GUARD_ONLY')
+            from luggage_newton.uld_guard import UldGuard
+            from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
+            config = load_scene_tf_config(param('scene_tf_config', ''))
+            exploration_guard = UldGuard(Path(os.environ['ELFIN_SIM_ASSETS']),
+                                         *world_transform(config, 'container_link'))
         self.motion=StrictOperationMotionPort(node,motion_lock=self.owner.motion_lock,
+            exploration_guard=exploration_guard,
             start_tolerance_rad=self.ports.start_tolerance,
             end_tolerance_rad=float(param('operation_endpoint_joint_tolerance_rad',.01)),
             max_joint_age_ns=int(param('operation_joint_max_age_ns',1_000_000_000)),recorder=self.record)

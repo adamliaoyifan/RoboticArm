@@ -6,6 +6,26 @@ import pytest
 from luggage_planning.joint_operation.post_place_explore import PostPlaceExplorer
 from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.geometry.interior_view_scorer import CameraIntrinsics
+from luggage_mapping.source import OperationMapSource
+
+
+def source(stamp):
+    return OperationMapSource('scene', 'hull', 1, 1, stamp, stamp, 'a'*64, 'ros', 1, 'b'*64)
+
+
+def integrated(previous, minimum, after, timeout):
+    return NS(observed_revision=after+1, record=lambda: dict(revision=after+1))
+
+
+@pytest.fixture(autouse=True)
+def isolated_views(monkeypatch):
+    import luggage_planning.joint_operation.post_place_explore as module
+    monkeypatch.setattr(module, 'proposal_snapshot', lambda snapshot, container: snapshot)
+
+
+def snapshots(*items):
+    queue = iter(items)
+    return lambda **kwargs: next(queue)
 
 
 def test_retired_side_policy_refuses_before_creating_ports():
@@ -17,14 +37,15 @@ def test_retired_side_policy_refuses_before_creating_ports():
 @pytest.mark.parametrize('fresh', [True, False])
 def test_new_view_must_integrate_after_settle_and_release(monkeypatch, fresh):
     import luggage_planning.joint_operation.post_place_explore as module
-    initial=NS(source=NS(last_integrated_stamp_ns=5),accepted=False)
-    stale=NS(source=NS(last_integrated_stamp_ns=9),accepted=True)
-    latest=NS(source=NS(last_integrated_stamp_ns=11),accepted=True)
-    captures=iter([initial,stale,latest if fresh else stale,stale])
+    initial=NS(source=source(5),accepted=False)
+    stale=NS(source=source(9),accepted=True)
+    latest=NS(source=source(11),accepted=True)
+    captures=iter([stale,latest if fresh else stale,stale])
     identity=Transform((0.,0.,0.),(0.,0.,0.,1.));records=[];motion=[]
     ports=NS(released=True,release_stamp_ns=1,deadline=time.monotonic()+10,cancelled=lambda:False,
-        container=identity,revision='scene',snapshot=object(),
-        joints=lambda:NS(positions=(0.,)*6,stamp_ns=1),capture=lambda:next(captures),
+        container=identity,revision='scene',snapshot=NS(scene_cdr=b'pin', scene_content_hash='scene'),
+        static_world=NS(container_id='uld'), map_port=NS(wait_for_integration=integrated),
+        joints=lambda:NS(positions=(0.,)*6,stamp_ns=1),capture=lambda **kw:next(captures),
         model=NS(urdf=NS(tcp=lambda *a:np.eye(4)),path=()),
         plan=NS(identity=NS(request_id='operation'),legs=[NS(knots=[NS(positions=(0.,)*6)])]*4))
     def target(captured):
@@ -45,7 +66,7 @@ def test_new_view_must_integrate_after_settle_and_release(monkeypatch, fresh):
         name='one',valid_geometry=True,camera_xyz=(0.,0.,2.),orientation_quat=(1.,0.,0.,0.))])
     if fresh:assert explorer.observe(initial,2) is latest
     else:
-        with pytest.raises(ValueError,match='BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'):explorer.observe(initial,2)
+        with pytest.raises(ValueError,match='POST_PLACE_FRESH_OBSERVATION_UNAVAILABLE'):explorer.observe(initial,2)
     assert len(motion)==1 and motion[0].name=='post_place_explore'
     assert records.count('explore_view_observation.json')==(1 if fresh else 0)
 
@@ -54,9 +75,9 @@ def test_lidar_only_post_place_explore_scores_without_camera_info(monkeypatch):
     from scipy.spatial.transform import Rotation
     import luggage_planning.joint_operation.post_place_explore as module
 
-    initial = NS(source=NS(last_integrated_stamp_ns=5), accepted=False)
-    latest = NS(source=NS(last_integrated_stamp_ns=11), accepted=True)
-    captures = iter([initial, latest])
+    initial = NS(source=source(5), accepted=False)
+    latest = NS(source=source(11), accepted=True)
+    captures = iter([latest])
     identity = Transform((0., 0., 0.), (0., 0., 0., 1.))
     # Rotate livox +Z horizontally toward +X so downward points (along -Z_world)
     # sit near 0 deg elevation (inside Mid-360S [-7, +52] deg cone).
@@ -65,8 +86,9 @@ def test_lidar_only_post_place_explore_scores_without_camera_info(monkeypatch):
     records, motion = [], []
     ports = NS(
         released=True, release_stamp_ns=1, deadline=time.monotonic() + 10,
-        cancelled=lambda: False, container=identity, revision='scene', snapshot=object(),
-        joints=lambda: NS(positions=(0.,)*6, stamp_ns=1), capture=lambda: next(captures),
+        cancelled=lambda: False, container=identity, revision='scene', snapshot=NS(scene_cdr=b'pin', scene_content_hash='scene'),
+        static_world=NS(container_id='uld'), map_port=NS(wait_for_integration=integrated),
+        joints=lambda: NS(positions=(0.,)*6, stamp_ns=1), capture=lambda **kw: next(captures),
         model=NS(urdf=NS(joints={j:dict(lower=-6.,upper=6.) for j in module.OPERATION_JOINTS},tcp=lambda *a: np.eye(4)), path=()),
         plan=NS(identity=NS(request_id='op'), legs=[NS(knots=[NS(positions=(0.,)*6)])]*4),
     )
@@ -137,7 +159,8 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
     records, motion, checkpoints = [], [], []
     ports = NS(
         released=True, release_stamp_ns=1, deadline=time.monotonic() + 10,
-        cancelled=lambda: False, container=identity, revision='scene', snapshot=object(),
+        cancelled=lambda: False, container=identity, revision='scene', snapshot=NS(scene_cdr=b'pin', scene_content_hash='scene'),
+        static_world=NS(container_id='uld'), map_port=NS(wait_for_integration=integrated),
         joints=lambda: NS(positions=(0.,) * 6, stamp_ns=1), capture=None,
         model=NS(urdf=NS(joints={j:dict(lower=-6.,upper=6.) for j in module.OPERATION_JOINTS},tcp=tcp), path=()),
         plan=NS(identity=NS(request_id='operation'), legs=[None, None, None, NS(knots=knots)]),
@@ -156,7 +179,7 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
         return [i == 0 for i in range(len(points))]
 
     def refine(*args, request_id='', **kwargs):
-        return NS(success=not any(n in request_id for n in ik_fails_carry_names),
+        return NS(complete=True, reason="NO_VALID_IK", success=not any(n in request_id for n in ik_fails_carry_names),
                   joints=(.01, 0., 0., 0., 0., 0.))
 
     ports.observed_target = target
@@ -191,11 +214,10 @@ def test_configured_views_resume_after_a_measured_carry_view(monkeypatch):
     # full-projection configured view.
     explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
     def cap(m, n):
-        return NS(source=NS(last_integrated_stamp_ns=11), accepted=False, matched=m, missing=n)
-    explorer.ports.capture = iter([cap(35, 440), cap(120, 355), cap(35, 440),
-                                   cap(174, 301), cap(35, 440), cap(174, 301)]).__next__
+        return NS(source=source(11), accepted=False, matched=m, missing=n)
+    explorer.ports.capture = snapshots(cap(120, 355), cap(174, 301), cap(174, 301))
     with pytest.raises(ValueError, match='BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'):
-        explorer.observe(NS(source=NS(last_integrated_stamp_ns=5), accepted=False, matched=35, missing=440), 2)
+        explorer.observe(NS(source=source(5), accepted=False, matched=35, missing=440), 2)
     assert checkpoints == ['post_place_explore:carry_lidar_0',
                            'post_place_explore:interior_probe',
                            'post_place_explore:interior_other']
@@ -207,11 +229,10 @@ def test_carry_priority_survives_a_failed_carry_attempt(monkeypatch):
     explorer, checkpoints = _carry_fallback_explorer(monkeypatch,
                                                      ik_fails_carry_names=('carry_lidar_0',))
     def cap(m, n):
-        return NS(source=NS(last_integrated_stamp_ns=11), accepted=False, matched=m, missing=n)
-    explorer.ports.capture = iter([cap(35, 440), cap(35, 440), cap(120, 355), cap(35, 440),
-                                   cap(174, 301), cap(35, 440), cap(174, 301)]).__next__
+        return NS(source=source(11), accepted=False, matched=m, missing=n)
+    explorer.ports.capture = snapshots(cap(120, 355), cap(174, 301), cap(174, 301))
     with pytest.raises(ValueError, match='BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'):
-        explorer.observe(NS(source=NS(last_integrated_stamp_ns=5), accepted=False, matched=35, missing=440), 2)
+        explorer.observe(NS(source=source(5), accepted=False, matched=35, missing=440), 2)
     assert checkpoints == ['post_place_explore:carry_lidar_1',
                            'post_place_explore:interior_probe',
                            'post_place_explore:interior_other']
@@ -269,12 +290,12 @@ def test_blocked_carry_connection_tries_a_short_turn_from_measured_joints(
     explorer.ik.refine = lambda snapshot, target, seed, **kw: NS(success=True, joints=seed)
     def connect(snapshot, start, goal, **kw):
         starts.append((start, goal))
-        return NS(success=len(starts) > 1, positions=(start, goal), constraint_spans=())
+        return NS(reason="NO_CONNECTION", success=len(starts) > 1, positions=(start, goal), constraint_spans=())
 
     explorer.connection.connect = connect
-    initial = NS(source=NS(last_integrated_stamp_ns=5), accepted=False, matched=0, missing=475)
-    accepted = NS(source=NS(last_integrated_stamp_ns=11), accepted=True, matched=400, missing=75)
-    ports.capture = iter([initial, initial, accepted]).__next__
+    initial = NS(source=source(5), accepted=False, matched=0, missing=475)
+    accepted = NS(source=source(11), accepted=True, matched=400, missing=75)
+    ports.capture = snapshots(accepted)
     assert explorer.observe(initial, 2) is accepted
     assert len(starts) == 2
     assert starts[1][0] == measured
@@ -296,16 +317,16 @@ def test_partial_wrist_observation_needs_more_measured_evidence(monkeypatch):
     attempts = []
     def connect(snapshot, start, goal, **kw):
         attempts.append(kw['request_id'])
-        return NS(success=len(attempts) > 1, positions=(start, goal), constraint_spans=())
+        return NS(reason="NO_CONNECTION", success=len(attempts) > 1, positions=(start, goal), constraint_spans=())
 
     explorer.connection.connect = connect
     def capture(count):
-        return NS(source=NS(last_integrated_stamp_ns=11), accepted=False,
+        return NS(source=source(11), accepted=False,
                   matched=count, missing=475-count)
 
     # First view misses its connection. Only actual views consume the limit.
     initial = capture(35)
-    explorer.ports.capture = iter([initial, initial, capture(160), capture(160), capture(250)]).__next__
+    explorer.ports.capture = snapshots(capture(160), capture(250))
     with pytest.raises(ValueError, match='BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'):
         explorer.observe(initial, 2)
     assert len(checkpoints) == 2

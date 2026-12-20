@@ -55,3 +55,72 @@ def test_wrong_transform_or_missing_mesh(tmp_path):
         UldGuard(ASSETS, [0, 0, 0], RPY)
     with pytest.raises((ValueError, FileNotFoundError)):
         UldGuard(tmp_path, XYZ, RPY)
+
+
+@pytest.fixture(scope='module')
+def exploration():
+    from luggage_planning.placement_prior.contracts import Snapshot, Transform
+    guard = UldGuard(ASSETS, XYZ, RPY)
+    snapshot = Snapshot('scene', 1, 'geometry', guard.model_sha256, Transform.from_matrix(guard.frame),
+                        b'surface', b'pinned-scene')
+    return guard, snapshot
+
+
+# R03, measured at 530.38 s. Back off J2 by .05 rad to get clear end knots.
+R03 = [-1.7653193473815918, -2.5943777561187744, 0.022638952359557152,
+       0.1837323158979416, -0.7575643062591553, -0.06371776014566422]
+
+
+def clear_endpoints():
+    q = R03.copy()
+    q[1] -= .05
+    trajectory = path(q, q)
+    trajectory.points[-1].time_from_start = Duration(sec=1)
+    return trajectory
+
+
+def test_real_mesh_contact_between_identical_clear_knots(exploration):
+    from luggage_newton.uld_guard import ClearanceRefused
+    import time
+    guard, snapshot = exploration
+    trajectory = clear_endpoints()
+    # Opposite endpoint velocities give a +5/16 * .16 rad midpoint excursion.
+    trajectory.points[0].velocities[1] = .16
+    trajectory.points[1].velocities[1] = -.16
+    records = []
+    with pytest.raises(ClearanceRefused):
+        guard.prove(trajectory, snapshot, deadline=time.monotonic()+5., cancelled=lambda:False,
+                    record=lambda name, data: records.append(json.loads(data)))
+    hit, = records
+    assert hit['checked'] == 2 and hit['minimum_m'] == 0.
+    assert hit['link'] == 'mid360_mount_frame'
+    assert hit['q'] == pytest.approx(R03)
+
+
+def test_proof_bound_to_exact_curve_model_scene_and_asset(exploration):
+    from dataclasses import replace
+    import time
+    guard, snapshot = exploration
+    trajectory = clear_endpoints()
+    proof = guard.prove(trajectory, snapshot, deadline=time.monotonic()+5., cancelled=lambda:False,
+                        record=lambda *_: None)
+    assert guard.verify(proof, trajectory, snapshot)
+    assert len(proof.links) == 10 and proof.lower_bound_m > .002
+    for invalid in (None, replace(proof, expires=0.), replace(proof, links=proof.links[1:]),
+                    replace(proof, intervals=0), replace(proof, lower_bound_m=.002),
+                    replace(proof, binding=replace(proof.binding, asset_sha256='wrong')),
+                    replace(proof, binding=replace(proof.binding, clearance_m=0.))):
+        with pytest.raises(ValueError):
+            guard.verify(invalid, trajectory, snapshot)
+    for altered in (replace(snapshot, scene_cdr=b'changed'), replace(snapshot, model_hash='other'),
+                    replace(snapshot, scene_revision='other'),
+                    replace(snapshot, world_from_container=replace(
+                        snapshot.world_from_container, translation=(0., 0., 0.)))):
+        with pytest.raises(ValueError):
+            guard.verify(proof, trajectory, altered)
+    trajectory.points[-1].time_from_start.nanosec += 1
+    with pytest.raises(ValueError):
+        guard.verify(proof, trajectory, snapshot)
+    with pytest.raises(TimeoutError, match='DEADLINE'):
+        guard.prove(trajectory, snapshot, deadline=time.monotonic()-1., cancelled=lambda:False,
+                    record=lambda *_: None)

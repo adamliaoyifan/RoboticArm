@@ -351,6 +351,10 @@ class ObserverSnapshotPort:
             self._receipt_window.add, QoSProfile(depth=1024, history=HistoryPolicy.KEEP_LAST,
                 reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.VOLATILE))
 
+    def wait_for_integration(self, source, minimum_stamp_ns, after_revision, timeout_s):
+        return self._receipt_window.wait_for_integration(
+            source, minimum_stamp_ns, after_revision, timeout_s)
+
     def qualified_free_transitions(self, baseline_snapshot, final_snapshot, settled_stamp_ns):
         """Temporal proof only; missing receipts do not invalidate map captures."""
         return self._receipt_window.qualified_free_transitions(

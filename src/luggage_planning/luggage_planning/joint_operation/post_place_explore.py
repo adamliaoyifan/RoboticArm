@@ -23,6 +23,7 @@ from luggage_planning.joint_operation.release_coverage import (
     projected_missing_mask_lidar, camera_aimed_at_missing)
 from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 from luggage_planning.placement_prior.contracts import Transform
+from .exploration_clearance import ClearanceRefused, proposal_snapshot
 
 
 def carry_lidar_views(ports, targets, tool_from_camera, tool_from_lidar, tried):
@@ -105,6 +106,67 @@ def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, b
     return best
 
 
+def fresh_observation(ports, settled_stamp_ns, previous, *, initial=None, record):
+    """One bounded reader per settled view. Receipts only wake a coherent read."""
+    from luggage_mapping.source import source_lifecycle_progress
+
+    started = time.monotonic()
+    end = min(ports.deadline, started + 20.)
+    required = max(settled_stamp_ns, ports.release_stamp_ns + 1)
+    count = 0
+    hint = None
+    after = previous.observed_revision
+    history = []
+    captured = initial
+
+    def live():
+        if ports.cancelled():
+            raise ValueError('POST_PLACE_CANCELLED')
+        now = time.monotonic()
+        if now >= ports.deadline:
+            raise ValueError('POST_PLACE_DEADLINE')
+        if now >= end:
+            raise ValueError('POST_PLACE_FRESH_OBSERVATION_UNAVAILABLE')
+        return now
+
+    try:
+        while count < 3:
+            live()
+            if captured is None:
+                # Lost receipts cannot consume all reads before a slow frame.
+                # Reserve time for the final coherent capture itself.
+                fallback = started + (end-started) * (.3, .6, .9)[count]
+                wait = getattr(ports.map_port, 'wait_for_integration', None)
+                while (remaining := fallback-live()) > 0:
+                    duration = min(.05, remaining)
+                    if wait is None:
+                        time.sleep(duration)
+                    else:
+                        hint = wait(previous, required, after, duration)
+                    live()
+                    if hint is not None:
+                        after = hint.observed_revision
+                        break
+                live()
+                captured = ports.capture(deadline=end)
+                live()
+            count += 1
+            source = captured.source
+            history.append(dict(source=vars(source), elapsed_s=time.monotonic()-started,
+                                receipt=hint.record() if hint is not None else None))
+            if not source_lifecycle_progress(previous, source):
+                raise ValueError('POST_PLACE_SOURCE_CHANGED')
+            if source.last_integrated_stamp_ns >= required:
+                return captured, count-1
+            previous, after = source, max(after, source.observed_revision)
+            captured = hint = None
+        raise ValueError('POST_PLACE_FRESH_OBSERVATION_UNAVAILABLE')
+    finally:
+        record('explore_acquisitions.json', json.dumps(dict(
+            release_stamp_ns=ports.release_stamp_ns, settled_stamp_ns=settled_stamp_ns,
+            captures=history, elapsed_s=time.monotonic()-started)).encode())
+
+
 class PostPlaceExplorer:
     def __init__(self,node,ports,motion,*,max_views,refresh_attempts,settled,checkpoint,record,
                  completion_policy="top_fresh", postprocess_backend="off",
@@ -121,6 +183,7 @@ class PostPlaceExplorer:
         if not 1<=max_views<=3:raise ValueError('POST_PLACE_VIEW_BOUND_REQUIRED')
         self.node,self.ports,self.motion=node,ports,motion
         self.max_views,self.refresh_attempts=max_views,refresh_attempts
+        self.view_reads = 0
         self.settled,self.checkpoint,self.record=settled,checkpoint,record
         self.info=None
         node.create_subscription(CameraInfo,'/luggage/preprocessed/camera/depth/camera_info',
@@ -196,51 +259,126 @@ class PostPlaceExplorer:
         response=ports.rpc.call(ports.native.client,request,deadline,'explore_native')
         return request,response
 
-    def move(self,leg,spans=()):
-        ports=self.ports
-        receipt = None
-        certified_scene = None
-        if self.postprocessor is not None and spans:
-            from luggage_planning.joint_operation.certification import _valid_response
-            certified_scene = ports.snapshot.scene_cdr
-            receipt = self.certify(leg)
-            reason = _valid_response(receipt[1],receipt[0],ports.model.model_sha256)
-            if reason:raise ValueError(reason)
-            def certify_candidate(candidate,limit):
-                proposed = self.certify(candidate,limit)
-                return None if _valid_response(proposed[1],proposed[0],ports.model.model_sha256) else proposed
-            result = self.postprocessor.improve(leg,receipt,spans,
-                operation_id=ports.plan.identity.request_id, scene_cdr=certified_scene,
-                velocity_limit=min(ports.native.velocity_limits),
-                acceleration_limit=min(ports.native.acceleration_limits),
-                deadline=ports.deadline, cancelled=ports.cancelled,
-                current=lambda:ports.snapshot.scene_cdr==certified_scene and
-                    ports.source_current(ports.snapshot,ports.geometry), certify=certify_candidate)
-            self.record('explore_postprocess.json',json.dumps(dict(reason=result.reason,
-                adopted=result.adopted,elapsed_s=result.elapsed_s,
-                remaining_s=self.postprocessor.budget.remaining_s)).encode())
-            if result.trajectory is None:raise ValueError('POSTPROCESS_INPUT_INVALID_OR_STOPPED')
-            leg, receipt = result.trajectory, result.certificate
-        def validate_current(current_leg):
-            # The executor still checks exact wire/response identity and fresh
-            # source before and after this callback. Refresh discards this pair.
-            if receipt is not None and ports.snapshot.scene_cdr==certified_scene and current_leg==leg:
-                return receipt
-            return self.certify(current_leg)
+    def _check_live(self):
+        if self.ports.cancelled():
+            raise ValueError('POST_PLACE_CANCELLED')
+        if time.monotonic() >= self.ports.deadline:
+            raise ValueError('POST_PLACE_DEADLINE')
+
+    def _reject(self, request_id, reason, minimum_m=None):
+        self._check_live()
+        self.record('explore_candidate_refused.json', json.dumps(dict(
+            request_id=request_id, reason=reason, minimum_m=minimum_m), allow_nan=False).encode())
+
+    def _certificates(self, leg, deadline):
+        from .certification import _valid_response
+        from luggage_planning.trajectory_postprocess.operation import leg_message
+        self._check_live()
+        ports = self.ports
+        guard = self.motion.exploration_guard
+        clearance = None
+        if guard is not None:
+            clearance = guard.prove(leg_message(leg), ports.snapshot, deadline=deadline,
+                                    cancelled=ports.cancelled, record=self.record)
+            if clearance is None:
+                raise ValueError('EXPLORATION_CLEARANCE_REQUIRED')
+        request, response = self.certify(leg, deadline)
+        self._check_live()
+        reason = _valid_response(response, request, ports.model.model_sha256)
+        if reason:
+            if reason.startswith('NATIVE_CERTIFICATION_REFUSED:') and response.result == 3:
+                raise TimeoutError(reason)
+            if (reason.startswith('NATIVE_CERTIFICATION_REFUSED:') and response.result == 0
+                    and len(response.leg_results) == 1):
+                result = response.leg_results[0]
+                if (result.edge_id == leg.name and result.reason == 'COLLISION'
+                        and result.contacts and not result.valid):
+                    raise ClearanceRefused(-max(c.depth for c in result.contacts))
+            raise ValueError(reason)
+        return (request, response), clearance
+
+    def _improve(self, leg, certificates, spans, current):
+        ports = self.ports
+        # The optional optimizer catches callback exceptions. A corrupt
+        # certificate must still stop the operation, even on a candidate.
+        fatal = None
+
+        def certify_candidate(candidate, limit):
+            nonlocal fatal
+            try:
+                return self._certificates(candidate, limit)
+            except ClearanceRefused as error:
+                self._reject(candidate.trajectory_request_id, str(error), error.minimum_m)
+                return None
+            except TimeoutError:
+                self._check_live()
+                return None
+            except Exception as error:
+                fatal = error
+                raise
+
+        result = self.postprocessor.improve(leg, certificates, spans,
+            operation_id=ports.plan.identity.request_id, scene_cdr=ports.snapshot.scene_cdr,
+            velocity_limit=min(ports.native.velocity_limits),
+            acceleration_limit=min(ports.native.acceleration_limits),
+            deadline=ports.deadline, cancelled=ports.cancelled,
+            current=current, certify=certify_candidate)
+        self.record('explore_postprocess.json', json.dumps(dict(reason=result.reason,
+            adopted=result.adopted, elapsed_s=result.elapsed_s,
+            remaining_s=self.postprocessor.budget.remaining_s)).encode())
+        self._check_live()
+        if fatal is not None:
+            raise fatal
+        return result
+
+    def move(self, leg, spans=()):
+        ports = self.ports
         for attempt in range(self.refresh_attempts):
-            outcome=self.motion.execute_observation(leg,model_sha256=ports.model.model_sha256,
-                validate_current=validate_current,
-                source_current=lambda:ports.source_current(ports.snapshot,ports.geometry),
-                read_joints=ports.joints,deadline=ports.deadline,cancelled=ports.cancelled)
-            self.record('explore_motion_outcome.json',json.dumps(dict(attempt=attempt,
-                success=outcome.success,terminal=outcome.terminal,submitted=outcome.submitted,
+            self._check_live()
+            if attempt:
+                if self.view_reads >= 3:
+                    raise ValueError('EXPLORATION_SOURCE_REFRESH_EXHAUSTED')
+                self.view_reads += 1
+                ports.capture()
+                self._check_live()
+            snapshot = ports.snapshot
+
+            def current():
+                if ports.snapshot is not snapshot:
+                    raise ValueError('EXPLORATION_SNAPSHOT_MISMATCH')
+                return ports.source_current(snapshot, ports.geometry)
+
+            try:
+                certificates = self._certificates(leg, ports.deadline)
+            except ClearanceRefused as error:
+                self._reject(leg.trajectory_request_id, str(error), error.minimum_m)
+                return False
+
+            if not attempt and self.postprocessor is not None and spans:
+                result = self._improve(leg, certificates, spans, current)
+                if result.trajectory is None:
+                    if ports.retryable_change:
+                        continue
+                    raise ValueError('POSTPROCESS_INPUT_INVALID_OR_STOPPED')
+                leg, certificates = result.trajectory, result.certificate
+            native, clearance = certificates
+            outcome = self.motion.execute_observation(leg, model_sha256=ports.model.model_sha256,
+                validate_current=lambda _: native, source_current=current,
+                snapshot=snapshot, clearance=clearance,
+                read_joints=ports.joints, deadline=ports.deadline, cancelled=ports.cancelled)
+            self.record('explore_motion_outcome.json', json.dumps(dict(attempt=attempt,
+                success=outcome.success, terminal=outcome.terminal, submitted=outcome.submitted,
                 reason=outcome.reason)).encode())
-            if not outcome.terminal:raise ValueError('EXPLORATION_MOTION_UNRESOLVED:'+outcome.reason)
-            if (not outcome.submitted and ports.retryable_change and attempt+1<self.refresh_attempts
-                    and not ports.cancelled() and time.monotonic()<ports.deadline):
-                ports.capture();continue
-            return outcome.success
-        return False
+            if not outcome.terminal:
+                raise ValueError('EXPLORATION_MOTION_UNRESOLVED:'+outcome.reason)
+            if outcome.submitted:
+                if not outcome.success:
+                    raise ValueError('EXPLORATION_MOTION_FAILED:'+outcome.reason)
+                return True
+            if (outcome.reason not in ('CURRENT_SOURCE_REFUSED', 'CURRENT_SOURCE_CHANGED')
+                    or not ports.retryable_change):
+                raise ValueError('EXPLORATION_ADMISSION_FAILED:'+outcome.reason)
+        raise ValueError('EXPLORATION_SOURCE_REFRESH_EXHAUSTED')
 
     def observe(self,initial,settled_stamp):
         """Every exit has one receipt, including early success and exceptions."""
@@ -263,38 +401,31 @@ class PostPlaceExplorer:
         ports=self.ports
         if not ports.released:raise ValueError('POST_PLACE_EXPLORATION_BEFORE_RELEASE')
         camera_ready = False
-        tried=set();executed=0;captured=initial
+        tried=set();executed=0
         carry_attempts=0;carry_executed=False
-        while executed<self.max_views and not ports.cancelled() and time.monotonic()<ports.deadline:
+        self._check_live()
+        captured, capture_index = fresh_observation(ports, settled_stamp, initial.source,
+                                                    initial=initial, record=self.record)
+        self.view_reads = capture_index + 1
+        measured_view = None
+        while True:
+            self._check_live()
             accepted,_=ports.observed_target(captured)
             coverage=ports.last_release_coverage
+            if measured_view is not None:
+                self.record('explore_view_observation.json', json.dumps(dict(view=measured_view,
+                    capture_index=capture_index, source=vars(captured.source), coverage=coverage)).encode())
+                measured_view = None
             self.record('explore_coverage.json',json.dumps(coverage).encode())
-            fresh=(captured.source.last_integrated_stamp_ns>=settled_stamp
-                   and captured.source.last_integrated_stamp_ns>ports.release_stamp_ns)
-            # Do not require camera calibration or side reconstruction to accept
-            # an already fresh top observation. Neither is an admission gate.
             receipt.update(top_accepted=accepted, settled_stamp_ns=settled_stamp,
                 last_integrated_stamp_ns=captured.source.last_integrated_stamp_ns,
                 coverage=coverage, source=dict(vars(captured.source)))
-            if ports.cancelled():raise ValueError('POST_PLACE_CANCELLED')
-            if time.monotonic()>=ports.deadline:raise ValueError('POST_PLACE_DEADLINE')
+            self._check_live()
             if accepted:
-                if fresh:
-                    receipt['exit_reason'] = 'TOP_ACCEPTED_FRESH'
-                    return captured
-                # No motion solely to replace a stale accepted snapshot.
-                for _ in range(3):
-                    if ports.cancelled() or time.monotonic() >= ports.deadline:
-                        break
-                    captured = ports.capture()
-                    accepted,_ = ports.observed_target(captured)
-                    fresh = (captured.source.last_integrated_stamp_ns >= settled_stamp
-                             and captured.source.last_integrated_stamp_ns > ports.release_stamp_ns)
-                    if fresh or not accepted:
-                        break
-                if accepted and not fresh:
-                    raise ValueError('POST_PLACE_FRESH_OBSERVATION_UNAVAILABLE')
-                continue
+                receipt['exit_reason'] = 'TOP_ACCEPTED_FRESH'
+                return captured
+            if executed >= self.max_views:
+                break
             map_sources = getattr(self, 'map_sources', 'rgbd')
             if not camera_ready:
                 if map_sources == 'lidar':
@@ -374,7 +505,12 @@ class PostPlaceExplorer:
             if not ranked:break
             count,distance,name,camera=min(ranked,key=lambda row:row[:3]);tried.add(name)
             if count==0:break
-            ports.capture();snapshot=ports.snapshot;start=ports.joints().positions
+            self._check_live()
+            snapshot = proposal_snapshot(ports.snapshot, ports.static_world.container_id)
+            self.record('explore_proposal.json', json.dumps(dict(view=name,
+                pinned_scene_sha256=hashlib.sha256(ports.snapshot.scene_cdr).hexdigest(),
+                proposal_scene_sha256=snapshot.scene_content_hash)).encode())
+            start = ports.joints().positions
             target=camera.compose(tool_from_camera.inverse());request_id=ports.plan.identity.request_id+':explore:'+name
             seeds=(start,ports.plan.legs[3].knots[-1].positions)
             if name in carry_seeds:
@@ -384,40 +520,36 @@ class PostPlaceExplorer:
             for seed in seeds:
                 result=self.ik.refine(snapshot,target,seed,request_id=request_id,
                     deadline=ports.deadline,cancelled=ports.cancelled)
+                self._check_live()
                 if result.success:solution=result.joints;break
+                if not result.complete or result.reason != 'NO_VALID_IK':
+                    raise ValueError(result.reason)
+                self._reject(request_id, result.reason)
             if solution is None:continue
             path=self.connection.connect(snapshot,start,solution,request_id=request_id,
                 deadline=ports.deadline,cancelled=ports.cancelled)
-            if not path.success:continue
+            self._check_live()
+            if not path.success:
+                if path.reason not in ('STATE_COLLISION', 'JOINT_BOUNDS', 'NO_CONNECTION'):
+                    raise ValueError(path.reason)
+                self._reject(request_id, path.reason)
+                continue
             rows,timing=time_parameterize_joint_polyline(path.positions,self.velocity_scale,self.acceleration_scale)
-            if timing.duration>=ports.deadline-time.monotonic():continue
+            if timing.duration >= ports.deadline-time.monotonic():
+                self._reject(request_id, 'POST_PLACE_INSUFFICIENT_MOTION_TIME')
+                continue
             knots=tuple(JointKnot(tuple(q),tuple(v),tuple(a),(),round(t*1e9))
                 for q,v,a,t in zip(rows,timing.velocities_rad,timing.accelerations_rad,timing.times_s))
             leg=OperationLeg('post_place_explore','retreat',request_id,ports.revision,
                 ports.joints().stamp_ns,OPERATION_JOINTS,knots)
             self.checkpoint('post_place_explore:'+name)
             if not self.move(leg,path.constraint_spans):continue
-            executed+=1;receipt['executed_views']=executed;settled_stamp=self.settled()
+            executed += 1
+            settled_stamp = self.settled()
+            receipt.update(executed_views=executed, settled_stamp_ns=settled_stamp)
             if name in carry_seeds:carry_executed=True
-            # Bounded integrations, not synthetic free cells or guessed waits.
-            # Every capture contains several actual sensor updates in this cell.
-            for capture_index in range(3):
-                captured=ports.capture()
-                if (captured.source.last_integrated_stamp_ns>=settled_stamp
-                        and captured.source.last_integrated_stamp_ns>ports.release_stamp_ns):
-                    accepted,_=ports.observed_target(captured)
-                    self.record('explore_view_observation.json',json.dumps(dict(view=name,
-                        capture_index=capture_index,source=captured.source.__dict__,
-                        coverage=ports.last_release_coverage)).encode())
-                    break  # Rerank using this actual map; do not reuse predicted visibility.
-        accepted,_=ports.observed_target(captured)
-        receipt.update(top_accepted=accepted, settled_stamp_ns=settled_stamp,
-            coverage=ports.last_release_coverage, source=dict(vars(captured.source)),
-            last_integrated_stamp_ns=captured.source.last_integrated_stamp_ns)
-        if ports.cancelled():raise ValueError('POST_PLACE_CANCELLED')
-        if time.monotonic()>=ports.deadline:raise ValueError('POST_PLACE_DEADLINE')
-        if (accepted and captured.source.last_integrated_stamp_ns>=settled_stamp
-                and captured.source.last_integrated_stamp_ns>ports.release_stamp_ns):
-            receipt['exit_reason']='TOP_ACCEPTED_FRESH'
-            return captured
+            captured, capture_index = fresh_observation(ports, settled_stamp, captured.source,
+                                                        record=self.record)
+            self.view_reads = capture_index + 1
+            measured_view = name
         raise ValueError('BOUNDED_POST_PLACE_VIEWS_EXHAUSTED')

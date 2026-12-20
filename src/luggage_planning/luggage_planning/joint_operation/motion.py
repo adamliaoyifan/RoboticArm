@@ -69,7 +69,8 @@ class StrictOperationMotionPort:
     """
 
     def __init__(self, node, *, motion_lock, start_tolerance_rad,
-                 end_tolerance_rad, max_joint_age_ns, recorder=None, synthetic_controller=False):
+                 end_tolerance_rad, max_joint_age_ns, recorder=None, synthetic_controller=False,
+                 exploration_guard=None):
         from moveit_msgs.action import ExecuteTrajectory
         from rclpy.action import ActionClient
         for tolerance in (start_tolerance_rad, end_tolerance_rad):
@@ -82,6 +83,7 @@ class StrictOperationMotionPort:
         self.node, self.motion_lock, self.recorder = node, motion_lock, recorder
         self.start_tolerance_rad, self.end_tolerance_rad = start_tolerance_rad, end_tolerance_rad
         self.max_joint_age_ns = max_joint_age_ns
+        self.exploration_guard = exploration_guard
         self.action = ExecuteTrajectory
         self.client = ActionClient(node, ExecuteTrajectory, '/execute_trajectory')
         self._lock, self._active = threading.RLock(), None
@@ -265,7 +267,7 @@ class StrictOperationMotionPort:
                 self.motion_lock.release()
 
     def execute_observation(self,leg,*,model_sha256,validate_current,source_current,
-                            read_joints,deadline,cancelled):
+                            read_joints,deadline,cancelled,clearance=None,snapshot=None):
         """Additional post-release view, separately certified, under same owner.
 
         Never represent this as a replacement operation leg or six-leg receipt.
@@ -274,9 +276,21 @@ class StrictOperationMotionPort:
         """
         if leg.name!='post_place_explore' or leg.phase!='retreat':
             return MotionOutcome(False,True,False,'UNLOADED_POST_RELEASE_VIEW_REQUIRED')
+        def verify_clearance(request):
+            if self.exploration_guard is None:
+                return
+            from moveit_msgs.msg import PlanningScene
+            from rclpy.serialization import deserialize_message
+            if (clearance is None or snapshot is None or snapshot.model_hash != model_sha256
+                    or snapshot.scene_revision != request.scene_revision
+                    or deserialize_message(snapshot.scene_cdr, PlanningScene) != request.load_state_scenes[0]
+                    or self.exploration_guard.verify(clearance, request.legs[0].knots, snapshot) is not True):
+                raise ValueError('EXPLORATION_CLEARANCE_REQUIRED')
+
         return self._execute_empty_view(leg,model_sha256=model_sha256,
             validate_current=validate_current,source_current=source_current,
-            read_joints=read_joints,deadline=deadline,cancelled=cancelled,on_dispatch=lambda:None)
+            read_joints=read_joints,deadline=deadline,cancelled=cancelled,on_dispatch=lambda:None,
+            verify_clearance=verify_clearance)
 
     def execute_pickup_view(self,leg,*,model_sha256,validate_current,source_current,
                             read_joints,deadline,cancelled,on_dispatch):
@@ -288,7 +302,7 @@ class StrictOperationMotionPort:
             read_joints=read_joints,deadline=deadline,cancelled=cancelled,on_dispatch=on_dispatch)
 
     def _execute_empty_view(self,leg,*,model_sha256,validate_current,source_current,
-                            read_joints,deadline,cancelled,on_dispatch):
+                            read_joints,deadline,cancelled,on_dispatch,verify_clearance=None):
         from rclpy.serialization import serialize_message
         from luggage_description.frame_sequence_contracts import validate_joint_trajectory
         from luggage_planning.joint_operation.certification import _wire_leg,_valid_response
@@ -327,6 +341,10 @@ class StrictOperationMotionPort:
             if not self.client.server_is_ready():raise ValueError('CONTROLLER_NOT_READY')
             ticket = self._ticket(goal, leg, request.request_id, request.route_digest, 0,
                 (request.joint_velocity_limits, request.joint_acceleration_limits), deadline)
+            if verify_clearance is not None:
+                verify_clearance(request)
+                if cancelled() or time.monotonic() >= deadline:
+                    raise ValueError('CANCELLED_OR_DEADLINE')
             on_dispatch()
             submitted=True
             return self._send_checked_goal(goal,leg,read_joints,deadline,cancelled,ticket=ticket)

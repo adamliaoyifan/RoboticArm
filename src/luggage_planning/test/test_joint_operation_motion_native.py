@@ -347,8 +347,9 @@ def test_transport_uncertainty_holds_ownership_without_clear_shortcut(invocation
     finally:
         transport.client.destroy()
 
-@pytest.mark.parametrize('damage',(None,'path','attached','source'))
-def test_post_release_view_requires_exact_native_unloaded_path_and_current_source(native_gate,issued,controller,damage):
+@pytest.mark.parametrize('damage',(None,'path','attached','source','missing_guard','expired_guard','scene'))
+def test_post_release_view_requires_exact_native_unloaded_path_and_current_source(
+        native_gate, issued, controller, damage, monkeypatch):
     from rclpy.serialization import deserialize_message
     from moveit_msgs.msg import PlanningScene,AttachedCollisionObject
     from luggage_msgs.srv import ValidateRouteV2
@@ -373,7 +374,16 @@ def test_post_release_view_requires_exact_native_unloaded_path_and_current_sourc
         if damage=='path':request.legs[0].knots.points[-1].positions[0]+=.1
         if damage=='attached':request.load_state_scenes[0].robot_state.attached_collision_objects=[AttachedCollisionObject()]
         return request,response
+    pinned = issued[1].scenes.pick
+    if damage == 'scene':
+        request.load_state_scenes[0].name = 'other'
+    token = object()
+    def verify(receipt, trajectory, snapshot):
+        return (receipt is token and snapshot is pinned and trajectory == wire.knots
+                and damage != 'expired_guard')
+    monkeypatch.setattr(c.port, 'exploration_guard', SimpleNamespace(verify=verify))
     result=c.port.execute_observation(leg,model_sha256=native_gate.model.model_sha256,
+        snapshot=pinned, clearance=None if damage == 'missing_guard' else token,
         validate_current=validate,source_current=lambda:damage!='source',read_joints=c.sample,
         deadline=time.monotonic()+5.,cancelled=lambda:False)
     assert result.success==(damage is None),result

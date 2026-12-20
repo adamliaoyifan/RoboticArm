@@ -777,16 +777,25 @@ aim at the current missing footprint centre, and rank calibrated FOV coverage
 then camera travel. Projected coverage is only a ranking proxy; occlusion and
 sensor success are decided by actual subsequent O observations.
 
-Each unloaded observation path uses the existing exact snapshot IK, snapshot
-MoveIt connection, original-polyline timing and full native route validation.
-Its exact timed knots and native request/response are checked before the shared
-controller transport; changed valid sources require a new full check, and
-unresolved motion retains ownership. These paths have separate evidence and do
-not alter or reuse the six-leg certificate as their authorization. No O writes
-or artificial free cells are added. After each settled view, at most three O
-snapshots check actual acquisitions newer than both release and settling. The
-existing complete-top-footprint/one-voxel height gate remains unchanged; bounded
-exhaustion is an incomplete operation, never a successful placement observation.
+Unloaded observation IK and MoveIt connection use a private copy of the
+pinned scene with a 2 mm ULD clearance target plus the numerical contact
+allowance. Native route validation uses the original scene. Newton simulation
+also requires a continuous clearance proof against its pinned static triangles
+for the timed path, including any optimized replacement. A refused proposal
+can yield to another view. Any submitted motion failure ends exploration.
+
+Before dispatch, the motion owner checks the exact timed knots and native
+request and response. Changed valid sources require a new full check.
+Unresolved motion retains ownership. Each view needs its own evidence and
+leaves the six-leg certificate unchanged. Exploration never writes to O or
+adds artificial free cells.
+
+After each settled view, at most three O
+snapshots check actual acquisitions at or after settling and strictly after
+release. Integration receipts only wake the reader. Paced fallback reads and
+a 20 s wall timeout are bounded by the action deadline. The existing
+complete-top-footprint/one-voxel height gate remains unchanged. Exhaustion
+leaves the operation incomplete.
 
 ### Explicit joint-operation release observation and persistent diagnostic
 

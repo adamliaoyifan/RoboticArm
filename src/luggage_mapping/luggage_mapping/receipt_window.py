@@ -103,7 +103,7 @@ class ObservationReceiptWindow:
             raise ValueError('BOUNDED_RECEIPT_WINDOW_REQUIRED')
         self.max_receipts = max_receipts
         self._receipts = OrderedDict()
-        self._lock = threading.Lock()
+        self._lock = threading.Condition()
         self._malformed = False
         self._active_epoch = None
         self._malformed_epochs = set()
@@ -169,8 +169,24 @@ class ObservationReceiptWindow:
                     self._receipts[key] = None  # Conflicting revisions cannot heal by replay.
                 return
             self._receipts[key] = receipt
+            self._lock.notify_all()
             while len(self._receipts) > self.max_receipts:
                 self._receipts.popitem(last=False)
+
+    def wait_for_integration(self, source, minimum_stamp_ns, after_revision, timeout_s):
+        """Hint only. Do not authorize adoption or infer individual cell ages."""
+        identity = _fixed_identity(source)
+
+        def ready():
+            for receipt in reversed(self._receipts.values()):
+                if (receipt is not None and receipt.observed_revision > after_revision
+                        and receipt.last_integrated_stamp_ns >= minimum_stamp_ns
+                        and receipt.identity == identity):
+                    return receipt
+            return None
+
+        with self._lock:
+            return self._lock.wait_for(ready, timeout=timeout_s)
 
     def qualified_free_transitions(self, baseline_snapshot, final_snapshot, settled_stamp_ns):
         """Return x-fastest changed-cell indices or a closed refusal.

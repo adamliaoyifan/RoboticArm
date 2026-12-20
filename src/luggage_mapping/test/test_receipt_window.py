@@ -262,3 +262,22 @@ def test_invalid_map_revision_types_and_negative_do_not_authorize():
         window = complete_window()
         window.add(receipt(11, identity_changes={'map_revision': value}))
         assert not window.qualified_free_transitions(snapshot(), final(), 1000).qualified
+
+
+def test_wake_only_for_matching_newer_integrations_without_requiring_content_change():
+    window = ObservationReceiptWindow()
+    source = snapshot().source
+    def wait(after=10):
+        return window.wait_for_integration(source, 1050, after, 0.)
+
+    window.add(receipt(11, maximum=1049))
+    window.add(receipt(12, identity_changes=dict(epoch=2)))
+    window.add(receipt(13, identity_changes=dict(config_digest='f'*64)))
+    window.add(receipt(14, identity_changes=dict(clock_domain='wall')))
+    window.add(receipt(15, status='REJECTED'))
+    assert wait() is None
+    window.add(receipt(16, maximum=1050, identity_changes=dict(map_revision=20)))
+    assert wait().observed_revision == 16
+    assert wait(16) is None
+    window.add(receipt(16, maximum=1051))
+    assert wait() is None  # conflicting receipt

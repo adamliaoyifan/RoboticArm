@@ -69,6 +69,8 @@ def _motion_nodes(config, runtime):
     arm['longest_valid_segment_fraction'] = min(arm['longest_valid_segment_fraction'], .0002)
     frame = {'frame_scene_revision': runtime['frame_scene_revision']}
     scene, motion = production_nodes.simulation_motion_nodes(config, frame, runtime)
+    # Only the simulation motion owner loads the verified execution mesh.
+    motion["parameters"].append(dict(operation_exploration_uld_guard=True))
     # Allow slow simulated clocks to supply the same 0.5 s of stable measurements.
     # The action deadline still bounds this wall-clock wait.
     if os.environ.get("ELFIN_SIM_PICKUP_TRUTH") == "1":

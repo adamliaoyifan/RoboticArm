@@ -299,13 +299,14 @@ class OperationRuntimePorts:
         if scene.is_diff or scene.robot_state.is_diff:raise ValueError('FULL_OPERATION_SCENE_REQUIRED')
         return self.static_world.admit(scene)
 
-    def capture(self, *, require_latest=False):
+    def capture(self, *, require_latest=False, deadline=None):
         started = time.monotonic()
         current = self.map_port.capture(scene_revision=self.revision,request_id=self.plan.identity.request_id,
             expected_epoch=self.original_source.epoch,expected_revision=None,
-            deadline=self.deadline,require_latest=require_latest)
+            deadline=self.deadline if deadline is None else min(self.deadline, deadline),
+            require_latest=require_latest)
         map_done = time.monotonic()
-        baseline = self.scene()
+        baseline = self.scene() if deadline is None else self.scene(deadline=min(self.deadline, deadline))
         world_done = time.monotonic()
         before_hits = self.private_scenes.hits
         settings = dict(collision_margin_m=self.margin,
@@ -646,10 +647,15 @@ class OperationRuntimePorts:
         while time.monotonic()<self.deadline and not self.cancelled():
             captured=self.capture()
             if baseline is None:baseline=captured
-            if (captured.source.last_integrated_stamp_ns>=settled_view_stamp_ns
-                    and captured.source.last_integrated_stamp_ns>self.release_stamp_ns):
+            if self.cancelled() or time.monotonic() >= self.deadline:
+                break
+            fresh = (captured.source.last_integrated_stamp_ns >= settled_view_stamp_ns
+                     and captured.source.last_integrated_stamp_ns > self.release_stamp_ns)
+            # With exploration enabled the initial read counts toward the same
+            # three-read allowance. Only the explorer waits for acquisition.
+            if explore is not None or fresh:
                 accepted,last_count=self.observed_target(captured)
-                self.record('observed_release.json',json.dumps(dict(accepted=accepted,
+                self.record('observed_release.json',json.dumps(dict(accepted=fresh and accepted,
                     sample_columns=last_count,matched_columns=self.last_release_coverage['matched_columns'],
                     min_observed_ratio=self.last_release_coverage['min_observed_ratio'],
                     observed_ratio=self.last_release_coverage['observed_ratio'],settled_view_stamp_ns=settled_view_stamp_ns,
@@ -661,7 +667,8 @@ class OperationRuntimePorts:
                     # another view; failed candidates cannot reopen this phase.
                     observed=explore(captured,settled_view_stamp_ns) if explore is not None else captured
                     top_ok,_ = self.observed_target(observed)
-                    if (not top_ok or observed.source.last_integrated_stamp_ns < settled_view_stamp_ns
+                    if (self.cancelled() or time.monotonic() >= self.deadline or not top_ok
+                            or observed.source.last_integrated_stamp_ns < settled_view_stamp_ns
                             or observed.source.last_integrated_stamp_ns <= self.release_stamp_ns):
                         raise ValueError('RETURNED_RELEASE_OBSERVATION_NOT_QUALIFIED')
                     self.release_top_gate_source = observed.source

@@ -3,16 +3,26 @@ import json
 from types import SimpleNamespace as NS
 import pytest
 from luggage_planning.joint_operation.post_place_explore import PostPlaceExplorer
+from luggage_mapping.source import OperationMapSource
+
+
+def source(stamp):
+    return OperationMapSource('scene', 'hull', 1, 1, stamp, stamp, 'a'*64, 'ros', 1, 'b'*64)
+
+
+def integrated(previous, minimum, after, timeout):
+    return NS(observed_revision=after+1, record=lambda: dict(revision=after+1))
 
 
 def fixture(monkeypatch, *, stamp=11, cancel=False, deadline=10., captures=()):
     import luggage_planning.joint_operation.post_place_explore as module
     monkeypatch.setattr(module.time, 'monotonic', lambda: 1.)
-    initial = NS(source=NS(last_integrated_stamp_ns=stamp), accepted=True)
+    initial = NS(source=source(stamp), accepted=True)
     queue = iter(captures)
     records = []
     ports = NS(released=True, release_stamp_ns=5, deadline=deadline,
-               cancelled=lambda: cancel, capture=lambda: next(queue))
+               map_port=NS(wait_for_integration=integrated),
+               cancelled=lambda: cancel, capture=lambda **kw: next(queue))
     def target(snapshot):
         ports.last_release_coverage = dict(accepted=snapshot.accepted)
         return snapshot.accepted, 1
@@ -44,14 +54,14 @@ def test_fresh_top_no_camera_no_side_work(monkeypatch):
 
 
 def test_stale_top_refreshes_without_motion(monkeypatch):
-    latest = NS(source=NS(last_integrated_stamp_ns=11), accepted=True)
+    latest = NS(source=source(11), accepted=True)
     explorer, initial, records = fixture(monkeypatch, stamp=6, captures=[latest])
     assert explorer.observe(initial, 10) is latest
     assert completion(records)['last_integrated_stamp_ns']==11
 
 
 def test_stale_top_cannot_authorize(monkeypatch):
-    stale = NS(source=NS(last_integrated_stamp_ns=6), accepted=True)
+    stale = NS(source=source(6), accepted=True)
     explorer, initial, records = fixture(monkeypatch, stamp=6, captures=[stale]*3)
     with pytest.raises(ValueError, match='FRESH_OBSERVATION_UNAVAILABLE'):
         explorer.observe(initial, 10)
