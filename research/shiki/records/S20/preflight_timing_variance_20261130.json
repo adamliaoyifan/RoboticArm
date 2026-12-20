@@ -1,0 +1,1017 @@
+{
+  "date": "2026-11-30",
+  "issue": "Previously quoted 9.370 seconds was an old-layout single offline preflight measurement; current hardware run reports 12.456 seconds.",
+  "measurement_scope": "Whole preflight from status line to result; excludes camera acquisition, recipe generation, operator waits, and robot motion.",
+  "cases": {
+    "original_20261128": {
+      "path": "/tmp/s20_preflight_timing_preview_20261128",
+      "rounds": [
+        {
+          "round": 1,
+          "preflight_s": 30.382059162016958,
+          "top_level": {
+            "total_s": 30.382059162016958,
+            "parts": [
+              {
+                "name": "grasp_preparation",
+                "seconds": 0.6097235240158625,
+                "percent": 2.0068538500449193
+              },
+              {
+                "name": "pick_initialization",
+                "seconds": 5.904422995983623,
+                "percent": 19.433913167298464
+              },
+              {
+                "name": "pick_compute",
+                "seconds": 2.1013366980478168,
+                "percent": 6.916373530977999
+              },
+              {
+                "name": "place_initialization",
+                "seconds": 4.5828279669512995,
+                "percent": 15.083993953512733
+              },
+              {
+                "name": "place_compute",
+                "seconds": 13.530172112979926,
+                "percent": 44.53342691760365
+              },
+              {
+                "name": "imports_exports",
+                "seconds": 3.4903756080311723,
+                "percent": 11.488278623309279
+              },
+              {
+                "name": "startup_dispatch_other",
+                "seconds": 0.16320025600725785,
+                "percent": 0.5371599572529552
+              }
+            ]
+          },
+          "place_algorithm": {
+            "total_s": 13.530172112979926,
+            "parts": [
+              {
+                "name": "candidates_and_routes",
+                "seconds": 0.06896864000009373,
+                "percent": 0.5097395615088289
+              },
+              {
+                "name": "endpoint_ik",
+                "seconds": 0.05381718999706209,
+                "percent": 0.3977568766138129
+              },
+              {
+                "name": "path_ik",
+                "seconds": 6.9290715570678,
+                "percent": 51.21199862949652
+              },
+              {
+                "name": "fk_and_collision",
+                "seconds": 4.3541481659631245,
+                "percent": 32.18102570761869
+              },
+              {
+                "name": "interpolation_retiming",
+                "seconds": 0.019150786858517677,
+                "percent": 0.14154133959719342
+              },
+              {
+                "name": "geometry_constraints",
+                "seconds": 1.2256669957423583,
+                "percent": 9.058768694941707
+              },
+              {
+                "name": "other",
+                "seconds": 0.8793487773509696,
+                "percent": 6.499169190223251
+              }
+            ]
+          },
+          "ik_reuse": {
+            "lookups": 149,
+            "nearby_seeds": 0,
+            "exact_reuses": 0,
+            "warm_solves": 0,
+            "warm_iterations": 0,
+            "full_solves": 149,
+            "verified_entries": 152,
+            "collision_results_reused": false
+          },
+          "optimizer": {
+            "ik_calls": 151,
+            "endpoint_ik_calls": 32,
+            "endpoint_unresolved": 0,
+            "segment_cache_hits": 0,
+            "segment_cache_misses": 11,
+            "cad_calls": 1568,
+            "endpoint_filter_s": 0.05381718999706209,
+            "ik_s": 6.9290715570678,
+            "cad_s": 4.3541481659631245,
+            "interpolation_s": 0.019150786858517677,
+            "candidate_generation_s": 0.039306414022576064,
+            "route_generation_s": 0.029662225977517664,
+            "geometry_constraints_s": 1.2256669957423583
+          },
+          "reference_points": 1449,
+          "fast_empty_return": {
+            "strategy": "lane_exit",
+            "reference_s": 12.56,
+            "min_tcp_height_floor_m": 0.7466438817977905,
+            "feasible_candidates": [
+              {
+                "strategy": "lane_exit",
+                "reference_s": 12.56
+              }
+            ],
+            "selection": "shortest retimed duration among checked candidates; not a global optimum"
+          },
+          "route": [
+            [
+              -0.27187848897660527,
+              0.3,
+              1.0519821667485272
+            ],
+            [
+              0.4290607555116974,
+              0.3,
+              1.0519821667485272
+            ],
+            [
+              0.4290607555116974,
+              0.7405143707023156,
+              1.0519821667485272
+            ],
+            [
+              0.4290607555116974,
+              0.7405143707023156,
+              0.968777872814386
+            ]
+          ],
+          "supported_right_enabled": false,
+          "target": [
+            0.42906130737801135,
+            0.7405141206692196,
+            0.9737784352839719
+          ],
+          "observation_source": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261125_152354_255900/round_1/observation/observation/observation.json",
+          "runtime_reuse": {
+            "reused": false,
+            "model_builds": 1,
+            "checkout_s": 4.579721551970579,
+            "key": "d41a95e9472b6b474629c5bcda16b0063cfb658dcc71f339d8e43c1c95e66bab"
+          }
+        },
+        {
+          "round": 2,
+          "preflight_s": 9.370395138976164,
+          "top_level": {
+            "total_s": 9.370395138976164,
+            "parts": [
+              {
+                "name": "grasp_preparation",
+                "seconds": 0.062241211999207735,
+                "percent": 0.6642325224932658
+              },
+              {
+                "name": "pick_initialization",
+                "seconds": 0.003339299000799656,
+                "percent": 0.03563669355745565
+              },
+              {
+                "name": "pick_compute",
+                "seconds": 1.8128209700225852,
+                "percent": 19.346259609503075
+              },
+              {
+                "name": "place_initialization",
+                "seconds": 0.0036069669877178967,
+                "percent": 0.03849322183559491
+              },
+              {
+                "name": "place_compute",
+                "seconds": 7.274797787016723,
+                "percent": 77.63597670238256
+              },
+              {
+                "name": "imports_exports",
+                "seconds": 0.20281251292908564,
+                "percent": 2.1643965907636793
+              },
+              {
+                "name": "startup_dispatch_other",
+                "seconds": 0.010776391020044684,
+                "percent": 0.11500465946436217
+              }
+            ]
+          },
+          "place_algorithm": {
+            "total_s": 7.274797787016723,
+            "parts": [
+              {
+                "name": "candidates_and_routes",
+                "seconds": 0.041885395999997854,
+                "percent": 0.5757602785159253
+              },
+              {
+                "name": "endpoint_ik",
+                "seconds": 0.05037088698009029,
+                "percent": 0.6924025719310966
+              },
+              {
+                "name": "path_ik",
+                "seconds": 1.6107143779518083,
+                "percent": 22.141019243537436
+              },
+              {
+                "name": "fk_and_collision",
+                "seconds": 3.713945292169228,
+                "percent": 51.05221342093492
+              },
+              {
+                "name": "interpolation_retiming",
+                "seconds": 0.015507527918089181,
+                "percent": 0.21316782090858044
+              },
+              {
+                "name": "geometry_constraints",
+                "seconds": 1.2436516346642748,
+                "percent": 17.095343005737018
+              },
+              {
+                "name": "other",
+                "seconds": 0.5987226713332348,
+                "percent": 8.230093658435024
+              }
+            ]
+          },
+          "ik_reuse": {
+            "lookups": 69,
+            "nearby_seeds": 49,
+            "exact_reuses": 0,
+            "warm_solves": 49,
+            "warm_iterations": 392,
+            "full_solves": 20,
+            "verified_entries": 223,
+            "collision_results_reused": false
+          },
+          "optimizer": {
+            "ik_calls": 71,
+            "endpoint_ik_calls": 16,
+            "endpoint_unresolved": 0,
+            "segment_cache_hits": 0,
+            "segment_cache_misses": 9,
+            "cad_calls": 1390,
+            "endpoint_filter_s": 0.05037088698009029,
+            "ik_s": 1.6107143779518083,
+            "cad_s": 3.713945292169228,
+            "interpolation_s": 0.015507527918089181,
+            "candidate_generation_s": 0.030143387033604085,
+            "route_generation_s": 0.011742008966393769,
+            "geometry_constraints_s": 1.2436516346642748
+          },
+          "reference_points": 1002,
+          "fast_empty_return": {
+            "strategy": "direct_after_separation",
+            "reference_s": 6.88,
+            "min_tcp_height_floor_m": 0.7466438817977905,
+            "feasible_candidates": [
+              {
+                "strategy": "direct_after_separation",
+                "reference_s": 6.88
+              },
+              {
+                "strategy": "lane_exit",
+                "reference_s": 8.68
+              }
+            ],
+            "selection": "shortest retimed duration among checked candidates; not a global optimum"
+          },
+          "route": [
+            [
+              -0.27125439994620415,
+              0.29998325484161,
+              1.07
+            ],
+            [
+              0.165,
+              0.29998325484161,
+              1.07
+            ],
+            [
+              0.165,
+              0.29998325484161,
+              0.99
+            ]
+          ],
+          "supported_right_enabled": false,
+          "target": [
+            0.16500006555222035,
+            0.2999830503988925,
+            0.9950005639173358
+          ],
+          "observation_source": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261125_152354_255900/round_1/observation/observation/observation.json",
+          "runtime_reuse": {
+            "reused": true,
+            "model_builds": 1,
+            "checkout_s": 0.00047949800500646234,
+            "key": "d41a95e9472b6b474629c5bcda16b0063cfb658dcc71f339d8e43c1c95e66bab"
+          }
+        }
+      ]
+    },
+    "old_input_and_profile_current_code": {
+      "path": "/tmp/s20_old_timing_recheck_20261130",
+      "rounds": [
+        {
+          "round": 1,
+          "preflight_s": 32.83045287698042,
+          "top_level": {
+            "total_s": 32.83045287698042,
+            "parts": [
+              {
+                "name": "grasp_preparation",
+                "seconds": 0.6227282579056919,
+                "percent": 1.8968006936703803
+              },
+              {
+                "name": "pick_initialization",
+                "seconds": 6.019252303056419,
+                "percent": 18.33435659755066
+              },
+              {
+                "name": "pick_compute",
+                "seconds": 2.1461563259363174,
+                "percent": 6.537090225280226
+              },
+              {
+                "name": "place_initialization",
+                "seconds": 4.691123371012509,
+                "percent": 14.288938957347625
+              },
+              {
+                "name": "place_compute",
+                "seconds": 15.645342756062746,
+                "percent": 47.654970873194145
+              },
+              {
+                "name": "imports_exports",
+                "seconds": 3.5354543898720294,
+                "percent": 10.768826135660676
+              },
+              {
+                "name": "startup_dispatch_other",
+                "seconds": 0.17039547313470393,
+                "percent": 0.5190165172962916
+              }
+            ]
+          },
+          "place_algorithm": {
+            "total_s": 15.645342756062746,
+            "parts": [
+              {
+                "name": "candidates_and_routes",
+                "seconds": 0.06962851306889206,
+                "percent": 0.44504306587920694
+              },
+              {
+                "name": "endpoint_ik",
+                "seconds": 0.05267612391617149,
+                "percent": 0.3366888456039667
+              },
+              {
+                "name": "path_ik",
+                "seconds": 6.985459279618226,
+                "percent": 44.648809479813295
+              },
+              {
+                "name": "moveit_service",
+                "seconds": 0.0,
+                "percent": 0.0
+              },
+              {
+                "name": "moveit_setup",
+                "seconds": 0.0,
+                "percent": 0.0
+              },
+              {
+                "name": "fk_and_collision",
+                "seconds": 4.898273459170014,
+                "percent": 31.308188868357504
+              },
+              {
+                "name": "interpolation_retiming",
+                "seconds": 0.020362215000204742,
+                "percent": 0.13014873063304513
+              },
+              {
+                "name": "geometry_constraints",
+                "seconds": 1.8349632472964004,
+                "percent": 11.728495028243032
+              },
+              {
+                "name": "other",
+                "seconds": 1.7839799179928377,
+                "percent": 11.402625981469951
+              }
+            ]
+          },
+          "ik_reuse": {
+            "lookups": 149,
+            "nearby_seeds": 0,
+            "exact_reuses": 0,
+            "warm_solves": 0,
+            "warm_iterations": 0,
+            "full_solves": 149,
+            "verified_entries": 152,
+            "collision_results_reused": false
+          },
+          "optimizer": {
+            "ik_calls": 151,
+            "endpoint_ik_calls": 32,
+            "endpoint_unresolved": 0,
+            "segment_cache_hits": 0,
+            "segment_cache_misses": 11,
+            "cad_calls": 1568,
+            "endpoint_filter_s": 0.05267612391617149,
+            "ik_s": 6.985459279618226,
+            "cad_s": 4.898273459170014,
+            "interpolation_s": 0.020362215000204742,
+            "candidate_generation_s": 0.0390827760566026,
+            "route_generation_s": 0.030545737012289464,
+            "geometry_constraints_s": 1.8349632472964004,
+            "moveit_s": 0.0,
+            "moveit_initialization_s": 0.0
+          },
+          "reference_points": 1449,
+          "fast_empty_return": {
+            "strategy": "lane_exit",
+            "reference_s": 12.56,
+            "min_tcp_height_floor_m": 0.7466438817977905,
+            "feasible_candidates": [
+              {
+                "strategy": "lane_exit",
+                "reference_s": 12.56
+              }
+            ],
+            "selection": "shortest retimed duration among checked candidates; not a global optimum"
+          },
+          "route": [
+            [
+              -0.27187848897660527,
+              0.3,
+              1.0519821667485272
+            ],
+            [
+              0.4290607555116974,
+              0.3,
+              1.0519821667485272
+            ],
+            [
+              0.4290607555116974,
+              0.7405143707023156,
+              1.0519821667485272
+            ],
+            [
+              0.4290607555116974,
+              0.7405143707023156,
+              0.968777872814386
+            ]
+          ],
+          "supported_right_enabled": false,
+          "target": [
+            0.42906130737801135,
+            0.7405141206692196,
+            0.9737784352839719
+          ],
+          "observation_source": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261125_152354_255900/round_1/observation/observation/observation.json",
+          "runtime_reuse": {
+            "reused": false,
+            "model_builds": 1,
+            "checkout_s": 4.68798019096721,
+            "key": "e6df46f361a2894b9b6c92a83a4e7c5f9c79ed09a1a95ba555c32f7526aa6f0c"
+          }
+        },
+        {
+          "round": 2,
+          "preflight_s": 11.299723449978046,
+          "top_level": {
+            "total_s": 11.299723449978046,
+            "parts": [
+              {
+                "name": "grasp_preparation",
+                "seconds": 0.06315003300551325,
+                "percent": 0.5588635269267227
+              },
+              {
+                "name": "pick_initialization",
+                "seconds": 0.0035233870148658752,
+                "percent": 0.031181179171891334
+              },
+              {
+                "name": "pick_compute",
+                "seconds": 1.8243122710846364,
+                "percent": 16.144751499101343
+              },
+              {
+                "name": "place_initialization",
+                "seconds": 0.003934054984711111,
+                "percent": 0.034815497937861074
+              },
+              {
+                "name": "place_compute",
+                "seconds": 9.163734166999348,
+                "percent": 81.09697735139838
+              },
+              {
+                "name": "imports_exports",
+                "seconds": 0.23012915288563818,
+                "percent": 2.036591018394218
+              },
+              {
+                "name": "startup_dispatch_other",
+                "seconds": 0.010940384003333747,
+                "percent": 0.09681992706958685
+              }
+            ]
+          },
+          "place_algorithm": {
+            "total_s": 9.163734166999348,
+            "parts": [
+              {
+                "name": "candidates_and_routes",
+                "seconds": 0.04229008289985359,
+                "percent": 0.4614939950151502
+              },
+              {
+                "name": "endpoint_ik",
+                "seconds": 0.055392476031556726,
+                "percent": 0.604474933712475
+              },
+              {
+                "name": "path_ik",
+                "seconds": 1.7734846743987873,
+                "percent": 19.353296833789674
+              },
+              {
+                "name": "moveit_service",
+                "seconds": 0.0,
+                "percent": 0.0
+              },
+              {
+                "name": "moveit_setup",
+                "seconds": 0.0,
+                "percent": 0.0
+              },
+              {
+                "name": "fk_and_collision",
+                "seconds": 4.108360916143283,
+                "percent": 44.832825148272065
+              },
+              {
+                "name": "interpolation_retiming",
+                "seconds": 0.016473822412081063,
+                "percent": 0.17977193698401875
+              },
+              {
+                "name": "geometry_constraints",
+                "seconds": 1.919582330971025,
+                "percent": 20.947599482794573
+              },
+              {
+                "name": "other",
+                "seconds": 1.2481498641427606,
+                "percent": 13.620537669432041
+              }
+            ]
+          },
+          "ik_reuse": {
+            "lookups": 69,
+            "nearby_seeds": 49,
+            "exact_reuses": 0,
+            "warm_solves": 49,
+            "warm_iterations": 392,
+            "full_solves": 20,
+            "verified_entries": 223,
+            "collision_results_reused": false
+          },
+          "optimizer": {
+            "ik_calls": 71,
+            "endpoint_ik_calls": 16,
+            "endpoint_unresolved": 0,
+            "segment_cache_hits": 0,
+            "segment_cache_misses": 9,
+            "cad_calls": 1390,
+            "endpoint_filter_s": 0.055392476031556726,
+            "ik_s": 1.7734846743987873,
+            "cad_s": 4.108360916143283,
+            "interpolation_s": 0.016473822412081063,
+            "candidate_generation_s": 0.030397071968764067,
+            "route_generation_s": 0.01189301093108952,
+            "geometry_constraints_s": 1.919582330971025,
+            "moveit_s": 0.0,
+            "moveit_initialization_s": 0.0
+          },
+          "reference_points": 1002,
+          "fast_empty_return": {
+            "strategy": "direct_after_separation",
+            "reference_s": 6.88,
+            "min_tcp_height_floor_m": 0.7466438817977905,
+            "feasible_candidates": [
+              {
+                "strategy": "direct_after_separation",
+                "reference_s": 6.88
+              },
+              {
+                "strategy": "lane_exit",
+                "reference_s": 8.68
+              }
+            ],
+            "selection": "shortest retimed duration among checked candidates; not a global optimum"
+          },
+          "route": [
+            [
+              -0.27125439994620415,
+              0.29998325484161,
+              1.07
+            ],
+            [
+              0.165,
+              0.29998325484161,
+              1.07
+            ],
+            [
+              0.165,
+              0.29998325484161,
+              0.99
+            ]
+          ],
+          "supported_right_enabled": false,
+          "target": [
+            0.16500006555222035,
+            0.2999830503988925,
+            0.9950005639173358
+          ],
+          "observation_source": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261125_152354_255900/round_1/observation/observation/observation.json",
+          "runtime_reuse": {
+            "reused": true,
+            "model_builds": 1,
+            "checkout_s": 0.0005223429761826992,
+            "key": "e6df46f361a2894b9b6c92a83a4e7c5f9c79ed09a1a95ba555c32f7526aa6f0c"
+          }
+        }
+      ]
+    },
+    "current_hardware_run": {
+      "path": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261130_160524_268139",
+      "rounds": [
+        {
+          "round": 1,
+          "preflight_s": 33.3742570260074,
+          "top_level": {
+            "total_s": 33.3742570260074,
+            "parts": [
+              {
+                "name": "grasp_preparation",
+                "seconds": 0.6333435369888321,
+                "percent": 1.8977007832572557
+              },
+              {
+                "name": "pick_initialization",
+                "seconds": 6.009400924900547,
+                "percent": 18.006096495923877
+              },
+              {
+                "name": "pick_compute",
+                "seconds": 2.2508308450924233,
+                "percent": 6.744212592773014
+              },
+              {
+                "name": "place_initialization",
+                "seconds": 4.718004639958963,
+                "percent": 14.13665819221799
+              },
+              {
+                "name": "place_compute",
+                "seconds": 16.03261609596666,
+                "percent": 48.03887044878032
+              },
+              {
+                "name": "imports_exports",
+                "seconds": 3.555350417038426,
+                "percent": 10.65297248195777
+              },
+              {
+                "name": "startup_dispatch_other",
+                "seconds": 0.1747105660615489,
+                "percent": 0.5234890050897703
+              }
+            ]
+          },
+          "place_algorithm": {
+            "total_s": 16.03261609596666,
+            "parts": [
+              {
+                "name": "candidates_and_routes",
+                "seconds": 0.07620260585099459,
+                "percent": 0.47529738998843085
+              },
+              {
+                "name": "endpoint_ik",
+                "seconds": 0.05414888705126941,
+                "percent": 0.33774205486584125
+              },
+              {
+                "name": "path_ik",
+                "seconds": 7.3610413037240505,
+                "percent": 45.91291439689543
+              },
+              {
+                "name": "moveit_service",
+                "seconds": 0.0,
+                "percent": 0.0
+              },
+              {
+                "name": "moveit_setup",
+                "seconds": 0.0,
+                "percent": 0.0
+              },
+              {
+                "name": "fk_and_collision",
+                "seconds": 5.066591056645848,
+                "percent": 31.601773698806742
+              },
+              {
+                "name": "interpolation_retiming",
+                "seconds": 0.01991381892003119,
+                "percent": 0.1242081691523876
+              },
+              {
+                "name": "geometry_constraints",
+                "seconds": 1.7816543633816764,
+                "percent": 11.112686493066398
+              },
+              {
+                "name": "other",
+                "seconds": 1.6730640603927895,
+                "percent": 10.43537779722477
+              }
+            ]
+          },
+          "ik_reuse": {
+            "lookups": 149,
+            "nearby_seeds": 0,
+            "exact_reuses": 0,
+            "warm_solves": 0,
+            "warm_iterations": 0,
+            "full_solves": 149,
+            "verified_entries": 152,
+            "collision_results_reused": false
+          },
+          "optimizer": {
+            "ik_calls": 151,
+            "endpoint_ik_calls": 32,
+            "endpoint_unresolved": 0,
+            "segment_cache_hits": 0,
+            "segment_cache_misses": 11,
+            "cad_calls": 1568,
+            "endpoint_filter_s": 0.05414888705126941,
+            "ik_s": 7.3610413037240505,
+            "cad_s": 5.066591056645848,
+            "interpolation_s": 0.01991381892003119,
+            "candidate_generation_s": 0.04647411091718823,
+            "route_generation_s": 0.02972849493380636,
+            "geometry_constraints_s": 1.7816543633816764,
+            "moveit_s": 0.0,
+            "moveit_initialization_s": 0.0
+          },
+          "reference_points": 1449,
+          "fast_empty_return": {
+            "strategy": "lane_exit",
+            "reference_s": 12.56,
+            "min_tcp_height_floor_m": 0.7466438817977905,
+            "feasible_candidates": [
+              {
+                "strategy": "lane_exit",
+                "reference_s": 12.56
+              }
+            ],
+            "selection": "shortest retimed duration among checked candidates; not a global optimum"
+          },
+          "route": [
+            [
+              -0.2718784889766052,
+              0.3,
+              1.0519821667485272
+            ],
+            [
+              0.4290607555116974,
+              0.3,
+              1.0519821667485272
+            ],
+            [
+              0.4290607555116974,
+              0.7405143707023156,
+              1.0519821667485272
+            ],
+            [
+              0.4290607555116974,
+              0.7405143707023156,
+              0.968777872814386
+            ]
+          ],
+          "supported_right_enabled": true,
+          "target": [
+            0.4290611181407925,
+            0.7405142150448849,
+            0.9737789308940034
+          ],
+          "observation_source": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261130_160524_268139/round_1/observation/observation/observation.json",
+          "runtime_reuse": {
+            "reused": false,
+            "model_builds": 1,
+            "checkout_s": 4.714843092020601,
+            "key": "ec59b2c301f6018610f04b17a2cc4d11c6d60adcb44dd9f3d4b5e38edaee86db"
+          }
+        },
+        {
+          "round": 2,
+          "preflight_s": 12.456305091036484,
+          "top_level": {
+            "total_s": 12.456305091036484,
+            "parts": [
+              {
+                "name": "grasp_preparation",
+                "seconds": 0.06521086406428367,
+                "percent": 0.5235169144276114
+              },
+              {
+                "name": "pick_initialization",
+                "seconds": 0.003641846007667482,
+                "percent": 0.029236968595832982
+              },
+              {
+                "name": "pick_compute",
+                "seconds": 1.981625347980298,
+                "percent": 15.908612814937145
+              },
+              {
+                "name": "place_initialization",
+                "seconds": 0.0036311900475993752,
+                "percent": 0.029151421878807125
+              },
+              {
+                "name": "place_compute",
+                "seconds": 10.156780592049472,
+                "percent": 81.53927282463769
+              },
+              {
+                "name": "imports_exports",
+                "seconds": 0.23407799086999148,
+                "percent": 1.8791928196944472
+              },
+              {
+                "name": "startup_dispatch_other",
+                "seconds": 0.011337260017171502,
+                "percent": 0.09101623582847017
+              }
+            ]
+          },
+          "place_algorithm": {
+            "total_s": 10.156780592049472,
+            "parts": [
+              {
+                "name": "candidates_and_routes",
+                "seconds": 0.03494882700033486,
+                "percent": 0.3440935509396758
+              },
+              {
+                "name": "endpoint_ik",
+                "seconds": 0.05423339398112148,
+                "percent": 0.5339624449855136
+              },
+              {
+                "name": "path_ik",
+                "seconds": 3.6631223908625543,
+                "percent": 36.06578243631623
+              },
+              {
+                "name": "moveit_service",
+                "seconds": 0.0,
+                "percent": 0.0
+              },
+              {
+                "name": "moveit_setup",
+                "seconds": 0.0,
+                "percent": 0.0
+              },
+              {
+                "name": "fk_and_collision",
+                "seconds": 3.675549555104226,
+                "percent": 36.18813581521465
+              },
+              {
+                "name": "interpolation_retiming",
+                "seconds": 0.015919288038276136,
+                "percent": 0.15673557082386363
+              },
+              {
+                "name": "geometry_constraints",
+                "seconds": 1.541389120160602,
+                "percent": 15.17596157750194
+              },
+              {
+                "name": "other",
+                "seconds": 1.1716180169023573,
+                "percent": 11.53532860421812
+              }
+            ]
+          },
+          "ik_reuse": {
+            "lookups": 78,
+            "nearby_seeds": 2,
+            "exact_reuses": 0,
+            "warm_solves": 2,
+            "warm_iterations": 16,
+            "full_solves": 76,
+            "verified_entries": 232,
+            "collision_results_reused": false
+          },
+          "optimizer": {
+            "ik_calls": 80,
+            "endpoint_ik_calls": 4,
+            "endpoint_unresolved": 0,
+            "segment_cache_hits": 0,
+            "segment_cache_misses": 9,
+            "cad_calls": 1189,
+            "endpoint_filter_s": 0.05423339398112148,
+            "ik_s": 3.6631223908625543,
+            "cad_s": 3.675549555104226,
+            "interpolation_s": 0.015919288038276136,
+            "candidate_generation_s": 0.032307605957612395,
+            "route_generation_s": 0.0026412210427224636,
+            "geometry_constraints_s": 1.541389120160602,
+            "moveit_s": 0.0,
+            "moveit_initialization_s": 0.0
+          },
+          "reference_points": 1073,
+          "fast_empty_return": {
+            "strategy": "lane_exit",
+            "reference_s": 9.02,
+            "min_tcp_height_floor_m": 0.7466438817977905,
+            "feasible_candidates": [
+              {
+                "strategy": "lane_exit",
+                "reference_s": 9.02
+              }
+            ],
+            "selection": "shortest retimed duration among checked candidates; not a global optimum"
+          },
+          "route": [
+            [
+              -0.27125439994620426,
+              0.17048072472810485,
+              1.07
+            ],
+            [
+              0.2993728000268979,
+              0.17048072472810485,
+              1.07
+            ],
+            [
+              0.2993728000268979,
+              0.17048072472810485,
+              0.99
+            ]
+          ],
+          "supported_right_enabled": true,
+          "target": [
+            0.2993727619337848,
+            0.17048003403329343,
+            0.9950009147382773
+          ],
+          "observation_source": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261130_160524_268139/round_2/observation/observation/observation.json",
+          "runtime_reuse": {
+            "reused": true,
+            "model_builds": 1,
+            "checkout_s": 0.00047882599756121635,
+            "key": "ec59b2c301f6018610f04b17a2cc4d11c6d60adcb44dd9f3d4b5e38edaee86db"
+          }
+        }
+      ]
+    }
+  },
+  "source_code_changed_during_diagnosis": false,
+  "production_profile_changed": false,
+  "robot_motion_sent_during_diagnosis": false,
+  "first_box_place_return_max_joint_difference_deg": 7.63333123551244e-14,
+  "findings": [
+    "The original 9.370 case had the old right target (x~0.165,y~0.300), not the improved supported-right target (x~0.299,y~0.170). It repeated one recorded observation for two arrivals.",
+    "Second-box warm IK solves fell from 49 to 2, full solves rose from 20 to 76, and path IK time rose from 1.611 to 3.663 seconds. Runtime model reuse remains active (~0.004 sec per model).",
+    "First-box emitted place/return reference, 149 full IK solves, and 1568 CAD checks match. Its extra elapsed time is not caused by more path samples or extra candidates.",
+    "Current-code replay with original input/profile also took 32.830/11.300 sec vs original 30.382/9.370. Therefore layout/input differences do not explain all slowdown. Historical logs cannot separate remaining runtime-state and implementation overhead.",
+    "Local execution slowdown settings affect physical streaming, not this preflight timing. No CPU/temperature/root-cause claim is established for the residual difference.",
+    "Use current layout and distinct observations for future current-performance comparisons; retire 9.370 sec as the current configuration baseline."
+  ]
+}

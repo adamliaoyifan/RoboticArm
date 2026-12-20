@@ -1,0 +1,196 @@
+{
+  "date": "2026-11-28",
+  "scope": "Same recorded first-box observation replayed for two sequential nominal arrivals, accumulating planned occupancy; offline only, one run per mode",
+  "input_observation": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261125_152354_255900/round_1/observation",
+  "hardware_motion": false,
+  "io_written": false,
+  "tests_passed": 17,
+  "baseline": "Previous online_session process-per-round path; verified IK seeds disabled",
+  "new_default": "One session preflight process, separate cached pick/place runtimes, verified path segment IK seeds",
+  "cold_session_s": 77.81903057801537,
+  "reused_session_s": 44.13423332100501,
+  "rounds": [
+    {
+      "round": 1,
+      "pick_reuse": {
+        "reused": false,
+        "model_builds": 1,
+        "checkout_s": 5.882329822983593,
+        "key": "4765957451d6fea39ec1e81a9fd96bd795922ec70f061f9e9426c3d38e7ee854"
+      },
+      "place_reuse": {
+        "reused": false,
+        "model_builds": 1,
+        "checkout_s": 4.573319292045198,
+        "key": "d41a95e9472b6b474629c5bcda16b0063cfb658dcc71f339d8e43c1c95e66bab"
+      },
+      "cold_pick_initialization_s": 6.274437017040327,
+      "reused_pick_initialization_s": 5.88523080694722,
+      "cold_place_initialization_s": 9.063151328009553,
+      "reused_place_initialization_s": 4.576464009005576,
+      "cold_place_compute_s": 13.78399292298127,
+      "reused_place_compute_s": 13.589019372011535,
+      "cold_round_wall_s": 41.32234444702044,
+      "reused_round_wall_s": 31.653835662000347,
+      "identical_nominal_placement": true,
+      "same_reference_shape": true,
+      "max_joint_difference_deg": 0.0,
+      "release_index_unchanged": true,
+      "cad_validation_calls": 1568,
+      "ik_reuse": {
+        "lookups": 149,
+        "nearby_seeds": 0,
+        "exact_reuses": 0,
+        "warm_solves": 0,
+        "warm_iterations": 0,
+        "full_solves": 149,
+        "verified_entries": 152,
+        "collision_results_reused": false
+      },
+      "worker_pid": 181254,
+      "worker_request_number": 1
+    },
+    {
+      "round": 2,
+      "pick_reuse": {
+        "reused": true,
+        "model_builds": 1,
+        "checkout_s": 0.0005865959683433175,
+        "key": "4765957451d6fea39ec1e81a9fd96bd795922ec70f061f9e9426c3d38e7ee854"
+      },
+      "place_reuse": {
+        "reused": true,
+        "model_builds": 1,
+        "checkout_s": 0.0004830489633604884,
+        "key": "d41a95e9472b6b474629c5bcda16b0063cfb658dcc71f339d8e43c1c95e66bab"
+      },
+      "cold_pick_initialization_s": 6.276676720008254,
+      "reused_pick_initialization_s": 0.003519866964779794,
+      "cold_place_initialization_s": 9.009077350026928,
+      "reused_place_initialization_s": 0.0036199259920977056,
+      "cold_place_compute_s": 9.122196401993278,
+      "reused_place_compute_s": 7.335167023004033,
+      "cold_round_wall_s": 36.49310780299129,
+      "reused_round_wall_s": 10.556722490990069,
+      "identical_nominal_placement": true,
+      "same_reference_shape": true,
+      "max_joint_difference_deg": 0.0010904821385318896,
+      "release_index_unchanged": true,
+      "cad_validation_calls": 1390,
+      "ik_reuse": {
+        "lookups": 69,
+        "nearby_seeds": 49,
+        "exact_reuses": 0,
+        "warm_solves": 49,
+        "warm_iterations": 392,
+        "full_solves": 20,
+        "verified_entries": 223,
+        "collision_results_reused": false
+      },
+      "worker_pid": 181254,
+      "worker_request_number": 2
+    }
+  ],
+  "limitations": [
+    "Reuse lasts within one s20-run invocation; the first round still loads models.",
+    "Timing excludes fresh camera acquisition, controller snapshots and real motion; this repeats one recorded observation, not two new physical observations.",
+    "Cold baseline was measured after optimized replay; one measurement per mode, not a statistically controlled speed guarantee.",
+    "Only IK seeds are reused. Collision/attachment/occupancy decisions and all emitted reference checks are recomputed.",
+    "Model keys cover URDF contents, scene calibration text, dimensions, task options and waypoints; nominal unused slots remain hidden actors."
+  ],
+  "distinct_recorded_observations_validation": {
+    "success": true,
+    "hardware_motion": false,
+    "io_written": false,
+    "rounds": [
+      {
+        "round": 1,
+        "pick_success": true,
+        "place_success": true,
+        "pick_reuse": {
+          "reused": false,
+          "model_builds": 1,
+          "checkout_s": 5.912757996993605,
+          "key": "4765957451d6fea39ec1e81a9fd96bd795922ec70f061f9e9426c3d38e7ee854"
+        },
+        "place_reuse": {
+          "reused": false,
+          "model_builds": 1,
+          "checkout_s": 4.873882934974972,
+          "key": "d41a95e9472b6b474629c5bcda16b0063cfb658dcc71f339d8e43c1c95e66bab"
+        },
+        "worker_pid": 182624,
+        "worker_request_number": 1,
+        "compute_s": 13.461966286005918,
+        "initialization_s": 4.877271705016028,
+        "seed_reuse": {
+          "lookups": 149,
+          "nearby_seeds": 0,
+          "exact_reuses": 0,
+          "warm_solves": 0,
+          "warm_iterations": 0,
+          "full_solves": 149,
+          "verified_entries": 152,
+          "collision_results_reused": false
+        },
+        "observation": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261125_152354_255900/round_1/observation/observation/observation.json",
+        "ground_plane": [
+          0.010503841237535904,
+          0.005479677191197437,
+          0.9999298187658657,
+          0.015198788371479388
+        ],
+        "committed_prefix": {}
+      },
+      {
+        "round": 2,
+        "pick_success": true,
+        "place_success": true,
+        "pick_reuse": {
+          "reused": true,
+          "model_builds": 1,
+          "checkout_s": 0.0005822439561598003,
+          "key": "4765957451d6fea39ec1e81a9fd96bd795922ec70f061f9e9426c3d38e7ee854"
+        },
+        "place_reuse": {
+          "reused": true,
+          "model_builds": 1,
+          "checkout_s": 0.0004979289951734245,
+          "key": "d41a95e9472b6b474629c5bcda16b0063cfb658dcc71f339d8e43c1c95e66bab"
+        },
+        "worker_pid": 182624,
+        "worker_request_number": 2,
+        "compute_s": 7.276795613986906,
+        "initialization_s": 0.003685044008307159,
+        "seed_reuse": {
+          "lookups": 68,
+          "nearby_seeds": 49,
+          "exact_reuses": 0,
+          "warm_solves": 49,
+          "warm_iterations": 392,
+          "full_solves": 19,
+          "verified_entries": 222,
+          "collision_results_reused": false
+        },
+        "observation": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261125_152354_255900/round_2/observation/observation/observation.json",
+        "ground_plane": [
+          0.009303923801129042,
+          0.004797154047892805,
+          0.9999452106565357,
+          0.01678768806942283
+        ],
+        "committed_prefix": {
+          "B1": [
+            -1.4102517366409302,
+            -0.0839386135339737,
+            1.6909769773483276,
+            -0.5126116871833801,
+            -0.4870612621307373,
+            -0.5174742937088013,
+            -0.4818931221961975
+          ]
+        }
+      }
+    ]
+  }
+}

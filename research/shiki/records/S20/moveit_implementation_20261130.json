@@ -1,0 +1,222 @@
+{
+  "date": "2026-11-30",
+  "status": "experimental_offline_implemented",
+  "default_backend": "custom",
+  "added_backend": "moveit",
+  "scope": "MoveIt generates pick joint/cartesian paths and place/return paths. Shared task candidates, references, retiming and original CAD/geometry checks remain.",
+  "packages_installed": [
+    "moveit_ros_move_group",
+    "moveit_planners_ompl",
+    "pilz_industrial_motion_planner",
+    "moveit_kinematics",
+    "moveit_msgs",
+    "moveit_simple_controller_manager"
+  ],
+  "methods": "Pilz LIN for straight segments; Pilz PTP for outside flip, MoveIt OMPL fallback when PTP rejects; OMPL for known-joint transfer/return.",
+  "safety": {
+    "execution_rejected": true,
+    "hardware_motion": false,
+    "io_written": false,
+    "isolated_ros_domains": true,
+    "full_legacy_validation_retained": true
+  },
+  "comparison_scope": "Single same-recorded-input two-round preview per backend; each accumulates its planned release poses. Not a statistical speed guarantee.",
+  "samples": [
+    {
+      "round": 1,
+      "custom_preflight_s": 32.7926998300245,
+      "moveit_preflight_s": 52.94913580204593,
+      "details": {
+        "custom": {
+          "pick_success": true,
+          "place_success": true,
+          "grasp_attempts": 1,
+          "nominal": {
+            "id": "current",
+            "dims": [
+              0.24187848897660513,
+              0.5589712585953687,
+              0.3870178332514727
+            ],
+            "pos": [
+              0.4290607555116975,
+              0.7405143707023156,
+              0.9687778728143858
+            ]
+          },
+          "reference_duration_s": 28.95999999999947,
+          "reference_points": 1449,
+          "cad_calls": 1568,
+          "pick_backend": "custom",
+          "place_backend": "custom",
+          "fk_parity": null
+        },
+        "moveit": {
+          "pick_success": true,
+          "place_success": true,
+          "grasp_attempts": 1,
+          "nominal": {
+            "id": "current",
+            "dims": [
+              0.24187848897660513,
+              0.5589712585953687,
+              0.3870178332514727
+            ],
+            "pos": [
+              0.4290607555116975,
+              0.7405143707023156,
+              0.9687778728143858
+            ]
+          },
+          "reference_duration_s": 60.40000000000384,
+          "reference_points": 3021,
+          "cad_calls": 4396,
+          "pick_backend": "moveit",
+          "place_backend": "moveit",
+          "fk_parity": {
+            "position_error_m": 2.5506193165129753e-07,
+            "rotation_error_rad": 1.7818727078674319e-07
+          }
+        }
+      }
+    },
+    {
+      "round": 2,
+      "custom_preflight_s": 12.52963493502466,
+      "moveit_preflight_s": 24.41205127100693,
+      "details": {
+        "custom": {
+          "pick_success": true,
+          "place_success": true,
+          "grasp_attempts": 1,
+          "nominal": {
+            "id": "current",
+            "dims": [
+              0.24125439994620407,
+              0.5400334903167799,
+              0.3670376642471216
+            ],
+            "pos": [
+              0.29937280002689803,
+              0.17048063817012485,
+              0.99
+            ]
+          },
+          "reference_duration_s": 21.439999999999632,
+          "reference_points": 1073,
+          "cad_calls": 1189,
+          "pick_backend": "custom",
+          "place_backend": "custom",
+          "fk_parity": null
+        },
+        "moveit": {
+          "pick_success": true,
+          "place_success": true,
+          "grasp_attempts": 3,
+          "nominal": {
+            "id": "current",
+            "dims": [
+              0.24125439994620418,
+              0.5400334903167799,
+              0.3670376642471216
+            ],
+            "pos": [
+              0.2993728000268979,
+              0.17048115814546097,
+              0.99
+            ]
+          },
+          "reference_duration_s": 44.60000000000137,
+          "reference_points": 2231,
+          "cad_calls": 3081,
+          "pick_backend": "moveit",
+          "place_backend": "moveit",
+          "fk_parity": {
+            "position_error_m": 2.5506193165129753e-07,
+            "rotation_error_rad": 1.7818727078674319e-07
+          }
+        }
+      }
+    }
+  ],
+  "distinct_recorded_observations": [
+    {
+      "round": 1,
+      "success": true,
+      "pick_fk_parity": {
+        "position_error_m": 1.7436280990604092e-07,
+        "rotation_error_rad": 2.0657511369991327e-07
+      },
+      "place_fk_parity": {
+        "position_error_m": 2.4269757709843303e-07,
+        "rotation_error_rad": 1.4397990178828947e-07
+      },
+      "pick_model_reused": false,
+      "place_model_reused": false,
+      "nominal": {
+        "id": "current",
+        "dims": [
+          0.24187848897660513,
+          0.5589712585953687,
+          0.3870178332514727
+        ],
+        "pos": [
+          0.4290607555116975,
+          0.7405143707023156,
+          0.9687778728143858
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "success": true,
+      "pick_fk_parity": {
+        "position_error_m": 1.7436280990604092e-07,
+        "rotation_error_rad": 2.0657511369991327e-07
+      },
+      "place_fk_parity": {
+        "position_error_m": 2.4269757709843303e-07,
+        "rotation_error_rad": 1.4397990178828947e-07
+      },
+      "pick_model_reused": true,
+      "place_model_reused": true,
+      "nominal": {
+        "id": "current",
+        "dims": [
+          0.24125439994620415,
+          0.5400334903167799,
+          0.3670376642471216
+        ],
+        "pos": [
+          0.299372800026898,
+          0.17048115814546097,
+          0.99
+        ]
+      }
+    }
+  ],
+  "tests_passed": 23,
+  "conclusion": "The initial MoveIt pipeline passes offline validation but is slower end-to-end than current custom in this sample; no speedup claimed.",
+  "limitations": [
+    "ROS/MoveIt startup and existing Newton FK/model infrastructure add overhead.",
+    "MoveIt trajectories can be longer; more samples and original FCL checks can outweigh faster native planning.",
+    "Grasp preference retries and MoveIt LIN scaling retries are included in total time.",
+    "Owned execution-disabled move_group processes are killed/reaped at session close to avoid a Humble controller-plugin destructor crash observed during normal termination."
+  ],
+  "shutdown_workaround": "Only the dedicated offline move_group child is killed; it has no configured controllers and never receives execution requests.",
+  "ros_sidecar_start_fk_stop_smoke_passed": true,
+  "source_files": {
+    "deployment/moveit_bridge.py": "061a364f6e058d15b946c9147b5966d8673eaa7a49c9064c6e84f866b9172b33",
+    "deployment/moveit_service.py": "a2df4ae543f39bb4e95e7aeea2b6fc27be1e9a9bdcbfcd070dd95ab57956fbc6",
+    "deployment/online_session.py": "1acfccd3d3bf06e214d172c7a9d3a801d501f37305fb1b506359e71d914a55c5",
+    "deployment/prepare_observed_pick.py": "1f1717a1196a88a92bd04be0e6fa5d869456775e6e0acbfd7603a85a92d15270",
+    "deployment/prepare_observed_place.py": "55f9f0473e89e7d4c3490d3fe9eb4b38141580cb1dc24720f78398a7a72ad5fd",
+    "deployment/preflight_timing.py": "dd81d8dd229753e0772de3d398c9d45e767311d5d124f08f41c912617cfcb4d9",
+    "straight_place/optimized_cycle_place.py": "d6274e11fa8d4bd6e2fe807623fe5439639917952fea70986d0a09296734d479"
+  },
+  "internal_moveit_goal_tolerances": {
+    "position_m": 0.001,
+    "rotation_axis_rad": 0.005
+  },
+  "independent_validation": "Existing custom FCL, joint margin/rate, line deviation, flip and empty-height checks are retained; internal solver settings differ."
+}

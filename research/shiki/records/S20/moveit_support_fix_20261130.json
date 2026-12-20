@@ -1,0 +1,175 @@
+{
+  "date": "2026-11-30",
+  "failed_run": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261130_171315_325981",
+  "failed_stage": "PICK_VERTICAL_CLEARANCE",
+  "before_error": "RuntimeError: MoveIt: RuntimeError: pilz_industrial_motion_planner/LIN error -2; start_valid=False; start_contacts=[{\"body_1\": \"world_ground\", \"body_2\": \"B1_collision_box\", \"depth_m\": 0.004576391181343512}]",
+  "measured_reference_depth_m": 0.0045765296084024285,
+  "cause": "MoveIt attached-source scene dropped the original bounded ground-support contact. Start contacts show only world_ground/B1_collision_box with 0.004576391 m overlap.",
+  "fix": "For initial vertical lift only, require original native start validation and finite measured depth; translate source-ground support to planner ACM. Native FCL depth bound and all final path checks remain authoritative.",
+  "tests_passed": 40,
+  "extra_tests": [
+    "Only initial lift accepts measured/native-validated contact proof",
+    "Other stages reject attached source/ground permission",
+    "Invalid or missing measured proof rejected",
+    "Original FCL permits measured 4mm contact and lift; rejects deeper 6mm penetration"
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "preflight_s": 41.89435028191656,
+      "initial_support_calls": [
+        {
+          "stage": "PICK_VERTICAL_CLEARANCE",
+          "wall_s": 0.01731832406949252,
+          "planner": "pilz_industrial_motion_planner/LIN",
+          "planning_s": 0.002629893,
+          "initial_support": {
+            "native_start_validated": true,
+            "measured_reference_depth_m": 0.0045765296084024285
+          }
+        }
+      ],
+      "local_place_window_s": [
+        78.65999999999867,
+        89.31599999999845
+      ],
+      "place_scales_logged_inside_window": [
+        0.4
+      ],
+      "return_slow_stage_present": true,
+      "return_slow_window_s": [
+        4.760000000000488,
+        5.696000000000634
+      ],
+      "return_strategy": {
+        "strategy": "lane_exit",
+        "reference_s": 24.6,
+        "min_tcp_height_floor_m": 0.7466438817977905,
+        "feasible_candidates": [
+          {
+            "strategy": "lane_exit",
+            "reference_s": 24.6
+          }
+        ],
+        "selection": "shortest retimed duration among checked candidates; not a global optimum"
+      }
+    },
+    {
+      "round": 2,
+      "preflight_s": 14.99632011295762,
+      "initial_support_calls": [
+        {
+          "stage": "PICK_VERTICAL_CLEARANCE",
+          "wall_s": 0.01731832406949252,
+          "planner": "pilz_industrial_motion_planner/LIN",
+          "planning_s": 0.002629893,
+          "initial_support": {
+            "native_start_validated": true,
+            "measured_reference_depth_m": 0.0045765296084024285
+          }
+        },
+        {
+          "stage": "PICK_VERTICAL_CLEARANCE",
+          "wall_s": 0.021616747020743787,
+          "planner": "pilz_industrial_motion_planner/LIN",
+          "planning_s": 0.00405149,
+          "initial_support": {
+            "native_start_validated": true,
+            "measured_reference_depth_m": 0.004730196103684407
+          }
+        }
+      ],
+      "local_place_window_s": [
+        56.939999999999145,
+        66.25199999999894
+      ],
+      "place_scales_logged_inside_window": [
+        0.3,
+        0.4
+      ],
+      "return_slow_stage_present": false,
+      "return_slow_window_s": null,
+      "return_strategy": {
+        "strategy": "direct_after_separation",
+        "reference_s": 22.98,
+        "min_tcp_height_floor_m": 0.7466438817977905,
+        "feasible_candidates": [
+          {
+            "strategy": "lane_exit",
+            "reference_s": 27.060000000000002
+          },
+          {
+            "strategy": "direct_after_separation",
+            "reference_s": 22.98
+          }
+        ],
+        "selection": "shortest retimed duration among checked candidates; not a global optimum"
+      }
+    }
+  ],
+  "fake_execution": {
+    "scope": "In-process fake SDK and fake clock only; no real robot connection",
+    "rounds": [
+      {
+        "round": 1,
+        "pick": {
+          "completed": true,
+          "error": null,
+          "fake_pushes": 4219,
+          "fake_stops": 2,
+          "real_sdk_constructed": false,
+          "real_motion_sent": false
+        },
+        "place": {
+          "completed": true,
+          "error": null,
+          "fake_pushes": 11867,
+          "fake_stops": 2,
+          "real_sdk_constructed": false,
+          "real_motion_sent": false
+        }
+      },
+      {
+        "round": 2,
+        "pick": {
+          "completed": true,
+          "error": null,
+          "fake_pushes": 4219,
+          "fake_stops": 2,
+          "real_sdk_constructed": false,
+          "real_motion_sent": false
+        },
+        "place": {
+          "completed": true,
+          "error": null,
+          "fake_pushes": 8117,
+          "fake_stops": 2,
+          "real_sdk_constructed": false,
+          "real_motion_sent": false
+        }
+      }
+    ],
+    "checks": {
+      "source_start_drift_rejected": {
+        "completed": false,
+        "error": "RuntimeError: Native path start differs from actual joints; replan required",
+        "fake_pushes": 0,
+        "fake_stops": 0,
+        "real_sdk_constructed": false,
+        "real_motion_sent": false
+      },
+      "sdk_fault_stops_and_retains_suction": {
+        "completed": false,
+        "error": "RuntimeError: HRIF_PushServoJ returned 20018",
+        "fake_pushes": 1,
+        "fake_stops": 2,
+        "real_sdk_constructed": false,
+        "real_motion_sent": false
+      }
+    }
+  },
+  "hardware_motion_sent_during_validation": false,
+  "io_written_during_validation": false,
+  "custom_planner_modified": false,
+  "execution_bridge_modified": false
+}

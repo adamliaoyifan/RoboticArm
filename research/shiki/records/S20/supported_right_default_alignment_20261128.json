@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-28",
+  "reason": "Default current_profile did not enable the supported-right placement flags used by the standalone profile.",
+  "changed_profile": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/deployment/current_profile.json",
+  "enabled_options": {
+    "right_middle_support_optimized": true,
+    "right_middle_neighbor_gap_m": 0.03
+  },
+  "source_full_run": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261128_183558_304511",
+  "source_standalone_run": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261128_182626_895375",
+  "offline_replay": "/tmp/s20_supported_right_default_check_20261128",
+  "first_box_joint_and_pick_references_identical": true,
+  "old_full_second_nominal_position_m": [
+    0.165,
+    0.29998325484161,
+    0.99
+  ],
+  "new_full_second_nominal_position_m": [
+    0.299372800026898,
+    0.17048063817012485,
+    0.99
+  ],
+  "successful_standalone_second_nominal_position_m": [
+    0.29937280002689803,
+    0.17048063035243968,
+    0.99
+  ],
+  "max_nominal_target_difference_mm": 7.817685165889543e-06,
+  "shift_from_old_full_second_m": [
+    0.13437280002689797,
+    -0.12950261667148513,
+    0.0
+  ],
+  "supported_right_audit": {
+    "position_m": [
+      0.299372800026898,
+      0.17048063817012485,
+      0.99
+    ],
+    "audit": {
+      "center_xy_m": [
+        0.42000000000000004,
+        0.44049738332851485
+      ],
+      "projected_support_fraction": 0.8426023542537344,
+      "support_patches": [
+        {
+          "id": "Base_11",
+          "projected_area_m2": 0.07467290790999859
+        },
+        {
+          "id": "Base_12",
+          "projected_area_m2": 0.035105923751803075
+        }
+      ],
+      "limitation": "Projected overlap only: no actual bottom contact, friction, cardboard stiffness, measured COM or settling validation"
+    },
+    "neighbor_gap_m": 0.03
+  },
+  "second_round_model_reused": true,
+  "pick_place_return_preflights_passed_both_rounds": true,
+  "hardware_motion": false,
+  "io_written": false,
+  "note": "Same placement rule with current first-box committed scene, not a hardcoded copy of historical scene coordinates. Positions are nominal conservative box lower corners in container-local coordinates."
+}

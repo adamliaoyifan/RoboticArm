@@ -1,0 +1,2589 @@
+{
+  "date": "2026-11-30",
+  "scope": "Cumulative optimization measurements, current custom/MoveIt comparison and execution integration. All real motion/IO remain unperformed by these tests.",
+  "input_observation": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261128_183558_304511/round_1/observation",
+  "measurement_limits": [
+    "All runs repeat one recorded observation for two nominal arrivals and accumulate each backend own predicted scene. Fresh capture, physical execution and operator waits excluded.",
+    "Each version is a single sample, not randomized isolated ablations. Whole-wall deltas cannot be causally assigned to individual changes.",
+    "Timing-preservation, pick-anchor and PTP changes were measured together; no separate per-change timing exists.",
+    "A repeat with unchanged optimizer produced different durations/paths. This demonstrates run variability, not an additional optimization.",
+    "Recipe motion durations include existing loaded-place time scale 4.0; exclude interactive confirmations and extra executor speed windows/tail caps. Not measured hardware durations."
+  ],
+  "optimization_history": [
+    {
+      "label": "Initial MoveIt",
+      "path": "/tmp/s20_moveit_adaptive_20261130",
+      "rounds": [
+        {
+          "preflight_s": 52.94913580204593,
+          "timing": {
+            "preflight_wall_s": 52.94913580204593,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 52.94913580204593,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.6216159909963608,
+                  "percent": 1.1739870379005162
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 5.98418002598919,
+                  "percent": 11.301752021716592
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 6.578923708992079,
+                  "percent": 12.4249878857095
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 4.93329704698408,
+                  "percent": 9.317049225180101
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 30.534580623032525,
+                  "percent": 57.66776012584644
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 4.134027046035044,
+                  "percent": 7.807543944608265
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.16251136001665145,
+                  "percent": 0.306919759038583
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 30.534580623032525,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.10797423595795408,
+                    "percent": 0.3536129652178949
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 1.1296093709534034,
+                    "percent": 3.699442887063359
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 4.690193398972042,
+                    "percent": 15.360267943009456
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 14.251565851736814,
+                    "percent": 46.673527394008886
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.03338234004331753,
+                    "percent": 0.10932634201020239
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 5.990733586950228,
+                    "percent": 19.61950504874909
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 4.331121838418767,
+                    "percent": 14.184317419941115
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 30.534580623032525,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 3.255337534006685,
+                    "percent": 10.661150301016916
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 1.7831407299963757,
+                    "percent": 5.839742002715884
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 4.222069064038806,
+                    "percent": 13.827172267936959
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 12.117091738036834,
+                    "percent": 39.68317720694941
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 9.156941556953825,
+                    "percent": 29.988758221380834
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 6.578923708992079,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 5.365110701008234,
+                  "percent": 81.54997592805638
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 0.6224703509942628,
+                  "percent": 9.46158336117304
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.14877117198193446,
+                  "percent": 2.261329946395242
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.19002994301263243,
+                  "percent": 2.8884655213876296
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.23362505197292194,
+                  "percent": 3.5511135606209114
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.018916490022093058,
+                  "percent": 0.2875316823667978
+                }
+              ]
+            }
+          },
+          "place_reference_points": 3021,
+          "pick_reference_duration_s": 45.040000000000006
+        },
+        {
+          "preflight_s": 24.41205127100693,
+          "timing": {
+            "preflight_wall_s": 24.41205127100693,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 24.41205127100693,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.06288095703348517,
+                  "percent": 0.257581619567406
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 0.012179269979242235,
+                  "percent": 0.049890399803096404
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 5.015520617016591,
+                  "percent": 20.545264964985936
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 0.01102245895890519,
+                  "percent": 0.04515171149093914
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 18.48292505001882,
+                  "percent": 75.71229817942476
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 0.796210817003157,
+                  "percent": 3.2615481925878957
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.031312100996728987,
+                  "percent": 0.1282649321399588
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 17.53203271300299,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.03245054394938052,
+                    "percent": 0.1850928781653077
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 0.37795873696450144,
+                    "percent": 2.155818113915454
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 10.193438043468632,
+                    "percent": 58.141792285776766
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.024256173928733915,
+                    "percent": 0.13835346035342397
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 4.447331203904469,
+                    "percent": 25.366888578789922
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 2.4565980107872747,
+                    "percent": 14.012054682999128
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 17.53203271300299,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 2.863665712007787,
+                    "percent": 16.333905821906725
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 1.4867132760118693,
+                    "percent": 8.479982329198016
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 2.4661811369587667,
+                    "percent": 14.066715350865579
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 8.268661260954104,
+                    "percent": 47.16316354361741
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 2.4468113270704634,
+                    "percent": 13.956232954412272
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 2.1815661219879985,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 0.05068572104210034,
+                  "percent": 2.323363960011989
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 1.4674996480462141,
+                  "percent": 67.26817185393968
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.1409811699995771,
+                  "percent": 6.462383540825479
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.19432107004104182,
+                  "percent": 8.907411427161447
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.30903124704491347,
+                  "percent": 14.165568667856933
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.019047265814151615,
+                  "percent": 0.8731005502044737
+                }
+              ]
+            }
+          },
+          "place_reference_points": 2231,
+          "pick_reference_duration_s": 80.78
+        }
+      ]
+    },
+    {
+      "label": "Preserve timing, timed pick anchors, PTP first (one combined edit)",
+      "path": "/tmp/s20_moveit_optimized_20261130",
+      "rounds": [
+        {
+          "preflight_s": 95.17603939701803,
+          "timing": {
+            "preflight_wall_s": 95.17603939701803,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 95.17603939701803,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.6226952999713831,
+                  "percent": 0.6542563694774767
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 6.0140743689844385,
+                  "percent": 6.3188953933009175
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 5.8529571200488135,
+                  "percent": 6.149611979159739
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 4.913580146967433,
+                  "percent": 5.162623048928197
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 73.61881613900186,
+                  "percent": 77.35015725114154
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 3.992502829001751,
+                  "percent": 4.194861284726711
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.1614134930423461,
+                  "percent": 0.16959467326542624
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 73.61881613900186,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.10700669791549444,
+                    "percent": 0.14535237528603004
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 1.1683683869778179,
+                    "percent": 1.5870513114090112
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 4.678316995035857,
+                    "percent": 6.35478433421503
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 35.554358181136195,
+                    "percent": 48.29520501118214
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.03566767292795703,
+                    "percent": 0.04844912591451055
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 27.847215579648037,
+                    "percent": 37.82622030632615
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 4.2278826253605075,
+                    "percent": 5.742937535667128
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 73.61881613900186,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 3.4754008849849924,
+                    "percent": 4.720805178968085
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 1.0507438170025125,
+                    "percent": 1.4272761667595577
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 3.2163647670531645,
+                    "percent": 4.368943886546955
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 56.998191020975355,
+                    "percent": 77.42340071505005
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 8.87811564898584,
+                    "percent": 12.059574052675348
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 5.8529571200488135,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 5.318691979977302,
+                  "percent": 90.87187674344254
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 0.22427208203589544,
+                  "percent": 3.8317738783301563
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.039838292985223234,
+                  "percent": 0.6806523978923492
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.059168779000174254,
+                  "percent": 1.0109211085366843
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.1895964269642718,
+                  "percent": 3.2393271140638493
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.02138955908594653,
+                  "percent": 0.36544875773441754
+                }
+              ]
+            }
+          },
+          "place_reference_points": 2760,
+          "pick_reference_duration_s": 25.240000000000002
+        },
+        {
+          "preflight_s": 24.80924433900509,
+          "timing": {
+            "preflight_wall_s": 24.80924433900509,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 24.80924433900509,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.062300505000166595,
+                  "percent": 0.2511181080280537
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 0.015203607035800815,
+                  "percent": 0.06128202386195901
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 1.766918352979701,
+                  "percent": 7.122016006758224
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 0.011124373995698988,
+                  "percent": 0.04483963253249616
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 22.115113402018324,
+                  "percent": 89.14061669846568
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 0.80088429589523,
+                  "percent": 3.228168842837667
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.03769980208016932,
+                  "percent": 0.15195868751591798
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 21.021832889993675,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.03440600400790572,
+                    "percent": 0.16366795506343726
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 0.29743300494737923,
+                    "percent": 1.4148766499278775
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 11.547398027032614,
+                    "percent": 54.93050052989974
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.024710362020414323,
+                    "percent": 0.11754618234158057
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 6.048548373684753,
+                    "percent": 28.772697439545542
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 3.0693371183006093,
+                    "percent": 14.600711243221822
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 21.021832889993675,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 3.4537315639900044,
+                    "percent": 16.42925991307813
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 0.8676781240501441,
+                    "percent": 4.127509378419406
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 1.864809094928205,
+                    "percent": 8.870820659105554
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 11.780485593015328,
+                    "percent": 56.039288556150595
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 3.0551285140099935,
+                    "percent": 14.533121493246314
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 0.6832162399659865,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 0.02132245700340718,
+                  "percent": 3.1208943459055813
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 0.27005246496992186,
+                  "percent": 39.52664605621293
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.03565570601494983,
+                  "percent": 5.218802471194907
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.057053327036555856,
+                  "percent": 8.350698314694075
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.2761370440130122,
+                  "percent": 40.417224863794154
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.022995240928139538,
+                  "percent": 3.365733948198354
+                }
+              ]
+            }
+          },
+          "place_reference_points": 2518,
+          "pick_reference_duration_s": 46.480000000000004
+        }
+      ],
+      "preflight_change_vs_previous_s": [
+        42.2269035949721,
+        0.3971930679981597
+      ]
+    },
+    {
+      "label": "Prune duration-dominated empty returns",
+      "path": "/tmp/s20_moveit_pruned_20261130",
+      "rounds": [
+        {
+          "preflight_s": 44.25155374198221,
+          "timing": {
+            "preflight_wall_s": 44.25155374198221,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 44.25155374198221,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.6244020679732785,
+                  "percent": 1.4110285745309266
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 6.003494224976748,
+                  "percent": 13.566742221033316
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 6.022683118004352,
+                  "percent": 13.610105428435
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 4.917128940986004,
+                  "percent": 11.111765633487892
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 22.395718366024084,
+                  "percent": 50.61001585753786
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 4.124186418019235,
+                  "percent": 9.319868048173298
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.1639406059985049,
+                  "percent": 0.370474236801705
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 22.395718366024084,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.11122899397742003,
+                    "percent": 0.49665294124327986
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 1.160224316001404,
+                    "percent": 5.1805630747774885
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 4.682935819029808,
+                    "percent": 20.909960299081803
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 9.01657069119392,
+                    "percent": 40.26024324753389
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.03206323197809979,
+                    "percent": 0.1431667940008659
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 3.369756392959971,
+                    "percent": 15.046431366417492
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 4.022938920883462,
+                    "percent": 17.962982276945176
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 22.395718366024084,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 3.4867223700275645,
+                    "percent": 15.568700735749442
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 1.1041385320131667,
+                    "percent": 4.930132242099562
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 3.083458098990377,
+                    "percent": 13.768069630971091
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 5.906258300936315,
+                    "percent": 26.372265467923253
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 8.815141064056661,
+                    "percent": 39.360831923256654
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 6.022683118004352,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 5.358274892962072,
+                  "percent": 88.968235385719
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 0.23355299199465662,
+                  "percent": 3.877889429322087
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.04842553898924962,
+                  "percent": 0.8040525798955811
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.06431964196963236,
+                  "percent": 1.0679566018898403
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.2988014220027253,
+                  "percent": 4.961267530570905
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.01930863008601591,
+                  "percent": 0.32059847260258856
+                }
+              ]
+            }
+          },
+          "place_reference_points": 2760,
+          "pick_reference_duration_s": 89.72
+        },
+        {
+          "preflight_s": 24.891672443947755,
+          "timing": {
+            "preflight_wall_s": 24.891672443947755,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 24.891672443947755,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.06314388901228085,
+                  "percent": 0.2536747546974646
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 0.01236118096858263,
+                  "percent": 0.049659905321420734
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 1.870597270084545,
+                  "percent": 7.514952136289132
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 0.011108566948678344,
+                  "percent": 0.04462764393872345
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 21.735400284989737,
+                  "percent": 87.31996748685545
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 1.167946579924319,
+                  "percent": 4.692117745620975
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.031114672019612044,
+                  "percent": 0.12500032727683338
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 21.124418227991555,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.032349939981941134,
+                    "percent": 0.15314002796571627
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 0.25562779809115455,
+                    "percent": 1.2101057427107136
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 11.761065499158576,
+                    "percent": 55.67521610405449
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.02425070299068466,
+                    "percent": 0.11479938869298907
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 6.053510839585215,
+                    "percent": 28.656461798147063
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 2.9976134481839836,
+                    "percent": 14.190276938429028
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 21.124418227991555,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 3.533205504005309,
+                    "percent": 16.725693772354532
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 0.9505588480387814,
+                    "percent": 4.499810777175461
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 1.9283115589641966,
+                    "percent": 9.128353444588729
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 11.734355274005793,
+                    "percent": 55.54877368625862
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 2.9779870429774746,
+                    "percent": 14.097368319622653
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 0.7738525040331297,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 0.026780473010148853,
+                  "percent": 3.460668909201119
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 0.2898896799888462,
+                  "percent": 37.460585638479195
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.0413216800079681,
+                  "percent": 5.339735904789301
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.05409029801376164,
+                  "percent": 6.989742584259437
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.3389749309862964,
+                  "percent": 43.80355807077474
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.022795442026108503,
+                  "percent": 2.9457088924962114
+                }
+              ]
+            }
+          },
+          "place_reference_points": 2518,
+          "pick_reference_duration_s": 162.26000000000002
+        }
+      ],
+      "preflight_change_vs_previous_s": [
+        -50.924485655035824,
+        0.0824281049426645
+      ]
+    },
+    {
+      "label": "Batch CPU TCP FK for geometry with native probes",
+      "path": "/tmp/s20_moveit_batch_20261130",
+      "rounds": [
+        {
+          "preflight_s": 44.377325352979824,
+          "timing": {
+            "preflight_wall_s": 44.377325352979824,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 44.377325352979824,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.6177618349902332,
+                  "percent": 1.392066398947029
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 6.082976005040109,
+                  "percent": 13.707396641541068
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 5.892581790976692,
+                  "percent": 13.278361740160666
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 4.930791948980186,
+                  "percent": 11.11106158327565
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 22.554186010966077,
+                  "percent": 50.823671394273475
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 4.13194979907712,
+                  "percent": 9.31094825163831
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.16707796294940636,
+                  "percent": 0.3764939901638022
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 22.554186010966077,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.10614398593315855,
+                    "percent": 0.47061767550179046
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 1.0106793600716628,
+                    "percent": 4.481116541205522
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 4.695162541989703,
+                    "percent": 20.817255562700716
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 12.108506668184418,
+                    "percent": 53.686294252859035
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.026690972095821053,
+                    "percent": 0.11834154459329026
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 0.3888024238985963,
+                    "percent": 1.7238592592503963
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 4.218200058792718,
+                    "percent": 18.702515163889245
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 22.554186010966077,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 3.31049197295215,
+                    "percent": 14.677949234534799
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 1.0814392429892905,
+                    "percent": 4.7948493572921835
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 2.956220701977145,
+                    "percent": 13.10719305294281
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 6.184726789942943,
+                    "percent": 27.421635996687552
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 9.02130730310455,
+                    "percent": 39.99837235854265
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 5.892581790976692,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 5.317836691974662,
+                  "percent": 90.24629407975064
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 0.24111529299989343,
+                  "percent": 4.09184465405492
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.04914393700892106,
+                  "percent": 0.8339966885852166
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.056988433992955834,
+                  "percent": 0.9671216457312853
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.20865185401635244,
+                  "percent": 3.5409241893911587
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.018845580983906984,
+                  "percent": 0.31981874248678593
+                }
+              ]
+            }
+          },
+          "place_reference_points": 2760,
+          "pick_reference_duration_s": 89.72
+        },
+        {
+          "preflight_s": 10.690667446993757,
+          "timing": {
+            "preflight_wall_s": 10.690667446993757,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 10.690667446993757,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.06470573600381613,
+                  "percent": 0.6052544083392244
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 0.008247326011769474,
+                  "percent": 0.07714509924344005
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 1.1363620769698173,
+                  "percent": 10.629477369903272
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 0.0077570449793711305,
+                  "percent": 0.07255903354801697
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 8.783195775991771,
+                  "percent": 82.1575997901013
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 0.667677316989284,
+                  "percent": 6.245422189959117
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.022722170047927648,
+                  "percent": 0.21254210890562478
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 8.377594462013803,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.03283657296560705,
+                    "percent": 0.39195706016203846
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 0.41873365902574733,
+                    "percent": 4.99825649145939
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 6.015121725096833,
+                    "percent": 71.80010625211047
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.018118960957508534,
+                    "percent": 0.21627880222257864
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 0.23479668732034042,
+                    "percent": 2.8026743044792846
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 1.6579868566477671,
+                    "percent": 19.790727089566243
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 8.377594462013803,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 1.2105060589965433,
+                    "percent": 14.449327482791071
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 0.6813322649686597,
+                    "percent": 8.13279119749706
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 1.3868414430180565,
+                    "percent": 16.554172552829538
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 3.4353150840615854,
+                    "percent": 41.00598447010295
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 1.6635996109689586,
+                    "percent": 19.857724296779377
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 0.6295014129718766,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 0.03362306498456746,
+                  "percent": 5.341221527340654
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 0.2575888250139542,
+                  "percent": 40.919499099752166
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.031860874965786934,
+                  "percent": 5.061287283752347
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.056069885031320155,
+                  "percent": 8.907030846303298
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.22499080101260915,
+                  "percent": 35.74111135834111
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.025367961963638663,
+                  "percent": 4.029849884510425
+                }
+              ]
+            }
+          },
+          "place_reference_points": 1833,
+          "pick_reference_duration_s": 98.30000000000001
+        }
+      ],
+      "preflight_change_vs_previous_s": [
+        0.12577161099761724,
+        -14.201004996953998
+      ]
+    },
+    {
+      "label": "Same final optimizer rerun; no new optimization",
+      "path": "/tmp/s20_moveit_optimized_final_20261130",
+      "rounds": [
+        {
+          "preflight_s": 41.05278962198645,
+          "timing": {
+            "preflight_wall_s": 41.05278962198645,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 41.05278962198645,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.6182288860436529,
+                  "percent": 1.5059363608083554
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 6.001359157031402,
+                  "percent": 14.618639104167679
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 5.989577117958106,
+                  "percent": 14.589939375886642
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 4.929111484030727,
+                  "percent": 12.006763801967958
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 19.264517639996484,
+                  "percent": 46.926208468130696
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 4.0831780979642645,
+                  "percent": 9.946164768733416
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.1668172389618121,
+                  "percent": 0.40634812030525347
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 19.264517639996484,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.09702921297866851,
+                    "percent": 0.5036680117918915
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 1.1124008321203291,
+                    "percent": 5.774350818993733
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 4.7065726310247555,
+                    "percent": 24.43130276593634
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 9.273061943473294,
+                    "percent": 48.13544837593446
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.02497396495891735,
+                    "percent": 0.12963711537249736
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 0.36041426757583395,
+                    "percent": 1.8708709676049784
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 3.690064787864685,
+                    "percent": 19.154721944366102
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 19.264517639996484,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 2.9341488399659283,
+                    "percent": 15.23084509458013
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 0.9165709369699471,
+                    "percent": 4.757819292952275
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 2.551588048983831,
+                    "percent": 13.245013950862134
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 4.368294659070671,
+                    "percent": 22.675338883135762
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 8.493915155006107,
+                    "percent": 44.0909827784697
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 5.989577117958106,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 5.345955213997513,
+                  "percent": 89.25430140917847
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 0.23463841201737523,
+                  "percent": 3.917445378804394
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.05009774898644537,
+                  "percent": 0.8364154597198689
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.05946415802463889,
+                  "percent": 0.9927939294136794
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.2827749410062097,
+                  "percent": 4.721116957629388
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.016646643925923854,
+                  "percent": 0.2779268652542006
+                }
+              ]
+            }
+          },
+          "place_reference_points": 2760,
+          "pick_reference_duration_s": 89.72
+        },
+        {
+          "preflight_s": 12.0606233770377,
+          "timing": {
+            "preflight_wall_s": 12.0606233770377,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 12.0606233770377,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.06373509299010038,
+                  "percent": 0.5284560424251871
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 0.009557696001138538,
+                  "percent": 0.07924711436836257
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 1.1737408700282685,
+                  "percent": 9.732008316112097
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 0.0077706120209768414,
+                  "percent": 0.06442960515433523
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 10.237342513981275,
+                  "percent": 84.88236630846312
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 0.5431114119710401,
+                  "percent": 4.503178608537544
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.025365180044900626,
+                  "percent": 0.2103140049393596
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 9.756587730022147,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.03274284896906465,
+                    "percent": 0.33559734074148817
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 0.5497419830644503,
+                    "percent": 5.634572232388489
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 7.212403740733862,
+                    "percent": 73.92342425764761
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.01853849197505042,
+                    "percent": 0.19000999619985315
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 0.24267865892034024,
+                    "percent": 2.4873312846210562
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 1.7004820063593797,
+                    "percent": 17.42906488840151
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 9.756587730022147,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 1.38834697304992,
+                    "percent": 14.229841533406358
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 0.7169320689863525,
+                    "percent": 7.348184517218758
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 1.5297877380507998,
+                    "percent": 15.679536538614482
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 4.418923231016379,
+                    "percent": 45.29168755812897
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 1.702597718918696,
+                    "percent": 17.45074985263143
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 0.6435218760161661,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 0.030440940987318754,
+                  "percent": 4.730366149441366
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 0.2622292480082251,
+                  "percent": 40.749080611151996
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.05015006597386673,
+                  "percent": 7.7930631176564535
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.05298036499880254,
+                  "percent": 8.232877074325227
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.2198662409791723,
+                  "percent": 34.16608652689361
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.02785501506878063,
+                  "percent": 4.3285265205313515
+                }
+              ]
+            }
+          },
+          "place_reference_points": 1407,
+          "pick_reference_duration_s": 98.30000000000001
+        }
+      ],
+      "preflight_change_vs_previous_s": [
+        -3.324535730993375,
+        1.3699559300439432
+      ]
+    }
+  ],
+  "latest_sequential_same_input_comparison": {
+    "custom": {
+      "path": "/tmp/s20_custom_execution_comparison_20261130",
+      "rounds": [
+        {
+          "round": 1,
+          "preflight_s": 32.936454021022655,
+          "recipe_export_s": 1.166194535966497,
+          "timing": {
+            "preflight_wall_s": 32.936454021022655,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 32.936454021022655,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.6331102679832838,
+                  "percent": 1.922217454189764
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 5.993748953973409,
+                  "percent": 18.197918179497172
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 2.1571486110333353,
+                  "percent": 6.549425781101002
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 4.652053010999225,
+                  "percent": 14.124328648220347
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 15.771764256001916,
+                  "percent": 47.88543492245743
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 3.564930000982713,
+                  "percent": 10.823660612363712
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.1636989200487733,
+                  "percent": 0.49701440217057874
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 15.771764256001916,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.08256784302648157,
+                    "percent": 0.523516847489402
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.057692849019076675,
+                    "percent": 0.3657983221320454
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 7.225942823977675,
+                    "percent": 45.81569129926512
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 4.850092574371956,
+                    "percent": 30.751744038567292
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.0198531819623895,
+                    "percent": 0.12587800350131664
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 1.8083225128939375,
+                    "percent": 11.46556899749363
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 1.727292470750399,
+                    "percent": 10.951802491551197
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 15.771764256001916,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 1.4611462500179186,
+                    "percent": 9.264317081469704
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 1.4701180860283785,
+                    "percent": 9.321202512071075
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 4.546620446955785,
+                    "percent": 28.82759577911886
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 6.458068317035213,
+                    "percent": 40.947025406987095
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 1.8358111559646204,
+                    "percent": 11.639859220353271
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 2.1571486110333353,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 0.0107135139987804,
+                  "percent": 0.4966516420789536
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 1.3742368190432899,
+                  "percent": 63.70617267694837
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.21580435102805495,
+                  "percent": 10.004148528490976
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.39248973602661863,
+                  "percent": 18.1948398927696
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.1478414879529737,
+                  "percent": 6.853560630769589
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.016062702983617783,
+                  "percent": 0.7446266289425137
+                }
+              ]
+            }
+          },
+          "nominal_recipe_motion_s": 123.27999999999868,
+          "operation_nominal_motion_s": {
+            "observe_and_contact": 26.38,
+            "lift_and_entry": 18.74,
+            "place": 65.59999999999896,
+            "empty_return": 12.559999999999732
+          },
+          "bitwise_equal_to_previous_custom": {
+            "pick": true,
+            "place": true
+          }
+        },
+        {
+          "round": 2,
+          "preflight_s": 12.418919931049459,
+          "recipe_export_s": 1.0696078610490076,
+          "timing": {
+            "preflight_wall_s": 12.418919931049459,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 12.418919931049459,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.07241468603024259,
+                  "percent": 0.5830997094134837
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 0.0042041229899041355,
+                  "percent": 0.03385256538608561
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 1.872133743017912,
+                  "percent": 15.074851544354129
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 0.003782543004490435,
+                  "percent": 0.030457906367794677
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 10.207550212973729,
+                  "percent": 82.19354235027379
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 0.2464907540124841,
+                  "percent": 1.9848002513987901
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.01234386902069673,
+                  "percent": 0.09939567280593307
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 10.207550212973729,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.03689241502434015,
+                    "percent": 0.3614228120812978
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.05135464895283803,
+                    "percent": 0.5031045440027972
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 3.6306144741829485,
+                    "percent": 35.56793156470062
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 3.6172713102423586,
+                    "percent": 35.437212992053965
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.016498235054314137,
+                    "percent": 0.16162776288227304
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 1.4442458471166901,
+                    "percent": 14.148799829375937
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 1.4106732824002393,
+                    "percent": 13.819900494903104
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 10.207550212973729,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 1.4984058479894884,
+                    "percent": 14.679387480112755
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 1.0034727529855445,
+                    "percent": 9.830691322097415
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 2.3743771510198712,
+                    "percent": 23.260989184281
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 3.871568593021948,
+                    "percent": 37.92847952980148
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 1.4597258679568768,
+                    "percent": 14.300452483707353
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 1.872133743017912,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 0.010443958977703005,
+                  "percent": 0.5578639355576789
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 1.089682697027456,
+                  "percent": 58.20538736035326
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.21458140097092837,
+                  "percent": 11.461862795390859
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.39257280400488526,
+                  "percent": 20.969271317766598
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.14609779400052503,
+                  "percent": 7.803811802730122
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.018755088036414236,
+                  "percent": 1.0018027882014835
+                }
+              ]
+            }
+          },
+          "nominal_recipe_motion_s": 103.81999999999911,
+          "operation_nominal_motion_s": {
+            "observe_and_contact": 26.38,
+            "lift_and_entry": 18.74,
+            "place": 49.679999999999296,
+            "empty_return": 9.019999999999808
+          },
+          "bitwise_equal_to_previous_custom": {
+            "pick": true,
+            "place": true
+          }
+        }
+      ],
+      "preflight_total_s": 45.355373952072114,
+      "preflight_plus_recipe_total_s": 47.59117634908762
+    },
+    "moveit": {
+      "path": "/tmp/s20_moveit_execution_ready_20261130",
+      "rounds": [
+        {
+          "round": 1,
+          "preflight_s": 41.353421423002146,
+          "recipe_export_s": 2.967735746060498,
+          "timing": {
+            "preflight_wall_s": 41.353421423002146,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 41.353421423002146,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.6154169849469326,
+                  "percent": 1.488188797371473
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 6.027397521014791,
+                  "percent": 14.57532971543233
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 5.904253692016937,
+                  "percent": 14.277545820508083
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 4.917977157980204,
+                  "percent": 11.89255202773781
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 19.805062518047635,
+                  "percent": 47.89219812180136
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 3.914989147975575,
+                  "percent": 9.467146884726516
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.1683244010200724,
+                  "percent": 0.40703863242243066
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 19.805062518047635,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.09683021402452141,
+                    "percent": 0.4889164774727853
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 1.0645968629978597,
+                    "percent": 5.375377442145064
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 4.690786043996923,
+                    "percent": 23.684782816122794
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 10.94195170328021,
+                    "percent": 55.24825631481449
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.02343838900560513,
+                    "percent": 0.11834544316255795
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 0.36913611844647676,
+                    "percent": 1.8638472769782797
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 2.6183231862960383,
+                    "percent": 13.220474229304026
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 19.805062518047635,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 2.93473553302465,
+                    "percent": 14.81810789716181
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 0.8602813830366358,
+                    "percent": 4.343744849341892
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 2.4214017000049353,
+                    "percent": 12.226175493252798
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 6.203740808996372,
+                    "percent": 31.32401527812966
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 7.384903092985041,
+                    "percent": 37.28795648211384
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 5.904253692016937,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 5.324204745003954,
+                  "percent": 90.1757448566741
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 0.24410216201795265,
+                  "percent": 4.1343440636366955
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.047053346992470324,
+                  "percent": 0.7969397903089858
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.058315475995186716,
+                  "percent": 0.987685811570636
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.21189874201081693,
+                  "percent": 3.588916619509802
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.01867921999655664,
+                  "percent": 0.3163688582997808
+                }
+              ]
+            }
+          },
+          "nominal_recipe_motion_s": 227.73999999999995,
+          "operation_nominal_motion_s": {
+            "observe_and_contact": 31.82,
+            "lift_and_entry": 57.9,
+            "place": 122.31999999999775,
+            "empty_return": 15.700000000002198
+          },
+          "exported_stream_validation": {
+            "observe_and_contact": {
+              "source_polyline_max_error_deg": 1.4352963262354024e-12,
+              "max_speed_deg_s": 3.9703763152141747,
+              "max_acceleration_deg_s2": 9.92306225513051,
+              "stopped_event_boundaries_checked": true
+            },
+            "lift_and_entry": {
+              "source_polyline_max_error_deg": 4.661160346586257e-12,
+              "max_speed_deg_s": 2.8709994589505072,
+              "max_acceleration_deg_s2": 9.707905332980715,
+              "stopped_event_boundaries_checked": true
+            },
+            "place": {
+              "source_polyline_max_error_deg": 1.460875864722766e-11,
+              "max_speed_deg_s": 3.4748944286221217,
+              "max_acceleration_deg_s2": 12.314548796226177,
+              "stopped_event_boundaries_checked": true
+            },
+            "empty_return": {
+              "source_polyline_max_error_deg": 1.7337242752546445e-12,
+              "max_speed_deg_s": 22.850262483808592,
+              "max_acceleration_deg_s2": 47.07374717412449,
+              "stopped_event_boundaries_checked": true
+            }
+          }
+        },
+        {
+          "round": 2,
+          "preflight_s": 14.105816338967998,
+          "recipe_export_s": 2.6665410920977592,
+          "timing": {
+            "preflight_wall_s": 14.105816338967998,
+            "scope": "Status line to preflight response; excludes recipe export, fresh perception, operator waits and physical motion.",
+            "top_level": {
+              "total_s": 14.105816338967998,
+              "parts": [
+                {
+                  "name": "grasp_preparation",
+                  "seconds": 0.06340128497686237,
+                  "percent": 0.4494690945444488
+                },
+                {
+                  "name": "pick_initialization",
+                  "seconds": 0.003965126001276076,
+                  "percent": 0.028109865505069876
+                },
+                {
+                  "name": "pick_compute",
+                  "seconds": 0.492689648992382,
+                  "percent": 3.4928120227349275
+                },
+                {
+                  "name": "place_initialization",
+                  "seconds": 0.0036359900259412825,
+                  "percent": 0.025776530323145388
+                },
+                {
+                  "name": "place_compute",
+                  "seconds": 12.925110099022277,
+                  "percent": 91.62964970213058
+                },
+                {
+                  "name": "imports_exports",
+                  "seconds": 0.6052762749022804,
+                  "percent": 4.2909694863258325
+                },
+                {
+                  "name": "startup_dispatch_other",
+                  "seconds": 0.011737915046978742,
+                  "percent": 0.0832132984359947
+                }
+              ]
+            },
+            "selected_place_compute": {
+              "algorithm": {
+                "total_s": 12.925110099022277,
+                "parts": [
+                  {
+                    "name": "candidates_and_routes",
+                    "seconds": 0.042067404952831566,
+                    "percent": 0.3254703799854963
+                  },
+                  {
+                    "name": "endpoint_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "path_ik",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "moveit_service",
+                    "seconds": 0.39500750496517867,
+                    "percent": 3.0561248758342034
+                  },
+                  {
+                    "name": "moveit_setup",
+                    "seconds": 0.0,
+                    "percent": 0.0
+                  },
+                  {
+                    "name": "fk_and_collision",
+                    "seconds": 9.956401753879618,
+                    "percent": 77.0314657097797
+                  },
+                  {
+                    "name": "interpolation_retiming",
+                    "seconds": 0.018351746897678822,
+                    "percent": 0.14198522687297685
+                  },
+                  {
+                    "name": "geometry_constraints",
+                    "seconds": 0.2617051696870476,
+                    "percent": 2.0247809703906845
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 2.251576518639922,
+                    "percent": 17.420172837136942
+                  }
+                ]
+              },
+              "actions": {
+                "total_s": 12.925110099022277,
+                "parts": [
+                  {
+                    "name": "outside_flip",
+                    "seconds": 1.673905880015809,
+                    "percent": 12.950805580700099
+                  },
+                  {
+                    "name": "entry_alignment",
+                    "seconds": 0.6560109229758382,
+                    "percent": 5.075476479116896
+                  },
+                  {
+                    "name": "inside_place",
+                    "seconds": 1.445399340998847,
+                    "percent": 11.182878365641038
+                  },
+                  {
+                    "name": "empty_return",
+                    "seconds": 6.8986044399789535,
+                    "percent": 53.373660936944745
+                  },
+                  {
+                    "name": "other",
+                    "seconds": 2.251189515052829,
+                    "percent": 17.41717863759722
+                  }
+                ]
+              },
+              "note": "Two alternative views of the same compute interval; do not add them together. Includes failed candidate attempts. All values are wall seconds, not reference motion durations."
+            },
+            "selected_pick_compute_actions": {
+              "total_s": 0.492689648992382,
+              "parts": [
+                {
+                  "name": "observation",
+                  "seconds": 0.01479261799249798,
+                  "percent": 3.002421102767415
+                },
+                {
+                  "name": "precontact",
+                  "seconds": 0.16318604903062806,
+                  "percent": 33.121468933712315
+                },
+                {
+                  "name": "contact",
+                  "seconds": 0.03342560096643865,
+                  "percent": 6.784311591444756
+                },
+                {
+                  "name": "vertical_lift",
+                  "seconds": 0.051075399038381875,
+                  "percent": 10.366647471250529
+                },
+                {
+                  "name": "taught_lift",
+                  "seconds": 0.21427443902939558,
+                  "percent": 43.490753148075314
+                },
+                {
+                  "name": "other",
+                  "seconds": 0.015935542935039848,
+                  "percent": 3.2343977527496715
+                }
+              ]
+            }
+          },
+          "nominal_recipe_motion_s": 193.86000000000004,
+          "operation_nominal_motion_s": {
+            "observe_and_contact": 31.82,
+            "lift_and_entry": 57.9,
+            "place": 81.91999999999861,
+            "empty_return": 22.220000000001424
+          },
+          "exported_stream_validation": {
+            "observe_and_contact": {
+              "source_polyline_max_error_deg": 1.4352963262354024e-12,
+              "max_speed_deg_s": 3.9703763152141747,
+              "max_acceleration_deg_s2": 9.92306225513051,
+              "stopped_event_boundaries_checked": true
+            },
+            "lift_and_entry": {
+              "source_polyline_max_error_deg": 4.661160346586257e-12,
+              "max_speed_deg_s": 2.8709994589505072,
+              "max_acceleration_deg_s2": 9.707905332980715,
+              "stopped_event_boundaries_checked": true
+            },
+            "place": {
+              "source_polyline_max_error_deg": 9.265477274311706e-12,
+              "max_speed_deg_s": 6.066788557230041,
+              "max_acceleration_deg_s2": 14.191753236119098,
+              "stopped_event_boundaries_checked": true
+            },
+            "empty_return": {
+              "source_polyline_max_error_deg": 2.9416469260468148e-12,
+              "max_speed_deg_s": 8.384879107728693,
+              "max_acceleration_deg_s2": 49.377642128369814,
+              "stopped_event_boundaries_checked": true
+            }
+          }
+        }
+      ],
+      "preflight_total_s": 55.459237761970144,
+      "preflight_plus_recipe_total_s": 61.0935146001284
+    }
+  },
+  "execution": {
+    "enabled_explicitly": true,
+    "default_backend": "custom",
+    "task_mode": "stacked14",
+    "executor": "existing native / servoj_replay",
+    "fresh_observation_required": true,
+    "ROS_trajectory_execution_enabled": false,
+    "original_native_bridge_modified": false,
+    "new_export_checks": [
+      "matching planner backends",
+      "finite source/stream data",
+      "source interval at least 20 ms",
+      "linear source-polyline preservation",
+      "source endpoints",
+      "stopped-event speed/acceleration caps"
+    ],
+    "regression_tests_passed": 36,
+    "fake_sdk_execution": {
+      "scope": "In-process fake SDK and fake clock only; no real robot connection",
+      "rounds": [
+        {
+          "round": 1,
+          "pick": {
+            "completed": true,
+            "error": null,
+            "fake_pushes": 4512,
+            "fake_stops": 2,
+            "real_sdk_constructed": false,
+            "real_motion_sent": false
+          },
+          "place": {
+            "completed": true,
+            "error": null,
+            "fake_pushes": 11366,
+            "fake_stops": 2,
+            "real_sdk_constructed": false,
+            "real_motion_sent": false
+          }
+        },
+        {
+          "round": 2,
+          "pick": {
+            "completed": true,
+            "error": null,
+            "fake_pushes": 4512,
+            "fake_stops": 2,
+            "real_sdk_constructed": false,
+            "real_motion_sent": false
+          },
+          "place": {
+            "completed": true,
+            "error": null,
+            "fake_pushes": 8035,
+            "fake_stops": 2,
+            "real_sdk_constructed": false,
+            "real_motion_sent": false
+          }
+        }
+      ],
+      "checks": {
+        "source_start_drift_rejected": {
+          "completed": false,
+          "error": "RuntimeError: Native path start differs from actual joints; replan required",
+          "fake_pushes": 0,
+          "fake_stops": 0,
+          "real_sdk_constructed": false,
+          "real_motion_sent": false
+        },
+        "sdk_fault_stops_and_retains_suction": {
+          "completed": false,
+          "error": "RuntimeError: HRIF_PushServoJ returned 20018",
+          "fake_pushes": 1,
+          "fake_stops": 2,
+          "real_sdk_constructed": false,
+          "real_motion_sent": false
+        }
+      }
+    },
+    "hardware_test_performed": false,
+    "source_sha256": {
+      "experiments/s20_online_mixed8_20261024/deployment/online_session.py": "b3f10ec3b94b2a87cf97f71eda2f4474e6f8017bdf5a1dfb969e877250ab9cb2",
+      "experiments/s20_online_mixed8_20261024/deployment/compose_cycle.py": "e4e2b40736fff20be11ff321169b0d96f499e4fda720e587cb328e5bbd8631c7",
+      "experiments/s20_online_mixed8_20261024/deployment/test_moveit_selection.py": "9946d59a31ec02230ba6f02b33ce5c4bc2c20ae11a0f141e6620ab98dad3583a",
+      "experiments/s20_online_mixed8_20261024/deployment/test_moveit_execution.py": "692fab18c2b68e6e07b38712aabb534a3041ad29c8815831b9464f6fa855d114"
+    }
+  },
+  "conclusion": "MoveIt optimization reduces initial MoveIt overhead, but latest two-round preflight and nominal motion references remain slower than custom. Keep custom default; explicit MoveIt run is available for supervised physical comparison."
+}

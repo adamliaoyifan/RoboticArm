@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-28",
+  "scope": "Opt-in static FCL collision-object merge; recorded second-box offline replay, one full-plan measurement per mode",
+  "default_mode": "separate_static_with_aabb_and_transform_cache",
+  "experimental_mode": "removed; S20_MERGE_STATIC_COLLIDERS no longer selects merged mode",
+  "hardware_motion": false,
+  "io_written": false,
+  "tests_passed": 17,
+  "measurements_s": {
+    "separate": {
+      "compute": 9.01206140301656,
+      "initialization": 8.45423525501974,
+      "total": 17.466964113991708,
+      "cad": 3.6571213728166185
+    },
+    "merged": {
+      "compute": 9.724592556012794,
+      "initialization": 8.501318904047366,
+      "total": 18.226574021042325,
+      "cad": 4.356193533109035
+    }
+  },
+  "equivalence": {
+    "pick_reference_fields_equal": {
+      "joint_q": true,
+      "times_s": true,
+      "joint_qd": true,
+      "stage": true,
+      "body_q": true,
+      "body_labels": true
+    },
+    "place_and_return_joint_q_equal": true,
+    "cad_validation_calls": [
+      1390,
+      1390
+    ]
+  },
+  "collision_oracle": {
+    "held_samples": 320,
+    "empty_samples": 160,
+    "baseline_s": 1.3528950980398804,
+    "accelerated_s": 1.7596633009961806,
+    "collision_and_first_hit_equal": true,
+    "stats": {
+      "transform_updates": 7059,
+      "transform_cache_hits": 8781,
+      "pairs": 185440,
+      "aabb_rejected": 171862,
+      "narrowphase_calls": 2315
+    },
+    "group_stats": {
+      "rebuilds": 2,
+      "surface_queries": 670,
+      "negative_queries": 617,
+      "solid_containment_checks": 21,
+      "exact_fallback_pairs": 84,
+      "merged_shapes": 15,
+      "persistent_group_objects": 1
+    },
+    "original_objects": 33,
+    "persistent_objects": 19,
+    "hardware_motion": false
+  },
+  "conclusions": [
+    "The grouped mode is slower in this recorded case, so it remains opt-in.",
+    "Container and committed/static boxes use one persistent FCL surface BVH. A currently held/source box remains outside the group for contact exemptions.",
+    "Solid-box containment is checked in addition to surfaces. Positive group queries use transient original objects for exact exemptions and first-hit diagnostics; immutable diagnostic geometry is cached.",
+    "Newton scene entities/shapes and rendering metadata remain, so this experiment does not reduce model loading.",
+    "Current stacked14 paths already enter through the doorway. It does not search six approach faces. All-arm CAD still checks closed surfaces."
+  ],
+  "status": "reverted_on_2026-11-28"
+}

@@ -1,0 +1,100 @@
+{
+  "date": "2026-11-30",
+  "run": "/home/hku_reconova/pacake_loader/shiki/experiments/s20_online_mixed8_20261024/runs/run_20261130_154442_662423",
+  "failure_stage": "CONTACT endpoint; last accepted stage PRECONTACT",
+  "direct_cause": "All four centred-grasp contact paths have J2 remaining margin below the unchanged 15-degree policy; no place planning attempted.",
+  "candidate_errors": [
+    "ValueError: joint_margin: J2, sample 145, 11.50 deg remaining",
+    "ValueError: joint_margin: J2, sample 145, 11.55 deg remaining",
+    "ValueError: joint_margin: J2, sample 145, 11.48 deg remaining",
+    "ValueError: joint_margin: J2, sample 145, 11.57 deg remaining"
+  ],
+  "current_no_seed_replay": {
+    "success": false,
+    "error": "ValueError: joint_margin: J2, sample 145, 11.50 deg remaining",
+    "verified_ik_seeds_enabled": false,
+    "diagnostic": [
+      {
+        "stage": "CONTACT",
+        "sample_index": 145,
+        "sample_count": 146,
+        "sample_time_s": 2.9,
+        "joint": 2,
+        "q_deg": -178.48054746581698,
+        "limit_lower_deg": -189.98133850097656,
+        "limit_upper_deg": 9.998113632202148,
+        "minimum_margin_deg": 11.500795467872505,
+        "required_margin_deg": 15,
+        "endpoint_q_deg": [
+          182.82176106076366,
+          -178.48054746581698,
+          -38.074059660251926,
+          -54.661095512452434,
+          93.5506968350768,
+          59.940988835223216
+        ]
+      }
+    ],
+    "motion_sent": false,
+    "io_written": false
+  },
+  "preoptimization_pick_source_replay": {
+    "success": false,
+    "error": "ValueError: joint_margin: J2, sample 145, 11.50 deg remaining",
+    "verified_ik_seeds_enabled": false,
+    "diagnostic": [
+      {
+        "stage": "CONTACT",
+        "sample_index": 145,
+        "sample_count": 146,
+        "sample_time_s": 2.9,
+        "joint": 2,
+        "q_deg": -178.48054746581698,
+        "limit_lower_deg": -189.98133850097656,
+        "limit_upper_deg": 9.998113632202148,
+        "minimum_margin_deg": 11.500795467872505,
+        "required_margin_deg": 15,
+        "endpoint_q_deg": [
+          182.82176106076366,
+          -178.48054746581698,
+          -38.074059660251926,
+          -54.661095512452434,
+          93.5506968350768,
+          59.940988835223216
+        ]
+      }
+    ],
+    "motion_sent": false,
+    "io_written": false
+  },
+  "replay_identical": true,
+  "observed_top_pose_comparison": {
+    "failed_center_world_m": [
+      0.07578846968970843,
+      1.5550975888136964,
+      0.2158531535082851
+    ],
+    "previous_success_center_world_m": [
+      -0.041170036762279975,
+      1.429966924637959,
+      0.21891059292722154
+    ],
+    "delta_world_m": [
+      0.11695850645198841,
+      0.12513066417573748,
+      -0.0030574394189364362
+    ],
+    "horizontal_shift_m": 0.1712803997792538,
+    "failed_yaw_deg": 32.870638471192294,
+    "previous_yaw_deg": 1.5481031862929362
+  },
+  "capture_snapshot": {
+    "fsm_name": "Disable",
+    "override": [
+      "0.010"
+    ]
+  },
+  "production_source_modified": false,
+  "controller_commands_sent": false,
+  "policy_changed": false
+}

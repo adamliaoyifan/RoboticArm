@@ -1,0 +1,98 @@
+{
+  "date": "2026-12-01",
+  "features": [
+    "Live task phase, round and operation on D555 preview page",
+    "Exact per-round preflight timings and percentages",
+    "Recent terminal stage messages",
+    "Read-only dashboard, no robot-start endpoint"
+  ],
+  "offline_test": {
+    "success": true,
+    "rounds": 2,
+    "motion_sent": false,
+    "io_written": false,
+    "timing_s": [
+      33.209959605010226,
+      12.874097833991982
+    ]
+  },
+  "regression_tests_passed": 43,
+  "javascript_syntax_checked": true,
+  "digital_mode_basis": "User confirmed genuine pressure switch on DI0 installed and validated",
+  "digital_behavior": {
+    "suction_stable_s": 1.0,
+    "feedback_timeout_s": 30.0,
+    "release_wait": "DI0=0",
+    "holding_loss": "Abort stream, stop arm, retain suction"
+  },
+  "digital_fake_sdk": {
+    "scope": "In-process fake SDK and fake clock only; no real robot connection",
+    "rounds": [
+      {
+        "round": 1,
+        "pick": {
+          "completed": true,
+          "error": null,
+          "fake_pushes": 2282,
+          "fake_stops": 2,
+          "real_sdk_constructed": false,
+          "real_motion_sent": false
+        },
+        "place": {
+          "completed": true,
+          "error": null,
+          "fake_pushes": 6276,
+          "fake_stops": 2,
+          "real_sdk_constructed": false,
+          "real_motion_sent": false
+        }
+      },
+      {
+        "round": 2,
+        "pick": {
+          "completed": true,
+          "error": null,
+          "fake_pushes": 2282,
+          "fake_stops": 2,
+          "real_sdk_constructed": false,
+          "real_motion_sent": false
+        },
+        "place": {
+          "completed": true,
+          "error": null,
+          "fake_pushes": 4451,
+          "fake_stops": 2,
+          "real_sdk_constructed": false,
+          "real_motion_sent": false
+        }
+      }
+    ],
+    "checks": {
+      "source_start_drift_rejected": {
+        "completed": false,
+        "error": "RuntimeError: Native path start differs from actual joints; replan required",
+        "fake_pushes": 0,
+        "fake_stops": 0,
+        "real_sdk_constructed": false,
+        "real_motion_sent": false
+      },
+      "sdk_fault_stops_and_retains_suction": {
+        "completed": false,
+        "error": "RuntimeError: HRIF_PushServoJ returned 20018",
+        "fake_pushes": 1,
+        "fake_stops": 2,
+        "real_sdk_constructed": false,
+        "real_motion_sent": false
+      }
+    }
+  },
+  "digital_feedback_loss_test": {
+    "completed": false,
+    "error": "RuntimeError: Holding feedback lost during stream; vacuum retained: {'DO0': 1, 'DO1': 0, 'DI0': 0}",
+    "fake_pushes": 11,
+    "fake_stops": 2,
+    "real_sdk_constructed": false,
+    "real_motion_sent": false
+  },
+  "hardware_actuation_during_validation": false
+}
