@@ -522,7 +522,8 @@ class PostPlaceExplorer:
                     deadline=ports.deadline,cancelled=ports.cancelled)
                 self._check_live()
                 if result.success:solution=result.joints;break
-                if not result.complete or result.reason != 'NO_VALID_IK':
+                if not ((result.complete and result.reason == 'NO_VALID_IK')
+                        or (not result.complete and result.reason == 'DEADLINE_OR_CHECK_CAP')):
                     raise ValueError(result.reason)
                 self._reject(request_id, result.reason)
             if solution is None:continue
@@ -530,7 +531,7 @@ class PostPlaceExplorer:
                 deadline=ports.deadline,cancelled=ports.cancelled)
             self._check_live()
             if not path.success:
-                if path.reason not in ('STATE_COLLISION', 'JOINT_BOUNDS', 'NO_CONNECTION'):
+                if path.reason not in ('STATE_COLLISION', 'JOINT_BOUNDS', 'NO_CONNECTION', 'DEADLINE'):
                     raise ValueError(path.reason)
                 self._reject(request_id, path.reason)
                 continue

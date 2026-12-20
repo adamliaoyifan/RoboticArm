@@ -333,3 +333,89 @@ def test_partial_wrist_observation_needs_more_measured_evidence(monkeypatch):
     assert 'wrist_lidar_current' in checkpoints[0]
     assert 'interior_probe' in checkpoints[1]
     assert explorer.ports.last_release_coverage['matched_columns'] == 250
+
+
+def test_per_candidate_connection_deadline_refuses_candidate_and_continues(monkeypatch):
+    import json
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    refusals = []
+    orig_record = explorer.record
+    def capture_record(name, data):
+        orig_record(name, data)
+        if name == 'explore_candidate_refused.json':
+            refusals.append(json.loads(data))
+    explorer.record = capture_record
+    calls = []
+    def connect(snapshot, start, goal, **kw):
+        calls.append(kw['request_id'])
+        if len(calls) == 1:
+            return NS(complete=False, success=False, reason='DEADLINE', positions=(), constraint_spans=())
+        return NS(complete=True, success=True, reason='CHECKED_GEOMETRIC_CONNECTION',
+                  positions=(start, goal), constraint_spans=())
+    explorer.connection.connect = connect
+    initial = NS(source=source(5), accepted=False, matched=35, missing=440)
+    accepted = NS(source=source(11), accepted=True, matched=400, missing=75)
+    explorer.ports.capture = snapshots(accepted)
+    assert explorer.observe(initial, 2) is accepted
+    assert len(calls) == 2
+    assert refusals == [dict(request_id='operation:explore:carry_lidar_0', reason='DEADLINE', minimum_m=None)]
+    assert checkpoints == ['post_place_explore:carry_lidar_1']
+
+
+def test_per_seed_ik_deadline_cap_refuses_seed_and_continues(monkeypatch):
+    import json
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    refusals = []
+    orig_record = explorer.record
+    def capture_record(name, data):
+        orig_record(name, data)
+        if name == 'explore_candidate_refused.json':
+            refusals.append(json.loads(data))
+    explorer.record = capture_record
+    calls = []
+    def refine(*args, request_id='', **kwargs):
+        calls.append(request_id)
+        if len(calls) == 1:
+            return NS(complete=False, success=False, reason='DEADLINE_OR_CHECK_CAP', joints=())
+        return NS(complete=True, success=True, reason='EXACT_TARGET_CHECKED', joints=(.01, 0., 0., 0., 0., 0.))
+    explorer.ik.refine = refine
+    initial = NS(source=source(5), accepted=False, matched=35, missing=440)
+    accepted = NS(source=source(11), accepted=True, matched=400, missing=75)
+    explorer.ports.capture = snapshots(accepted)
+    assert explorer.observe(initial, 2) is accepted
+    assert len(calls) == 2
+    assert refusals == [dict(request_id='operation:explore:carry_lidar_0', reason='DEADLINE_OR_CHECK_CAP', minimum_m=None)]
+    assert checkpoints == ['post_place_explore:carry_lidar_0']
+
+
+def test_operation_deadline_still_fails_closed_after_candidate_deadline(monkeypatch):
+    import luggage_planning.joint_operation.post_place_explore as module
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    now = [0.]
+    monkeypatch.setattr(module.time, 'monotonic', lambda: now[0])
+    explorer.ports.deadline = 5.
+    def connect(snapshot, start, goal, **kw):
+        now[0] = 5.1
+        return NS(complete=False, success=False, reason='DEADLINE', positions=(), constraint_spans=())
+    explorer.connection.connect = connect
+    initial = NS(source=source(5), accepted=False, matched=35, missing=440)
+    with pytest.raises(ValueError, match='POST_PLACE_DEADLINE'):
+        explorer.observe(initial, 2)
+    assert not checkpoints
+
+
+@pytest.mark.parametrize('stage,reason', [
+    ('connection', 'CONNECTION_BACKEND_UNAVAILABLE'),
+    ('ik', 'IK_IDENTITY_MISMATCH'),
+])
+def test_explore_backend_faults_still_fail_closed(monkeypatch, stage, reason):
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    if stage == 'connection':
+        explorer.connection.connect = lambda *a, **k: NS(
+            complete=False, success=False, reason=reason, positions=(), constraint_spans=())
+    else:
+        explorer.ik.refine = lambda *a, **k: NS(complete=False, success=False, reason=reason, joints=())
+    initial = NS(source=source(5), accepted=False, matched=35, missing=440)
+    with pytest.raises(ValueError, match=reason):
+        explorer.observe(initial, 2)
+    assert not checkpoints
