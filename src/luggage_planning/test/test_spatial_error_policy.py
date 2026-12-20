@@ -146,6 +146,7 @@ def test_legacy_grid_g_runtime_initializes_without_spatial_authority(monkeypatch
     import luggage_planning.joint_operation.scene_admission as admission
     from luggage_mapping.grid_g import GridGSnapshotPort
     legacy = object.__new__(GridGSnapshotPort)
+    legacy.max_age_ms = 1000
     monkeypatch.setattr(runtime, 'EndpointModel', lambda *a, **k: NS())
     monkeypatch.setattr(runtime, 'operation_map_port', lambda *a, **k: legacy)
     monkeypatch.setattr(admission, 'StaticWorldAdmission', lambda *a, **k: NS())
@@ -156,7 +157,7 @@ def test_legacy_grid_g_runtime_initializes_without_spatial_authority(monkeypatch
     class Node:
         def has_parameter(self, name): return name in values
         def get_parameter(self, name): return NS(value=values[name])
-        def declare_parameter(self, name, default): return NS(value=default)
+        def declare_parameter(self, name, default, descriptor=None): return NS(value=default)
         def create_client(self, *args): raise Initialized()
     ports = object.__new__(runtime.OperationRuntimePorts)
     with pytest.raises(Initialized):

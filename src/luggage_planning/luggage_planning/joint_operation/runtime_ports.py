@@ -633,10 +633,11 @@ class OperationRuntimePorts:
         target=self.container.inverse().compose(self.released_target or self.plan.world_from_settled_box)
         # Additive measured channel from the capture's confirmation record
         # (cargo_grid.md); absent on old captures, comparison-only here.
-        measured_top=captured.surface.confirmation().get('measured_top_z_container')
+        confirmation=captured.surface.confirmation()
         coverage=release_coverage(captured.surface.record(),target,self.geometry.measured_dimensions_wdh,
             min_observed_ratio=getattr(self,"release_observation_min_ratio",1.),
-            measured_top=measured_top)
+            measured_top=confirmation.get('measured_top_z_container'),
+            elevation_stats=confirmation.get('elevation_stats_v1'))
         self.last_release_coverage=coverage
         return coverage['accepted'],coverage['expected_columns']
 
@@ -687,8 +688,9 @@ class OperationRuntimePorts:
         raise ValueError(reason)
 
     def qualify_settled(self, observed, temporal):
-        from .settled_geometry import qualify_settled_geometry
+        from .settled_geometry import estimate_settled_top_container, qualify_settled_geometry
         from .cargo_transition import publish_settled_release
+        estimate = estimate_settled_top_container(self.cargo_authority, observed)
         policy=getattr(self,'settled_spatial_policy',None)
         spatial=policy.bind(observed.source,temporal) if policy is not None else self.settled_spatial_model
         result = qualify_settled_geometry(self.cargo_authority, observed, temporal,
@@ -696,7 +698,7 @@ class OperationRuntimePorts:
             stopped=lambda:self.cancelled() or time.monotonic()>=self.deadline)
         if result.proof:
             self.record('settled_geometry_proof.json',json.dumps(result.proof,
-                sort_keys=True,allow_nan=False).encode())
+                sort_keys=True,separators=(',', ':'),allow_nan=False).encode())
         if result.reason == 'CARGO_ENCLOSURE_CONTRADICTION':
             raise ValueError(result.reason)
         if result.qualified:
@@ -713,7 +715,7 @@ class OperationRuntimePorts:
                     reason=reason)
         self.record('settled_geometry_qualification.json',json.dumps(dict(
             qualified=result.qualified, reason=result.reason, authority=result.authority.record(),
-            spatial_basis=result.spatial_basis,
+            settled_top_estimate_container=estimate, spatial_basis=result.spatial_basis,
             sensor_calibration_verified=result.qualified and result.spatial_basis=='calibrated',
             policy_sha256=policy.digest() if policy is not None else '',
             requested_error_bound_xyz_m=list(spatial.error_bound_xyz_m) if spatial is not None and hasattr(spatial,'error_bound_xyz_m') else None,

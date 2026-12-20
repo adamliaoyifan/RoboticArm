@@ -1,6 +1,6 @@
 """Conservative settled-bound proposals from qualified negative observations.
 
-No pose fitting or implicit sensor error is performed. An explicit spatial
+Positive top fits are read-only diagnostics. An explicit spatial
 policy or calibration binds whole-cell free evidence in the post-settle
 receipt interval. Without one, the retained geometry is unchanged.
 The independent slab verifier is mandatory before any proposal is published.
@@ -25,6 +25,88 @@ def _digest(value):
 
 # Re-export the legacy class so archived consumers keep the same import path.
 from .spatial_error_policy import SpatialFreeErrorModel, spatial_source_type
+
+
+def estimate_settled_top_container(authority, observed, *, min_inlier_ratio=.60,
+                                   max_rms_m=.008, max_tilt_rad=.05):
+    """Describe the measured top at the nominal top centre, without proposing a pose.
+
+    The inlier fraction describes the segmented measurements. Also require
+    that much coverage of the entire physical footprint, including blind cells.
+    """
+    from luggage_perception.dynamic_top_surface import (
+        box_top_mask, fit_robust_top_plane, measured_top_samples)
+
+    result = dict(valid=False, reason='', plane_z_at_center_container=None,
+                  expected_top_z_container=None, delta_z_m=None, normal_container=None,
+                  tilt_rad=None, plane_rms_m=None, inlier_ratio=0., footprint_coverage=0.,
+                  mean_var_z_m2=None, source_kind='none', evidence_digest='',
+                  snapshot_identity=None)
+
+    def invalid(reason):
+        return dict(result, reason=reason)
+
+    if getattr(observed, 'surface', None) is None:
+        return invalid('NO_TOP_MEASUREMENTS')
+    result['snapshot_identity'] = asdict(observed.source)
+    if authority.frame_id != 'container_link':
+        return invalid('CONTAINER_ABSOLUTE_AUTHORITY_REQUIRED')
+    if not (0 < min_inlier_ratio <= 1 and 0 <= max_rms_m < math.inf
+            and 0 <= max_tilt_rad < math.pi/2):
+        return invalid('INVALID_SETTLED_TOP_LIMITS')
+    dimensions = authority.geometry.nominal_dimensions_wdh
+    width, depth, height = dimensions
+    axes = rotation(authority.nominal_quaternion_xyzw)
+    center = authority.nominal_translation
+    top_center_container = np.asarray(center) + axes[:, 2] * height / 2
+    result['expected_top_z_container'] = float(top_center_container[2])
+    surface = observed.surface.record()
+    confirmation = observed.surface.confirmation()
+    if ('observer_source' in confirmation
+            and confirmation['observer_source'] != result['snapshot_identity']):
+        return invalid('CROSS_LAYER_REVISION_MISMATCH')
+    if 'elevation_stats_v1' in confirmation:
+        result['source_kind'] = 'elevation_stats_v1'
+    elif confirmation.get('measured_top_z_container') is not None:
+        result['source_kind'] = 'measured_top_z_container'
+    else:
+        return invalid('NO_TOP_MEASUREMENTS')
+
+    try:
+        pitch = float(surface['resolution_m'])
+        points, variances = measured_top_samples(surface, confirmation)
+        if variances is not None:
+            layer = confirmation['elevation_stats_v1']
+            if 'observer_source' in confirmation:
+                from luggage_mapping.surface import require_elevation_binding
+                require_elevation_binding(surface, confirmation, observed.volume)
+            result['evidence_digest'] = layer['evidence_digest']
+        else:
+            # Legacy leases have no elevation digest. Bind the actual finite
+            # sensor samples, including their XY coordinates in grid order.
+            result['evidence_digest'] = hashlib.sha256(
+                points.astype('<f8', copy=False).tobytes()).hexdigest()
+        mask = box_top_mask(points, center, axes, dimensions, pitch, z_slack_m=.03)
+    except (KeyError, TypeError, ValueError):
+        return invalid('INVALID_TOP_EVIDENCE')
+    fit = fit_robust_top_plane(points[mask], pitch=pitch,
+                               variances=None if variances is None else variances[mask],
+                               center_xy_container=top_center_container[:2])
+    if fit is None:
+        return invalid('NO_DETERMINATE_TOP_PLANE')
+    coverage = float(fit.inlier_mask.sum() * pitch**2 / (width * depth))
+    result.update(plane_z_at_center_container=fit.plane_z_at_center_container,
+                  delta_z_m=fit.plane_z_at_center_container - result['expected_top_z_container'],
+                  normal_container=fit.normal_container.tolist(), tilt_rad=fit.tilt_rad,
+                  plane_rms_m=fit.plane_rms_m, inlier_ratio=fit.inlier_ratio,
+                  footprint_coverage=coverage, mean_var_z_m2=fit.mean_var_z_m2)
+    if min(coverage, fit.inlier_ratio) < min_inlier_ratio:
+        return invalid('INSUFFICIENT_TOP_INLIERS')
+    if fit.total_rms_m > max_rms_m:
+        return invalid('TOP_RMS_EXCEEDED')
+    if fit.tilt_rad > max_tilt_rad:
+        return invalid('TOP_TILT_EXCEEDED')
+    return dict(result, valid=True, reason='OK')
 
 
 @dataclass(frozen=True)
@@ -147,6 +229,11 @@ def qualify_settled_geometry(previous,observed,temporal,spatial,*,top_accepted,s
         dimensions_xyz=shape.tolist(),qualified_clear_indices=np.flatnonzero(clear.ravel()).tolist(),
         erosion_cells_xyz=steps.tolist(),effective_erosion_xyz_m=(steps*resolution).tolist(),
         spatial_basis=basis,sensor_calibration_verified=basis=='calibrated')
+    # EngineeringSpatialBound exposes the bound as a property on its policy.
+    # The native proof parser requires it directly under spatial_model.
+    proof['spatial_model']['error_bound_xyz_m'] = spatial.error_bound_xyz_m
+    # Hash the complete wire proof. The candidate travels separately in
+    # update_json and itself contains this digest as its qualification_id.
     proof_id=_digest(proof)
     geometry=replace(previous.geometry,phase='settled',version=previous.geometry.version+1,
         previous_digest=previous.geometry.digest(),collision_dimensions_wdh=tuple(high-low),
@@ -157,5 +244,4 @@ def qualify_settled_geometry(previous,observed,temporal,spatial,*,top_accepted,s
     if not verify_removed_slabs(previous,candidate,clear,origin,resolution,stopped=stopped):
         return retained('INDEPENDENT_REMOVED_VOLUME_CHECK_FAILED',proof)
     if stopped():return retained('SETTLED_QUALIFICATION_STOPPED',proof)
-    proof['candidate']=candidate.record()
     return SettledGeometryResult(candidate,True,'QUALIFIED_SETTLED_BOUND',proof,basis)

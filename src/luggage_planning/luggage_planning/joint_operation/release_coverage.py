@@ -11,7 +11,8 @@ from scipy.spatial.transform import Rotation
 # User-approved observation gate; not a collision or physical pose certificate.
 MAX_RELEASE_TOP_TILT_RAD = 0.1
 
-def release_coverage(surface,container_from_box,dimensions,*,min_observed_ratio=1.,measured_top=None):
+def release_coverage(surface,container_from_box,dimensions,*,min_observed_ratio=1.,
+                     measured_top=None,elevation_stats=None):
     if not np.isfinite(min_observed_ratio) or not 0<min_observed_ratio<=1:
         raise ValueError("RELEASE_OBSERVATION_RATIO_REQUIRED")
     rotation=Rotation.from_quat(container_from_box.quaternion_xyzw).as_matrix()
@@ -46,7 +47,15 @@ def release_coverage(surface,container_from_box,dimensions,*,min_observed_ratio=
     # decides the column (np.where, never an OR): a low measured surface must
     # not be passed by a stale one-voxel-high voxel top. Absent (None/NaN)
     # falls back to the voxel-top comparison.
-    if measured_top is not None:
+    if elevation_stats is not None:
+        from luggage_perception.dynamic_top_surface import elevation_top_grid
+        # An invalidated column must not regain support via either fallback.
+        mean_z_container, _ = elevation_top_grid(elevation_stats, states.shape)
+        matches = occupied & np.isfinite(mean_z_container) & (
+            abs(mean_z_container-expected_z) <= resolution+1e-9)
+        if 'confidence' in surface:
+            matches &= np.asarray(surface['confidence']) == 'sensor'
+    elif measured_top is not None:
         measured=np.asarray(measured_top,dtype=float)
         if measured.shape!=observed.shape:
             raise ValueError('MEASURED_TOP_GRID_SHAPE_MISMATCH')
