@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 
@@ -10,7 +11,29 @@ import yaml
 from luggage_description.cargo_grid_parameters import resolve_resolution
 from luggage_description.container_geometry import descriptor_from_scene_config
 from luggage_description.scene_tf_config_utils import load_scene_tf_config
-from luggage_mapping.observer import ObserverConfiguration
+
+
+@dataclass(frozen=True)
+class ElevationConfig:
+    enabled: bool = False
+    history_scans: int = 16
+    step_reset_m: float = .05
+    max_age_ms: int = 1000
+    consistency_band_m: float = .01
+
+    @classmethod
+    def parse(cls, fields):
+        if type(fields) is not dict or set(fields) - cls.__dataclass_fields__.keys():
+            raise ValueError('INVALID_ELEVATION_STATS')
+        result = cls(**fields)
+        if (type(result.enabled) is not bool
+                or any(type(n) is not int or not 0 < n < 2**32
+                       for n in (result.history_scans, result.max_age_ms))
+                or any(type(x) not in (float, int) or not math.isfinite(x)
+                       for x in (result.step_reset_m, result.consistency_band_m))
+                or result.step_reset_m <= 0 or result.consistency_band_m < 0):
+            raise ValueError('INVALID_ELEVATION_STATS')
+        return result
 
 
 @dataclass(frozen=True)
@@ -64,6 +87,7 @@ def owner_configuration(*, backend, scene, resolution_override='',
     _write_immutable(geometry_path, geometry)
     _write_immutable(config_path, encoded)
     # Validate the very bytes both the native owner and readers will consume.
+    from luggage_mapping.observer import ObserverConfiguration
     admitted = ObserverConfiguration.load(geometry_path, config_path)
     if admitted.resolution_m != resolution:
         raise ValueError('MAP_OWNER_RESOLUTION_MISMATCH')

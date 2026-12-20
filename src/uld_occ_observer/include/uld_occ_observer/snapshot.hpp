@@ -1,5 +1,6 @@
 #pragma once
 #include "uld_occ_observer/resource_usage.hpp"
+#include "uld_occ_observer/elevation.hpp"
 #include "uld_occ_observer/geometry.hpp"
 #include "uld_occ_observer/profiling.hpp"
 #include <array>
@@ -90,6 +91,13 @@ struct SurfaceColumn {
 struct SurfaceCache {
   ~SurfaceCache();
   std::vector<double> measured_top_z;
+  std::vector<ElevationStats> elevation;
+  std::string elevation_evidence_digest;
+  std::uint64_t evidence_bytes() const {
+    return measured_top_z.capacity() * sizeof(double)
+        + elevation.capacity() * sizeof(ElevationStats)
+        + heap_string_bytes(elevation_evidence_digest);
+  }
   std::mutex mutex;
   std::shared_ptr<const std::vector<SurfaceColumn>> value;
 };
@@ -100,7 +108,12 @@ class Snapshot {
            BlockRegistry blocks, std::shared_ptr<SurfaceCache> surface_cache = nullptr,
            std::vector<std::string> cargo_geometry_records = {},
            std::vector<std::uint32_t> cargo_sensor_free_indices = {},
-           std::vector<double> measured_top_z = {});
+           std::vector<double> measured_top_z = {},
+           std::vector<ElevationStats> elevation = {});
+  const std::vector<ElevationStats>& elevation() const { return surface_cache_->elevation; }
+  const std::string& elevation_evidence_digest() const {
+    return surface_cache_->elevation_evidence_digest;
+  }
   const std::vector<std::uint32_t>& cargo_sensor_free_indices() const { return cargo_sensor_free_indices_; }
   const std::vector<std::string>& cargo_geometry_records() const { return cargo_geometry_records_; }
   const SnapshotIdentity& identity() const { return identity_; }

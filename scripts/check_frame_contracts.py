@@ -20,6 +20,7 @@ import traceback
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src/luggage_description"))
+sys.path.insert(0, str(ROOT / "src/luggage_mapping"))
 
 from luggage_description.frame_contracts import (  # noqa: E402
     ContractError, require_horizontal, unit_quaternion, validate_atlas,
@@ -29,6 +30,7 @@ from luggage_description.frame_transforms import (  # noqa: E402
     box_to_tool_target, rotate_vector, transform_pose,
 )
 
+ELEVATION_SERVICE = ROOT / "src/uld_occ_observer/srv/ReadElevationStatsV1.srv"
 DEFAULT_SUITE = ROOT / "src/luggage_description/test/data/frame_contract_cases.json"
 DEFAULT_INVENTORY = ROOT / "docs/architecture/frame_interfaces.json"
 # Inventory v1 freezes these reviewed obligations. Deleting a row cannot turn
@@ -89,10 +91,41 @@ def case_input(case, suite):
     return record, transform
 
 
+def register_elevation_cases(suite):
+    """Exercise the mapping reader with a nonzero floor and both inclusive bounds."""
+    suite["records"]["elevation_stats_v1"] = dict(frame_id="container_link",
+        valid=[True, True], mean_z_container=[.53, 2.01], var_z_m2=[0., .0001220703125],
+        scan_count=[1, 2], last_stamp_ns=[100, 200])
+    suite["cases"].append(dict(id="elevation_service", op="ReadElevationStatsV1",
+        expect=dict(accepted=True)))
+    for name, changes in (
+            ("bounds", {}), ("relative", dict(mean_z_container=[0., .25])),
+            ("above_ceiling", dict(mean_z_container=[.53, 2.011])),
+            ("world", dict(frame_id="world")), ("negative_variance", dict(var_z_m2=[0., -.01]))):
+        suite["cases"].append(dict(id="elevation_"+name, op="elevation_stats_v1",
+            record="elevation_stats_v1", overrides=changes, floor_z_container=.53,
+            ceiling_z_container=2.01, expect=(dict(code="ELEVATION_GRID_MISMATCH")
+                                              if changes else dict(accepted=True))))
+
+
 def execute_case(case, suite, record, transform):
     op = case["op"]
     scene = suite["scene_revision"]
-    if op == "pose":
+    if op == "ReadElevationStatsV1":
+        fields = [line.split("#")[0].strip() for line in ELEVATION_SERVICE.read_text().splitlines()]
+        expected = ["string handle", "uint64 cursor", "uint32 limit", "---", "string status",
+                    "uld_occ_observer/SnapshotIdentity identity", "uint64 next_cursor", "bool done",
+                    "string evidence_digest", "bool[] valid", "float64[] mean_z_container",
+                    "float32[] var_z_m2", "uint32[] scan_count", "int64[] last_stamp_ns",
+                    "uld_occ_observer/ValidityStamp validity"]
+        return {"accepted": [field for field in fields if field] == expected}
+    elif op == "elevation_stats_v1":
+        from luggage_mapping.surface import elevation_columns
+        try:
+            elevation_columns(record, 2, case["floor_z_container"], case["ceiling_z_container"])
+        except ValueError as error:
+            return {"code": str(error)}
+    elif op == "pose":
         validate_pose(record, case["profile"], scene)
     elif op == "surface":
         validate_surface(record, scene, suite["atlas_identity"]["geometry_hash"],
@@ -266,6 +299,8 @@ def main(argv=None):
     results, inventory, suite, report, errors = [], {}, {}, {}, []
     try:
         suite, inventory = load_json(args.suite), load_json(args.inventory)
+        if args.suite.resolve() == DEFAULT_SUITE.resolve():
+            register_elevation_cases(suite)
         results = run_cases(suite)
         report = inventory_report(inventory, {case["id"] for case in results})
         if len(results) < 20:
@@ -283,7 +318,8 @@ def main(argv=None):
                "interface_count": report.get("interface_count", 0), "pending_interfaces": pending,
                "runtime_execution": "not_evaluated", "exit_code": exit_code}
     tracked_sources = dict(report.get("source_sha256", {}))
-    for path in (Path(__file__), args.suite, args.inventory,
+    for path in (Path(__file__), args.suite, args.inventory, ELEVATION_SERVICE,
+                 ROOT / "src/luggage_mapping/luggage_mapping/surface.py",
                  ROOT / "src/luggage_description/luggage_description/frame_contracts.py",
                  ROOT / "src/luggage_description/luggage_description/frame_transforms.py",
                  ROOT / "src/luggage_description/luggage_description/scene_tf_config_utils.py"):

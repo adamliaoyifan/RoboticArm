@@ -15,6 +15,7 @@
 #include "uld_occ_observer/srv/read_cells.hpp"
 #include "uld_occ_observer/srv/read_surface.hpp"
 #include "uld_occ_observer/srv/read_measured_top.hpp"
+#include "uld_occ_observer/srv/read_elevation_stats_v1.hpp"
 #include "uld_occ_observer/srv/release_snapshot.hpp"
 #include "uld_occ_observer/srv/reset_observation.hpp"
 #include "uld_occ_observer/srv/initialize_empty.hpp"
@@ -157,7 +158,7 @@ class ObserverNode : public rclcpp::Node {
         config_.depth,config_.clock_domain,config_.digest,config_.discretize_endpoints,
         config_.structure,config_.free_ray_pullback_m,lidar_pullback_m,model_cfg,
         config_.cargo_support_z_max_m, config_.lidar_local_surface, config_.lidar_ray_policy,
-        config_.lidar_floor_range_error_m);
+        config_.lidar_floor_range_error_m, config_.elevation_stats);
     verification_history_ = std::make_unique<VerificationHistoryFile>(config_.verification_history_file);
     store_->bind_verification_history(verification_history_->read(),
         [this](const auto& records) { verification_history_->write(records); });
@@ -864,6 +865,57 @@ class ObserverNode : public rclcpp::Node {
           response->status = "OK";
         } catch (const std::exception& error) { response->status = error.what(); }
       });
+    elevation_ = service<srv::ReadElevationStatsV1>("read_elevation_stats_v1",
+      [this](const std::shared_ptr<rclcpp::Service<srv::ReadElevationStatsV1>> server,
+             const std::shared_ptr<rmw_request_id_t> header,
+             const std::shared_ptr<srv::ReadElevationStatsV1::Request> request) {
+        // Keep the allocation charge through serialization, including the packed bool vector.
+        InflightResponse inflight;
+        srv::ReadElevationStatsV1::Response page;
+        try {
+          const auto snapshot = repository_->get(request->handle);
+          const auto& stats = snapshot->elevation();
+          if (stats.empty()) throw Error("ELEVATION_STATS_DISABLED");
+          if (!request->limit || request->limit > 65536 || request->cursor > stats.size())
+            throw Error("INVALID_SURFACE_PAGE");
+          const auto count = std::min<std::size_t>(request->limit, stats.size() - request->cursor);
+          page.identity = ros_identity(snapshot->identity());
+          page.validity = ros_validity(validity_.load());
+          page.evidence_digest = snapshot->elevation_evidence_digest();
+          page.valid.reserve(count);
+          page.mean_z_container.reserve(count);
+          page.var_z_m2.reserve(count);
+          page.scan_count.reserve(count);
+          page.last_stamp_ns.reserve(count);
+          const auto& id = page.identity;
+          inflight = repository_->begin_response(
+              page.valid.capacity() / 8 + reserved_bytes(page.mean_z_container)
+              + reserved_bytes(page.var_z_m2) + reserved_bytes(page.scan_count)
+              + reserved_bytes(page.last_stamp_ns) + heap_string_bytes(page.evidence_digest)
+              + heap_string_bytes(id.geometry_hash) + heap_string_bytes(id.config_digest)
+              + heap_string_bytes(id.clock_domain) + heap_string_bytes(id.initialization_id)
+              + heap_string_bytes(id.declared_by) + heap_string_bytes(id.verified_empty_sha256)
+              + heap_string_bytes(page.validity.reason));
+          for (std::size_t i = 0; i < count; ++i) {
+            const auto& column = stats[request->cursor + i];
+            page.valid.push_back(column.valid());
+            page.mean_z_container.push_back(column.mean_z_container);
+            page.var_z_m2.push_back(column.var_z_m2);
+            page.scan_count.push_back(column.scan_count);
+            page.last_stamp_ns.push_back(column.last_stamp_ns);
+          }
+          if (!validity_admits(id.epoch) || validity_.load()->generation != page.validity.generation)
+            throw Error("INVALIDATED");
+          page.next_cursor = request->cursor + count;
+          page.done = page.next_cursor == stats.size();
+          page.status = "OK";
+        } catch (const std::exception& error) {
+          page = srv::ReadElevationStatsV1::Response{};
+          page.status = error.what();
+          page.validity = ros_validity(validity_.load());
+        }
+        server->send_response(*header, page);
+      });
     release_ = service<srv::ReleaseSnapshot>("release_snapshot",
       [this](const std::shared_ptr<srv::ReleaseSnapshot::Request> request,
              std::shared_ptr<srv::ReleaseSnapshot::Response> response) {
@@ -1476,6 +1528,7 @@ class ObserverNode : public rclcpp::Node {
   rclcpp::Service<srv::ReadCells>::SharedPtr cells_;
   rclcpp::Service<srv::ReadSurface>::SharedPtr surface_;
   rclcpp::Service<srv::ReadMeasuredTop>::SharedPtr measured_top_;
+  rclcpp::Service<srv::ReadElevationStatsV1>::SharedPtr elevation_;
   rclcpp::Service<srv::ReleaseSnapshot>::SharedPtr release_;
   rclcpp::Service<srv::QueryFreespace>::SharedPtr freespace_;
   rclcpp::Service<srv::ResetObservation>::SharedPtr reset_;

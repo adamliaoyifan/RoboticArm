@@ -500,7 +500,71 @@ std::vector<OccupancyMutation> OccupancyGrid::apply(const OccupancyScan& scan,
   return mutations;
 }
 
+void OccupancyGrid::configure_elevation(const UldDomain& domain, ElevationConfig config) {
+  config.validate();
+  elevation_config_ = config;
+  floor_z_container_ = domain.descriptor().floor_z;
+  const auto nx = static_cast<std::size_t>(domain.shape().x);
+  const auto count = config.enabled ? nx * domain.shape().y : 0;
+  columns_.assign(count, {});
+  elevation_.assign(count, ElevationStats{floor_z_container_});
+  // A restored tree retains occupancy, never continuous observations.
+  if (count && tree_->size()) forEachLeaf([&](CellIndex i, float) {
+    auto& highest = columns_[nx * i.y + i.x].highest;
+    if (i.z > highest && occupied(i)) highest = i.z;
+  });
+}
+
+void OccupancyGrid::update_elevation(const UldObservation& frame, const UldDomain& domain,
+    const std::vector<std::uint8_t>& terminals, double floor_error_m,
+    const OccupancyScan& scan, const std::vector<OccupancyMutation>& mutations) {
+  if (columns_.empty()) return;
+  const auto nx = static_cast<std::size_t>(domain.shape().x);
+  for (const auto& m : mutations) {
+    if (m.old_occupied == m.occupied) continue;
+    const auto offset = nx * m.index.y + m.index.x;
+    auto& highest = columns_[offset].highest;
+    if (m.occupied) {
+      highest = std::max(highest, m.index.z);
+    } else if (highest == m.index.z) {
+      elevation_[offset] = ElevationStats{floor_z_container_};
+      while (--highest >= 0 && !occupied({m.index.x, m.index.y, highest})) {}
+    }
+  }
+  // Mutations omit saturated hits. Use the original continuous endpoints and
+  // the admitted hit set, including non-representatives in discretized scans.
+  for (std::size_t p = 0; p < frame.points.size(); ++p) {
+    const auto& point = frame.points[p];
+    if ((!terminals.empty() && terminals[p]) || !domain.contains(point) ||
+        matchesFloor(domain, frame.origin, point, floor_error_m)) continue;
+    const auto local = domain.octomap_coordinates(point);
+    octomap::OcTreeKey key;
+    if (!tree_->coordToKeyChecked(local.x, local.y, local.z, key) ||
+        !scan.occupied_cells.count(key)) continue;
+    const auto i = cell_index_from_key(key);
+    auto& column = columns_[nx * i.y + i.x];
+    if (i.z < column.highest) continue;
+    if (!column.sampled || point.z > column.scan_max_container)
+      column.scan_max_container = point.z;
+    column.sampled = true;
+  }
+  for (std::size_t i = 0; i < columns_.size(); ++i) {
+    auto& column = columns_[i];
+    if (!column.sampled) continue;
+    elevation_[i].observe(std::clamp(column.scan_max_container, floor_z_container_,
+                                    domain.descriptor().ceiling_z),
+                          frame.identity.stamp_ns, elevation_config_);
+    column.sampled = false;
+  }
+}
+
+std::size_t OccupancyGrid::elevation_bytes() const {
+  return columns_.capacity() * sizeof(Column) + elevation_.capacity() * sizeof(ElevationStats);
+}
+
 void OccupancyGrid::reset() {
+  std::fill(columns_.begin(), columns_.end(), Column{});
+  std::fill(elevation_.begin(), elevation_.end(), ElevationStats{floor_z_container_});
   tree_ = std::make_unique<octomap::OcTree>(resolution_);
   frame_visits_.clear();
   retained_occupied_.clear();
@@ -599,6 +663,6 @@ bool OccupancyGrid::occupied(CellIndex index) const {
   return node && (tree_->isNodeOccupied(node) || retained_occupied_.count(index));
 }
 std::size_t OccupancyGrid::memoryUsage() const {
-  return tree_->memoryUsage() + retained_occupied_.size() * (sizeof(CellIndex) + 4*sizeof(void*));
+  return tree_->memoryUsage() + elevation_bytes() + retained_occupied_.size() * (sizeof(CellIndex) + 4*sizeof(void*));
 }
 }  // namespace uld_occ_observer

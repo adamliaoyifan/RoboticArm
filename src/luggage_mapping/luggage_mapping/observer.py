@@ -4,6 +4,7 @@ Owner configuration bytes pin resolution and hull; its native digest contract
 detects an accidental pairing with another observer. No G confirmation flags
 are invented. All RPCs use the caller's one deadline and single-flight port.
 """
+from collections import Counter
 from dataclasses import asdict, dataclass
 from contextlib import contextmanager
 import hashlib
@@ -18,13 +19,17 @@ import yaml
 
 from luggage_description.cargo_grid_contract import MAX_VOLUME_CELLS
 from luggage_description.container_geometry import normalize_descriptor
+from luggage_mapping.configuration import ElevationConfig
 from luggage_mapping.source import OperationMapSource
 from luggage_mapping.evidence_age import acquisition_age_admitted
 # Compatibility names; snapshot ownership is backend-neutral.
 from luggage_mapping.snapshot import (
     MapVolume as ObserverVolume, MapSnapshot as ObserverSnapshot, same_native_collision_content,
 )
-from luggage_mapping.surface import ConfirmedSurface, freeze
+from luggage_mapping.surface import (
+    ConfirmedSurface, DiscrepancyReceipt, ELEVATION_FIELDS, elevation_columns, freeze,
+    require_elevation_binding,
+)
 from luggage_mapping.regions import CellBlock, CellRegion, NativeGrid
 from luggage_mapping.admission import BACKEND_OBSERVER_O, normalize_epoch
 
@@ -38,6 +43,7 @@ class ObserverConfiguration:
     structure_model_sha256: str = ''
     measured_top: bool = False
     lidar_floor_range_error_m: float = 0.
+    elevation_stats: ElevationConfig = ElevationConfig()
 
     @classmethod
     def load(cls, geometry_file, config_file):
@@ -55,7 +61,8 @@ class ObserverConfiguration:
                    'scene_revision', 'calibration_sha256', 'verification_history_file',
                    'cargo_support_z_max_m', 'lidar_floor_range_error_m', 'prob_hit', 'prob_miss', 'occupancy_threshold',
                    'occupancy_free_threshold', 'clamping_min', 'clamping_max', 'free_ray_pullback_m',
-                   'lidar_free_ray_pullback_m', 'lidar_local_surface', 'lidar_ray_policy'}
+                   'lidar_free_ray_pullback_m', 'lidar_local_surface', 'lidar_ray_policy',
+                   'elevation_stats'}
         if type(config.get('lidar_local_surface', False)) is not bool:
             raise ValueError('INVALID_LIDAR_LOCAL_SURFACE')
         policy = config.get('lidar_ray_policy', 'recorded')
@@ -136,7 +143,8 @@ class ObserverConfiguration:
                     or any(c not in '0123456789abcdef' for c in calibration)):
                 raise ValueError('VERIFICATION_DEPLOYMENT_CONTEXT_REQUIRED')
         return cls(canonical, resolution, digest, dimensions, structure_model_sha256,
-                   policy == 'bounded_surface', floor_error)
+                   policy == 'bounded_surface', floor_error,
+                   ElevationConfig.parse(config.get('elevation_stats', {})))
 
     def descriptor(self):
         return json.loads(self.descriptor_json)
@@ -180,10 +188,12 @@ class ObservationPageHandleLost(ValueError):
     """The owner no longer holds the snapshot. Discard every page of this read."""
 
 
-def admit_response(response, identity, generation):
+def admit_response(response, identity, generation, *, cross_layer=False):
     if (response.status != 'OK' or identity_record(response.identity) != normalize_identity(identity)
             or response.validity.state != 'VALID' or response.validity.epoch != identity['epoch']
             or response.validity.generation != generation):
+        if cross_layer:
+            raise ValueError('CROSS_LAYER_REVISION_MISMATCH')
         raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
 
 
@@ -198,18 +208,58 @@ def _owner_bridge():
     return module
 
 
+def elevation_consistency(record, volume, layer, policy):
+    """Reject support locally, keeping both raw measurements and OCC untouched."""
+    nx, ny, nz = volume.dimensions_xyz
+    floor = volume.origin_container[2]
+    resolution = volume.resolution_m
+    watermark = volume.source.last_integrated_stamp_ns
+    mask = list(layer['valid'])
+    reasons = Counter()
+    for i, valid in enumerate(mask):
+        if not valid:
+            continue
+        age = watermark - layer['last_stamp_ns'][i]
+        mean = layer['mean_z_container'][i]
+        cell = min(nz-1, math.floor((mean-floor)/resolution))
+        index = cell*nx*ny + i
+        top = record['surface_z_container'][i % nx][i // nx]
+        if age < 0 or age > policy.max_age_ms * 1_000_000:
+            reason = 'STALE'
+        elif not volume.active[index] or volume.states[index] == 0:
+            reason = 'UNKNOWN'
+        elif volume.states[index] == 1:
+            reason = 'FREE'
+        elif volume.evidence_sources[index] != 1:
+            reason = 'NON_SENSOR'
+        elif (top is None or mean < top-resolution-policy.consistency_band_m
+              or mean > top+policy.consistency_band_m):
+            reason = 'OUTSIDE_BAND'
+        else:
+            continue
+        mask[i] = False
+        reasons[reason] += 1
+    return mask, DiscrepancyReceipt.build(layer, mask, dict(reasons))
+
+
 def assemble_snapshot(config, identity, generation, columns, states, *, scene_revision, request_id,
-                      evidence_sources=None, cargo_geometry_json=(), cargo_sensor_free_indices=()):
+                      evidence_sources=None, cargo_geometry_json=(), cargo_sensor_free_indices=(),
+                      elevation_stats_v1=None):
     """Convert only complete identity-admitted pages, preserving owner semantics."""
     from rclpy.serialization import serialize_message
     from luggage_description.frame_diagnostics import BoundaryContext
     from luggage_description.ros_frame_bindings.surfaces import surface_to_message
     nx, ny, nz = config.dimensions_xyz
+    if (identity.get('config_digest') != config.config_digest
+            or identity.get('geometry_hash') != config.descriptor()['geometry_hash']
+            or config.elevation_stats.enabled != (elevation_stats_v1 is not None)):
+        raise ValueError('CROSS_LAYER_REVISION_MISMATCH')
     if (len(columns) != nx*ny or len(states) != nx*ny*nz
             or any(v not in (0, 1, 2, 3) for v in states)):
         raise ValueError('OBSERVER_INCOMPLETE_GRID')
     if evidence_sources is None:
-        if (config.lidar_floor_range_error_m or config.structure_model_sha256
+        if (config.elevation_stats.enabled or config.lidar_floor_range_error_m
+                or config.structure_model_sha256
                 or identity.get('verified_empty_sha256')):
             raise ValueError('OBSERVER_EVIDENCE_SOURCES_REQUIRED')
         evidence_sources = bytes(1 if s in (1,2) else 0 for s in states)
@@ -305,10 +355,25 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
                 raise ValueError('MEASURED_TOP_OUTSIDE_OCCUPIED_CELL')
             measured[x][y] = float(z)
         metadata['measured_top_z_container'] = measured
-    surface = ConfirmedSurface(freeze(record), cdr, freeze(metadata))
+    digest = ''
+    if elevation_stats_v1 is not None:
+        if not isinstance(elevation_stats_v1, dict):
+            raise ValueError('ELEVATION_GRID_MISMATCH')
+        digest = elevation_stats_v1.get('evidence_digest')
+        metadata.update(config_digest=config.config_digest,
+                        elevation_stats_v1=dict(elevation_stats_v1),
+                        elevation_evidence_digest=digest,
+                        elevation_config=asdict(config.elevation_stats))
     volume = ObserverVolume(source, config.resolution_m,
         (*record['origin_xy_container'], record['floor_z_container']), config.dimensions_xyz,
-        bytes(0 if v == 3 else v for v in states), tuple(v != 3 for v in states), evidence_sources, cargo_geometry_json, cargo_sensor_free_indices)
+        bytes(0 if v == 3 else v for v in states), tuple(v != 3 for v in states), evidence_sources,
+        cargo_geometry_json, cargo_sensor_free_indices, digest)
+    if elevation_stats_v1 is not None:
+        require_elevation_binding(record, metadata, volume, assembling=True)
+        mask, receipt = elevation_consistency(record, volume, elevation_stats_v1, config.elevation_stats)
+        metadata['elevation_stats_v1']['support_valid'] = mask
+        metadata['discrepancy_receipt'] = asdict(receipt)
+    surface = ConfirmedSurface(freeze(record), cdr, freeze(metadata))
     return ObserverSnapshot(source, surface, volume)
 
 
@@ -336,6 +401,9 @@ class ObserverSnapshotPort:
                              release_snapshot=ReleaseSnapshot)
         from uld_occ_observer.srv import ReadCargoGeometry
         self.services['read_cargo_geometry'] = ReadCargoGeometry
+        if configuration.elevation_stats.enabled:
+            from uld_occ_observer.srv import ReadElevationStatsV1
+            self.services['read_elevation_stats_v1'] = ReadElevationStatsV1
         if configuration.measured_top:
             from uld_occ_observer.srv import ReadMeasuredTop
             self.services['read_measured_top'] = ReadMeasuredTop
@@ -449,9 +517,18 @@ class ObserverSnapshotPort:
             evidence = bytearray()
             states = self._pages('read_cells', lease.handle, nx*ny*nz,
                 identity, generation, deadline, evidence=evidence)
-            return dict(purpose='diagnostic_only', identity=identity,
+            receipt = dict(purpose='diagnostic_only', identity=identity,
                 validity_generation=generation, stale=lease.stale, age_ns=lease.age_ns,
                 surface_columns=len(columns), volume_cells=len(states))
+            if self.config.elevation_stats.enabled:
+                layer = self._pages('read_elevation_stats_v1', lease.handle, nx*ny,
+                                    identity, generation, deadline)
+                d = self.config.descriptor()
+                data = elevation_columns(layer, nx*ny, d['floor_z'], d['ceiling_z'])
+                if hashlib.sha256(data).hexdigest() != layer['evidence_digest']:
+                    raise ValueError('CROSS_LAYER_REVISION_MISMATCH')
+                receipt['elevation_evidence_digest'] = layer['evidence_digest']
+            return receipt
         finally:
             self._release(lease)
 
@@ -517,7 +594,7 @@ class ObserverSnapshotPort:
             nx, ny, nz = self.config.dimensions_xyz
             response = self.call(self.clients['read_cargo_geometry'],
                 self.services['read_cargo_geometry'].Request(handle=handle), deadline, 'read_cargo_geometry')
-            admit_response(response, identity, generation)
+            admit_response(response, identity, generation, cross_layer=self.config.elevation_stats.enabled)
             cargo = tuple(response.geometry_json)
             cargo_sensor_free = tuple(response.sensor_free_indices_under_cargo)
             if cargo and not self.canonical_geometry:
@@ -545,9 +622,14 @@ class ObserverSnapshotPort:
                 for column in columns:
                     present, z = tops[column['y']*nx+column['x']]
                     column.update(has_measured_top=present, measured_top_z=z)
+            elevation = None
+            if self.config.elevation_stats.enabled:
+                elevation = self._pages('read_elevation_stats_v1', handle, nx*ny,
+                                        identity, generation, deadline)
             snapshot = assemble_snapshot(self.config,identity,generation,columns,states,
                 scene_revision=scene_revision,request_id=request_id,evidence_sources=evidence,
-                cargo_geometry_json=cargo, cargo_sensor_free_indices=cargo_sensor_free)
+                cargo_geometry_json=cargo, cargo_sensor_free_indices=cargo_sensor_free,
+                elevation_stats_v1=elevation)
             if self.content_reuse:
                 self._page_cache = (page_key, tuple(tuple(row.items()) for row in columns),
                                     bytes(states), bytes(evidence))
@@ -584,6 +666,7 @@ class ObserverSnapshotPort:
         elif region is not None:
             raise ValueError('OBSERVER_SURFACE_IS_FULL_DOMAIN')
         values, cursor = (bytearray() if name == 'read_cells' else []), 0
+        elevation = None
         for _ in range(math.ceil(count/OBSERVER_PAGE_CELLS)):
             args = dict(handle=handle,cursor=cursor,limit=OBSERVER_PAGE_CELLS)
             if name == 'read_cells':
@@ -591,19 +674,35 @@ class ObserverSnapshotPort:
             page = self.call(self.clients[name],self.services[name].Request(**args),deadline,'observer_'+name)
             if page.status == 'INVALID_OR_EXPIRED_HANDLE':
                 raise ObservationPageHandleLost(page.status)
-            admit_response(page,identity,generation)
+            admit_response(page, identity, generation, cross_layer=self.config.elevation_stats.enabled)
             if name == 'read_cells':
                 chunk = page.states
                 if any(v not in (0, 1, 2, 3) for v in chunk):
                     raise ValueError('OBSERVER_INVALID_CELL_STATE')
                 if evidence is not None:
                     sources = getattr(page, 'evidence_sources', ())
-                    if not sources and not self.config.structure_model_sha256 and not identity.get('verified_empty_sha256'):
+                    if (not sources and not self.config.elevation_stats.enabled
+                            and not self.config.structure_model_sha256 and not identity.get('verified_empty_sha256')):
                         sources = (1 if s in (1,2) else 0 for s in chunk)
                     sources = bytes(sources)
                     if len(sources) != len(chunk):
                         raise ValueError('OBSERVER_EVIDENCE_SOURCE_SHAPE')
                     evidence.extend(sources)
+            elif name == 'read_elevation_stats_v1':
+                if elevation is None:
+                    d = self.config.descriptor()
+                    elevation = dict(identity=identity_record(page.identity),
+                        validity_generation=page.validity.generation,
+                        evidence_digest=page.evidence_digest, frame_id='container_link',
+                        dimensions_xyz=list(self.config.dimensions_xyz),
+                        origin_container=[-d['length']/2, -d['width']/2, d['floor_z']],
+                        resolution_m=self.config.resolution_m,
+                        **{key: [] for key in ELEVATION_FIELDS})
+                if page.evidence_digest != elevation['evidence_digest']:
+                    raise ValueError('CROSS_LAYER_REVISION_MISMATCH')
+                if len({len(getattr(page, key)) for key in ELEVATION_FIELDS}) != 1:
+                    raise ValueError('ELEVATION_GRID_MISMATCH')
+                chunk = page.valid
             elif name == 'read_measured_top':
                 if len(page.has_measured_top) != len(page.measured_top_z):
                     raise ValueError('OBSERVER_MEASURED_PAGE_SHAPE')
@@ -621,8 +720,14 @@ class ObserverSnapshotPort:
             # intermediate page would invalidate the dimension-derived page bound.
             if not page.done and len(chunk) != OBSERVER_PAGE_CELLS:
                 raise ValueError('OBSERVER_SHORT_INTERMEDIATE_PAGE')
-            values.extend(chunk)
+            if elevation is None:
+                values.extend(chunk)
+            else:
+                for key in ELEVATION_FIELDS:
+                    elevation[key].extend(getattr(page, key))
             if page.done:
+                if elevation is not None:
+                    return elevation
                 return bytes(values) if name == 'read_cells' else values
             cursor = page.next_cursor
         raise ValueError('OBSERVER_PAGE_LIMIT')

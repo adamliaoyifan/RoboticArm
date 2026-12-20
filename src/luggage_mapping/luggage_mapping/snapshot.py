@@ -8,7 +8,7 @@ import json
 from typing import Protocol
 
 from luggage_mapping.source import OperationMapSource
-from luggage_mapping.surface import ConfirmedSurface
+from luggage_mapping.surface import ConfirmedSurface, require_elevation_binding
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,7 @@ class MapVolume:
     evidence_sources: bytes = b''
     cargo_geometry_json: tuple = ()
     cargo_sensor_free_indices: tuple = ()
+    elevation_evidence_digest: str = ''
 
 
 @dataclass(frozen=True)
@@ -51,6 +52,9 @@ def require_surface_volume_binding(surface: ConfirmedSurface, volume: MapVolume)
     record = surface.record()
     confirmation = json.loads(surface.confirmation_json)
     source = volume.source
+    if (volume.elevation_evidence_digest or 'elevation_stats_v1' in confirmation
+            or 'elevation_evidence_digest' in confirmation or 'elevation_config' in confirmation):
+        require_elevation_binding(record, confirmation, volume)
     matched = ((source.scene_revision, source.geometry_hash, source.map_revision) ==
         (record['scene_revision'], record['geometry_hash'], record['map_revision']))
     if source.producer == 'observer':

@@ -66,7 +66,8 @@ class ObservationStore {
                    std::optional<double> cargo_support_z_max_m = std::nullopt,
                    bool lidar_local_surface = false,
                    RayPolicy lidar_ray_policy = RayPolicy::Recorded,
-                   double lidar_floor_range_error_m = 0.0);
+                   double lidar_floor_range_error_m = 0.0,
+                   ElevationConfig elevation_stats = {});
   UpdateReceipt integrate(const OpticalObservation& observation,
                           ProfileMode profile_mode = ProfileMode::Off);
   // Configure once before the first observation; no dynamic observer policy.
@@ -125,6 +126,7 @@ class ObservationStore {
   const bool lidar_local_surface_;
   const RayPolicy lidar_ray_policy_;
   const double lidar_floor_range_error_m_;
+  const ElevationConfig elevation_stats_;
   mutable std::mutex mutex_;
   OccupancyGrid grid_;
   std::set<CellIndex> evidence_cells_;

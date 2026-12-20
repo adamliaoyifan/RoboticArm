@@ -135,6 +135,44 @@ Cache the occupancy separately and read measurements from the current lease.
 Store these values in confirmation metadata as `measured_top_z_container`.
 The planning digest and the original ReadSurface wire layout are unchanged.
 
+### Optional continuous elevation
+
+`elevation_stats` is an optional observer YAML mapping with `enabled` (default
+false), `history_scans` (16), `step_reset_m` (0.05), `max_age_ms` (1000)
+and `consistency_band_m` (0.01). These are estimator settings only. Existing
+profiles omit this mapping. The owner and reader pin the same file digest.
+
+For each integrated acquisition take the maximum admitted endpoint in each
+column at or above the highest sensor-occupied voxel, once even with multiple
+rays. Ignore older samples within a column. A step in either direction
+strictly above the threshold starts a new history. Clearing the highest
+occupied voxel erases the history before any same-scan replacement. Reset
+and checkpoint restore discard all estimates. For count n capped at
+`history_scans`, use weight w = 1/n, mean increment w × delta and population
+variance (1 − w) × (old variance + w × delta²). After the cap this gives
+exponential forgetting. An empty column has zero count, stamp and variance
+and the absolute floor placeholder.
+
+`/uld_occ_observer/read_elevation_stats_v1` (ReadElevationStatsV1) pages
+the immutable snapshot under the same handle as cells, surface and cargo.
+Read on every lease, including saturated hits at unchanged map revision.
+`elevation_evidence_digest` is SHA-256 of all columns in y × nx + x order,
+each encoded little-endian as float64 mean_z_container, int64 last_stamp_ns,
+float32 var_z_m2 and uint32 scan_count. Validity is exactly nonzero count.
+The owner accounts live arrays under store_tree_bytes, leased arrays and
+digest under surface_cache_bytes and response storage under inflight_response_bytes.
+
+Confirmation metadata retains raw `elevation_stats_v1`, its digest and a
+separate `support_valid` mask. Reject a mismatch in observer identity,
+validity generation, digest, native shape, origin or resolution. For each
+estimate require sensor occupancy in its cell, consistency with the highest
+sensor voxel's vertical interval within the configured band, and age at most
+`max_age_ms` relative to the lease acquisition watermark. Record rejected
+columns by reason and digest in a DiscrepancyReceipt. This layer never
+changes ray classification, measured tops, collision content or blocking.
+
+### Measured top comparison
+
 Post-release top coverage compares measured points in the top cell to the
 expected plane. Without a measurement use the voxel upper face. Neither
 comparison adds contact or changes collision geometry. Old captures without

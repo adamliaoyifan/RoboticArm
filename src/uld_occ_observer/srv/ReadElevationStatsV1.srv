@@ -1,0 +1,16 @@
+string handle
+uint64 cursor
+uint32 limit
+---
+string status
+uld_occ_observer/SnapshotIdentity identity
+uint64 next_cursor
+bool done
+string evidence_digest
+# Dense y * nx + x, mean in container_link metres, variance in square metres.
+bool[] valid
+float64[] mean_z_container
+float32[] var_z_m2
+uint32[] scan_count
+int64[] last_stamp_ns
+uld_occ_observer/ValidityStamp validity

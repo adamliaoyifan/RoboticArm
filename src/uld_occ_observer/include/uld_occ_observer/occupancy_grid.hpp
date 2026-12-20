@@ -1,6 +1,7 @@
 #pragma once
 
 #include "uld_occ_observer/profiling.hpp"
+#include "uld_occ_observer/elevation.hpp"
 #include "uld_occ_observer/types.hpp"
 #include "uld_occ_observer/ray_evidence.hpp"
 #include <bitset>
@@ -85,6 +86,13 @@ class OccupancyGrid {
   // Not transactional: after a write/allocation exception, discard/reset/restore
   // the owning store before reuse; tree, blocks and identity may disagree.
   std::vector<OccupancyMutation> apply(const OccupancyScan& scan, OccupancyDiagnostic& diagnostic);
+  // Separate post-fusion pass under the writer lock. No evidence feeds back into OCC.
+  void configure_elevation(const UldDomain& domain, ElevationConfig config);
+  void update_elevation(const UldObservation& frame, const UldDomain& domain,
+                        const std::vector<std::uint8_t>& terminals, double floor_error_m,
+                        const OccupancyScan& scan, const std::vector<OccupancyMutation>& mutations);
+  const std::vector<ElevationStats>& elevation() const { return elevation_; }
+  std::size_t elevation_bytes() const;
   void reset();
   std::string serialize() const;
   static OccupancyGrid fromCheckpointBytes(const std::string& tree_bytes,
@@ -127,6 +135,15 @@ class OccupancyGrid {
   void collectDiscretized(OccupancyScan& out, const Vec3& origin_uld,
                           const std::vector<Vec3>& endpoints_uld, const UldDomain& domain,
                           double free_ray_pullback_m, OccupancyDiagnostic& diagnostic);
+  struct Column {
+    double scan_max_container{};
+    int highest{-1};
+    bool sampled{};
+  };
+  ElevationConfig elevation_config_;
+  double floor_z_container_{};
+  std::vector<Column> columns_;
+  std::vector<ElevationStats> elevation_;
   double resolution_;
   OccupancyModelConfig model_;
   std::unique_ptr<octomap::OcTree> tree_;

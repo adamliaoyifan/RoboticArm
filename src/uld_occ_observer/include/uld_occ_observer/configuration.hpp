@@ -14,6 +14,7 @@ struct ObserverConfiguration {
   // pulls back. Empty file key keeps the ROS-node parameter authoritative.
   std::optional<double> lidar_free_ray_pullback_m;
   OccupancyModelConfig model;
+  ElevationConfig elevation_stats;
   std::string clock_domain;
   std::string digest;
   StructuralOccupancy structure;

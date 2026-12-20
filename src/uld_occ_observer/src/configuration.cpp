@@ -51,7 +51,7 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
                                        "structure_file", "structure_sha256",
                                        "scene_revision", "calibration_sha256", "verification_history_file",
                                        "cargo_support_z_max_m", "lidar_floor_range_error_m",
-                                       "lidar_local_surface", "lidar_ray_policy"};
+                                       "lidar_local_surface", "lidar_ray_policy", "elevation_stats"};
     std::set<std::string> seen;
     for (const auto& item : config) {
       const auto key = item.first.as<std::string>();
@@ -100,6 +100,23 @@ ObserverConfiguration load_configuration(const std::string& geometry_file,
       if (!(error > 0. && error < result.resolution) || result.lidar_ray_policy != RayPolicy::BoundedSurface)
         throw Error("INVALID_LIDAR_FLOOR_RANGE_ERROR");
       result.lidar_floor_range_error_m = error;
+    }
+    if (const auto fields = config["elevation_stats"]) {
+      if (!fields.IsMap()) throw Error("INVALID_ELEVATION_STATS");
+      auto& stats = result.elevation_stats;
+      std::set<std::string> keys;
+      for (const auto& field : fields) {
+        const auto key = field.first.as<std::string>();
+        if (!keys.insert(key).second) throw Error("DUPLICATE_CONFIG_FIELD");
+        const auto value = field.second;
+        if (key == "enabled") stats.enabled = value.as<bool>();
+        else if (key == "history_scans") stats.history_scans = value.as<std::uint32_t>();
+        else if (key == "step_reset_m") stats.step_reset_m = value.as<double>();
+        else if (key == "max_age_ms") stats.max_age_ms = value.as<std::uint32_t>();
+        else if (key == "consistency_band_m") stats.consistency_band_m = value.as<double>();
+        else throw Error("UNKNOWN_CONFIG_FIELD");
+      }
+      stats.validate();
     }
     result.clock_domain = config["clock_domain"].as<std::string>();
     if (result.clock_domain.empty()) throw Error("INVALID_CLOCK_DOMAIN");

@@ -22,15 +22,26 @@ double milliseconds(Clock::time_point start, Clock::time_point end) {
   return std::chrono::duration<double, std::milli>(end-start).count();
 }
 }
-std::string sha256(const std::string& bytes) {
+static std::string hash_bytes(const void* data, std::size_t bytes) {
   unsigned char digest[EVP_MAX_MD_SIZE]; unsigned int size{};
-  if (EVP_Digest(bytes.data(), bytes.size(), digest, &size, EVP_sha256(), nullptr) != 1)
+  if (EVP_Digest(data, bytes, digest, &size, EVP_sha256(), nullptr) != 1)
     throw Error("HASH_FAILURE");
   std::ostringstream stream;
   for (unsigned int i = 0; i < size; ++i)
     stream << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(digest[i]);
   return stream.str();
 }
+std::string sha256(const std::string& bytes) {
+  return hash_bytes(bytes.data(), bytes.size());
+}
+
+std::string elevation_digest(const std::vector<ElevationStats>& columns) {
+  // Canonical little-endian <dqfI, no padding or redundant validity bit.
+  static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__ &&
+                sizeof(ElevationStats) == 24 && sizeof(double) == 8 && sizeof(float) == 4);
+  return hash_bytes(columns.data(), columns.size() * sizeof(ElevationStats));
+}
+
 void validate_lidar_ray_policy(RayPolicy policy, bool discretize_endpoints, bool local_surface) {
   if (policy == RayPolicy::Recorded) return;
   if (policy != RayPolicy::BoundedSurface) throw Error("INVALID_LIDAR_RAY_POLICY");
@@ -43,7 +54,8 @@ ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolut
     bool discretize_endpoints, StructuralOccupancy structure,
     double free_ray_pullback_m, double lidar_free_ray_pullback_m,
     OccupancyModelConfig model, std::optional<double> cargo_support_z_max_m,
-    bool lidar_local_surface, RayPolicy lidar_ray_policy, double lidar_floor_range_error_m)
+    bool lidar_local_surface, RayPolicy lidar_ray_policy, double lidar_floor_range_error_m,
+    ElevationConfig elevation_stats)
     : domain_(std::make_shared<const UldDomain>(std::move(descriptor), resolution)),
       preprocessor_(depth), clock_domain_(std::move(clock_domain)),
       config_digest_(std::move(config_digest)), discretize_endpoints_(discretize_endpoints),
@@ -53,7 +65,9 @@ ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolut
       cargo_support_z_max_m_(cargo_support_z_max_m),
       lidar_local_surface_(lidar_local_surface), lidar_ray_policy_(lidar_ray_policy),
       lidar_floor_range_error_m_(lidar_floor_range_error_m),
+      elevation_stats_(elevation_stats),
       grid_(resolution, 64U * 1024U * 1024U, model) {
+  grid_.configure_elevation(*domain_, elevation_stats_);
   validate_lidar_ray_policy(lidar_ray_policy_, discretize_endpoints_, lidar_local_surface_);
   if (!std::isfinite(lidar_floor_range_error_m_) || lidar_floor_range_error_m_ < 0. ||
       lidar_floor_range_error_m_ >= resolution ||
@@ -212,6 +226,9 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
         auto apply_batch = diagnostic.fusion_span(FusionPhase::ApplyBatch);
         mutations = grid_.apply(scan, diagnostic);
       }
+      if (elevation_stats_.enabled)
+        grid_.update_elevation(frame, *domain_, structure_terminal,
+            observation.lidar_xyz ? lidar_floor_range_error_m_ : 0., scan, mutations);
       if (diagnostic.enabled()) {
         diagnostic.record_mutation_storage(mutations.size(), mutations.capacity(),
                                            sizeof(OccupancyMutation));
@@ -250,7 +267,8 @@ UpdateReceipt ObservationStore::integrate(const OpticalObservation& observation,
         fingerprints_.erase(fingerprint_order_.front()); fingerprint_order_.pop_front();
       }
       // Saturated hits can refresh the measured height without changing log odds.
-      if (receipt.changed_keys || (receipt.hit_keys && ray_evidence::surface(lidar_ray_policy_)))
+      if (receipt.changed_keys || (receipt.hit_keys &&
+          (elevation_stats_.enabled || ray_evidence::surface(lidar_ray_policy_))))
         cached_snapshot_.reset();
       else if (cached_snapshot_) cached_snapshot_ = cached_snapshot_->with_identity(identity_unlocked());
       receipt.status = "INTEGRATED";
@@ -308,7 +326,8 @@ std::shared_ptr<const Snapshot> ObservationStore::snapshot_unlocked(std::int64_t
     }
   }
   auto result = std::make_shared<const Snapshot>(identity_unlocked(), domain_, std::move(blocks),
-      nullptr, std::move(records), std::move(cargo_sensor_free), std::move(measured));
+      nullptr, std::move(records), std::move(cargo_sensor_free), std::move(measured),
+      grid_.elevation());
   cached_snapshot_ = result;
   return result;
 }
@@ -410,6 +429,7 @@ std::uint64_t ObservationStore::restore(const Checkpoint& checkpoint, std::uint6
   auto candidate = OccupancyGrid::fromCheckpointBytes(
       checkpoint.tree_bytes, domain_->resolution(), grid_.model_config());
   candidate.validateLeaves(*domain_);
+  candidate.configure_elevation(*domain_, elevation_stats_);
   std::size_t known = 0;
   BlockRegistry published = id.initialization_id.empty() ? BlockRegistry{} : initial_empty_blocks(*domain_, known);
   OccupancyDiagnostic rebuild(ProfileMode::Off);

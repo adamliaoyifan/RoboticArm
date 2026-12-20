@@ -16,7 +16,7 @@ SurfaceCache::~SurfaceCache() {
   // legitimately keep the buffer alive after the cache and snapshot are
   // gone, and those bytes stay attributed until that reader lets go.
   AllocationTotals::instance().subtract(
-      "surface_caches", sizeof(SurfaceCache) + kControlBlockBytes + measured_top_z.capacity()*sizeof(double));
+      "surface_caches", sizeof(SurfaceCache) + kControlBlockBytes + evidence_bytes());
 }
 Snapshot::~Snapshot() {
   auto& totals = AllocationTotals::instance();
@@ -30,14 +30,19 @@ Snapshot::Snapshot(SnapshotIdentity identity, std::shared_ptr<const UldDomain> d
                    BlockRegistry blocks, std::shared_ptr<SurfaceCache> surface_cache,
                    std::vector<std::string> cargo_geometry_records,
                    std::vector<std::uint32_t> cargo_sensor_free_indices,
-                   std::vector<double> measured_top_z)
+                   std::vector<double> measured_top_z, std::vector<ElevationStats> elevation)
     : identity_(std::move(identity)), domain_(std::move(domain)), blocks_(std::move(blocks)),
       cargo_geometry_records_(std::move(cargo_geometry_records)),
       cargo_sensor_free_indices_(std::move(cargo_sensor_free_indices)),
       fresh_surface_cache_(!surface_cache),
       surface_cache_(surface_cache ? std::move(surface_cache)
                                    : std::make_shared<SurfaceCache>()) {
-  if (fresh_surface_cache_) surface_cache_->measured_top_z = std::move(measured_top_z);
+  if (fresh_surface_cache_) {
+    surface_cache_->measured_top_z = std::move(measured_top_z);
+    surface_cache_->elevation = std::move(elevation);
+    if (!surface_cache_->elevation.empty())
+      surface_cache_->elevation_evidence_digest = elevation_digest(surface_cache_->elevation);
+  }
   // Occupancy accounting: the snapshot object plus the registry copy's
   // nodes. A cache object is counted exactly once, at its creation — the
   // freshness flag is captured BEFORE the parameter is moved into the
@@ -53,7 +58,7 @@ Snapshot::Snapshot(SnapshotIdentity identity, std::shared_ptr<const UldDomain> d
              static_cast<std::uint64_t>(blocks_.size())
                  * map_node_bytes<BlockRegistry::value_type>());
   if (fresh_surface_cache_)
-    totals.add("surface_caches", sizeof(SurfaceCache) + kControlBlockBytes + surface_cache_->measured_top_z.capacity()*sizeof(double));
+    totals.add("surface_caches", sizeof(SurfaceCache) + kControlBlockBytes + surface_cache_->evidence_bytes());
   // Ownership ledger: one record per view object, born in its build epoch.
   if (OwnershipTrace::enabled())
     ownership_trace_id_ = OwnershipTrace::instance().allocated(
@@ -84,7 +89,7 @@ void Snapshot::collect_blocks(std::vector<std::shared_ptr<const CellBlock>>& out
 }
 std::uint64_t Snapshot::surface_cache_allocated_bytes() const {
   std::lock_guard<std::mutex> lock(surface_cache_->mutex);
-  return surface_cache_->measured_top_z.capacity() * sizeof(double)
+  return surface_cache_->evidence_bytes()
       + (surface_cache_->value ? surface_cache_->value->capacity() * sizeof(SurfaceColumn) : 0);
 }
 const SurfaceCache* Snapshot::surface_cache() const { return surface_cache_.get(); }

@@ -36,6 +36,9 @@ add_library(uld_occ_observer_io STATIC src/observation_evidence.cpp src/configur
 target_link_libraries(uld_occ_observer_io PUBLIC uld_occ_observer_core yaml-cpp)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(observer_elevation_checks test/test_elevation_stats.cpp)
+  target_link_libraries(observer_elevation_checks PRIVATE uld_occ_observer_core)
+  add_test(NAME observer_elevation_checks COMMAND observer_elevation_checks)
   add_executable(observer_hysteresis_checks test/test_occupancy_hysteresis.cpp)
   target_link_libraries(observer_hysteresis_checks PRIVATE uld_occ_observer_io)
   add_test(NAME observer_hysteresis_checks COMMAND observer_hysteresis_checks)
@@ -154,6 +157,7 @@ if(OBSERVER_WITH_ROS)
   rosidl_generate_interfaces(${PROJECT_NAME}
     "msg/SnapshotIdentity.msg" "msg/UpdateReceipt.msg" "msg/ValidityStamp.msg" "msg/VerifiedEmptyRegion.msg"
     "srv/IntegrateObservation.srv" "srv/GetSnapshot.srv" "srv/ReadCells.srv"
+    "srv/ReadElevationStatsV1.srv"
     "srv/ReadMeasuredTop.srv" "srv/ReadSurface.srv" "srv/ReleaseSnapshot.srv" "srv/ResetObservation.srv"
     "srv/CheckpointObservation.srv" "srv/InitializeEmpty.srv"
     "srv/ApplyVerifiedEmpty.srv" "srv/InvalidateVerifiedEmpty.srv"
