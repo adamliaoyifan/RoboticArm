@@ -102,24 +102,24 @@ those that intersect the selected footprint's touched cells. Duplicate
 headings and overlapping samples count only once. Break ties by support ratio,
 release-edge count and entrance volume. Quantize both dimensionless scores to 1e-6.
 
-Under equal peak height and both support scores, the observed adaptive ranking
-adds one release-edge tie-break before entrance volume. For each candidate it
-counts the retained cargo whose oriented collision box shares at least one
-surface-raster cell in X or Y with the candidate's frozen release collision
-envelope while their Z ranges overlap, using the prepare-time map and the
-existing quantization slack. Such a cell is model-projected free space at the
-cargo boundary that a small real-versus-model surface difference can turn into
-a sensor hit on the release path, as observed in closed5 group 3 box 5. The
-lower count ranks first. At equal support inside a region, a candidate with a
-lower count replaces the kept one. When every placement a region emitted
-shares such a cell, the adaptive kernel additionally proposes the lateral
-candidates that move the frozen release collision envelope onto the next
-raster cell boundary clearing the shared retained cargo, one per axis and
-direction. They pass the same admission, reach and binding checks as any
-candidate and never move a settled pose. The count adds no padding, changes no
-cell and reads no later map. Without observed adaptive input, with no raster
-pitch, retained cargo or release gap policy the count stays zero, no shift
-candidates are proposed and the existing order and batch apply.
+For an observed single box, reserve clear releases before applying the
+configured packing order within each group. A release shares a boundary
+when its frozen collision envelope and a retained collision box overlap in
+Z and touch the same raster cell in both X and Y. Count each such neighbor
+once. Use the best admitted contact and gap for the beam representative.
+Keep the footprint and depth coverage rules when trimming the beam.
+
+For a representative with no clear binding, try moving its release face
+to the adjacent raster edge. Combine X and Y shifts at corners. Each shift
+repeats settlement, support, gap, contact and wrist reach checks. A clear
+shift takes its parent's quota slot, leaving other lanes and depths intact.
+Keep displaced originals if capacity remains. At dispatch, check each
+concrete contact and gap again. Give each directed pose its first clear
+binding before trying one binding at each pose with only shared releases.
+Then retry clear bindings before shared ones. Preserve contact rank and
+gap rotation within each pass and keep the complete guide ladder per job.
+Without a raster, retained cargo or adaptive gaps there is no reservation.
+The count adds no padding, changes no cell and reads no later map.
 
 This ranks options on the observed floor and on stacks alike. It uses no
 future arrival, preferred wall, absolute height or box count from the scene.

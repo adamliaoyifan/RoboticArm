@@ -1,5 +1,5 @@
 #pragma once
-#include "luggage_decision_core/placement.hpp"
+#include "luggage_decision_core/binding_rounds.hpp"
 #include "luggage_decision_core/carry_guide.hpp"
 #include "luggage_decision_core/phase_scenes.hpp"
 #include "luggage_decision_core/route.hpp"
@@ -7,6 +7,13 @@
 #include <set>
 
 namespace luggage_decision_core {
+struct ScheduledRound {
+  std::size_t contact_rank;
+  BindingRound jobs;
+};
+std::vector<ScheduledRound> schedule_bindings(const SceneGeometry&,std::vector<BindingRound>,
+                                              bool reserve_clear);
+
 struct Opening {
   Pose container_from_opening=Pose::Identity();
   Eigen::Vector2d lower_uv=Eigen::Vector2d::Zero();

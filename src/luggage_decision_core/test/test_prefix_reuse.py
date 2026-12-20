@@ -20,8 +20,8 @@ EVIDENCE = Path(os.environ.get('ELFIN_EVIDENCE_ROOT', '/home/adamliao/work/elfin
 CAMPAIGN = EVIDENCE/'sim-mainline/p0_capacity_10r.20261219_225914_3afecef8'
 
 
-def frozen(round_id, index):
-    root = CAMPAIGN/round_id/'world/operation/prepare/cpp'
+def frozen(round_id, index, campaign=CAMPAIGN):
+    root = campaign/round_id/'world/operation/prepare/cpp'
     _, folder = sorted((json.loads(f.read_bytes())['operation']['observation_stamp_ns'], f.parent)
                        for f in root.glob('*/identity.json'))[index-1]
     request = json.loads((folder/'input.json').read_bytes())
@@ -46,7 +46,8 @@ def decide(tmp_path):
 
 
 def test_last_nominal_guide_and_shorter_retreat(decide):
-    request = frozen('R01', 3)
+    # The P0 witness now clears on g4. This later capture still needs g7.
+    request = frozen('R01', 3, EVIDENCE/'sim-mainline/cap_pr123_10r.20261220_102344_4169f08f')
     result = decide(request)
     assert result['complete'] and result['scheduler_version'] == 'binding-prefix-v1'
     attempts = result['attempts']
@@ -71,7 +72,7 @@ def test_last_nominal_guide_and_shorter_retreat(decide):
 
 
 def test_cargo_guide_after_nominal_failures(decide):
-    result = decide(frozen('R05', 2))
+    result = decide(frozen('R10', 2))
     assert result['complete'] and result['selected']['chosen_vertical']['guide_id'] == 'c0'
     assert result['attempts'][-2]['guide_id'] == 'g7'
     stats = result['search']

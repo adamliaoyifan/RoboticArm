@@ -51,8 +51,14 @@ def peer(root,mode):
 def client(root):return direct_core(prefix(),root/'core',urdf=MODEL/'model.urdf',srdf=MODEL/'model.srdf')
 
 
+def peer_request(request_id):
+    # The timed CLI validates all six axis limits before contacting the peer.
+    return ValidateRouteV2.Request(request_id=request_id, scene_digest='scene', route_digest='route',
+                                   joint_velocity_limits=[.3]*6, joint_acceleration_limits=[.5]*6)
+
+
 def test_cpp_rmw_capture_retains_actual_peer_padding_and_rejects_corruption(tmp_path):
-    request=ValidateRouteV2.Request(request_id='padding',scene_digest='scene',route_digest='route')
+    request=peer_request('padding')
     with peer(tmp_path/'peer','normal') as remote,client(tmp_path) as core:
         result=query(core,tmp_path,request)
         assert result['accepted'] and result['capture_complete'] and result['workers_active']==0,result
@@ -78,7 +84,7 @@ def test_cpp_rmw_capture_retains_actual_peer_padding_and_rejects_corruption(tmp_
 @pytest.mark.parametrize('mode',['hang','late','wrong_model'])
 def test_cpp_timeout_late_reply_and_model_identity_fail_closed(tmp_path,mode):
     with peer(tmp_path/'peer',mode) as remote,client(tmp_path) as core:
-        request=ValidateRouteV2.Request(request_id='first',route_digest='route',scene_digest='scene')
+        request=peer_request('first')
         began=time.monotonic();result=query(core,tmp_path,request,remaining=.25)
         assert not result['accepted'],result
         assert (remote/'entered').read_text()=='first'
