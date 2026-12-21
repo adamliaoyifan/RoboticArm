@@ -1,6 +1,6 @@
 # Geometric collision and contact policy
 
-The user-selected penetration tolerance is **0.001 m inclusive**. Its single
+The penetration tolerance for eligible contacts is **0.001 m inclusive**. Its single
 source is `luggage_description/config/collision_penetration_tolerance_m.txt`.
 Python loads the installed resource; CMake generates the native constant from
 that same installed resource. A change requires rebuilding description and
@@ -8,9 +8,20 @@ planning and restarting consumers; mixed old/new installations are unsupported.
 This is an engineering geometry tolerance, not a claim of millimetre sensor
 accuracy or authorization to push into physical objects.
 
-A finite penetration depth in [0, tolerance] is numerical contact. Greater
-depth, nonfinite depth or incomplete collision evidence cannot establish
-clearance. Explicit ACM/support exceptions retain their own scoped contracts.
+For simulation and S20 hardware, every backend-reported contact between two
+robot links fails collision checking, including contact at **zero depth**.
+Only approved `ALWAYS` pairs in the SRDF/ACM are exempt. A conditional
+predicate cannot waive robot self-contact. This applies to all 34 checked
+S20 link pairs, including the ten outside the tool versus moving arm set.
+
+For link–world, attached–world, attached–link and attached–attached pairs,
+in either order, finite depth in [0, 0.001 m] is numerical contact. Deeper,
+negative, nonfinite or incomplete evidence cannot establish clearance.
+Scoped touch links and pickup departure rules remain separate. Before
+exempting a declared support pair, the route validator requires a distinct
+attached payload and world object in that leg's scene. Neither ID may name
+a robot link.
+
 Joint limits, FK residual, tool attitude, sampling resolution, unknown-space
 policy, safety envelope and control-force limits are different quantities and
 must not be changed by replacing arbitrary epsilon literals.
@@ -26,8 +37,8 @@ be exempted on the basis of flange proximity or a collision-free sample set.
 The canonical lists live in `joint_operation/tool_arm_acm_policy.py`; CMake
 generates the native lists from that source. Every scene-load boundary refuses
 `ALWAYS` with `TOOL_ARM_ACM_EXEMPTION_FORBIDDEN`, including default entries
-without explicit required-pair overrides. Native `CONDITIONAL` numerical
-contact predicates retain the existing 1 mm contract.
+without explicit required-pair overrides. These pairs must also remain
+free of conditional allowances.
 
 In observed C++ simulation the policy's `tool_arm_planning_margin_m`
 defaults to 0.002 m and may only increase. Apply it to endpoint IK, phase
@@ -76,12 +87,12 @@ repair; they require explicit requalification after the SRDF change.
 | Drake proposal | collision lower bound = requested extra clearance - tolerance |
 | TrajOpt proposal | hard collision margin = -tolerance; positive soft avoidance cost unchanged |
 
-The native helper does not accept a truncated shallow contact list as proof:
-it installs conditional predicates for the shallow pairs and reruns, allowing
-the collision backend to discover other contacts (including deeper contacts
-on the same pair). Empty evidence or a nonprogressing collision fails closed.
-It copies the private ACM only upon a shallow-contact retry. Common collision-
-free checks do not acquire a new whole-ACM copy.
+The native helper installs conditional predicates only for eligible shallow
+pairs and reruns the check so the backend can discover other contacts,
+including deeper contacts on the same pair. Empty evidence or a retry
+that makes no progress fails closed.
+The private scene installer clears stale conditional link–link allowances
+and preserves approved assembly exemptions.
 
 ## Deliberately distinct rules
 

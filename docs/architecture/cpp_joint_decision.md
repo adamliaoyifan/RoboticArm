@@ -175,9 +175,14 @@ the cycle. See [simulation policy](live_decision.md#vertical-policy).
 
 Submitted scenes fail closed on stale identities, malformed ACMs, any blanket
 tool/arm explicit or default allowance, and duplicate world/attachment IDs.
-All 24 movable tool–base/link1..5 pairs retain signed minimum distance >=0 m;
-planning states reserve at least 2 mm (the default). Other collision decisions retain P0-A's canonical
-contact policy and fixed-assembly exemptions. No online ACM repair is allowed.
+The [collision policy](collision_policy.md) rejects any reported robot
+link–link contact, even at zero depth, across all 34 checked S20 pairs in
+simulation and hardware validation. The 14 fixed tool assembly exemptions
+remain in force. The 1 mm numerical allowance for world and attached-body
+contacts cannot authorize self-contact through a signed distance receipt
+or a support declaration. All 24 movable tool–base/link1..5 pairs also
+retain a signed minimum distance >=0 m. Planning states reserve at least
+2 mm (the default). No online ACM repair is allowed.
 Online timed-sample distance queries use FCL's distance threshold to prove a
 signed lower bound. Their receipt explicitly says `raw_signed_lower_bound`;
 only the independent exhaustive-distance audit reports a global raw minimum.

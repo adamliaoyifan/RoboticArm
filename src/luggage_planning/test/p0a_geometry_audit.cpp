@@ -22,6 +22,10 @@ struct Measurement { double minimum=std::numeric_limits<double>::infinity(); dou
 void measure(const planning_scene::PlanningScene& scene, const moveit::core::RobotState& state,
              const std::vector<Pair>& pairs, std::map<Pair, Measurement>& measurements) {
   collision_detection::AllowedCollisionMatrix acm(scene.getRobotModel()->getLinkModelNamesWithCollisionGeometry(), true);
+  // This independent audit measures robot links only, including on loaded legs.
+  std::vector<const moveit::core::AttachedBody*> bodies;
+  state.getAttachedBodies(bodies);
+  for (const auto* body : bodies) acm.setDefaultEntry(body->getName(), true);
   for (const auto& pair : pairs) acm.setEntry(pair.first,pair.second,false);
   collision_detection::CollisionRequest query;
   query.contacts=true; query.max_contacts=100000; query.max_contacts_per_pair=10000;
@@ -30,7 +34,7 @@ void measure(const planning_scene::PlanningScene& scene, const moveit::core::Rob
   if (result.contact_count>=query.max_contacts || (result.collision && result.contacts.empty()))
     throw std::runtime_error("INCOMPLETE_CONTACT_EVIDENCE");
   for (const auto& [pair, contacts] : result.contacts) {
-    if (contacts.size()>=query.max_contacts_per_pair) throw std::runtime_error("TRUNCATED_PAIR_CONTACTS");
+    if (contacts.empty() || contacts.size()>=query.max_contacts_per_pair) throw std::runtime_error("INCOMPLETE_PAIR_CONTACTS");
     auto& value=measurements.at(pairKey(pair.first,pair.second));
     bool rejected=false;
     for (const auto& contact : contacts) {
@@ -63,8 +67,18 @@ int main(int argc, char** argv) {
     for(size_t a=0;a<4;++a) for(size_t b=a+1;b<4;++b)
       pairs.push_back(pairKey(luggage_planning::kToolCollisionLinks[a],luggage_planning::kToolCollisionLinks[b]));
   } else if(std::string(argv[1])=="route") {
-    for(const auto* tool:luggage_planning::kToolCollisionLinks)
-      for(const auto* arm:luggage_planning::kMovingArmCollisionLinks) pairs.push_back(pairKey(tool,arm));
+    // Use the approved SRDF, independent of any per-leg scene overrides.
+    const collision_detection::AllowedCollisionMatrix approved(*srdf);
+    const auto& links = model->getLinkModelNamesWithCollisionGeometry();
+    for (size_t i = 0; i < links.size(); ++i) {
+      for (size_t j = 0; j < i; ++j) {
+        collision_detection::AllowedCollision::Type type;
+        if (approved.getAllowedCollision(links[i], links[j], type) &&
+            type == collision_detection::AllowedCollision::ALWAYS) continue;
+        pairs.push_back(pairKey(links[i], links[j]));
+      }
+    }
+    if (pairs.size() != 34) throw std::runtime_error("S20_CHECKED_PAIR_COUNT");
   } else throw std::runtime_error("MODE_INVALID");
   std::map<Pair,Measurement> measurements;
   for(const auto& pair:pairs) {
@@ -99,7 +113,7 @@ int main(int argc, char** argv) {
     if(!first) output<<','; first=false; rejected+=value.rejected;
     output<<"{\"first\":"<<std::quoted(pair.first)<<",\"second\":"<<std::quoted(pair.second)<<",\"minimum_signed_distance_m\":";
     if(std::isfinite(value.minimum)) output<<value.minimum; else output<<"null";
-    output<<",\"maximum_raw_depth_m\":"<<value.maximum_depth<<",\"raw_collision_samples\":"<<value.raw<<",\"above_tolerance_samples\":"<<value.rejected<<'}';
+    output<<",\"maximum_raw_depth_m\":"<<value.maximum_depth<<",\"raw_collision_samples\":"<<value.raw<<",\"rejected_contact_samples\":"<<value.rejected<<'}';
   }
   output<<"],\"policy_collision_pair_samples\":"<<rejected<<"}\n";
  } catch(const std::exception& e) {std::cerr<<e.what()<<'\n'; return 1;}
