@@ -17,12 +17,12 @@ inline void requireToolArmSelfCollisionChecked(const planning_scene::PlanningSce
       const bool explicit_pair = acm.getEntry(tool, arm, entry);
       const bool default_tool = acm.getDefaultEntry(tool, tool_default);
       const bool default_arm = acm.getDefaultEntry(arm, arm_default);
-      const auto always = collision_detection::AllowedCollision::ALWAYS;
-      // CONDITIONAL is the later-installed 1 mm predicate, not a blanket exemption.
-      if ((explicit_pair && entry == always) ||
-          (!explicit_pair && ((default_tool && tool_default == always) ||
-                              (default_arm && arm_default == always))) ||
-          (acm.getAllowedCollision(tool, arm, effective) && effective == always))
+      // Mandatory self checks cannot depend on a contact predicate.
+      const auto never = collision_detection::AllowedCollision::NEVER;
+      if ((explicit_pair && entry != never) ||
+          (!explicit_pair && ((default_tool && tool_default != never) ||
+                              (default_arm && arm_default != never))) ||
+          (acm.getAllowedCollision(tool, arm, effective) && effective != never))
         throw std::invalid_argument(std::string("TOOL_ARM_ACM_EXEMPTION_FORBIDDEN:") + tool + "/" + arm);
     }
   }

@@ -80,10 +80,11 @@ RouteContact contact_from(const collision_detection::Contact &contact,
 bool is_support_pair(const collision_detection::Contact &contact,
                      const std::string &payload_id,
                      const std::string &support_id) {
-  return (contact.body_name_1 == payload_id &&
-          contact.body_name_2 == support_id) ||
-         (contact.body_name_1 == support_id &&
-          contact.body_name_2 == payload_id);
+  using namespace collision_detection::BodyTypes;
+  return (contact.body_type_1 == ROBOT_ATTACHED && contact.body_name_1 == payload_id &&
+          contact.body_type_2 == WORLD_OBJECT && contact.body_name_2 == support_id) ||
+         (contact.body_type_2 == ROBOT_ATTACHED && contact.body_name_2 == payload_id &&
+          contact.body_type_1 == WORLD_OBJECT && contact.body_name_1 == support_id);
 }
 
 std::string sha256_hex(const std::string &material) {
@@ -376,15 +377,22 @@ private:
     const size_t n_joints = names.size();
     const size_t n_samples = leg.n_samples;
 
-    // distance ACM: the declared support pair is exempt from the
-    // measured distance (legal zero clearance must not masquerade as a
-    // positive distance or fail the leg); the collision pass keeps it
-    // checked so its contacts are still reported.
-    collision_detection::AllowedCollisionMatrix distance_acm =
-        scene->getAllowedCollisionMatrix();
-    auto collision_acm=scene->getAllowedCollisionMatrix();
-    const bool has_support =
-        !leg.support_payload_id.empty() && !leg.support_object_id.empty();
+    // ACM entries are keyed by name alone. Verify both roles before
+    // granting a support exception in either the distance or collision pass.
+    const auto& payload = leg.support_payload_id;
+    const auto& support = leg.support_object_id;
+    const bool has_support = !payload.empty() || !support.empty();
+    if (has_support &&
+        (payload.empty() || support.empty() || payload == support ||
+         model_->hasLinkModel(payload) || model_->hasLinkModel(support) ||
+         !scene->getCurrentState().hasAttachedBody(payload) || scene->getWorld()->hasObject(payload) ||
+         !scene->getWorld()->hasObject(support) || scene->getCurrentState().hasAttachedBody(support))) {
+      result.reason = "PICKUP_SUPPORT_CONTRACT";
+      result.detail = "support requires an attached payload and a distinct world object";
+      return finish_leg();
+    }
+    auto distance_acm = scene->getAllowedCollisionMatrix();
+    auto collision_acm = scene->getAllowedCollisionMatrix();
     std::unique_ptr<luggage_planning::PickupDeparture> departure;
     if (!leg.pickup_departure.support_object_id.empty()) {
       try {
@@ -695,37 +703,19 @@ private:
       luggage_planning::checkCollisionWithTolerance(*scene, collision_request, collision_result, state, collision_acm);
       collision_ns += elapsed_ns(collision_started);
       if (collision_result.collision) {
-        // Use the already filtered result: a raw bounded second query could
-        // hide a deep contact behind many tolerated shallow contacts.
-        const auto& contact_result = collision_result;
-        bool forbidden = contact_result.contacts.empty();
-        for (const auto &item : contact_result.contacts) {
-          for (const auto &contact : item.second) {
-            if (has_support && !departure &&
-                is_support_pair(contact, leg.support_payload_id,
-                                leg.support_object_id)) {
-              result.support_contacts.push_back(
-                  contact_from(contact, static_cast<uint32_t>(i)));
-            } else if (!luggage_planning::numericalContactAllowed(contact)) {
-              forbidden = true;
-              if (result.contacts.size() < 32) {
-                result.contacts.push_back(
-                    contact_from(contact, static_cast<uint32_t>(i)));
-              }
-            }
+        // The main pass already excludes the designated support when
+        // permitted. A failed retry (even with missing evidence) is final.
+        result.reason = "COLLISION";
+        result.first_invalid_sample = static_cast<uint32_t>(i);
+        for (const auto& item : collision_result.contacts) {
+          for (const auto& contact : item.second) {
+            if (result.contacts.size() >= 32) break;
+            result.contacts.push_back(contact_from(contact, result.first_invalid_sample));
+            result.detail += contact.body_name_1 + "/" + contact.body_name_2 + " ";
           }
         }
-        if (forbidden) {
-          result.reason = "COLLISION";
-          std::string bodies;
-          for (const auto &contact : result.contacts) {
-            bodies += contact.body_1 + "/" + contact.body_2 + " ";
-          }
-          result.detail = bodies + "at sample " + std::to_string(i);
-          result.first_invalid_sample = static_cast<uint32_t>(i);
-          result.leg_time_ns = elapsed_ns(leg_start);
-          return finish_leg();
-        }
+        result.detail += "at sample " + std::to_string(i);
+        return finish_leg();
       }
 
       if (has_support && (!departure || departure_overlap)) {
@@ -739,9 +729,24 @@ private:
         const auto support_started=std::chrono::steady_clock::now();
         scene->checkCollision(support_request,support_result,state,support_acm);
         collision_ns+=elapsed_ns(support_started);
-        for (const auto& item:support_result.contacts) for (const auto& contact:item.second)
-          if (is_support_pair(contact,leg.support_payload_id,leg.support_object_id))
-            result.support_contacts.push_back(contact_from(contact,static_cast<uint32_t>(i)));
+        if (support_result.collision && support_result.contacts.empty()) {
+          result.reason = "PICKUP_SUPPORT_CONTRACT";
+          result.detail = "missing support contact evidence";
+          result.first_invalid_sample = static_cast<uint32_t>(i);
+          return finish_leg();
+        }
+        for (const auto& item : support_result.contacts) {
+          for (const auto& contact : item.second) {
+            if (!is_support_pair(contact, payload, support) ||
+                !std::isfinite(contact.depth) || contact.depth < 0.) {
+              result.reason = "PICKUP_SUPPORT_CONTRACT";
+              result.detail = "invalid support contact evidence";
+              result.first_invalid_sample = static_cast<uint32_t>(i);
+              return finish_leg();
+            }
+            result.support_contacts.push_back(contact_from(contact, static_cast<uint32_t>(i)));
+          }
+        }
       }
 
       // measured minimum distance (exempt pairs excluded), at the

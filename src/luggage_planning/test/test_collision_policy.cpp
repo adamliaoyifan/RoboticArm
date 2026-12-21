@@ -7,14 +7,37 @@
 void require(bool b, const char* why) { if (!b) throw std::runtime_error(why); }
 int main() {
  try {
-  collision_detection::Contact c;
-  for (double depth : {0., 1e-8, .000999, .001}) {
-    c.depth=depth; require(luggage_planning::numericalContactAllowed(c), "allowed numerical depth");
+  using namespace collision_detection::BodyTypes;
+  collision_detection::Contact c{};
+  c.body_name_1 = "a";
+  c.body_name_2 = "b";
+  for (auto first : {ROBOT_LINK, ROBOT_ATTACHED, WORLD_OBJECT}) {
+    for (auto second : {ROBOT_LINK, ROBOT_ATTACHED, WORLD_OBJECT}) {
+      c.body_type_1 = first;
+      c.body_type_2 = second;
+      const bool eligible = first != second || first == ROBOT_ATTACHED;
+      for (double depth : {0., 1e-8, .0005, .00064, .000999, .001}) {
+        c.depth = depth;
+        require(luggage_planning::numericalContactAllowed(c) == eligible, "incorrect body pair policy");
+      }
+      for (double depth : {-.001, .001001, std::numeric_limits<double>::infinity(),
+                           std::numeric_limits<double>::quiet_NaN()}) {
+        c.depth = depth;
+        require(!luggage_planning::numericalContactAllowed(c), "invalid/deep depth refused");
+      }
+    }
   }
-  for (double depth : {-.001, .001001, std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()}) {
-    c.depth=depth; require(!luggage_planning::numericalContactAllowed(c), "invalid/deep depth refused");
-  }
-  const std::string xml=R"(<robot name="control"><link name="world"/><link name="body"><collision><geometry><box size="0.2 0.2 0.2"/></geometry></collision></link><joint name="slide" type="prismatic"><parent link="world"/><child link="body"/><axis xyz="1 0 0"/><limit lower="-2" upper="2" effort="1" velocity="1"/></joint></robot>)";
+  c.body_type_1 = ROBOT_ATTACHED;
+  c.body_type_2 = static_cast<collision_detection::BodyType>(3);
+  c.depth = 0.;
+  require(!luggage_planning::numericalContactAllowed(c), "unknown body type refused");
+  const std::string xml=R"(<robot name="control"><link name="world"/>
+    <link name="body"><collision><geometry><box size="0.2 0.2 0.2"/></geometry></collision></link>
+    <joint name="slide" type="prismatic"><parent link="world"/><child link="body"/>
+    <axis xyz="1 0 0"/><limit lower="-2" upper="2" effort="1" velocity="1"/></joint>
+    <link name="guard"><collision><geometry><box size="0.2 0.2 0.2"/></geometry></collision></link>
+    <joint name="mount" type="fixed"><parent link="world"/><child link="guard"/>
+    <origin xyz="-0.5 0 0"/></joint></robot>)";
   auto urdf=urdf::parseURDF(xml); auto srdf=std::make_shared<srdf::Model>();
   require(srdf->initString(*urdf,"<robot name='control'/>"),"SRDF");
   auto model=std::make_shared<moveit::core::RobotModel>(urdf,srdf);
@@ -59,6 +82,53 @@ int main() {
   collision_detection::CollisionResult raw_result;
   scene.checkCollision(raw_request,raw_result,scene.getCurrentState());
   require(!raw_result.collision,"legacy raw checker uses the same policy");
+  auto& state = scene.getCurrentStateNonConst();
+  auto& acm = scene.getAllowedCollisionMatrixNonConst();
+  state.setVariablePosition("slide", -.30064);
+  state.update();
+  require(collision(), "0.64 mm link contact must fail");
+  collision_detection::DecideContactFn legacy = [](collision_detection::Contact& contact) {
+    return contact.depth <= .001;
+  };
+  acm.setEntry("body", "guard", legacy);
+  require(collision(), "legacy predicate must not hide link contact");
+  collision_detection::AllowedCollision::Type type;
+  require(acm.getEntry("guard", "body", type) && type == collision_detection::AllowedCollision::CONDITIONAL,
+          "sample checks must not mutate scene ACM");
+  luggage_planning::installContactTolerance(scene);
+  require(acm.getAllowedCollision("guard", "body", type) && type == collision_detection::AllowedCollision::NEVER,
+          "legacy scene must clear link predicate");
+  raw_result.clear();
+  scene.checkCollision(raw_request, raw_result, state);
+  require(raw_result.collision, "raw pipeline cannot waive self-contact");
+  acm.setEntry("guard", "body", true);
+  luggage_planning::installContactTolerance(scene);
+  require(!collision(), "approved assembly pair must stay exempt");
+
+  for (const auto& id : {"payload", "other"}) {
+    Eigen::Isometry3d pose = Eigen::Isometry3d::Identity();
+    pose.translation().y() = id == std::string("payload") ? 1. : 2.;
+    state.attachBody(id, pose, {std::make_shared<shapes::Box>(.1,.1,.1)},
+                     {Eigen::Isometry3d::Identity()}, std::set<std::string>{}, "body");
+  }
+  state.update();
+  luggage_planning::installContactTolerance(scene);
+  auto check_predicate = [&](const char* a, const char* b, collision_detection::BodyType first,
+                             collision_detection::BodyType second) {
+    collision_detection::DecideContactFn predicate;
+    require(acm.getAllowedCollision(a, b, predicate) && predicate, "missing numerical predicate");
+    c.body_name_1 = a; c.body_name_2 = b;
+    c.body_type_1 = first; c.body_type_2 = second; c.depth = .001;
+    require(predicate(c), "legacy shallow contact");
+    c.depth = .001001;
+    require(!predicate(c), "legacy deep contact");
+    c.body_type_1 = c.body_type_2 = ROBOT_LINK; c.depth = 0.;
+    require(!predicate(c), "conditional predicate must never allow link contact");
+  };
+  check_predicate("body", "shallow_only", ROBOT_LINK, WORLD_OBJECT);
+  check_predicate("payload", "shallow_only", ROBOT_ATTACHED, WORLD_OBJECT);
+  check_predicate("payload", "guard", ROBOT_ATTACHED, ROBOT_LINK);
+  check_predicate("other", "payload", ROBOT_ATTACHED, ROBOT_ATTACHED);
   // Unknown evidence must never become a clearance result.
   collision_detection::AllowedCollisionMatrix empty;
   collision_detection::CollisionResult missing;
@@ -67,6 +137,30 @@ int main() {
     r.collision=true;
   },raw_request,missing,empty);
   require(missing.collision,"missing contacts fail closed");
+  // A bounded first query sees only a shallow world contact. The retry
+  // must still report a zero-depth self-contact even with a one-contact cap.
+  int calls = 0;
+  luggage_planning::checkWithContactTolerance([&](const auto&, auto& result, const auto& matrix) {
+    result.collision = true;
+    result.contact_count = 1;
+    c.body_type_1 = ROBOT_LINK;
+    c.body_name_1 = "body";
+    if (++calls == 1) {
+      c.body_name_2 = "world_box";
+      c.body_type_2 = WORLD_OBJECT;
+      c.depth = .001;
+    } else {
+      collision_detection::DecideContactFn allowed;
+      require(matrix.getAllowedCollision("body", "world_box", allowed) && allowed(c),
+              "retry did not filter eligible shallow pair");
+      c.body_name_2 = "guard";
+      c.body_type_2 = ROBOT_LINK;
+      c.depth = 0.;
+    }
+    result.contacts[{c.body_name_1, c.body_name_2}].push_back(c);
+  }, raw_request, missing, empty);
+  require(calls == 2 && missing.collision && missing.contacts.count({"body", "guard"}),
+          "shallow world retry hid zero-depth self-contact");
   std::cout<<"collision policy controls passed\n";
  } catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }
