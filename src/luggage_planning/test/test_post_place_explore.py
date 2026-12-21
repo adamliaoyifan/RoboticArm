@@ -1,8 +1,10 @@
 """Post-view adoption requires new source acquisition, not predicted FOV gain."""
+import json
 from types import SimpleNamespace as NS
 import time
 import numpy as np
 import pytest
+from luggage_planning.joint_operation.motion import MotionOutcome
 from luggage_planning.joint_operation.post_place_explore import PostPlaceExplorer
 from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.geometry.interior_view_scorer import CameraIntrinsics
@@ -156,7 +158,7 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
         return pose
 
     knots = [NS(positions=(h,) * 6) for h in (.9, 1., 1.1, 1.2, 1.3)]
-    records, motion, checkpoints = [], [], []
+    records, checkpoints = [], []
     ports = NS(
         released=True, release_stamp_ns=1, deadline=time.monotonic() + 10,
         cancelled=lambda: False, container=identity, revision='scene', snapshot=NS(scene_cdr=b'pin', scene_content_hash='scene'),
@@ -196,7 +198,11 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
     explorer.checkpoint = lambda stage: checkpoints.append(stage)
     explorer.settled = lambda: 10
     explorer.record = lambda name, data: records.append(name)
-    explorer.move = lambda leg, spans: motion.append(leg) or True
+    explorer.refresh_attempts = 1
+    explorer.postprocessor = None
+    ports.model.model_sha256 = 'model'
+    explorer._certificates = lambda leg, deadline: ('native', 'clearance')
+    explorer.motion = NS(execute_observation=lambda *a, **kw: MotionOutcome(True, True, True, 'ok'))
     monkeypatch.setattr(module.time, 'monotonic', lambda: 0.)
     monkeypatch.setattr(module, 'projected_missing_mask_lidar', mask)
     monkeypatch.setattr(module, 'generate_interior_downward_views', lambda config: [
@@ -205,6 +211,37 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
         dict(name='interior_other', valid_geometry=True, camera_xyz=(0., 0., 2.5),
              orientation_quat=(1., 0., 0., 0.))])
     return explorer, checkpoints
+
+
+@pytest.mark.parametrize('all_refused', [False, True])
+def test_winding_refusal_preserves_measured_view_budget(monkeypatch, all_refused):
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    explorer.ports.deadline = 300.
+    explorer.max_views = 1
+    records = []
+    explorer.record = lambda name, data: records.append((name, json.loads(data)))
+
+    def connect(snapshot, start, goal, **kwargs):
+        winding = (start, (4.,) + (0.,)*5, goal)
+        positions = winding if all_refused or not checkpoints else (start, goal)
+        return NS(success=True, positions=positions, constraint_spans=())
+
+    explorer.connection.connect = connect
+    initial = NS(source=source(5), accepted=False, matched=35, missing=440)
+    accepted = NS(source=source(11), accepted=True, matched=400, missing=75)
+    explorer.ports.capture = snapshots(accepted)
+    if all_refused:
+        with pytest.raises(ValueError, match='BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'):
+            explorer.observe(initial, 2)
+        assert len(checkpoints) == 3
+    else:
+        assert explorer.observe(initial, 2) is accepted
+        assert checkpoints == ['post_place_explore:carry_lidar_0', 'post_place_explore:interior_probe']
+    refusals = [r for name, r in records if name == 'explore_candidate_refused.json']
+    assert len(refusals) == (3 if all_refused else 1)
+    assert all(r['reason'] == 'EXPLORATION_EXCESSIVE_JOINT_TRAVEL' and r['minimum_m'] is None
+               for r in refusals)
+    assert records[-1][1]['executed_views'] == (0 if all_refused else 1)
 
 
 def test_configured_views_resume_after_a_measured_carry_view(monkeypatch):
@@ -336,7 +373,6 @@ def test_partial_wrist_observation_needs_more_measured_evidence(monkeypatch):
 
 
 def test_per_candidate_connection_deadline_refuses_candidate_and_continues(monkeypatch):
-    import json
     explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
     refusals = []
     orig_record = explorer.record
@@ -363,7 +399,6 @@ def test_per_candidate_connection_deadline_refuses_candidate_and_continues(monke
 
 
 def test_per_seed_ik_deadline_cap_refuses_seed_and_continues(monkeypatch):
-    import json
     explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
     refusals = []
     orig_record = explorer.record
