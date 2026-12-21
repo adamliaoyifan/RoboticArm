@@ -792,6 +792,14 @@ also requires a continuous clearance proof against its pinned static triangles
 for the timed path, including any optimized replacement. A refused proposal
 can yield to another view. Any submitted motion failure ends exploration.
 
+After optional postprocessing and on every source refresh, check the selected
+timed observation path before dispatch. Require at least two knots with finite
+joint positions and strictly increasing, nonnegative times from start. Limit
+duration to 60 s. For each joint, use raw angles without wrapping and limit
+each absolute step to 5.5 rad, the full range to 6 rad and the sum of absolute
+steps to 7.5 rad. Record a trajectory quality refusal separately from geometric
+clearance and try the next bounded proposal without spending a measured view.
+
 Before dispatch, the motion owner checks the exact timed knots and native
 request and response. Changed valid sources require a new full check.
 Unresolved motion retains ownership. Each view needs its own evidence and
