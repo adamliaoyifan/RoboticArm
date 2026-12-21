@@ -1,13 +1,18 @@
 from dataclasses import replace
+import gzip
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import subprocess
 import time
+import zlib
 
+from accept_simulation import check_startup, check_stream, read, require
+from simulation_receipt import adjudicate, begin_run, digest
+from simulation_verdict import mode_of
 from luggage_newton import inputs
-from simulation_receipt import adjudicate, begin_run
-from luggage_newton.assets import SCHEMA, require_release
+from luggage_newton.assets import SCHEMA, require_release, verify_recorded_release
 from luggage_newton.session import exclusive_world
 from luggage_sim_runtime.supervision import SessionBudget, failure_cause, run_driver, driver_facts
 
@@ -97,20 +102,331 @@ def supervise_operation(launch, folder, args, env, budget, survey, manifest, rec
         (folder/'driver_terminal').touch()
 
 
+def _rows(path):
+    with path.open() as stream:
+        for line in stream:
+            row = json.loads(line)
+            require(isinstance(row, dict), 'INVALID_TRACE:' + path.name)
+            yield row
+
+
+def _payload(folder, record):
+    name = record['file']
+    path = folder/name
+    require(not Path(name).is_absolute() and path.parent in (folder, folder/'reference')
+            and not path.is_symlink()
+            and not path.parent.is_symlink(), 'CAPTURE_PATH')
+    raw = path.read_bytes()
+    if name.endswith('.gz'):
+        require(record['encoding'] == 'gzip' and len(raw) == record['stored_bytes']
+                and sha256(raw).hexdigest() == record['stored_sha256'], 'STORED_CAPTURE:' + name)
+        raw = gzip.decompress(raw)
+    require(raw and len(raw) == record['bytes'] and sha256(raw).hexdigest() == record['sha256'],
+            'CAPTURE_DIGEST:' + name)
+    if name.endswith(('.json.gz', '.json.cdr')):
+        json.loads(raw)
+    return raw
+
+
+def _check_observer(folder, post=None):
+    from luggage_sim_runtime.sensor_window_progress import FAILURE_SENSOR_TOPICS, POST_SECONDS, SensorWindowProgress
+
+    summary = read(folder/'summary.json')
+    index = folder/'index.jsonl'
+    require(summary['complete'] is True and summary['immutable'] is True
+            and summary['dropped_records'] == summary['pending_records'] == 0
+            and summary['writer_error'] is None and summary['writer_active'] is False
+            and index.stat().st_size == summary['index_bytes'] > 0, 'OBSERVER_INCOMPLETE')
+    progress = SensorWindowProgress()
+    with (folder/'cdr.gzblocks').open('rb') as stream:
+        for row in _rows(index):
+            require(stream.tell() == row['offset'], 'OBSERVER_OFFSET')
+            raw = gzip.decompress(stream.read(row['stored_bytes']))
+            require(len(raw) == row['raw_bytes'] > 0 and sha256(raw).hexdigest() == row['sha256'],
+                    'OBSERVER_DIGEST')
+            progress.add(row['topic'], row['source_stamp_ns'])
+        require(stream.tell() == summary['stored_bytes'] and not stream.read(1), 'OBSERVER_SIZE')
+    if post is not None:
+        progress.clock(post['latest_clock_ns'])
+        require(not post['clock_reset'] and not post['clock_missing'] and not post['history_overflow']
+                and all(post['topics'][t]['complete'] is True for t in FAILURE_SENSOR_TOPICS)
+                and post['end_ns'] - post['start_ns'] == int(POST_SECONDS * 1e9)
+                and progress.coverage(post['start_ns'], post['end_ns'])['complete'],
+                'FAILURE_WINDOW_INCOMPLETE')
+
+
+def _check_execution(folder, goal, reply):
+    from action_msgs.msg import GoalStatus
+    from luggage_msgs.action import ExecuteJointOperationV2
+    from rclpy.serialization import deserialize_message
+
+    result = reply.result
+    status = GoalStatus.STATUS_SUCCEEDED if result.success else GoalStatus.STATUS_ABORTED
+    journal = read(folder/'manifest.json')
+    require(journal['motion_owned'] is False and journal['may_have_payload'] is False
+            and result.motion_terminal and not result.may_have_payload
+            and journal['phase'] == result.outcome == ('COMPLETE' if result.success else 'STOPPED')
+            and reply.status == status, 'UNRESOLVED_EXECUTION')
+    records = journal['records']
+    require(records[0]['file'].endswith('_execute_goal.gz')
+            and records[-1]['file'].endswith('_execute_result.gz')
+            and sum(r['stored_bytes'] for r in records) == journal['bytes'], 'EXECUTION_INVENTORY')
+    for number, row in enumerate(records):
+        require(row['file'].startswith(f'{number:05d}_'), 'EXECUTION_SEQUENCE')
+        raw = _payload(folder, row)
+        if number == 0:
+            require(deserialize_message(raw, ExecuteJointOperationV2.Goal) == goal, 'EXECUTION_GOAL')
+        if number == len(records) - 1:
+            require(deserialize_message(raw, ExecuteJointOperationV2.Result) == result, 'EXECUTION_RESULT')
+
+
+def _check_prepare(runtime, cycle, pickup, boundaries):
+    from luggage_msgs.srv import PrepareJointOperationV2 as Prepare
+    from rclpy.serialization import deserialize_message
+
+    driver = runtime/'driver'
+    req, res = cycle['prepare_records']
+    request = deserialize_message((driver/req).read_bytes(), Prepare.Request)
+    response = deserialize_message((driver/res).read_bytes(), Prepare.Response)
+    (start, sent), (end, received) = boundaries
+    prepared = deserialize_message(received, Prepare.Response)
+    # The server appends timing to the response after journaling it.
+    require((start, end) == ('prepare_request', 'prepare_response')
+            and deserialize_message(sent, Prepare.Request) == request
+            and (prepared.success, prepared.reason, prepared.plan) ==
+                (response.success, response.reason, response.plan), 'PREPARE_HANDOFF')
+    rid = request.request_id
+    trace = 'prepare_trace.json' if cycle['index'] == 1 else f'prepare_trace_{rid}.json'
+    require(rid and '/' not in rid and read(driver/trace) == json.loads(response.trace_json)
+            and request.generation == pickup['arrival']['generation']
+            and request.observation_id == pickup['domain'], 'CYCLE_IDENTITY')
+    cpp = runtime/'prepare/cpp'/sha256(rid.encode()).hexdigest()
+    identity = read(cpp/'identity.json')['operation']
+    frozen = read(cpp/'input.json')
+    decision = read(cpp/'result.json')
+    require(identity['request_id'] == frozen['request_id'] == rid
+            and identity['observation_id'] == request.observation_id
+            and identity['box_id'] == pickup['arrival']['model_name']
+            and digest(cpp/'scene.cdr') == frozen['scene_sha256']
+            and decision['complete'] is response.success, 'DECISION_BINDING')
+    if not response.success:
+        require(cycle['reason'] == 'RuntimeError:PREPARE:' + response.reason
+                and response.reason == 'CPP_DECISION_REFUSED:' + decision['reason']
+                and not cycle.get('execute_records'), 'PREPARE_REFUSAL')
+        return None
+    draft = (cpp/'draft.cdr').read_bytes()
+    require(response.plan.request_id == rid and sha256(draft).hexdigest() == decision['draft_sha256']
+            and sha256(draft + (cpp/'motion.cdr').read_bytes()).hexdigest()
+            == decision['draft_motion_sha256'], 'DECISION_DRAFT')
+    return response.plan
+
+
+def _check_cycles(runtime, facts, truth):
+    from luggage_msgs.action import ExecuteJointOperationV2 as Execute
+    from rclpy.serialization import deserialize_message
+    from verify_live_decision import EXECUTE_GOAL_RE, EXECUTE_RESULT_RE, PREPARE_REQUEST_RE, PREPARE_RESPONSE_RE
+
+    driver, prepare = runtime/'driver', runtime/'prepare'
+    cycles, boxes = facts['cycles'], facts['completed_boxes']
+    reason = facts['reason']
+    require(len(cycles) == len(boxes) + 1 and cycles[-1]['status'] == 'failed'
+            and cycles[-1]['reason'] == cycles[-1]['box_receipt']['reason'] == reason
+            and cycles[-1]['box_receipt']['disposition'] == 'FAULT'
+            and facts['arrival_ledger']['receipts'] == [c['box_receipt'] for c in cycles],
+            'REFUSAL_RECEIPT')
+    # A prepare refusal dispatches nothing. A stopped execution needs its own
+    # terminal action result even though it never produced a loaded-box receipt.
+    executions = len(boxes) + int(reason.startswith('RuntimeError:EXECUTE:'))
+    state = read(runtime/'operation_state.json')
+    require(state['active'] is None and len(list((runtime/'execution').iterdir())) == executions,
+            'EXECUTION_OWNERSHIP')
+    if boxes or state.get('cargo_transaction') is not None:
+        cargo = state['cargo_transaction']
+        require(cargo['controller_terminal'] is True and cargo['stage'] == 'scene_verified',
+                'CONTROLLER_OWNERSHIP')
+    expected = [name for c in cycles for name in c['prepare_records'] + c.get('execute_records', [])]
+    patterns = (PREPARE_REQUEST_RE, PREPARE_RESPONSE_RE, EXECUTE_GOAL_RE, EXECUTE_RESULT_RE)
+    require([r['file'] for r in facts['records'] if any(p.search(r['file']) for p in patterns)]
+            == expected, 'DRIVER_DISPATCH')
+    boundaries = []
+    for number, row in enumerate(_rows(prepare/'boundaries.jsonl'), 1):
+        require(row['file'] == f'{number:05d}.cdr.gz', 'PREPARE_SEQUENCE')
+        raw = _payload(prepare, row)
+        if row['boundary'] in ('prepare_request', 'prepare_response'):
+            boundaries.append((row['boundary'], raw))
+    require(len(boundaries) == 2 * len(cycles), 'PREPARE_INVENTORY')
+    plans = []
+    for i, (cycle, pickup) in enumerate(zip(cycles, truth, strict=True)):
+        receipt = cycle['box_receipt']
+        require(cycle['index'] == receipt['index'] == i + 1, 'CYCLE_SEQUENCE')
+        plan = _check_prepare(runtime, cycle, pickup, boundaries[2*i:2*i+2])
+        require((plan is not None) == (i < executions), 'DISPATCH_COUNT')
+        if plan is None:
+            continue
+        sent, received = cycle['execute_records']
+        goal = deserialize_message((driver/sent).read_bytes(), Execute.Goal)
+        reply = deserialize_message((driver/received).read_bytes(), Execute.Impl.GetResultService.Response)
+        key = plan.plan_digest
+        require(len(key) == 64 and key.isalnum() and key not in plans and goal.plan == plan
+                and reply.result.success == (i < len(boxes)), 'EXECUTION_HANDOFF')
+        plans.append(key)
+        execution, = (runtime/'execution').glob('*_' + key[:16])
+        _check_execution(execution, goal, reply)
+        if reply.result.success:
+            require(cycle['status'] == 'complete' and receipt['motion_terminal'] is True
+                    and receipt['empty_confirmed'] is True and boxes[i]['success'] is True
+                    and key == cycle['plan_digest'] == boxes[i]['plan_digest'] == receipt['receipt_id'],
+                    'COMPLETED_BOX')
+        else:
+            require(reason == 'RuntimeError:EXECUTE:STOPPED:' + reply.result.reason, 'STOP_REASON')
+    # The journal expires older plans by acquisition age.
+    used = [row['digest'] for row in state['used']]
+    require(bool(used) == bool(plans) and used == plans[-len(used):], 'TERMINAL_PLAN')
+
+
+def _check_world(folder, manifest, limit, arrivals, truth):
+    from luggage_description.operation_defaults import FrozenOperation
+    from luggage_newton.camera import exposure
+
+    hello = read(folder/'hello.json')
+    verify_recorded_release(manifest, hello)
+    FrozenOperation.restore(read(folder/'operation_profile.json'), manifest['operation_config_sha256'])
+    dt, epoch = hello['dt_ns'], hello['epoch']
+    require(dt == manifest['dt_ms'] * 1_000_000 and hello['bridge'] == manifest['pid']
+            and hello['release'] == manifest['release'] and hello['solver'] == manifest['engine']
+            and hello['bodies'] == manifest['box_count'] >= len(arrivals)
+            and hello['platform_sha256'] == digest(folder/'platform.json'), 'WORLD_IDENTITY')
+    require(arrivals == [dict(model_name=f'carryon_{epoch}_{i}', generation=i)
+                         for i in range(1, 2 * len(arrivals), 2)], 'ARRIVAL_IDENTITY')
+    initial = read(folder/'operation/arrival.json')
+    require(initial['model_name'] == arrivals[0]['model_name'] and initial['generation'] == 1,
+            'INITIAL_ARRIVAL')
+    entities = [(r['operation'], r['arrival']) for r in _rows(folder/'cycle_entities.jsonl')]
+    require(entities == [(op, a) for a in arrivals for op in ('spawn', 'finalize')][:-1],
+            'ARRIVAL_SEQUENCE')
+    switches = []
+    for event in _rows(folder/'vacuum.jsonl'):
+        switch = event['switch']
+        require(event['request'] and event['response'] and switch['seq'] == event['seq']
+                and switch['epoch'] == epoch and switch['sim_ns'] == event['seq'] * dt, 'VACUUM_BINDING')
+        switches.append((switch['operation'], switch['arrival']))
+    require(switches == [(op, a) for a in arrivals[:-1] for op in ('attach', 'release')], 'VACUUM_SEQUENCE')
+    pickups = {r['seq']: r for r in truth}
+    require(len(pickups) == len(truth), 'PICKUP_SEQUENCE')
+    camera = _rows(folder/'camera.jsonl')
+    count = active = 0
+    for count, row in enumerate(_rows(folder/'steps.jsonl'), 1):
+        stamp = count * dt
+        index = row['arrival']['generation'] // 2
+        require(row['epoch'] == epoch and row['seq'] == count and row['sim_ns'] == stamp
+                and index in (active, active + 1) and row['arrival'] == arrivals[index]
+                and len(row['bodies']) == manifest['box_count'] and len(row['q']) == 6
+                and row['bodies'][index] == row['pose'] + row['twist'], 'STEP_SEQUENCE')
+        active = index
+        if count in pickups:
+            pickup = pickups.pop(count)
+            require(pickup['epoch'] == epoch and pickup['sim_ns'] == stamp and pickup['pose'] == row['pose']
+                    and pickup['arrival'] == row['arrival'], 'PICKUP_STEP')
+        if exposure(stamp, dt):
+            frame = next(camera, None)
+            require(frame and frame['seq'] == count and frame['exposure_ns'] == stamp and frame['epoch'] == epoch
+                    and frame['arrival'] == row['arrival'] and frame['rgb_sha256'] and frame['depth_sha256'],
+                    'CAMERA_STEP')
+    require(not pickups and next(camera, None) is None and active == len(arrivals) - 1
+            and 0 < count == read(folder/'lidar_summary.json')['states'] <= limit
+            and row['mask'] == 'empty', 'WORLD_COUNT')
+    check_stream(folder, 'lidar', dict(manifest, steps=count))
+    return count
+
+
+def _saturation_refusal(manifest):
+    cause = manifest['first_failure']
+    return (mode_of(manifest) == 'environment_pickup_truth' and manifest.get('start_authorized') is True
+            and cause.get('stage') == 'driver' and cause.get('detail') in (
+                'RuntimeError:PREPARE:CPP_DECISION_REFUSED:SEARCH_DEADLINE',
+                'RuntimeError:PREPARE:CPP_DECISION_REFUSED:NO_CERTIFIED_PLAN_IN_BOUNDED_CANDIDATES',
+                'RuntimeError:EXECUTE:STOPPED:SETTLED_BOX_ADMISSION_REFUSED',
+                'RuntimeError:EXECUTE:STOPPED:BOUND_NATIVE_ADMISSION_REQUIRED'))
+
+
+def validate_saturation_capture(folder, manifest, limit, pidfile):
+    """Check a closed truth-pickup run before sealing. Return the actual step count."""
+    require(_saturation_refusal(manifest), 'NOT_SATURATION_REFUSAL')
+    cause = manifest['first_failure']
+    require(manifest['exit_code'] == manifest['backend_exit_code'] == manifest['teardown_exit_code'] == 0
+            and manifest['missing'] == manifest['residuals_after'] == [] and not pidfile.exists()
+            and not manifest.get('teardown_error') and 'failure' not in manifest
+            and not (folder/'failure.json').exists() and (folder/'driver_terminal').is_file()
+            and all((folder/name).stat().st_size > 0 for name in ('launch.log', 'teardown.log', 'operation/driver.log')),
+            'SESSION_INCOMPLETE')
+    runtime = folder/'operation'
+    driver = runtime/'driver'
+    client = manifest['driver']
+    facts = read(driver/'manifest.json')
+    require(client['wait_stop_reason'] == 'client_exit' and client['exit_code'] == 1
+            and 'cancel_monotonic_s' not in client and 'stop_timeout' not in client
+            and client['ready_monotonic_s'] <= client['terminal_monotonic_s'] <= manifest['cleanup_monotonic_s']
+            and facts['capture_complete'] is True and facts['replay_possible'] is True
+            and facts['latest_boundary_capture_errors'] == [] and facts['size_source'] == manifest['size_source']
+            and facts['reason'] == cause['detail'] and facts['outcome'] == 'INCOMPLETE'
+            and cause['code'] == manifest['operation']['status']
+            and manifest['operation'] == read(folder/'operation.json') == driver_facts(facts, 1, start=True),
+            'DRIVER_INCOMPLETE')
+    require(read(folder/'startup_admission.json') == manifest['startup_admission']
+            and manifest['startup_admission']['ok'] is True, 'STARTUP_ADMISSION')
+    readiness = read(folder/check_startup(folder, manifest, newton=True, ready=False))
+    require(readiness['ready_monotonic_s'] == client['ready_monotonic_s']
+            and readiness['controllers']['probe'] == manifest['startup_admission']['probe'], 'STARTUP_BINDING')
+    require({r['file'] for r in facts['records']} ==
+            {str(p.relative_to(driver)) for p in driver.rglob('*.cdr')}, 'DRIVER_INVENTORY')
+    post = facts['failure_post_capture']
+    waits = []
+    for number, record in enumerate(facts['records']):
+        name = record['file']
+        require(Path(name).name.startswith(f'{number:04d}_'), 'DRIVER_RECORD_SEQUENCE')
+        raw = _payload(driver, record)
+        if name.endswith('_failure_capture_wait.json.cdr'):
+            waits.append(json.loads(raw))
+    require(waits == [post] and post['complete'] is True, 'FAILURE_CAPTURE_RECEIPT')
+    arrivals = [dict(model_name=c['pickup_identity']['model_name'],
+                     generation=c['pickup_identity']['expected_generation']) for c in facts['cycles']]
+    truth = list(_rows(folder/'truth_pickup.jsonl'))
+    require([r['arrival'] for r in truth] == arrivals, 'PICKUP_COUNT')
+    _check_cycles(runtime, facts, truth)
+    for index in range(1, len(arrivals)+1):
+        window = driver/('observer_failure' if index == 1 else f'observer_box{index}')
+        _check_observer(window, post if index == len(arrivals) else None)
+        if index < len(arrivals):
+            _check_observer(window.with_name(window.name+'_terminal'))
+    return _check_world(folder, manifest, limit, arrivals, truth)
+
+
 def finish_run(folder, manifest, complete, limit, pidfile):
+    manifest.update(capture_complete=False, replay_possible=False)
     if (folder/'lidar_frames.jsonl').exists():
         from chain_execution import lidar_profile
-        manifest.update(lidar_profile(folder))
+        try:
+            manifest.update(lidar_profile(folder))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            manifest['missing'].append('invalid lidar_frames.jsonl')
     failure = folder/'failure.json'
     if failure.exists():
         try:
             manifest['failure'] = json.loads(failure.read_bytes())
-        except ValueError:
+        except (OSError, ValueError):
             manifest['missing'].append('incomplete worker failure report')
     cause = failure_cause(manifest)
     if cause:
         manifest['first_failure'] = cause
         manifest['outcome'] = {'INCOMPLETE': 'OPERATION_INCOMPLETE'}.get(cause['code'], cause['code'])
+        if _saturation_refusal(manifest):
+            try:
+                steps = validate_saturation_capture(folder, manifest, limit, pidfile)
+            except (OSError, ValueError, KeyError, TypeError, RuntimeError, IndexError, OverflowError,
+                    AttributeError, EOFError, zlib.error) as error:
+                manifest['missing'].append('saturation capture: ' + str(error))
+            else:
+                manifest.update(steps=steps, capture_complete=True, replay_possible=True)
         return
     if (manifest.get('exit_code') != 0 or manifest.get('teardown_exit_code') != 0
             or manifest['missing'] or manifest['residuals_after'] or pidfile.exists()):
