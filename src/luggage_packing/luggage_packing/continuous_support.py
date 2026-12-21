@@ -67,17 +67,28 @@ def prepared_elevation(candidate_id, params):
 
 
 def bounded_layers(heights, span):
-    """Stable sorted partition. Each interval starts at its minimum, never its last sample."""
+    """Peel the densest bounded interval, keeping the higher one on ties."""
     heights = np.asarray(heights)
     if not np.isfinite(heights).all() or not math.isfinite(span) or span < 0:
         raise ValueError('INVALID_LAYER_HEIGHTS')
     order = np.argsort(heights, kind='stable')
-    sorted_z = heights[order]
-    start = 0
-    while start < len(order):
-        end = np.searchsorted(sorted_z, sorted_z[start] + span, side='right')
-        yield order[start:end]
-        start = end
+    groups = []
+    while order.size:
+        sorted_z = heights[order]
+        # Each pointer moves only forward during this pass. No chaining
+        # across a step, even when intermediate heights are present.
+        left = start = end = 0
+        for right, height in enumerate(sorted_z, 1):
+            while height > sorted_z[left] + span:
+                left += 1
+            if right - left >= end - start:
+                start, end = left, right
+        if end - start == 1:
+            groups.extend(order.reshape(-1, 1))
+            break
+        groups.append(order[start:end].copy())
+        order = np.concatenate((order[:start], order[end:]))
+    yield from sorted(groups, key=lambda group: heights[group[0]])
 
 
 @dataclass(frozen=True)
@@ -116,19 +127,20 @@ def fit_components(heights_container, variance, labels, owners, origin, pitch, t
                 ij = np.argwhere(components[region] == key) + [s.start for s in region]
                 xy = origin + (ij+.5)*pitch
                 z_container = heights_container[tuple(ij.T)]
-                var = variance[tuple(ij.T)]
+                mean_var = variance[tuple(ij.T)]
                 plane = fit_robust_top_plane(np.column_stack((xy, z_container)),
-                                             pitch=pitch, variances=var)
+                                             pitch=pitch, variances=mean_var)
                 if plane is None or plane.tilt_rad > thresholds.max_plane_tilt_rad:
                     continue
                 slope = -plane.normal_container[:2]/plane.normal_container[2]
                 intercept = -plane.offset/plane.normal_container[2]
                 residual = z_container - (xy @ slope + intercept)
-                # Include temporal variance and untrimmed residuals in the roughness veto.
-                rms = float(np.sqrt(np.mean(residual**2 + var)))
+                # Never attenuate spatial roughness with the temporal sample count.
+                squared_error = residual**2 + mean_var
+                rms = float(np.sqrt(np.mean(squared_error)))
                 if max(rms, plane.plane_rms_m) > thresholds.max_plane_rms_m:
                     continue
-                keep = plane.inlier_mask & (residual**2 + var <= thresholds.max_plane_rms_m**2)
+                keep = plane.inlier_mask & (squared_error <= thresholds.max_plane_rms_m**2)
                 if keep.sum() < 3:
                     continue
                 grid[tuple(ij[keep].T)] = len(patches)

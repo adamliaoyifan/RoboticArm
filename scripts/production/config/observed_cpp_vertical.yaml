@@ -32,7 +32,7 @@ runtime:
   trajectory_postprocess_backend: "off"
   operation_cpp_decision: true
   operation_elevation_stats_enabled: true
-  operation_elevation_history_scans: 16
+  operation_elevation_history_scans: 256
   operation_elevation_step_reset_m: 0.05
   operation_elevation_max_age_ms: 3600000
   operation_elevation_consistency_band_m: 0.01

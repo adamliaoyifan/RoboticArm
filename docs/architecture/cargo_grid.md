@@ -139,15 +139,18 @@ The planning digest and the original ReadSurface wire layout are unchanged.
 
 `elevation_stats` is an optional observer YAML mapping with `enabled` (default
 false), `history_scans` (16), `step_reset_m` (0.05), `max_age_ms` (1000)
-and `consistency_band_m` (0.01). These are estimator settings only. Existing
-profiles omit this mapping. The owner and reader pin the same file digest.
+and `consistency_band_m` (0.01). These are estimator settings only.
+The observed C++ vertical profile sets `history_scans` to 256. The owner
+and reader pin the same file digest.
 
-For each integrated acquisition take the maximum admitted endpoint in each
-column at or above the highest sensor-occupied voxel, once even with multiple
-rays. Ignore older samples within a column. A step in either direction
-strictly above the threshold starts a new history. Clearing the highest
-occupied voxel erases the history before any same-scan replacement. Reset
-and checkpoint restore discard all estimates. For count n capped at
+For each acquisition average admitted endpoint heights per column at or
+above its highest sensor-occupied voxel. For elevation alone, skip rays
+whose downward vertical cosine is below 75% of the column's best. When
+a scan's best cosine times 0.75 exceeds a positive previous best, replace
+the old history with that scan. Ignore older samples. Raising or clearing
+the highest occupied voxel resets history and quality before sampling.
+A step strictly above the threshold restarts history and clears quality.
+Reset and checkpoint restore discard all estimates. For count n capped at
 `history_scans`, use weight w = 1/n, mean increment w × delta and population
 variance (1 − w) × (old variance + w × delta²). After the cap this gives
 exponential forgetting. An empty column has zero count, stamp and variance

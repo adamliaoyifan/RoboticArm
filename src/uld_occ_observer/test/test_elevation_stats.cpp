@@ -13,14 +13,15 @@ void check(bool ok, const char* label) {
 }
 const GeometryDescriptor hull{"geometry", "artifact", .2, .2, .53, 1.53, {}};
 
-OpticalObservation acquisition(int stamp, std::vector<Vec3> points, int epoch = 1) {
+OpticalObservation acquisition(int stamp, std::vector<Vec3> points, int epoch = 1,
+                               Vec3 origin = {.01, .01, 1.21}) {
   OpticalObservation frame;
   frame.identity = {"lidar", std::to_string(stamp), "optical", "ros", "geometry",
                     static_cast<std::uint64_t>(epoch), stamp};
   frame.lidar_xyz = true;
   frame.uld_from_optical.stamp_ns = stamp;
-  frame.uld_from_optical.translation = {.01, .01, 1.21};
-  for (auto p : points) frame.points_m.push_back({p.x-.01, p.y-.01, p.z-1.21});
+  frame.uld_from_optical.translation = origin;
+  for (auto p : points) frame.points_m.push_back({p.x-origin.x, p.y-origin.y, p.z-origin.z});
   return frame;
 }
 
@@ -64,13 +65,13 @@ void parity(RayPolicy policy, bool discretize) {
   check(enabled.integrate(acquisition(1, {floor, floor, floor})).status == "ALREADY_PROCESSED",
         "duplicate refused");
   integrate(acquisition(2, {box, floor, {.01,.01,.779}}));
-  const auto& step = enabled.snapshot()->elevation()[index];
-  check(step.scan_count == 1 && step.mean_z_container == .78 && step.var_z_m2 == 0,
+  const auto step = enabled.snapshot()->elevation()[index];
+  check(step.scan_count == 1 && std::abs(step.mean_z_container-.7795) < 1e-12 && step.var_z_m2 == 0,
         "250 mm step must replace floor");
   integrate(acquisition(3, {{.01,.01,.784}, box}));
-  const auto& two = enabled.snapshot()->elevation()[index];
-  check(two.scan_count == 2 && std::abs(two.mean_z_container-.782) < 1e-12 &&
-        std::abs(two.var_z_m2-4e-6) < 1e-12, "population variance of independent maxima");
+  const auto two = enabled.snapshot()->elevation()[index];
+  check(two.scan_count == 2 && std::abs(two.mean_z_container-.78075) < 1e-12 &&
+        std::abs(two.var_z_m2-1.5625e-6) < 1e-12, "population variance of scan means");
   for (int i=4; i<=14; ++i)
     integrate(acquisition(i, {box,{.03,.01,.78},{-.01,.01,.78},{.01,.03,.78},{.01,-.01,.78}}));
   const auto before = enabled.snapshot();
@@ -99,7 +100,55 @@ void parity(RayPolicy policy, bool discretize) {
   }
 }
 
+void incidence() {
+  ObservationStore store(hull, .02, {}, "ros", "c", false, {}, 0, 0, {}, {}, false,
+                         RayPolicy::BoundedSurface, 0, {true, 256, .005});
+  const Vec3 overhead{.01,.01,1.21}, doorway{-2.49,.01,1.9};
+  int stamp = 0, epoch = 1;
+  auto hit = [&](Vec3 origin, double z) {
+    const auto receipt = store.integrate(acquisition(++stamp, {{.01,.01,z}}, epoch, origin));
+    check(receipt.status == "INTEGRATED", "incidence scan integrated");
+    return store.snapshot()->elevation()[55];
+  };
+  check(hit(doorway,.777).scan_count == 1, "grazing-only view usable");
+  const auto steep = hit(overhead,.78);
+  check(steep.scan_count == 1 && steep.mean_z_container == .78, "steep upgrade replaces grazing");
+  const auto ignored = hit(doorway,.777);
+  check(ignored.last_stamp_ns == steep.last_stamp_ns && ignored.scan_count == 1 &&
+        ignored.mean_z_container == .78, "grazing view cannot refresh elevation");
+  check(std::abs(store.snapshot()->surface()->at(55).measured_top_z-.777) < 1e-12,
+        "grazing hit still reaches OCC");
+  check(hit({-.31,.01,1.21},.78).scan_count == 2, "comparable incidence remains usable");
+  check(hit(overhead,.787).scan_count == 1 && hit(doorway,.786).scan_count == 2,
+        "within-voxel step forgets incidence");
+  hit(overhead,.786);
+  // The voxel above the old surface starts with free-space evidence.
+  ElevationStats raised;
+  for (int i=0; i<10; ++i) {
+    raised = hit(doorway,.7905);
+    if (store.snapshot()->surface()->at(55).top_z > .80) break;
+  }
+  check(raised.scan_count == 1 && raised.last_stamp_ns == stamp &&
+        std::abs(raised.mean_z_container-.7905) < 1e-12, "higher voxel forgets incidence");
+  hit(overhead,.7905);
+  // Clear only the upper voxel. Re-observing the retained lower voxel
+  // must work without another occupied transition to reset its quality.
+  for (int i=0; i<25; ++i) if (!hit(overhead,.49).valid()) break;
+  const auto cleared = store.snapshot();
+  check(!cleared->elevation()[55].valid() && cleared->surface()->at(55).has_occupied,
+        "cleared top above retained voxel");
+  check(hit(doorway,.786).scan_count == 1, "free transition forgets incidence");
+  hit(overhead,.786);
+  store.reset(epoch);
+  ++epoch;
+  check(hit(doorway,.78).scan_count == 1, "store reset forgets incidence");
+}
+
 void accounting() {
+  static_assert(sizeof(ElevationStats) == 24);
+  OccupancyGrid grid(.02);
+  grid.configure_elevation(UldDomain(hull, .02), {true});
+  check(grid.elevation_bytes() == 100*(24+32), "exact live stats and column bytes");
   ObservationStore store(hull, .02, {}, "ros", "c", false, {}, 0, 0, {}, {}, false,
                          RayPolicy::Recorded, 0, {true});
   SnapshotRepository repository(store);
@@ -166,5 +215,6 @@ int main(int argc, char** argv) {
   parity(RayPolicy::Recorded, false);
   parity(RayPolicy::Recorded, true);
   parity(RayPolicy::BoundedSurface, false);
+  incidence();
   accounting();
 }

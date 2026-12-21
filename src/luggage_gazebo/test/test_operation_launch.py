@@ -628,7 +628,7 @@ def test_joint_ratio_consumers(tmp_path, monkeypatch, support, coverage):
     manifest = json.loads((run / 'launch.json').read_text())
     thresholds = support_settings(CONTINUOUS, overrides)['support_thresholds']
     assert manifest['support_policy'] == dict(policy=CONTINUOUS, thresholds=thresholds)
-    assert manifest['elevation_stats'] == dict(enabled=True, history_scans=16, step_reset_m=.05,
+    assert manifest['elevation_stats'] == dict(enabled=True, history_scans=256, step_reset_m=.05,
                                              max_age_ms=3600000, consistency_band_m=.01)
     for node in (params, execute):
         assert node['min_support_ratio'] == support

@@ -148,7 +148,7 @@ def test_live_lease_cache_reset_and_resource_usage(tmp_path):
                                 expected_revision=None, deadline=time.monotonic()+15)
 
         live = rpc('get_resource_usage', srv.GetResourceUsage).store_tree_bytes - baseline
-        assert live == 40*count
+        assert live == (24+32)*count  # Packed stats and live column accumulators.
         integrate(1, [.53, .53])
         first = acquire()
         original = read(first)
@@ -167,11 +167,13 @@ def test_live_lease_cache_reset_and_resource_usage(tmp_path):
         assert measured.measured_top_z == control.measured_top_z
         assert read(first, limit=0).status == 'INVALID_SURFACE_PAGE'
         assert read(first, cursor=count+1).status == 'INVALID_SURFACE_PAGE'
-        integrate(2, [.78, .779, .78])
+        hits = [.78, .779, .78]
+        integrate(2, hits)
         step = acquire()
         page = read(step, center, 1)
         assert page.next_cursor == center+1 and not page.done
-        assert page.scan_count[0] == 1 and page.mean_z_container[0] == pytest.approx(.78)
+        mean = sum(hits)/len(hits)
+        assert page.scan_count[0] == 1 and page.mean_z_container[0] == pytest.approx(mean)
         assert read(first) == original
         for lease in (first, step):
             rpc('release_snapshot', srv.ReleaseSnapshot, handle=lease.handle)
@@ -189,7 +191,8 @@ def test_live_lease_cache_reset_and_resource_usage(tmp_path):
         require_surface_volume_binding(after.surface, after.volume)
         layer = after.surface.confirmation()['elevation_stats_v1']
         assert layer['support_valid'][center] and layer['scan_count'][center] == 8
-        assert layer['mean_z_container'][center] == pytest.approx(.7805)
+        # Seven more scans fill the history, then five updates at weight 1/8.
+        assert layer['mean_z_container'][center] == pytest.approx(.7805 + (mean-.78)/8*(7/8)**5)
         packed = elevation_columns(layer, count, .53, 2.01)
         assert hashlib.sha256(packed).hexdigest() == after.volume.elevation_evidence_digest
         arrays = [layer[field] for field in (*ELEVATION_FIELDS, 'support_valid')]

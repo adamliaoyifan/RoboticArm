@@ -519,17 +519,22 @@ void OccupancyGrid::update_elevation(const UldObservation& frame, const UldDomai
     const std::vector<std::uint8_t>& terminals, double floor_error_m,
     const OccupancyScan& scan, const std::vector<OccupancyMutation>& mutations) {
   if (columns_.empty()) return;
+  constexpr double kIncidenceQualityRatio = .75;
   const auto nx = static_cast<std::size_t>(domain.shape().x);
   for (const auto& m : mutations) {
     if (m.old_occupied == m.occupied) continue;
     const auto offset = nx * m.index.y + m.index.x;
-    auto& highest = columns_[offset].highest;
+    auto& column = columns_[offset];
+    auto& highest = column.highest;
     if (m.occupied) {
-      highest = std::max(highest, m.index.z);
-    } else if (highest == m.index.z) {
-      elevation_[offset] = ElevationStats{floor_z_container_};
+      if (m.index.z <= highest) continue;
+      highest = m.index.z;
+    } else {
+      if (m.index.z != highest) continue;
       while (--highest >= 0 && !occupied({m.index.x, m.index.y, highest})) {}
     }
+    elevation_[offset] = ElevationStats{floor_z_container_};
+    column.best_cos = 0.;
   }
   // Mutations omit saturated hits. Use the original continuous endpoints and
   // the admitted hit set, including non-representatives in discretized scans.
@@ -542,19 +547,30 @@ void OccupancyGrid::update_elevation(const UldObservation& frame, const UldDomai
     if (!tree_->coordToKeyChecked(local.x, local.y, local.z, key) ||
         !scan.occupied_cells.count(key)) continue;
     const auto i = cell_index_from_key(key);
-    auto& column = columns_[nx * i.y + i.x];
-    if (i.z < column.highest) continue;
-    if (!column.sampled || point.z > column.scan_max_container)
-      column.scan_max_container = point.z;
-    column.sampled = true;
+    const auto offset = nx * i.y + i.x;
+    auto& column = columns_[offset];
+    if (i.z < column.highest || frame.identity.stamp_ns < elevation_[offset].last_stamp_ns) continue;
+    const double dz = frame.origin.z - point.z;
+    const double dist = std::hypot(frame.origin.x - point.x, frame.origin.y - point.y, dz);
+    const double cos_th = dist > 1e-6 && dz > 0. ? dz / dist : 0.;
+    if (cos_th < column.best_cos * kIncidenceQualityRatio) continue;
+    column.scan_best_cos = std::max(column.scan_best_cos, cos_th);
+    column.scan_sum_z_container += point.z;
+    ++column.scan_hits;
   }
   for (std::size_t i = 0; i < columns_.size(); ++i) {
     auto& column = columns_[i];
-    if (!column.sampled) continue;
-    elevation_[i].observe(std::clamp(column.scan_max_container, floor_z_container_,
-                                    domain.descriptor().ceiling_z),
-                          frame.identity.stamp_ns, elevation_config_);
-    column.sampled = false;
+    if (!column.scan_hits) continue;
+    if (column.best_cos > 0. && column.best_cos < column.scan_best_cos * kIncidenceQualityRatio)
+      elevation_[i] = ElevationStats{floor_z_container_};
+    column.best_cos = std::max(column.best_cos, column.scan_best_cos);
+    const double mean_z_container = std::clamp(column.scan_sum_z_container / column.scan_hits,
+                                               floor_z_container_, domain.descriptor().ceiling_z);
+    if (elevation_[i].observe(mean_z_container, frame.identity.stamp_ns, elevation_config_))
+      column.best_cos = 0.;
+    column.scan_hits = 0;
+    column.scan_sum_z_container = 0.;
+    column.scan_best_cos = 0.;
   }
 }
 

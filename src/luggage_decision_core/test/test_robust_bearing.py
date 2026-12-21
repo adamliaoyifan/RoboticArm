@@ -78,3 +78,16 @@ def test_post_trim_coverage_counts_blind_footprint_even_with_good_sample_ratio(b
     heights_container = np.where(x < .15, .78 - .007*x - .018*(x < -.13), np.nan)
     assert np.isfinite(heights_container).sum() == 400
     assert not placed_directions(records, surface, dict(measured_top_z_container=heights_container), .6)
+
+
+def test_bearing_uses_variance_of_each_column_mean(box):
+    from luggage_perception.dynamic_top_surface import measured_top_samples
+    records, surface, x, _ = box
+    stats = layer(.78 - .007*x)
+    stats.update(var_z_m2=[.010**2]*x.size, scan_count=[1]*x.size)
+    metadata = dict(elevation_stats_v1=stats)
+    assert not placed_directions(records, surface, metadata, .6)
+    stats['scan_count'] = np.where(x < 0, 64, 100).ravel(order='F').tolist()
+    points, variances = measured_top_samples(surface, metadata)
+    np.testing.assert_allclose(variances, .010**2 / np.where(points[:, 0] < -1e-9, 64, 100))
+    assert placed_directions(records, surface, metadata, .6)['box']['yaw_rad'] == pytest.approx(0.)

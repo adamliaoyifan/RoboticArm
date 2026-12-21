@@ -16,7 +16,7 @@ PRIOR = dict(yaw_rad=0., kind='body_slope', uncertainty_rad=.01, confidence=.9)
 CARRIED = dict(PRIOR, yaw_rad=math.pi)
 
 
-def fixture(fault='', **limits):
+def fixture(fault='', *, scan_count=None, scan_std=0., **limits):
     from luggage_decision_tools.input_geometry import rectangles
     shape = (20, 20)
     state = np.full(shape, 'occupied')
@@ -48,7 +48,9 @@ def fixture(fault='', **limits):
         valid[9:] = False
     layer = dict(valid=[True]*400, support_valid=valid.ravel(order='F').tolist(),
                  evidence_digest='b'*64, mean_z_container=z.ravel(order='F').tolist(),
-                 var_z_m2=[0.]*400)
+                 var_z_m2=[scan_std**2]*400)
+    if scan_count is not None:
+        layer['scan_count'] = np.broadcast_to(scan_count, shape).ravel(order='F').tolist()
     descriptor = cuboid_from_inner_size((.4, .4, .8), floor_z=.53).descriptor()
     surface = dict(resolution=.02, nx=20, ny=20, inner_size=[.4, .4, .8],
                    origin_local=[-.2, -.2], geometry_descriptor=descriptor,
@@ -108,3 +110,32 @@ def test_forecasts_and_mixed_capabilities():
 def test_bounded_span_does_not_chain_over_a_step():
     samples = np.array([.785, .770, .778, .789, .786])
     assert [x.tolist() for x in bounded_layers(samples, .01)] == [[1, 2], [0, 4, 3]]
+    gate = fixture('step')
+    layers = [p['layer_id'] for p in gate.support.patches if p.get('support_valid')]
+    assert layers.count(1) == layers.count(2) == 200
+
+
+@pytest.mark.parametrize('bevel', [.7696, .7698])
+def test_bevel_shift_cannot_split_the_dominant_top(bevel):
+    samples = np.array([.7801, .7797, bevel, .7801, .7799])
+    assert [x.tolist() for x in bounded_layers(samples, .01)] == [[2], [1, 4, 0, 3]]
+
+
+@pytest.mark.parametrize('scan_std', [.0031, .010])
+def test_only_uncertainty_of_the_mean_decreases_with_history(scan_std):
+    gate = fixture(scan_count=64, scan_std=scan_std)
+    pose = gate.candidate((0., 0., .84), 0.)
+    assert gate.explain(pose)['accepted']
+    assert gate.explain(pose)['plane_rms_m'] == pytest.approx(scan_std / 8)
+    assert fixture(scan_count=1, scan_std=scan_std)(pose) == 'insufficient_support'
+    assert fixture(scan_std=scan_std)(pose) == 'insufficient_support'
+    assert fixture('rough', scan_count=64, scan_std=scan_std)(pose) == 'insufficient_support'
+
+
+def test_noisy_single_scan_cell_is_excluded_from_an_otherwise_stable_plane():
+    counts = np.full((20, 20), 64)
+    counts[10, 10] = 1
+    gate = fixture(scan_count=counts, scan_std=.010)
+    result = gate.explain(gate.candidate((0., 0., .84), 0.))
+    assert result['accepted']
+    assert result['supported_area_m2'] == pytest.approx(.20*.16 - .02**2)

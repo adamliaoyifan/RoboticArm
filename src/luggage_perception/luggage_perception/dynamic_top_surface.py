@@ -516,7 +516,7 @@ class RobustTopPlane:
 
     @property
     def total_rms_m(self):
-        """Include within-column scatter when fitting per-column means."""
+        """Include the uncertainty of the per-column means."""
         return math.hypot(self.plane_rms_m, math.sqrt(self.mean_var_z_m2 or 0.))
 
 
@@ -594,6 +594,9 @@ def elevation_top_grid(layer, shape):
         valid = valid & grid('valid', bool)
     heights_container = np.where(valid, grid('mean_z_container', float), np.nan)
     variances = grid('var_z_m2', float) if 'var_z_m2' in layer else None
+    # The lease retains scan scatter. Both support and bearing fit cell means.
+    if variances is not None and 'scan_count' in layer:
+        variances = variances / np.maximum(1, grid('scan_count', float))
     return heights_container, variances
 
 

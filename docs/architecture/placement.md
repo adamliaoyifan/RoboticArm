@@ -1037,10 +1037,18 @@ never moves the box, changes a voxel or shrinks a retained solid.
 
 The observer lease supplies verified elevation statistics. Only valid
 sensor-occupied columns on connected, uniquely attributed tops can earn
-raised contact. Fit a robust plane within bounded height spans, retain
-measured inliers only and cluster their predicted heights by a fixed
-lower anchor. One layer must independently cover the required fraction
+raised contact. Partition both measured heights before robust plane fitting
+and predicted inlier heights afterwards by repeatedly taking the densest
+interval within the coplanarity band, preferring the higher interval on ties.
+For plane roughness, inlier checks and bearing, use the variance of each
+column mean (`var_z_m2 / max(1, scan_count)`). Spatial residuals retain their
+full weight. One layer must independently cover the required fraction
 of the nominal footprint with clipped, disjoint patches. A strict majority
 proves centre inclusion. All contributing directions must alternate.
 Unknown space, higher native faces, model clearance and exact cargo and
 release collision checks remain independent vetoes.
+
+Before comparing depth, observed C++ selection prefers raised candidates
+with support at least `min(1, min_support_ratio + 0.08)` when the minimum
+is below one. Lower-margin legal poses remain eligible. Floor ordering and
+the Execute admission threshold stay unchanged.

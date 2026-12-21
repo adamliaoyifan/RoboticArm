@@ -136,9 +136,11 @@ class OccupancyGrid {
                           const std::vector<Vec3>& endpoints_uld, const UldDomain& domain,
                           double free_ray_pullback_m, OccupancyDiagnostic& diagnostic);
   struct Column {
-    double scan_max_container{};
+    double best_cos{};
+    double scan_best_cos{};
+    double scan_sum_z_container{};
+    std::uint32_t scan_hits{};
     int highest{-1};
-    bool sampled{};
   };
   ElevationConfig elevation_config_;
   double floor_z_container_{};

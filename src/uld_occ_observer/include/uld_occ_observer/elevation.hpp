@@ -25,18 +25,21 @@ struct ElevationStats {
   std::uint32_t scan_count{};
   bool valid() const { return scan_count != 0; }
 
-  void observe(double z_container, std::int64_t stamp_ns, const ElevationConfig& config) {
-    if (stamp_ns < last_stamp_ns) return;
+  // Report a step so the grid can forget the previous surface's incidence.
+  bool observe(double z_container, std::int64_t stamp_ns, const ElevationConfig& config) {
+    if (stamp_ns < last_stamp_ns) return false;
     const double delta = z_container - mean_z_container;
-    if (!valid() || std::abs(delta) > config.step_reset_m) {
+    const bool step = valid() && std::abs(delta) > config.step_reset_m;
+    if (!valid() || step) {
       *this = {z_container, stamp_ns, 0, 1};
-      return;
+      return step;
     }
     if (scan_count < config.history_scans) ++scan_count;
     const double weight = 1. / scan_count;
     mean_z_container += weight * delta;
     var_z_m2 = (1. - weight) * (var_z_m2 + weight * delta * delta);
     last_stamp_ns = stamp_ns;
+    return false;
   }
 };
 std::string elevation_digest(const std::vector<ElevationStats>& columns);

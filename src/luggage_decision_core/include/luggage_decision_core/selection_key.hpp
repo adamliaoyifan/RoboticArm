@@ -29,7 +29,7 @@ inline bool potential_base(const SceneGeometry& geometry,const Placement& pose,c
 inline auto selection_key(const Selection& s,double floor=0.,bool base=false,
                                   bool raised_entrance=false, bool prefer_support=false,
                                   double remaining=0., int64_t release_edge_cells=0,
-                                  bool pocket=false,bool deep_first=true) {
+                                  bool pocket=false,bool deep_first=true,bool low_support_margin=false) {
   const auto& p=s.first.placement;
   const double tool_x=(p.container_from_box.linear()*s.first.contact.box_from_tool.linear())(0,0);
   const double first_volume=(p.envelope.upper-p.envelope.lower).prod();
@@ -38,6 +38,7 @@ inline auto selection_key(const Selection& s,double floor=0.,bool base=false,
           raised_entrance,p.envelope.lower.z()<=floor+1e-10,
           base ? -score_bin(first_volume,1e-7) : 0,-score_bin(s.exposed_support_proxy_m2,1e-6),
           score_bin(s.peak_z_container,1e-9),
+          low_support_margin,
           deep_first ? -score_bin(p.container_from_box.translation().x(),1e-9) : 0,
           deep_first && !pocket,
           prefer_support ? -score_bin(p.support_ratio*(1.+remaining),1e-6) : 0,

@@ -849,7 +849,10 @@ and an elevation-enabled observer configuration. Both receive the same
 read-only `support_policy`, `support_thresholds_json` and `min_support_ratio`.
 The default remains `native_horizontal_contact_v1` with elevation disabled.
 
-The profile assumes stationary cargo in the ULD between placements. Its
+The profile assumes stationary cargo in the ULD between placements.
+`operation_elevation_history_scans: 256` averages up to 25.6 seconds of
+accepted scan means at 10 Hz before exponential forgetting. Shallower
+views below 75% of the best incidence cosine do not refresh elevation. The
 session horizon of `operation_elevation_max_age_ms: 3600000` lets a settled
 box remain out of LiDAR view for several minutes. A measured `FREE` voxel
 invalidates local support, a step resets column history, and an observer

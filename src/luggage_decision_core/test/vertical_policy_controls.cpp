@@ -275,6 +275,41 @@ void check_observed_support_order() {
   supported.peak_z_container=1.;
   require(key(bridge)<key(supported),"do not trade a lower stack for support");
 }
+void check_support_margin() {
+  auto rank=[](double z, double length, double supported) {
+    core::SceneGeometry scene;
+    scene.hull={{0.,0.,0.},{length,.25,1.}};
+    scene.identity="partial";
+    scene.min_support_ratio=.6;
+    scene.supports.push_back({{{0.,0.,z},{supported,.25,z}},z,true,"measured"});
+    scene.supports.back().measured_direction=core::DirectionEvidence{0.,"body_slope",.01,.9};
+    scene.supports.push_back({{{supported,0.,z},{length,.25,z}},z,true,"known"});
+    scene.supports.back().non_bearing=true;
+    core::Box box;
+    box.id="upper";
+    box.dimensions_wdh={.5,.25,.125};
+    box.bearing_direction=core::DirectionEvidence{core::pi,"body_slope",.01,.9};
+    core::Contact contact;
+    contact.observation_id="centre";
+    contact.offset_box_m={0.,0.,.0625};
+    contact.box_from_tool.translation()=contact.offset_box_m;
+    box.contacts.push_back(contact);
+    core::SearchConfig config;
+    config.vertical=core::read_vertical_policy(parse_json(adaptive_request));
+    return core::select_lookahead(scene,{box},config,[]{return true;});
+  };
+  auto ratio=[](const core::Selection& s){return s.first.placement.support_ratio;};
+  const auto stack=rank(.5,.622,.427);
+  require(!stack.empty() && std::abs(ratio(stack.front())-.85)<1e-9 &&
+          std::any_of(stack.begin(),stack.end(),[&](const auto& s){return std::abs(ratio(s)-.61)<1e-9;}),
+          "raised margin precedes depth and keeps the deeper overhang");
+  const auto fallback=rank(.5,.5,.305);
+  require(fallback.size()==1 && std::abs(ratio(fallback.front())-.61)<1e-9,
+          "the sole legal overhang remains selectable");
+  const auto floor=rank(0.,.622,.427);
+  require(!floor.empty() && std::abs(ratio(floor.front())-.61)<1e-9,
+          "floor remains deep first");
+}
 void check_remaining_space() {
   core::SceneGeometry scene;
   auto make=[](double y, double z) {
@@ -361,6 +396,7 @@ int main() {
     check_remaining_space();
     check_observed_layouts();
     check_observed_support_order();
+    check_support_margin();
     check_pickup_margin();
     check_policy_parse();
     check_gap_admission();
