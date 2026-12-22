@@ -187,7 +187,8 @@ def prepare_replay(record, snapshot):
             evidence['evidence_sources'], tuple(evidence['cargo_geometry_json']),
             elevation_evidence_digest=settings['elevation_evidence_digest'])
         model = continuous_model(confirmed, volume, snapshot['surface'], verifier,
-                                 settings['min_support_ratio'], settings['support_thresholds'])
+                                 settings['min_support_ratio'], settings['support_thresholds'],
+                                 bearing_policy=snapshot.get('bearing_policy', 'execute'))
     gate = SelectedPoseAdmission(snapshot['surface'],geometry.measured_dimensions_wdh,
         volume_verifier=verifier, params=params, support_model=model,
         geometry=placement_geometry(geometry), release_gap_m=inputs['release_gap_m'],

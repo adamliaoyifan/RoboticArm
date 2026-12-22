@@ -91,6 +91,7 @@ def geometry_dto(fixture):
                              fixture['snapshot'], fixture['raw_scene'],
                              min_support_ratio=replay_ratios(launch).min_support_ratio,
                              support_policy=policy, support_thresholds=thresholds,
+                             bearing_policy=launch.get('bearing_policy', 'execute'),
                              eval_placement_inset_m=resolved.get('eval_placement_inset_m', 0.))
 
 
@@ -213,10 +214,11 @@ def domain_bearing_direction(normal_world, box_quaternion_xyzw, box_wdh, run_m):
              confidence=0.), pose)
 
 
-def placed_directions(records, surface, confirmation, min_support_ratio):
+def placed_directions(records, surface, confirmation, min_support_ratio, *, bearing_policy='execute'):
     """Use only measured columns from this lease, including the V1 validity mask."""
     from luggage_perception.dynamic_top_surface import (
-        DynamicTopConfig, bearing_from_top_samples, box_top_mask, measured_top_samples)
+        BearingPolicy, DynamicTopConfig, bearing_from_top_samples, box_top_mask, measured_top_samples)
+    bearing_policy = BearingPolicy(bearing_policy)
     if not records or ('elevation_stats_v1' not in confirmation
                        and confirmation.get('measured_top_z_container') is None):
         return {}
@@ -242,7 +244,8 @@ def placed_directions(records, surface, confirmation, min_support_ratio):
         direction = bearing_from_top_samples(
             points[mask], rotation[:, 0], pitch,
             variances=None if variances is None else variances[mask],
-            footprint_area_m2=width * depth, min_support_ratio=min_support_ratio)
+            footprint_area_m2=width * depth, min_support_ratio=min_support_ratio,
+            bearing_policy=bearing_policy)
         if direction is not None:
             result[record.geometry.object_id] = direction
     return result
@@ -262,7 +265,8 @@ def placed_boxes(records):
     return placed
 
 
-def continuous_model(confirmed, volume, surface, verifier, min_support_ratio, support_thresholds):
+def continuous_model(confirmed, volume, surface, verifier, min_support_ratio, support_thresholds,
+                     *, bearing_policy='execute'):
     """Adapt one verified observer lease, shared by the wire and bound predicate."""
     from luggage_mapping.surface import require_elevation_binding
     from luggage_description.container_geometry import normalize_descriptor
@@ -279,20 +283,24 @@ def continuous_model(confirmed, volume, surface, verifier, min_support_ratio, su
         raise ValueError('SUPPORT_SNAPSHOT_MISMATCH')
     thresholds = SupportThresholds(**support_thresholds)
     records = verifier.cargo.records
-    directions = placed_directions(records, record, surface, min_support_ratio)
+    directions = placed_directions(records, record, surface, min_support_ratio,
+                                   bearing_policy=bearing_policy)
     hull = normalize_descriptor(surface['geometry_descriptor'])
     patches = list(floor_contacts(record, volume, hull))
     patches.extend(physical_patches(dict(record, elevation_stats_v1=metadata['elevation_stats_v1']),
                                    volume, placed_boxes(records), directions, thresholds,
                                    rectangles, DIRECTION_ATTRIBUTION_Z_SLACK_M))
-    return ContinuousPlaneContact(surface, clearance=verifier.clearance_levels,
-                                  patches=patches, thresholds=thresholds,
-                                  min_support_ratio=checked_ratio('min_support_ratio', min_support_ratio))
+    model = ContinuousPlaneContact(surface, clearance=verifier.clearance_levels,
+                                   patches=patches, thresholds=thresholds,
+                                   min_support_ratio=checked_ratio('min_support_ratio', min_support_ratio))
+    # Phase belongs to this extraction, never to the shared elevation or policy digest.
+    model.bearing_policy = bearing_policy
+    return model
 
 
 def observed_geometry(config, snapshot, raw_scene, *, min_support_ratio=MIN_SUPPORT_RATIO,
                       eval_placement_inset_m=0., support_policy='native_horizontal_contact_v1',
-                      support_thresholds=None, support_model=None):
+                      support_thresholds=None, support_model=None, bearing_policy='execute'):
     from luggage_description.scene_tf_config_utils import world_transform
     from luggage_description.container_geometry import descriptor_from_scene_config,require_horizontal_rotation
     from luggage_packing.cargo_constraints import CargoConstraints
@@ -317,8 +325,10 @@ def observed_geometry(config, snapshot, raw_scene, *, min_support_ratio=MIN_SUPP
             from luggage_planning.placement_prior.requests import _placement_surface
             from luggage_packing.placement_volume_query import KnownFreeVolume
             support_model = continuous_model(snapshot.surface, volume, _placement_surface(snapshot.surface)[0],
-                KnownFreeVolume(evidence_from_volume(volume)), min_support_ratio, settings['support_thresholds'])
+                KnownFreeVolume(evidence_from_volume(volume)), min_support_ratio, settings['support_thresholds'],
+                bearing_policy=bearing_policy)
         if (support_model.digest != volume.elevation_evidence_digest
+                or getattr(support_model, 'bearing_policy', 'execute') != bearing_policy
                 or support_model.surface['observer_source'] != asdict(snapshot.source)
                 or asdict(support_model.thresholds) != settings['support_thresholds']
                 or support_model.min_support_ratio != min_support_ratio):
@@ -363,7 +373,7 @@ def observed_geometry(config, snapshot, raw_scene, *, min_support_ratio=MIN_SUPP
         supports = list(support_model.patches)
     elif placed:
         directions = placed_directions(cargo.records, surface, snapshot.surface.confirmation(),
-                                       min_support_ratio)
+                                       min_support_ratio, bearing_policy=bearing_policy)
         stamp_measured_directions(supports, placed, directions, r)
     planes=[]
     if hull.chamfer is not None:

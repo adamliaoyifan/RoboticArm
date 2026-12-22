@@ -91,3 +91,17 @@ def test_bearing_uses_variance_of_each_column_mean(box):
     points, variances = measured_top_samples(surface, metadata)
     np.testing.assert_allclose(variances, .010**2 / np.where(points[:, 0] < -1e-9, 64, 100))
     assert placed_directions(records, surface, metadata, .6)['box']['yaw_rad'] == pytest.approx(0.)
+
+
+def test_prepare_margin_and_execute_remeasure_each_lease(box):
+    records, surface, x, _ = box
+    metadata = dict(elevation_stats_v1=layer(.78 - .00539*x))
+    args = records, surface, metadata, .6
+    assert not placed_directions(*args, bearing_policy='prepare')
+    assert placed_directions(*args, bearing_policy='execute')['box']['yaw_rad'] == 0.
+    metadata['elevation_stats_v1'] = layer(.78 - .0049966*x)
+    assert not placed_directions(*args)
+    metadata['elevation_stats_v1'] = layer(.78 + .006*x)
+    assert placed_directions(*args, bearing_policy='prepare')['box']['yaw_rad'] == math.pi
+    with pytest.raises(ValueError):
+        placed_directions(*args, bearing_policy='unknown')

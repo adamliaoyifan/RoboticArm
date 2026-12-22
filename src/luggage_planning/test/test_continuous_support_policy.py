@@ -142,3 +142,41 @@ def test_missing_capability_and_corrupt_elevation_are_refused():
     with pytest.raises(ValueError, match='CROSS_LAYER'):
         gate(replace(data, surface=replace(data.surface, confirmation_json=freeze(confirmation))))
     assert support_settings(NATIVE) == {'support_policy': NATIVE}
+
+
+def test_entry_phase_recorded_separately_and_recomputed_at_execution(tmp_path, monkeypatch):
+    from luggage_decision_tools import input_geometry
+    from luggage_planning.joint_operation.admission_replay import prepare_replay
+    from luggage_planning.placement_prior.requests import admit_placement_targets
+
+    data = lease()
+    geometry = freeze_geometry((.2, .1, .2), (0., 0., .1), (1., 0., 0., 0.), LIMITS)
+    target = Transform((-.25, 0., .35), (0., 0., 0., 1.))
+    admission = gate(data, replay_store=tmp_path)
+    verdict = admission.check(geometry, target)
+    record = read_object(tmp_path, verdict['replay_sha256'])
+    snapshot = read_object(tmp_path, record['snapshot_sha256'])
+    assert snapshot['bearing_policy'] == 'prepare'
+    assert 'bearing_policy' not in admission.support_params
+    replayed, _ = prepare_replay(record, snapshot)
+    assert replayed.support.bearing_policy == admission.support_model.bearing_policy == 'prepare'
+
+    params = dict(admission.support_params)
+    pinned = support_candidate_id('box', params)
+    elevation = params.pop('elevation_evidence_digest')
+    assert prepared_elevation(pinned, params) == elevation
+    fits = []
+    build = input_geometry.continuous_model
+
+    def capture(*args, **kwargs):
+        model = build(*args, **kwargs)
+        fits.append(model)
+        return model
+
+    monkeypatch.setattr(input_geometry, 'continuous_model', capture)
+    for _ in range(2):
+        assert admit_placement_targets(data.surface, geometry.measured_dimensions_wdh, (target,),
+            volume=data.volume, geometry=geometry, release_gap_m=.05, support_params=params) == (True,)
+    assert len(fits) == 2 and fits[0] is not fits[1]
+    assert all(model.bearing_policy == 'execute' and model.digest == elevation
+               and model.thresholds == admission.support_model.thresholds for model in fits)

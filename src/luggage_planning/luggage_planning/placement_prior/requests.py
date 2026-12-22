@@ -73,7 +73,7 @@ def admit_placement_targets(confirmed, box_wdh, targets, *, volume, on_verdict=N
     if params.get('support_policy') == 'continuous_plane_contact_v2':
         from luggage_decision_tools.input_geometry import continuous_model
         model = continuous_model(confirmed, volume, surface, verifier, params['min_support_ratio'],
-                                 params['support_thresholds'])
+                                 params['support_thresholds'], bearing_policy='execute')
         if params.setdefault('elevation_evidence_digest', model.digest) != model.digest:
             raise ValueError('ELEVATION_LEASE_MISMATCH')
     admission = SelectedPoseAdmission(surface, box_wdh,

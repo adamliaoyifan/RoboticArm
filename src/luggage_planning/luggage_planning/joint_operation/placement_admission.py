@@ -22,8 +22,11 @@ def domain_support(domain, settings, min_support_ratio):
 
 
 class BoundPlacementAdmission:
+    """Prepare drafts and their latest-map refresh use the stricter entry check."""
+
     def __init__(self, surface, volume, world_from_container, *, release_gap_m, min_support_ratio=MIN_SUPPORT_RATIO,
                  support_policy=NATIVE, support_thresholds=None, bearing_direction=None,
+                 bearing_policy='prepare',
                  obstacle_margin_xyz=(0.,0.,0.), replay_store=None, request_id='', observation_id=''):
         self.min_support_ratio = checked_ratio('min_support_ratio', min_support_ratio)
         self.request_id, self.observation_id = request_id, observation_id
@@ -43,19 +46,22 @@ class BoundPlacementAdmission:
         self.replay_store = (replay_store if isinstance(replay_store,AdmissionReplayStore) else
             AdmissionReplayStore(replay_store,request_id=request_id) if replay_store is not None else None)
 
-        self.pin_support(support_policy, support_thresholds, bearing_direction)
+        self.pin_support(support_policy, support_thresholds, bearing_direction, bearing_policy=bearing_policy)
 
-    def pin_support(self, support_policy, support_thresholds=None, bearing_direction=None):
+    def pin_support(self, support_policy, support_thresholds=None, bearing_direction=None, *,
+                    bearing_policy='prepare'):
         if self._snapshot_sha256 is not None or getattr(self, 'support_model', None) is not None:
             raise ValueError('SUPPORT_ALREADY_PINNED')
         self.support_params = dict(support_settings(support_policy, support_thresholds),
                                    min_support_ratio=self.min_support_ratio)
+        self.bearing_policy = bearing_policy
         self.support_model = None
         if support_policy == CONTINUOUS:
             from luggage_decision_tools.input_geometry import continuous_model
             self.surface, _ = _placement_surface(self.confirmed)
             self.support_model = continuous_model(self.confirmed, self._volume, self.surface, self.volume,
-                self.min_support_ratio, self.support_params['support_thresholds'])
+                self.min_support_ratio, self.support_params['support_thresholds'],
+                bearing_policy=bearing_policy)
             self.support_params.update(bearing_direction=bearing_direction,
                                        elevation_evidence_digest=self.support_model.digest)
 
@@ -81,6 +87,7 @@ class BoundPlacementAdmission:
                 world_from_container=pose_record(self.container))
             if self.support_model is not None:
                 snapshot['support_params'] = self.support_params
+                snapshot['bearing_policy'] = self.bearing_policy
             self._snapshot_sha256 = (self.replay_store.put(snapshot) if self.replay_store else digest(snapshot))
             self._map_revision = confirmed_record['map_revision']
         geometry_digest = geometry.digest()
