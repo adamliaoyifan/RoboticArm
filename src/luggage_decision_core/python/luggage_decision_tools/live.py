@@ -221,13 +221,16 @@ class MeasuredDecision:
         admission = inputs.placement_admission
         if admission.min_support_ratio != self.min_support_ratio:
             raise ValueError('SUPPORT_RATIO_MISMATCH')
-        admission.pin_support(**self.support_settings, bearing_direction=bearing_direction)
+        admission.pin_support(**self.support_settings, bearing_direction=bearing_direction,
+                              bearing_policy='prepare')
         atomic_json(folder/'identity.json', dict(operation=asdict(identity), source=asdict(measured.source),
-            operation_ratios_sha256=self.ratios_digest, support=admission.support_params))
+            operation_ratios_sha256=self.ratios_digest, support=admission.support_params,
+            bearing_policy=admission.bearing_policy))
         geometry, opening = measured_world(self.config, request, snapshot, measured,
                                            min_support_ratio=self.min_support_ratio,
                                            eval_placement_inset_m=self.eval_placement_inset_m,
-                                           support_model=admission.support_model, **self.support_settings)
+                                           support_model=admission.support_model,
+                                           bearing_policy=admission.bearing_policy, **self.support_settings)
         if geometry['placed']:
             trace.append(('directed_support_patches', sum('measured_direction' in patch
                                                           for patch in geometry['supports'])))

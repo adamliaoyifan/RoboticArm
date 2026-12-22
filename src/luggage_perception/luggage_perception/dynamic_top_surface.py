@@ -39,6 +39,7 @@ from __future__ import division
 import math
 import time
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Optional, Sequence
 
 import numpy as np
@@ -57,6 +58,13 @@ DETECT_DYNAMIC_TOP_INVALID_TRANSFORM = "DETECT_DYNAMIC_TOP_INVALID_TRANSFORM"
 
 #: plane candidate diagnostics retained per estimate (bounded, evidence only)
 MAX_PLANE_DIAGNOSTICS = 8
+
+
+class BearingPolicy(str, Enum):
+    """Prepare needs headroom for a later observation. Neither phase retains a sign."""
+
+    EXECUTE = 'execute'
+    PREPARE = 'prepare'
 
 
 @dataclass
@@ -101,6 +109,7 @@ class DynamicTopConfig:
     #: directed stacking. These gates never gate the suction path itself.
     direction_slope_floor_rad: float = 0.005
     direction_max_axis_offset_rad: float = math.radians(30.0)
+    prepare_direction_slope_floor_rad: float = 0.0055
 
 
 @dataclass
@@ -451,7 +460,8 @@ def _min_area_rectangle(hull):
     return yaw, extent_a, extent_b, center
 
 
-def _signed_end_direction(normal, long_axis, run_m, rms_m, config):
+def _signed_end_direction(normal, long_axis, run_m, rms_m, config, *,
+                          bearing_policy=BearingPolicy.EXECUTE):
     """Measured signed long-axis end direction from the top-plane slope.
 
     The rectangle axis is a symmetry angle; the sign (which end) comes
@@ -466,7 +476,9 @@ def _signed_end_direction(normal, long_axis, run_m, rms_m, config):
     horizontal = math.hypot(normal[0], normal[1])
     vertical = abs(float(normal[2]))
     tilt = math.atan2(horizontal, max(vertical, 1e-9))
-    if tilt < float(config.direction_slope_floor_rad):
+    floor = (config.prepare_direction_slope_floor_rad if bearing_policy == BearingPolicy.PREPARE
+             else config.direction_slope_floor_rad)
+    if tilt < float(floor):
         return None, "indeterminate", None
     axis_x, axis_y = float(long_axis[0]), float(long_axis[1])
     axis_norm = math.hypot(axis_x, axis_y)
@@ -655,9 +667,8 @@ def _consistent_descent(top, axis, along, downhill):
     return True
 
 
-def bearing_from_top_samples(points, long_axis, pitch, *, variances=None,
-                             footprint_area_m2=None, min_support_ratio=.60):
-    """Measure the downhill end. The rectangle axis alone has no sign."""
+def _bearing_measurement(points, axis, pitch, variances, footprint_area_m2, min_support_ratio,
+                         bearing_policy):
     fit = fit_robust_top_plane(points, pitch=pitch, variances=variances)
     if fit is None or fit.normal_container[2] < math.cos(math.radians(1.)):
         return None
@@ -667,14 +678,6 @@ def bearing_from_top_samples(points, long_axis, pitch, *, variances=None,
     if footprint_area_m2 is not None and not (
             0 < min_support_ratio * footprint_area_m2 <= len(top) * pitch**2):
         return None
-    axis = np.asarray(long_axis, dtype=float)
-    if axis.shape not in ((2,), (3,)):
-        return None
-    axis = axis[:2]
-    norm = np.linalg.norm(axis)
-    if norm < 1e-9 or not np.isfinite(norm):
-        return None
-    axis = axis / norm
     along = top[:, :2] @ axis
     run = float(np.ptp(along))
     rms = fit.total_rms_m
@@ -682,7 +685,7 @@ def bearing_from_top_samples(points, long_axis, pitch, *, variances=None,
         return None
     normal = fit.normal_container
     yaw, kind, uncertainty = _signed_end_direction(
-        normal, axis, run, rms, DynamicTopConfig())
+        normal, axis, run, rms, DynamicTopConfig(), bearing_policy=bearing_policy)
     if yaw is None:
         return None
 
@@ -693,6 +696,52 @@ def bearing_from_top_samples(points, long_axis, pitch, *, variances=None,
         return None
     return dict(yaw_rad=yaw, kind=kind, uncertainty_rad=uncertainty,
                 confidence=max(0., 1. - 2. * rms / pitch))
+
+
+def _edge_row_subsets(points, axis, pitch):
+    """Independently remove one pitch at each measured edge in the horizontal box frame."""
+    # Keep the next row when projection roundoff puts it just inside the strip.
+    strip = pitch * (1. - 1e-9)
+    for direction in (axis, (-axis[1], axis[0])):
+        distance = points[:, :2] @ direction
+        yield distance - distance.min() >= strip
+        yield distance.max() - distance >= strip
+
+
+def bearing_from_top_samples(points, long_axis, pitch, *, variances=None,
+                             footprint_area_m2=None, min_support_ratio=.60,
+                             bearing_policy=BearingPolicy.EXECUTE):
+    """Measure the downhill end from this lease alone.
+
+    Before pickup, require a stronger nominal slope and the same signed end
+    after losing any one edge row. Each refit must independently qualify for
+    Execute against the original footprint. Only the nominal fit is published.
+    """
+    policy = BearingPolicy(bearing_policy)
+    axis = np.asarray(long_axis, dtype=float)
+    if axis.shape not in ((2,), (3,)):
+        return None
+    axis = axis[:2]
+    norm = np.linalg.norm(axis)
+    if norm < 1e-9 or not np.isfinite(norm):
+        return None
+    axis = axis / norm
+    nominal = _bearing_measurement(points, axis, pitch, variances, footprint_area_m2,
+                                   min_support_ratio, policy)
+    if nominal is None or policy is BearingPolicy.EXECUTE:
+        return nominal
+
+    points = np.asarray(points, dtype=float)
+    if variances is not None:
+        variances = np.asarray(variances, dtype=float)
+    for keep in _edge_row_subsets(points, axis, pitch):
+        perturbed = _bearing_measurement(
+            points[keep], axis, pitch, None if variances is None else variances[keep],
+            footprint_area_m2, min_support_ratio, BearingPolicy.EXECUTE)
+        # Both yaws are the identical nominal axis with only the sign selected by the fit.
+        if perturbed is None or perturbed['yaw_rad'] != nominal['yaw_rad']:
+            return None
+    return nominal
 
 
 def signed_end_direction_from_top_plane(normal, long_axis_world, run_m,

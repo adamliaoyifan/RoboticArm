@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from luggage_perception.dynamic_top_surface import (
-    bearing_from_top_samples, fit_robust_top_plane)
+    bearing_from_top_samples, fit_robust_top_plane, signed_end_direction_from_top_plane)
 
 
 def samples():
@@ -72,3 +72,70 @@ def test_short_run_after_trimming_cannot_determine_an_end():
     spur = points[:4].copy()
     spur[:, 2] -= .018
     assert bearing_from_top_samples(np.vstack((core, spur)), [1., 0., 0.], .02) is None
+
+
+def test_execute_includes_exact_floor_and_rejects_the_next_lower_angle():
+    def measure(tilt):
+        normal = (math.sin(tilt), 0., math.cos(tilt))
+        return signed_end_direction_from_top_plane(normal, [1., 0.], .5, 0.)[0]
+
+    assert measure(.005) == 0.
+    assert measure(math.nextafter(.005, 0.)) is None
+
+
+@pytest.mark.parametrize('tilt,execute,prepare', [
+    (.0049966, False, False), (.0050001, True, False), (.00539, True, False),
+    (.0054999, True, False), (.0055001, True, True)])
+def test_bearing_entry_margin_preserves_fresh_execute_gate(tilt, execute, prepare):
+    points = samples()
+    points[:, 2] = .78 - math.tan(tilt)*points[:, 0]
+    args = points, [1., 0.], .02
+    default = bearing_from_top_samples(*args)
+    assert bool(default) == execute
+    assert bool(bearing_from_top_samples(*args, bearing_policy='prepare')) == prepare
+    assert bearing_from_top_samples(*args, bearing_policy='execute') == default
+
+
+@pytest.mark.parametrize('side', [(1, 0), (-1, 0), (0, 1), (0, -1)])
+def test_prepare_refits_each_edge_in_box_frame(side):
+    # One edge lifts the fit above the entry floor. Losing just that edge
+    # leaves a slope below the Execute floor. Rotate away from the grid axes.
+    i, j = np.indices((16, 10))
+    u, v = (i.ravel()-7.5)*.02, (j.ravel()-4.5)*.02
+    a, b = side
+    distance = a*u + b*v
+    edge = distance == distance.max()
+    z = .78 - .0049*u - edge*(a*.0011 if a else .013*u)
+    axis = np.array([.8, .6])
+    points = np.column_stack((.8*u-.6*v, .6*u+.8*v, z))
+    variance = np.full(len(points), .0001**2)
+    assert fit_robust_top_plane(points, pitch=.02).tilt_rad > .0055
+    assert bearing_from_top_samples(points, axis, .02, variances=variance)
+    assert bearing_from_top_samples(points[~edge], axis, .02) is None
+    assert bearing_from_top_samples(points, axis, .02, variances=variance,
+                                    bearing_policy='prepare') is None
+
+
+def test_erosion_uses_execute_floor_and_original_footprint():
+    points = samples()
+    points[:, 2] = .78 - .0053*points[:, 0] - .001*(points[:, 0] > .23)
+    args = points, [1., 0.], .02
+    nominal = bearing_from_top_samples(*args)
+    assert nominal
+    assert bearing_from_top_samples(*args, bearing_policy='prepare') == nominal
+    # Exactly 60% at nominal size, less after any single strip is removed.
+    area = len(points)*.02**2/.6
+    assert bearing_from_top_samples(*args, footprint_area_m2=area) == nominal
+    assert bearing_from_top_samples(*args, footprint_area_m2=area, bearing_policy='prepare') is None
+
+
+def test_prepare_rejects_opposite_signed_end_even_when_all_fits_qualify():
+    # The high first row reverses the slope of the other four rows.
+    pitch = 1./64
+    i, j = np.indices((5, 4)).reshape(2, -1)
+    z = .78 + pitch*.012*np.array([5., 0., 1.5, .5, 2.])[i]
+    points = np.column_stack((i*pitch, j*pitch, z))
+    assert bearing_from_top_samples(points, [1., 0.], pitch)['yaw_rad'] == 0.
+    for keep, yaw in ((i > 0, math.pi), (i < 4, 0.), (j > 0, 0.), (j < 3, 0.)):
+        assert bearing_from_top_samples(points[keep], [1., 0.], pitch)['yaw_rad'] == yaw
+    assert bearing_from_top_samples(points, [1., 0.], pitch, bearing_policy='prepare') is None
