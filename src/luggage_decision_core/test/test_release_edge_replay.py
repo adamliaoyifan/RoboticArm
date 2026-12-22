@@ -1,4 +1,4 @@
-"""Replay the two single-voxel refusals using the original observer pages."""
+"""Replay release and support decisions using the original observer pages."""
 import gzip
 import hashlib
 import json
@@ -14,6 +14,7 @@ from ament_index_python.packages import get_package_prefix
 from rclpy.serialization import deserialize_message
 
 from luggage_decision_tools.core_client import CoreClient
+from luggage_decision_tools.input_geometry import continuous_model
 from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
 from luggage_packing.placement_geometry import PlacementGeometry, rotation
 from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
@@ -22,6 +23,7 @@ from luggage_planning.placement_prior.requests import _placement_surface
 
 EVIDENCE = Path(os.environ.get('ELFIN_EVIDENCE_ROOT', '/home/adamliao/work/elfin_humble_ws/docs/status/evidence'))
 CAMPAIGN = EVIDENCE / 'sim-mainline/cap_pr123_10r.20261220_102344_4169f08f'
+WAVE05 = EVIDENCE / 'sim-mainline/p1_capacity_10r_w05.20261222_174644_6f24b115'
 
 
 def raw(folder, row):
@@ -81,17 +83,26 @@ def admit(data, request, selected):
     envelope = PlacementGeometry(box['dimensions_wdh'], contact['collision_dimensions_wdh'],
                                  tool['translation'] + axes @ cargo['translation'],
                                  axes @ rotation(cargo['quaternion_xyzw']), contact['observation_id'])
+    surface = _placement_surface(data.surface)[0]
+    verifier = KnownFreeVolume(evidence_from_volume(data.volume))
+    geometry = request['geometry']
+    params = {'min_support_ratio': geometry['min_support_ratio']}
+    model = None
+    if 'support_policy' in geometry:
+        model = continuous_model(data.surface, data.volume, surface, verifier, params['min_support_ratio'],
+                                 geometry['support_thresholds'], bearing_policy='prepare')
+        assert model.digest == geometry['elevation_evidence_digest']
+        params.update(bearing_direction=box['bearing_direction'], support_policy=geometry['support_policy'],
+                      support_thresholds=geometry['support_thresholds'])
     admission = SelectedPoseAdmission(
-        _placement_surface(data.surface)[0], box['dimensions_wdh'],
-        volume_verifier=KnownFreeVolume(evidence_from_volume(data.volume)), geometry=envelope,
-        release_gap_m=selected['chosen_vertical']['release_gap_m'],
-        params={'min_support_ratio': request['geometry']['min_support_ratio']})
+        surface, box['dimensions_wdh'], volume_verifier=verifier, geometry=envelope,
+        release_gap_m=selected['chosen_vertical']['release_gap_m'], params=params, support_model=model)
     target = selected['placement']['container_from_box']
     return admission.pose_verdict(target['translation'], target['quaternion_xyzw'])
 
 
-def frozen(run, number):
-    model = CAMPAIGN / run / 'world/operation/prepare/cpp'
+def frozen(run, number, campaign=CAMPAIGN):
+    model = campaign / run / 'world/operation/prepare/cpp'
     _, case = sorted((json.loads(p.read_bytes())['operation']['observation_stamp_ns'], p.parent)
                      for p in model.glob('*/identity.json'))[number-1]
     return case, json.loads((case / 'input.json').read_bytes()), json.loads((case / 'result.json').read_bytes())
@@ -134,10 +145,39 @@ def test_clear_release_survives_final_sensor_hit(tmp_path, run, number, voxel, d
     assert admit(execute, request, selected)['accepted']
 
 
-def test_cover_another_depth_and_footprint_before_retries(tmp_path):
-    # R02/4 has clear stack poses that fail prescreen. Retrying every
-    # stack contact before giving the floor a turn consumes the deadline.
+@pytest.mark.parametrize('run,number,minimum', [('R02', 5, .70), ('R10', 4, .75)])
+def test_retain_reachable_stack_in_margin(tmp_path, run, number, minimum):
+    case, request, original = frozen(run, number, WAVE05)
+    assert request['geometry']['min_support_ratio'] == .60
+    assert original['selected']['placement']['support_ratio'] < .68
+    selected = decide(tmp_path, case, request, original)['selected']
+    placement = selected['placement']
+    assert placement['layer_id'] == 1
+    assert placement['support_ratio'] >= minimum
+    verdict = admit(snapshot(case), request, selected)
+    assert verdict['accepted']
+    assert verdict['support_ratio'] == pytest.approx(placement['support_ratio'], abs=1e-9)
+
+
+def test_reachable_stack_before_floor_fallback(tmp_path):
     case, request, original = frozen('R02', 4)
+    result = decide(tmp_path, case, request, original)
+    admitted = result['search']['placements']['admitted']['by_layer_yaw']
+    assert {p['directed_yaw_deg'] % 180 for p in admitted} == {0, 90}
+    selected = result['selected']
+    assert selected['placement']['stack_alternated']
+    assert selected['placement']['support_ratio'] >= .77
+    assert admit(snapshot(case), request, selected)['accepted']
+    assert all(not row['visited'] or (row['contact_rank'], row['gap_slot']) == (0, 0)
+               for row in result['search']['bindings'])
+
+
+def test_cover_another_depth_and_footprint_before_retries(tmp_path):
+    # The full set now routes via an off-center grasp. With only central
+    # grasps, stack prescreen still fails and the floor must get a turn.
+    case, request, original = frozen('R02', 4)
+    contacts = request['boxes'][0]['contacts']
+    request['boxes'][0]['contacts'] = [c for c in contacts if c['offset_box_m'] == contacts[0]['offset_box_m']]
     result = decide(tmp_path, case, request, original)
     poses = [attempt['placement'] for attempt in result['attempts']]
     assert {p['directed_yaw_deg'] % 180 for p in poses} == {0, 90}
