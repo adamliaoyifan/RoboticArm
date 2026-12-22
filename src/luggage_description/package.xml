@@ -11,6 +11,10 @@
   <buildtool_depend>ament_cmake_python</buildtool_depend>
   <buildtool_depend>ament_cmake_pytest</buildtool_depend>
 
+  <build_depend>pybind11-dev</build_depend>
+  <build_depend>eigen</build_depend>
+  <build_export_depend>eigen</build_export_depend>
+
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>elfin_control</exec_depend>
   <exec_depend>elfin_description</exec_depend>

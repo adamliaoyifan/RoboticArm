@@ -38,6 +38,20 @@ int main() {
   check(receipt.status == "INTEGRATED" && receipt.free_keys > 0, "actual miss integration");
   cell = store.snapshot()->cell({4,4,4});
   check(cell.value.occupied && cell.value.structural, "sensor miss cannot erase structure");
+  check(store.snapshot()->surface()->at(44).sensor_known_count == 0,
+        "a structural voxel crossed by a ray is not sensor coverage");
+  observation.identity.stamp_ns = 210;
+  observation.identity.observation_id = "hit-above";
+  observation.uld_from_optical.stamp_ns = 210;
+  observation.points_m = {{.4, 0., .2}};
+  receipt = store.integrate(observation);
+  const auto after = store.snapshot();
+  const auto& column = after->surface()->at(44);
+  check(receipt.status == "INTEGRATED" && after->cell({4,4,6}).value.occupied &&
+        !after->cell({4,4,6}).value.structural && after->cell({4,4,4}).value.structural,
+        "sensor obstacle survives above the immutable structure");
+  check(column.sensor_known_count == 1 && column.has_occupied &&
+        std::abs(column.top_z - .7) < 1e-9, "only the actual measured top can support");
   const auto checkpoint = store.checkpoint();
   ObservationStore restored(geometry, .1, {}, "ros", "configuration-with-structure", false, structure);
   restored.restore(checkpoint, 1);
@@ -49,6 +63,12 @@ int main() {
   observation.uld_from_optical.stamp_ns = 300;
   store.integrate(observation);
   check(store.snapshot()->cell({4,4,4}).value.structural, "structure survives epoch reset");
+  auto empty = structure;
+  empty.cells.clear();
+  try {
+    ObservationStore bad(geometry, .1, {}, "ros", "configuration", false, empty);
+    check(false, "empty configured projection refused");
+  } catch (const Error&) {}
   auto invalid = structure;
   invalid.cells.push_back({-1, 0, 0});
   try {

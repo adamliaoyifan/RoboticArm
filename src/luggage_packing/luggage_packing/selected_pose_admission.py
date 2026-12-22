@@ -150,7 +150,15 @@ class SelectedPoseAdmission:
         if detail is not None:
             detail['volume_checked'] = True
         reason = self.volume(candidate)
-        if reason or self.geometry is None:return reason
+        if reason:
+            return reason
+        if self.release_gap_m:
+            lifted = (*center[:2], center[2] + self.release_gap_m)
+            reason = self.volume(dict(candidate, center_container=lifted))
+            if reason:
+                return 'release_envelope_'+reason
+        if self.geometry is None:
+            return None
         from luggage_packing.placement_geometry import box_corners
         from luggage_description.container_geometry import contains_point
         yaw = candidate['heading_theta']

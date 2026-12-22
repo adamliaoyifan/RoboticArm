@@ -185,9 +185,31 @@ sensor stamp change only with actual integration.
 
 ## Deployment and compatibility
 
-No active production profile is automatically switched to these optional
-priors. Supply real deployment sources first; simulator meshes and ideal boxes
-are not admissible sources. Tests use explicitly synthetic fixtures only.
+The simulation observer loads `airport_container_real.structure.json` from
+`luggage_description/config` only for `scene_tf_deploy_update.yaml` with
+`gazebo.container_model` set to `airport_container_real`. Launch verifies the
+pinned file digest and the owner stages the projection beside its immutable
+geometry and observer YAML. Hardware requires a measured registration for
+each docking. Simulator meshes and ideal boxes cannot authorize a prior.
+
+To reproduce the model, source the workspace and run
+`/usr/bin/python3 src/luggage_description/scripts/derive_airport_structure.py`.
+The input is the original `src/pointcloud/realcontainer.STL`, SHA-256
+`845e164518dcd4ee0ee0463e92fda2eaf90b4adb9e59934a80236bee5834f135`.
+The exporter anchors the bottom rectangle before and after the configured
+CAD rotation. It bounds the extrusions including their slots, separates the
+folded sheet from its return, and allows 1 µm for rounding. The model covers
+members entering the 0.520–2.000 m cargo band. It retains their full height
+and excludes overhead-only rails and headers starting at 2.077 m.
+
+At 20 mm resolution the registered hull starts at (−0.745, −0.985, 0.530) m.
+The projection occupies 7,473 active cells. The right jamb crosses rows 69
+and 70 at column 0. Its second flange also enters row 71 at y ≈ 0.446 m,
+as shown by CAD vertices at both ends of the extrusion. The rear centre rib
+occupies columns 73–74 and rows 46–48. Placement reads these cells through
+the same occupied-volume checks as sensor obstacles.
+
+For a separately registered deployment, follow these steps.
 
 1. Export the current hull with the existing geometry exporter.
 2. Write the measured/CAD structural record; run

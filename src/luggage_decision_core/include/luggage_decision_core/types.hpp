@@ -66,7 +66,15 @@ struct SupportPatch {
 struct CollisionBox {
   Pose pose;
   Vector3 dimensions;
-  bool overlaps(const Bounds& query) const;
+  bool overlaps(const Bounds& query, double tolerance_m=1e-12) const;
+};
+struct BlockedVolume : Bounds {
+  // Legacy untyped bounds are always strict. Typed runs preserve voxel state.
+  enum class Kind { legacy, unknown, occupied };
+  Kind kind = Kind::legacy;
+  Eigen::Vector3i begin = Eigen::Vector3i::Zero(), end = Eigen::Vector3i::Zero();
+  BlockedVolume(Vector3 low, Vector3 high) : Bounds{low,high} {}
+  BlockedVolume(const Bounds& run, Kind state, const Vector3& origin, double pitch);
 };
 struct PlacedBox {
   std::string id;
@@ -124,7 +132,7 @@ struct SceneGeometry {
   std::vector<Bounds> clearance_columns;
   std::vector<PlacedBox> placed;
   // Unknown and occupied non-cargo volumes; unknown is never presumed free.
-  std::vector<Bounds> blocked;
+  std::vector<BlockedVolume> blocked;
   std::string identity;
   std::string support_policy=native_support, elevation_evidence_digest;
   SupportThresholds support_thresholds;

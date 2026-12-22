@@ -1,4 +1,5 @@
 #include "luggage_decision_core/types.hpp"
+#include "luggage_description/box_overlap.hpp"
 #include <openssl/sha.h>
 #include <iomanip>
 #include <sstream>
@@ -15,23 +16,22 @@ bool Bounds::overlaps(const Bounds& b) const {
   return (lower.array() < b.upper.array()).all() &&
          (upper.array() > b.lower.array()).all();
 }
-bool CollisionBox::overlaps(const Bounds& query) const {
-  if (!oriented_bounds(pose,dimensions).overlaps(query)) return false;
-  const Vector3 delta=(query.lower+query.upper)/2.-pose.translation();
-  const Vector3 half=(query.upper-query.lower)/2.;
-  const auto axes=pose.linear();
-  auto separated=[&](const Vector3& axis) {
-    const double norm=axis.norm();
-    if (norm<1e-12) return false;
-    const double reach=axis.cwiseAbs().dot(half)+(axes.transpose()*axis).cwiseAbs().dot(dimensions)/2.;
-    return std::abs(axis.dot(delta))>=reach-1e-12*norm;
+bool CollisionBox::overlaps(const Bounds& query, double tolerance_m) const {
+  const luggage_description::BoxOverlap box(pose.translation(), dimensions, pose.linear());
+  return box.overlaps((query.lower+query.upper)/2., (query.upper-query.lower)/2., tolerance_m);
+}
+BlockedVolume::BlockedVolume(const Bounds& run, Kind state, const Vector3& origin, double pitch)
+    : Bounds(run), kind(state) {
+  auto index = [&](const Vector3& point) -> Eigen::Vector3i {
+    const Vector3 raw = (point-origin)/pitch;
+    if (!raw.allFinite() || raw.minCoeff() < -1e-9 || raw.maxCoeff() > 32768 ||
+        (raw.array()-raw.array().round()).abs().maxCoeff() > 1e-9)
+      throw std::invalid_argument("MISALIGNED_BLOCKED_RUN");
+    return raw.array().round().cast<int>();
   };
-  for (int i=0;i<3;++i) {
-    if (separated(Vector3::Unit(i)) || separated(axes.col(i))) return false;
-    for (int j=0;j<3;++j)
-      if (separated(Vector3::Unit(i).cross(axes.col(j)))) return false;
-  }
-  return true;
+  begin = index(lower);
+  end = index(upper);
+  if ((begin.array() >= end.array()).any()) throw std::invalid_argument("EMPTY_BLOCKED_RUN");
 }
 void require_pose(const Pose& pose) {
   if (!pose.matrix().allFinite() ||

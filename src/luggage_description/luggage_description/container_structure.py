@@ -91,22 +91,16 @@ class ContainerStructure:
         return cls(canonical_json(record), boxes)
 
 
-def _intersects(center, rotation, half, cell_center, cell_half):
-    """15-axis separating-axis test: oriented structure box versus grid cell."""
-    delta = center-cell_center
-    absolute = np.abs(rotation)
-    tolerance = 1e-12
-    if np.any(np.abs(delta) > cell_half+absolute@half+tolerance):
-        return False
-    if np.any(np.abs(rotation.T@delta) > half+absolute.T@cell_half+tolerance):
-        return False
-    for axis in range(3):
-        for local in range(3):
-            cross = np.cross(np.eye(3)[axis], rotation[:, local])
-            if (abs(delta@cross) > cell_half@np.abs(cross)
-                    + half@np.abs(rotation.T@cross)+tolerance):
-                return False
-    return True
+def _intersections(center, rotation, half, points, cell_half):
+    """Closed projection, including touching cells. Batch one Z slice at a time."""
+    delta = points-center
+    intersects = np.ones(len(points), dtype=bool)
+    basis = np.eye(3)
+    axes = [*basis, *rotation.T, *np.cross(basis[:, None, :], rotation.T).reshape(-1, 3)]
+    for axis in axes:
+        reach = np.abs(axis).sum()*cell_half + half@np.abs(rotation.T@axis)
+        intersects &= np.abs(np.einsum('ij,j->i', delta, axis)) <= reach + 1e-12
+    return intersects
 
 
 def project_structure(model, descriptor, resolution_m):
@@ -136,14 +130,16 @@ def project_structure(model, descriptor, resolution_m):
         extent = np.abs(rotation)@half
         begin = np.maximum(0, np.floor((center-extent-origin)/resolution_m).astype(int)-1)
         end = np.minimum(shape, np.ceil((center+extent-origin)/resolution_m).astype(int)+1)
+        if np.any(begin >= end):
+            continue
+        xy = np.mgrid[begin[0]:end[0], begin[1]:end[1]].reshape(2, -1).T
+        indices = np.column_stack((xy, np.zeros(len(xy), dtype=int)))
         for z in range(begin[2], end[2]):
-            for y in range(begin[1], end[1]):
-                for x in range(begin[0], end[0]):
-                    point = origin+(np.array((x, y, z))+.5)*resolution_m
-                    if _intersects(center, rotation, half, point, np.full(3, resolution_m/2)):
-                        # Match native active-cell semantics at the hull boundary.
-                        if contains_point(hull, point):
-                            cells.add((x, y, z))
+            indices[:, 2] = z
+            points = origin + (indices + .5)*resolution_m
+            for i in np.flatnonzero(_intersections(center, rotation, half, points, resolution_m/2)):
+                if contains_point(hull, points[i]):
+                    cells.add(tuple(indices[i].tolist()))
     return dict(schema='uld_structure_grid_v1', frame_id='container_link',
                 model_json=model.record_json, model_sha256=model.sha256,
                 geometry_hash=source['geometry_hash'], container_instance_id=source['container_instance_id'],

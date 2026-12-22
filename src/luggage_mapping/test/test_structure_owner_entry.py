@@ -119,3 +119,52 @@ def test_lidar_pullback_binds_owner_and_adapter(inputs, tmp_path):
     result, rows = _run(tmp_path, geometry, config_path)
     assert result.returncode == 0, result.stderr
     assert rows[1]['identity']['config_digest'] == adapter.config_digest
+
+
+@pytest.mark.parametrize('defect', [None, 'missing', 'unpaired_path', 'unpaired_hash',
+                                    'corrupt', 'empty', 'wrong_grid', 'wrong_hull'])
+def test_stage_before_relocating_owner_config(tmp_path, defect):
+    from ament_index_python.packages import get_package_share_directory
+    from luggage_mapping.configuration import owner_configuration
+    from luggage_description.scene_tf_config_utils import load_scene_tf_config
+    from luggage_description.container_geometry import descriptor_from_scene_config
+
+    config = Path(get_package_share_directory('luggage_description'))/'config'
+    scene = config/'scene_tf_deploy_update.yaml'
+    descriptor = descriptor_from_scene_config(load_scene_tf_config(scene)).descriptor()
+    model = ContainerStructure.from_record(json.loads((config/'airport_container_real.structure.json').read_bytes()))
+    grid = project_structure(model, descriptor, .02)
+    if defect == 'empty':
+        grid['cells'] = []
+    if defect == 'wrong_grid':
+        grid['resolution_m'] = .01
+    if defect == 'wrong_hull':
+        grid['geometry_hash'] = '0'*64
+    raw = canonical_json(grid).encode()
+    path = tmp_path/'projected.json'
+    if defect != 'missing':
+        path.write_bytes(raw)
+    fields = dict(resolution_m=.02, clock_domain='ros', depth_z_min_m=.52, depth_z_max_m=6.,
+                  structure_file=path.name, structure_sha256=hashlib.sha256(raw).hexdigest())
+    if defect == 'unpaired_path':
+        del fields['structure_sha256']
+    if defect == 'unpaired_hash':
+        del fields['structure_file']
+    if defect == 'corrupt':
+        fields['structure_sha256'] = '0'*64
+    config_path = tmp_path/'source.yaml'
+    config_path.write_text(yaml.safe_dump(fields))
+    kwargs = dict(backend='observer', scene=scene, resolution_override=.02,
+                  observer_config=config_path, artifact_root=tmp_path/'owner')
+    if defect:
+        with pytest.raises((ValueError, FileNotFoundError)):
+            owner_configuration(**kwargs)
+        return
+    staged = owner_configuration(**kwargs)
+    assert staged == owner_configuration(**kwargs)
+    target = Path(staged.observer_config_file)
+    local = target.parent/yaml.safe_load(target.read_bytes())['structure_file']
+    assert local.parent == target.parent and local.read_bytes() == raw
+    local.write_bytes(raw+b' ')
+    with pytest.raises(ValueError, match='MAP_OWNER_ARTIFACT_CONTENT_MISMATCH'):
+        owner_configuration(**kwargs)
