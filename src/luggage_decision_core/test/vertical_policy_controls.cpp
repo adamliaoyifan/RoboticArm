@@ -286,7 +286,26 @@ void check_observed_support_order() {
   require(key(bridge)<key(supported),"do not trade a lower stack for support");
 }
 void check_support_margin() {
-  auto rank=[](double z, double length, double supported) {
+  auto key=[](const core::Selection& s,bool low) {
+    return core::selection_key(s,1.,false,false,true,0.,0,false,true,low);
+  };
+  core::Selection edge, interior;
+  edge.first.placement.support_ratio=.61;
+  interior.first.placement.support_ratio=.74;
+  edge.first.placement.envelope.lower.z()=interior.first.placement.envelope.lower.z()=.5;
+  edge.exposed_support_proxy_m2=.88;
+  interior.exposed_support_proxy_m2=.44;
+  require(key(interior,false)<key(edge,true),"support margin precedes exposed area");
+  require(key(edge,false)<key(interior,false),"same margin class preserves exposed area order");
+  edge.exposed_support_proxy_m2=interior.exposed_support_proxy_m2;
+  interior.peak_z_container=.8;
+  require(key(interior,false)<key(edge,true),"support margin precedes peak height");
+  edge.first.placement.envelope.lower.z()=.4;
+  require(key(edge,true)<key(interior,false),"lower support height remains primary");
+  interior.predicted_volume_m3=.1;
+  require(key(interior,false)<key(edge,true),"predicted volume remains first");
+
+  auto rank=[](double z, double length, double supported,bool lanes=false) {
     core::SceneGeometry scene;
     scene.hull={{0.,0.,0.},{length,.25,1.}};
     scene.identity="partial";
@@ -306,6 +325,10 @@ void check_support_margin() {
     box.contacts.push_back(contact);
     core::SearchConfig config;
     config.vertical=core::read_vertical_policy(parse_json(adaptive_request));
+    if (lanes) {
+      scene.release_reach=core::WristReach{{0.,0.,0.},{0.,0.,0.},2.};
+      config.placements_per_box=1;
+    }
     return core::select_lookahead(scene,{box},config,[]{return true;});
   };
   auto ratio=[](const core::Selection& s){return s.first.placement.support_ratio;};
@@ -319,6 +342,17 @@ void check_support_margin() {
   const auto floor=rank(0.,.622,.427);
   require(!floor.empty() && std::abs(ratio(floor.front())-.61)<1e-9,
           "floor remains deep first");
+  // The 61% edge and 85.4% interior are 122 mm apart in one 125 mm
+  // depth interval. Even a single slot must see the later admission.
+  const auto lane=rank(.5,.622,.427,true);
+  require(lane.size()==1 && std::abs(ratio(lane.front())-.854)<1e-9,
+          "a weak lane edge cannot hide the stronger interior");
+  const auto only=rank(.5,.5,.305,true);
+  require(only.size()==1 && std::abs(ratio(only.front())-.61)<1e-9,
+          "a marginal lane with no alternative remains legal");
+  const auto floor_lane=rank(0.,.622,.427,true);
+  require(floor_lane.size()==1 && std::abs(ratio(floor_lane.front())-.61)<1e-9,
+          "wrist-reachable floor lanes keep their deepest pose");
 }
 void check_remaining_space() {
   core::SceneGeometry scene;

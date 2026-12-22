@@ -11,6 +11,44 @@ namespace luggage_decision_core {
 namespace {
 enum class Coverage { box, footprint, depth, pose, continuation };
 
+bool low_support_margin(const SceneGeometry& scene,const Placement& p) {
+  return scene.min_support_ratio<1. && p.envelope.lower.z()>scene.hull.lower.z()+1e-10 &&
+         p.support_ratio<std::min(1.,scene.min_support_ratio+.08);
+}
+
+struct LaneRank {
+  bool clear, strong, multiple_offsets;
+  int64_t support;
+  bool first_contact;
+  auto key() const { return std::tie(clear,strong,multiple_offsets,support,first_contact); }
+};
+
+LaneRank lane_rank(const SceneGeometry& scene,const Box& box,const Placement& p,bool weak_edge) {
+  // Rotating the tool around a single suction point does not provide a
+  // second approach. Count distinct bindable offsets across the legal gaps.
+  std::optional<Vector3> offset;
+  bool clear=p.admissible_gaps_m.empty(), multiple=false, first=false;
+  for (double gap : p.admissible_gaps_m) {
+    for (const auto& binding : bind_grasps(scene,box,p,SearchConfig{}.contacts_per_box,gap)) {
+      if (release_boundary_cells(scene,binding)) continue;
+      clear=true;
+      const auto& contact=binding.contact;
+      if (!offset) {
+        offset=contact.offset_box_m;
+        first=contact.observation_id==box.contacts.front().observation_id;
+      } else if (!offset->isApprox(contact.offset_box_m)) {
+        multiple=true;
+        break;
+      }
+    }
+    if (multiple) break;
+  }
+  // Upgrade a marginal edge even with a single grasp. Otherwise retain
+  // the deepest adequate edge until there is more than one way to bind.
+  return {clear,!low_support_margin(scene,p),multiple,
+          weak_edge || multiple ? score_bin(p.support_ratio,1e-6) : 0,multiple && first};
+}
+
 template<typename Iterator>
 Coverage first_step_coverage(Iterator begin, Iterator current,bool deep_first) {
   const auto& first=current->selection.first.placement;
@@ -35,12 +73,15 @@ template<typename Beam>
 void trim_beam(Beam& ranked, std::size_t width,bool deep_first) {
   if (ranked.size()<=width) return;
   auto drop=ranked.begin();
-  auto weakest=Coverage::box;
+  // Reserve each box and footprint. Among further samples keep clear,
+  // well-supported poses before spending a slot on another marginal depth.
+  std::tuple<bool,bool,Coverage> weakest{};
   for (auto it=ranked.begin();it!=ranked.end();++it) {
     const auto coverage=first_step_coverage(ranked.begin(),it,deep_first);
-    if (coverage>=weakest) {
+    const auto priority=std::make_tuple(coverage>Coverage::footprint,it->fallback,coverage);
+    if (priority>=weakest) {
       drop=it;
-      weakest=coverage;
+      weakest=priority;
     }
   }
   ranked.erase(drop);
@@ -502,7 +543,14 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
       // Wrist reach is only an outer bound. Reserve distinct lanes and
       // fallback depths so a row of near-identical IK failures cannot fill the beam.
       const bool spare_lanes=deep_first && scene.min_support_ratio<1. && scene.release_reach;
-      std::map<double,double> lanes;
+      const bool stack=spare_lanes && bottom>scene.hull.lower.z()+contact_epsilon_m;
+      struct Lane {
+        double anchor;
+        std::size_t slot;
+        bool spare, weak_edge;
+        LaneRank rank;
+      };
+      std::map<double,Lane> lanes;
       const auto begin=result.placements.size();
       std::size_t region_emitted=0;
       auto scan=[&](const auto& x_centers,const auto& y_centers) {
@@ -529,15 +577,36 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
           if (!keep_bindable_gaps(scene,box,p)) {++result.rejected;continue;}
           if (spare_lanes) {
             const double lane=std::floor((y-scene.hull.lower.y())/size.y());
-            auto it=lanes.find(lane);
-            if (it!=lanes.end() && it->second-x<size.x()/4.) {
+            const auto it=lanes.find(lane);
+            if (it!=lanes.end() && it->second.anchor-x<size.x()/4.) {
               result.truncated=true;
+              if (!stack) continue;
+              auto& band=it->second;
+              auto& prior=(band.spare ? alternatives : result.placements)[band.slot];
+              const auto candidate=lane_rank(scene,box,p,band.weak_edge);
+              if (candidate.key()<=band.rank.key()) continue;
+              std::swap(prior,p);
+              // A deep edge with one reachable grasp can still route. Save it
+              // only as a spare when the interior adds a different approach.
+              if (!band.weak_edge && !band.rank.multiple_offsets && candidate.multiple_offsets &&
+                  alternatives.size()<limit) alternatives.push_back(std::move(p));
+              band.rank=candidate;
               continue;
             }
-            lanes[lane]=x;
-            if (region_emitted>=region_cap) {
-              if (alternatives.size()<limit) alternatives.push_back(std::move(p));
-              else result.truncated=true;
+            // The first bindable depth anchors the interval even if its pose
+            // is replaced. Keep slot indices stable until this scan finishes.
+            const bool spare=region_emitted>=region_cap;
+            auto& slots=spare ? alternatives : result.placements;
+            if (slots.size()==limit) {
+              result.truncated=true;
+              if (!spare) return true;
+              continue;
+            }
+            const bool weak=low_support_margin(scene,p);
+            lanes[lane]={x,slots.size(),spare,weak,stack ? lane_rank(scene,box,p,weak) : LaneRank{}};
+            if (spare || stack) {
+              slots.push_back(std::move(p));
+              if (!spare) ++region_emitted;
               continue;
             }
           }
@@ -691,7 +760,7 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
     std::vector<std::size_t> used;
     Selection selection;
     SelectionKey key{};
-    bool shared=false;
+    bool shared=false, fallback=false;
   };
   std::vector<State> beam{{scene,{}, {}}};
   auto less=[](const State& a,const State& b) {
@@ -739,20 +808,20 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
           if(!covered)child.selection.exposed_support_proxy_m2+=(bounds.upper.x()-bounds.lower.x())*(bounds.upper.y()-bounds.lower.y());
         }
         const auto& first=child.selection.first.placement;
-        const bool raised=first.envelope.lower.z()>scene.hull.lower.z()+1e-10;
-        const bool low_support_margin=observed && raised && scene.min_support_ratio<1. &&
-            first.support_ratio<std::min(1.,scene.min_support_ratio+.08)-1e-9;
+        const bool low=observed && low_support_margin(scene,first);
         const bool raised_entrance=scene.opening_center_z &&
             first.envelope.lower.x()<entrance_x && first.envelope.upper.z()>*scene.opening_center_z;
         const auto risk=observed ? release_boundary_cells(scene,child.selection.first) : 0;
         child.shared=reserve && risk>0;
+        child.fallback=deep_first && (low || (child.shared &&
+            first.envelope.lower.z()>scene.hull.lower.z()+1e-10));
         const double remaining=observed ? remaining_footprints(parent.scene,placement,batch) : 0.;
         const bool pocket=opening_y && (first.envelope.lower.y()<opening_y->x()-1e-9 ||
                                         first.envelope.upper.y()>opening_y->y()+1e-9);
         child.key=selection_key(child.selection,boxes.size()>1 ? scene.hull.lower.z() : scene.hull.upper.z(),
                                 potential_base(scene,first,boxes),raised_entrance,
                                 observed,remaining,
-                                risk,pocket,deep_first,low_support_margin);
+                                risk,pocket,deep_first,low);
         ++expanded;next.push_back(std::move(child));
         // Bounded beam storage at each admission, not after an unbounded Cartesian expansion.
         std::stable_sort(next.begin(),next.end(),less);
