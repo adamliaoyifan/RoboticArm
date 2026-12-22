@@ -121,7 +121,9 @@ def _payload(folder, record):
         require(record['encoding'] == 'gzip' and len(raw) == record['stored_bytes']
                 and sha256(raw).hexdigest() == record['stored_sha256'], 'STORED_CAPTURE:' + name)
         raw = gzip.decompress(raw)
-    require(raw and len(raw) == record['bytes'] and sha256(raw).hexdigest() == record['sha256'],
+    allow_empty = name.endswith(('_stdout.gz', '_stderr.gz'))
+    require((bool(raw) or allow_empty) and len(raw) == record['bytes']
+            and sha256(raw).hexdigest() == record['sha256'],
             'CAPTURE_DIGEST:' + name)
     if name.endswith(('.json.gz', '.json.cdr')):
         json.loads(raw)

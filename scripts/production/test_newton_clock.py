@@ -289,3 +289,50 @@ def test_normal_sequence_keeps_success_and_actual_step_count(tmp_path):
     assert manifest['outcome'] == 'TWO_BOX_PASS'
     assert manifest['steps'] == 2
     assert manifest['capture_complete'] is manifest['replay_possible'] is True
+
+
+def _insert_execution_records(tmp_path, entries):
+    execution = next((tmp_path/'operation/execution').iterdir())
+    journal = json.loads((execution/'manifest.json').read_bytes())
+    goal_row = journal['records'][0]
+    result_row = journal['records'][-1]
+    result_bytes = (execution/result_row['file']).read_bytes()
+    (execution/result_row['file']).unlink()
+    rebuilt = [goal_row]
+    for index, (suffix, payload) in enumerate(entries, start=1):
+        rebuilt.append(record(execution, f'{index:05d}_{suffix}', payload))
+    final_name = f'{len(rebuilt):05d}_execute_result.gz'
+    (execution/final_name).write_bytes(result_bytes)
+    rebuilt.append(dict(result_row, file=final_name))
+    journal.update(records=rebuilt, bytes=sum(r['stored_bytes'] for r in rebuilt))
+    write(execution/'manifest.json', journal)
+
+
+def test_verified_empty_stdio_capture_passes_saturation_audit(tmp_path):
+    manifest = refusal(tmp_path, STOPPED)
+    _insert_execution_records(tmp_path, [
+        ('explore_postprocess_stdout.gz', b''),
+        ('explore_postprocess_stderr.gz', b''),
+    ])
+    finish_run(tmp_path, manifest, 'DRIVER_COMPLETED', 1000, tmp_path/'pid')
+    assert manifest['capture_complete'] is manifest['replay_possible'] is True, manifest['missing']
+
+
+def test_empty_non_stdio_capture_still_fails_saturation_audit(tmp_path):
+    manifest = refusal(tmp_path, STOPPED)
+    _insert_execution_records(tmp_path, [('explore_snapshot.cdr.gz', b'')])
+    finish_run(tmp_path, manifest, 'DRIVER_COMPLETED', 1000, tmp_path/'pid')
+    assert manifest['capture_complete'] is manifest['replay_possible'] is False
+    assert any('CAPTURE_DIGEST:00001_explore_snapshot.cdr.gz' in m for m in manifest['missing'])
+
+
+def test_empty_stdio_capture_with_mismatched_declared_bytes_fails(tmp_path):
+    manifest = refusal(tmp_path, STOPPED)
+    _insert_execution_records(tmp_path, [('explore_postprocess_stdout.gz', b'')])
+    execution = next((tmp_path/'operation/execution').iterdir())
+    journal = json.loads((execution/'manifest.json').read_bytes())
+    journal['records'][1]['bytes'] = 4
+    write(execution/'manifest.json', journal)
+    finish_run(tmp_path, manifest, 'DRIVER_COMPLETED', 1000, tmp_path/'pid')
+    assert manifest['capture_complete'] is manifest['replay_possible'] is False
+    assert any('CAPTURE_DIGEST:00001_explore_postprocess_stdout.gz' in m for m in manifest['missing'])
