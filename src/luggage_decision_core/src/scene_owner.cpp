@@ -12,7 +12,6 @@
 #include <map>
 #include <algorithm>
 #include <chrono>
-#include <geometric_shapes/shape_operations.h>
 
 namespace luggage_decision_core {
 thread_local CheckBreakdown* CheckBreakdown::active_ = nullptr;
@@ -73,39 +72,6 @@ bool same_box_pose(const geometry_msgs::msg::Pose& a, const geometry_msgs::msg::
   return std::abs(u.squaredNorm()-1.)<=roundoff && std::abs(v.squaredNorm()-1.)<=roundoff &&
       std::min((u-v).norm(),(u+v).norm())<=roundoff;
 }
-double shape_radius(const std::vector<shapes::ShapeConstPtr>& shapes,
-                    const EigenSTL::vector_Isometry3d& poses) {
-  double extent=0.;
-  for (std::size_t i=0;i<shapes.size();++i) {
-    // Infinite/unsupported geometry must disable reuse, not supply a guessed radius.
-    if (shapes[i]->type==shapes::PLANE || shapes[i]->type==shapes::OCTREE) return INFINITY;
-    Eigen::Vector3d center;double radius=INFINITY;
-    shapes::computeShapeBoundingSphere(shapes[i].get(),center,radius);
-    if (!center.allFinite() || !std::isfinite(radius) || radius<0.) return INFINITY;
-    extent=std::max(extent,(poses.at(i)*center).norm()+radius);
-  }
-  return extent;
-}
-// A point on a descendant link moves at most radius * abs(delta angle).
-// The radius is the shape's enclosing sphere plus every downstream joint
-// origin translation. Triangle inequality makes it independent of posture.
-Joints link_motion(const moveit::core::LinkModel* link, double radius,
-                   const std::vector<std::string>& variables) {
-  Joints result{};
-  while (link) {
-    const auto* joint=link->getParentJointModel();
-    if (!joint) break;
-    if (joint->getType()!=moveit::core::JointModel::FIXED) {
-      if (joint->getType()!=moveit::core::JointModel::REVOLUTE || joint->getVariableCount()!=1 || joint->getMimic())
-        return {INFINITY,INFINITY,INFINITY,INFINITY,INFINITY,INFINITY};
-      auto found=std::find(variables.begin(),variables.end(),joint->getVariableNames().front());
-      if (found!=variables.end()) result[std::distance(variables.begin(),found)]=radius;
-    }
-    radius+=link->getJointOriginTransform().translation().norm();
-    link=joint->getParentLinkModel();
-  }
-  return result;
-}
 }
 SceneOwner::SceneOwner(const std::string& xml, const std::string& semantic)
     : model_sha_(sha256(xml+semantic)) {
@@ -133,51 +99,16 @@ void SceneOwner::initialize_model_queries() {
     lower_bounds_[i]=bounds.position_bounded_?bounds.min_position_:-INFINITY;
     upper_bounds_[i]=bounds.position_bounded_?bounds.max_position_:INFINITY;
   }
-  std::map<std::string,Joints> radii;
-  motion_bound_available_=true;
-  for (const auto* link : model_->getLinkModelsWithCollisionGeometry()) {
-    const auto radius=shape_radius(link->getShapes(),link->getCollisionOriginTransforms());
-    auto bound=link_motion(link,radius,variables);
-    radii.emplace(link->getName(),bound);
-    for (std::size_t j=0;j<6;++j) {
-      motion_bound_available_ &= std::isfinite(bound[j]);
-      maximum_link_motion_[j]=std::max(maximum_link_motion_[j],bound[j]);
-    }
-  }
-  std::size_t pair=0;
-  for (const auto* tool : luggage_planning::kToolCollisionLinks)
-    for (const auto* arm : luggage_planning::kMovingArmCollisionLinks) {
-      if (!radii.count(tool) || !radii.count(arm)) {motion_bound_available_=false;continue;}
-      for (std::size_t j=0;j<6;++j) {
-        const double a=radii.at(tool)[j],b=radii.at(arm)[j];
-        // A shared ancestor moves both bodies rigidly and preserves their distance.
-        pair_motion_bounds_[pair][j]=(a>0. && b>0.)?0.:a+b;
-      }
-      ++pair;
-    }
 }
 void SceneOwner::reset_query_state() {
-  path_bounds_.reset();
-  endpoint_knot_.reset();
+  state_bounds_.reset();
   scratch_=std::make_unique<moveit::core::RobotState>(scene_->getCurrentState());
-  counters_={};attachment_motion_bound_={};attachment_bound_available_=true;
+  counters_={};
   std::vector<const moveit::core::AttachedBody*> bodies;
   scratch_->getAttachedBodies(bodies);
   proof_identity_={identity_,model_sha_,observation_identity_,identity_,identity_,{},planning_margin_m_};
   std::copy_n(group_->getVariableNames().begin(),6,proof_identity_.variables.begin());
-  path_bounds_available_=bodies.size()<=1;
-  Joints maximum_attachment_motion{};
-  for (const auto* body : bodies) {
-    const auto radius=shape_radius(body->getShapes(),body->getShapePosesInLinkFrame());
-    const auto bound=link_motion(body->getAttachedLink(),radius,group_->getVariableNames());
-    for (std::size_t j=0;j<6;++j) {
-      attachment_bound_available_ &= std::isfinite(bound[j]);
-      maximum_attachment_motion[j]=std::max(maximum_attachment_motion[j],bound[j]);
-    }
-  }
-  if (!bodies.empty()) for (std::size_t j=0;j<6;++j)
-    attachment_motion_bound_[j]=maximum_attachment_motion[j]+
-        std::max(maximum_attachment_motion[j],maximum_link_motion_[j]);
+  state_bounds_available_=bodies.size()<=1;
 }
 moveit::core::RobotState& SceneOwner::set_scratch(const Joints& q) const {
   if (!scratch_) {
@@ -282,9 +213,7 @@ bool SceneOwner::acquire(const std::string& raw, const std::string& expected_sha
 SceneOwner::SceneOwner(const SceneOwner& base, int)
     : model_(base.model_), group_(base.group_), tool_(base.tool_), planning_margin_m_(base.planning_margin_m_),
       placed_box_poses_(base.placed_box_poses_), tool_arm_pairs_(base.tool_arm_pairs_),
-      model_sha_(base.model_sha_), lower_bounds_(base.lower_bounds_), upper_bounds_(base.upper_bounds_),
-      pair_motion_bounds_(base.pair_motion_bounds_), maximum_link_motion_(base.maximum_link_motion_),
-      motion_bound_available_(base.motion_bound_available_) {}
+      model_sha_(base.model_sha_), lower_bounds_(base.lower_bounds_), upper_bounds_(base.upper_bounds_) {}
 std::optional<Bounds> SceneOwner::pedestal_bounds_world() const {
   if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
   const auto object=scene_->getWorld()->getObject("robot_pedestal");
@@ -500,31 +429,13 @@ Eigen::MatrixXd SceneOwner::jacobian(const Joints& q) const {
   }
   return result;
 }
-double SceneOwner::endpoint_lower_bound(const Joints& q) const {
-  if (!motion_bound_available_ || !attachment_bound_available_ || !endpoint_knot_)
-    return -INFINITY;
-  const auto& [knot,distance]=*endpoint_knot_;
-  double maximum_motion=0.;
-  for (const auto& pair : pair_motion_bounds_) {
-    double motion=0.;
-    for (std::size_t j=0;j<6;++j) motion+=pair[j]*std::abs(q[j]-knot[j]);
-    maximum_motion=std::max(maximum_motion,motion);
-  }
-  // FCL's raw query may also include attached bodies absent from the private
-  // all-model-link ACM. Cover those pairs as well without changing audit semantics.
-  double attachment_motion=0.;
-  for (std::size_t j=0;j<6;++j) attachment_motion+=attachment_motion_bound_[j]*std::abs(q[j]-knot[j]);
-  maximum_motion=std::max(maximum_motion,attachment_motion);
-  return distance-maximum_motion*(1.+1e-12)-1e-12;
-}
-
-double SceneOwner::path_lower_bound(const Joints& q, const moveit::core::RobotState& state) const {
-  if (!path_bounds_available_) return -INFINITY;
-  if (!path_bounds_) {
-    path_bounds_.emplace(state,proof_identity_);
+double SceneOwner::state_lower_bound(const Joints& q, const moveit::core::RobotState& state) const {
+  if (!state_bounds_available_) return -INFINITY;
+  if (!state_bounds_) {
+    state_bounds_.emplace(state,proof_identity_,adapter_depth);
     return -INFINITY;
   }
-  return path_bounds_->evaluate(state,proof_identity_,q);
+  return state_bounds_->evaluate(state,proof_identity_,q);
 }
 
 StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance) const {
@@ -534,6 +445,7 @@ StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance
   const CheckWallTimer wall{counters_,stage};
   if (!scene_) throw std::logic_error("SCENE_NOT_ACQUIRED");
   if (!std::isfinite(margin) || margin<0.) throw std::invalid_argument("NEGATIVE_SAFETY_MARGIN");
+  if (!exact_distance && margin!=proof_identity_.margin) state_bounds_.reset();
   {
     const QueryTimer timer(stage ? &stage->bounds_s : nullptr);
     if (!in_bounds(q)) {
@@ -563,16 +475,11 @@ StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance
   }
   if (stage) ++stage->distance_queries;
   double minimum=-INFINITY;
-  const bool endpoint=kind==&CheckBreakdown::endpoint;
-  if (!exact_distance && margin!=proof_identity_.margin) {
-    path_bounds_.reset();
-    endpoint_knot_.reset();
-  }
   const bool bounded=!exact_distance && margin==proof_identity_.margin;
   if (bounded) {
     if (stage) ++stage->proof_attempts;
     const QueryTimer timer(stage ? &stage->proof_s : nullptr);
-    const double lower=endpoint ? endpoint_lower_bound(q) : path_lower_bound(q,state);
+    const double lower=state_lower_bound(q,state);
     if (std::isfinite(lower) && lower>=margin) {
       minimum=lower;
       ++counters_.distance_bound_hits;
@@ -594,12 +501,8 @@ StateCheck SceneOwner::check(const Joints& q, double margin, bool exact_distance
     minimum=distance.minimum_distance.distance;
     // Only a separated knot may prove subsequent positive clearance. A signed
     // penetration depth is not used as a Hausdorff-distance certificate.
-    if (bounded && endpoint) {
-      endpoint_knot_.reset();
-      if (std::isfinite(minimum) && minimum>0. && minimum<std::numeric_limits<double>::max())
-        endpoint_knot_=std::make_pair(q,minimum);
-    } else if (bounded && path_bounds_) {
-      path_bounds_->remember_exact(q,minimum);
+    if (bounded && state_bounds_) {
+      state_bounds_->remember_exact(q,minimum);
     }
   }
   if (!std::isfinite(minimum) || minimum < margin)

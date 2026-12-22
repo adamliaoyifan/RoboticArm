@@ -93,6 +93,7 @@ struct Contact {
   Pose tool_from_collision_box = Pose::Identity();
   Vector3 contact_point_tool_m = Vector3::Zero();
   double lower_margin_m=0.;
+  std::size_t contact_index=0;  // Assigned before filtering by binding_rounds.
 };
 struct Box {
   std::string id;

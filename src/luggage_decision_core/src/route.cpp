@@ -1,6 +1,5 @@
 #include "luggage_decision_core/branch_graph.hpp"
-#include "luggage_decision_core/route.hpp"
-#include "luggage_decision_core/phase_scenes.hpp"
+#include "luggage_decision_core/joint_planner.hpp"
 #include <rclcpp/serialization.hpp>
 #include <fcntl.h>
 #include <unistd.h>
@@ -323,6 +322,15 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
                           const std::string& id,DeadlineOwner& deadline,
                           const std::optional<Pose>& empty_exit,const MotionAttempt* motion,TimingLimits limits,
                           double margin) {
+  double check_s=0.;
+  return generate_route(scenes,targets,start,binding,id,deadline,empty_exit,motion,limits,margin,check_s);
+}
+RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
+                          const std::array<std::vector<Pose>,6>& targets,
+                          const Joints& start,const Pose& binding,
+                          const std::string& id,DeadlineOwner& deadline,
+                          const std::optional<Pose>& empty_exit,const MotionAttempt* motion,TimingLimits limits,
+                          double margin,double& check_s) {
   if (id.empty()) throw std::invalid_argument("REQUEST_ID_REQUIRED");
   // Reserve bounded wire, sample and knot storage before any route allocation.
   // This is search-owned storage accounting; process RSS is measured separately.
@@ -356,6 +364,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       catch (const std::invalid_argument& error) {result.reason=error.what();return result;}
     }
     const auto& scene=lift ? *lift : motion && i==0 ? motion->alignment_scene : *scenes[phases[i]];
+    const double checks_before=scene.check_counters().check_wall_s;
     auto& path=result.paths[i];
     const double began=DeadlineOwner::steady_seconds();
     const bool paired=motion && (i==0 || i==3);
@@ -497,6 +506,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-fallback;
       valid=path.complete && validate(path);
     }
+    check_s+=scene.check_counters().check_wall_s-checks_before;
     if (!valid) {
       if (!path.complete) result.reason=std::string(leg_names[i])+":"+path.reason;
       return result;

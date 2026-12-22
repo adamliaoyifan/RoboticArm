@@ -37,7 +37,7 @@ void acquire(core::SceneOwner& owner,const moveit_msgs::msg::PlanningScene& mess
 }
 void parity(core::SceneOwner& owner,const core::Joints& q,double margin=.002) {
   const auto bounded=owner.check(q,margin,false), exact=owner.check(q,margin,true);
-  require(bounded.valid==exact.valid,"BOUNDED_EXACT_VALIDITY_PARITY");
+  require(bounded.valid==exact.valid && bounded.reason==exact.reason,"BOUNDED_EXACT_VERDICT_PARITY");
   require(bounded.tool_arm_raw_minimum_m<=exact.tool_arm_raw_minimum_m+1e-10,"BOUND_OVERSTATES_DISTANCE");
 }
 bool same_pose_geometry(const geometry_msgs::msg::Pose& a,const geometry_msgs::msg::Pose& b) {
@@ -158,15 +158,14 @@ void preserve_phase_mismatch(const std::filesystem::path& folder,std::size_t pha
   core::write_new_file(prefix.string()+"_mismatch.txt",detail.str());
   std::cerr<<detail.str();
 }
-void path_proof_controls(core::SceneOwner& owner, const core::Joints& healthy,
-                         const core::Joints& collision) {
+void path_proof_controls(core::SceneOwner& owner,const core::Joints& collision) {
   namespace proof=core::clearance;
   moveit::core::RobotState state(owner.model());
   state.setToDefaultValues();
   const auto* group=owner.model()->getJointModelGroup("elfin_arm");
   proof::Identity key{owner.identity(),owner.model_sha(),"empty","none","protected",{},.002};
   std::copy_n(group->getVariableNames().begin(),6,key.variables.begin());
-  proof::StateBounds bounds(state,key);
+  proof::StateBounds bounds(state,key,core::SceneOwner::adapter_depth);
 
   const core::Joints t3_a2_sample_4510{3.379448392870617,-1.5090564271276163,-2.0448118116967904,
                  5.118554613782723,1.5722730706693882,3.379439214061979};
@@ -229,7 +228,7 @@ void path_proof_controls(core::SceneOwner& owner, const core::Joints& healthy,
   require(owner.check(q,.002,false).valid,"EXACT_CHANGED_PATH_CACHE");
   {
     core::CheckBreakdown::Scope endpoint(&core::CheckBreakdown::endpoint);
-    require(owner.check(healthy,.002,false).valid,"ENDPOINT_COLD");
+    require(owner.check(q,.002,false).valid,"ENDPOINT_REUSES_GEOMETRY_PROOF");
   }
   {
     core::CheckBreakdown::Scope timed(&core::CheckBreakdown::timed);
@@ -238,8 +237,8 @@ void path_proof_controls(core::SceneOwner& owner, const core::Joints& healthy,
   owner.check(q,.003,false);
   owner.check(q,.002,false);
   const auto after=owner.check_counters();
-  require(after.distance_bound_hits-before.distance_bound_hits==3 &&
-          after.exact_distance_queries-before.exact_distance_queries==4 &&
+  require(after.distance_bound_hits-before.distance_bound_hits==4 &&
+          after.exact_distance_queries-before.exact_distance_queries==3 &&
           after.boolean_queries-before.boolean_queries==7,"STAGE_OR_MARGIN_DRIFT");
 }
 
@@ -388,9 +387,15 @@ void planning_margin_controls(core::SceneOwner& owner,const std::vector<core::Jo
     const auto after=raised_clone->check_counters();
     require(after.distance_bound_hits==before.distance_bound_hits+1 &&
             after.exact_distance_queries==before.exact_distance_queries,"CLONE_PROOF_IDENTITY_MARGIN_KEY");
+    parity(*raised_clone,band,.003);
+    require(raised_clone->check(band,.003,false).reason=="TOOL_ARM_RAW_MARGIN","ENDPOINT_RAISED_MARGIN");
+    const auto reset=raised_clone->check_counters();
     require(raised_clone->check(tight,.002,false).valid,"CLONE_LOWER_MARGIN_EXACT_FALLBACK");
-    require(raised_clone->check_counters().exact_distance_queries==after.exact_distance_queries+1,
+    require(raised_clone->check_counters().exact_distance_queries==reset.exact_distance_queries+1,
             "CLONE_MARGIN_MISMATCH_RESET");
+    require(raised_clone->check(tight,.003,false).valid &&
+            raised_clone->check_counters().exact_distance_queries==reset.exact_distance_queries+2,
+            "CLONE_COLD_AFTER_MARGIN_CHANGE");
   }
   std::cout<<"{\"margin_controls\":true,\"band_exact_minimum_m\":"<<std::setprecision(17)
            <<exact_minimum(band)<<"}"<<std::endl;
@@ -439,11 +444,17 @@ int main(int argc,char** argv) {
     }
     require(collisions.size()>=4,"FOUR_TOOL_COLLISION_WITNESSES_REQUIRED");
     for (const auto& q : collisions) require(owner.check(q,.002,true).tool_arm_raw_minimum_m<0.,"COLLISION_WITNESS_NOT_NEGATIVE");
-    for (const auto& q : samples) parity(owner,q);
+    std::shuffle(samples.begin(),samples.end(),rng);
+    {
+      core::CheckBreakdown::Scope endpoint(&core::CheckBreakdown::endpoint);
+      for (const auto& q : samples) parity(owner,q);
+      for (const auto& q : collisions)
+        require(owner.check(q,.002,false).reason=="TOOL_ARM_RAW_MARGIN","RAW_MARGIN_BEFORE_SCENE_COLLISION");
+    }
     core::Joints healthy{};bool found=false;
     for (const auto& q : samples) if (owner.check(q,.002,true).valid) {healthy=q;found=true;break;}
     require(found,"HEALTHY_KNOT_REQUIRED");
-    path_proof_controls(owner,healthy,collisions.front());
+    path_proof_controls(owner,collisions.front());
     const auto before=owner.check_counters();
     for (int i=0;i<20;++i) {auto q=healthy;q[5]+=i*1e-7;require(owner.check(q,.002,false).valid,"LOCAL_BOUND_VALIDITY");}
     const auto after=owner.check_counters();
@@ -478,6 +489,7 @@ int main(int argc,char** argv) {
     for (std::size_t phase=0;phase<3;++phase) {
       auto& candidate=*phases.owners[phase];require(candidate.retained_wire_bytes()==0,"PHASE_RETAINED_SERIALIZATION");
       require(candidate.identity()!=base_identity,"PHASE_IDENTITY_REUSED");
+      core::CheckBreakdown::Scope endpoint(&core::CheckBreakdown::endpoint);
       candidate.check(healthy,.002,false);
       require(candidate.check_counters().exact_distance_queries==1 && candidate.check_counters().distance_bound_hits==0,"STALE_PHASE_KNOT");
       // Construct the expected full-message geometry independently from the
@@ -536,6 +548,17 @@ int main(int argc,char** argv) {
       for (const auto& object : messages[phase].world.collision_objects) world.emplace(object.id,object);
       for (const auto& object : base_message.world.collision_objects)
         require(same_object_geometry(world.at(object.id),object),"STATIC_WORLD_MUTATED");
+    }
+    {
+      auto multi=messages[1];
+      auto extra=multi.robot_state.attached_collision_objects.front();
+      extra.object.id="second_payload";
+      multi.robot_state.attached_collision_objects.push_back(extra);
+      auto two=owner.phase(multi,"multi");
+      core::CheckBreakdown::Scope endpoint(&core::CheckBreakdown::endpoint);
+      parity(*two,healthy);
+      parity(*two,healthy);
+      require(two->check_counters().exact_distance_queries==4,"MULTIPLE_ATTACHMENTS_REQUIRE_EXACT");
     }
     require(owner.message()==base_message && owner.identity()==base_identity,"BASE_ALIASED_BY_PHASE");
     const auto stable=phases.owners[0]->message();messages[0].world.collision_objects.clear();

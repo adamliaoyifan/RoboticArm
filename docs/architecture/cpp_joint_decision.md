@@ -146,16 +146,21 @@ may lie below release. Profile entries and retreats must each be at least
 height must pass admission. The installed profile includes 50 mm as a
 candidate. Only historical offline requests can omit the entire policy.
 
-Adaptive `decide` uses `binding-prefix-v1`. Within one contact, directed
-placement and release gap, the alignment scene and all three phase owners
-remain fixed. Prescreen pickup approach, contact and lift once. Each later
-eligible guide receives the same endpoint probes and selected raw joint
-branches, with the lift solution as its first seed. A completed pickup
-failure ends this binding. Interrupted seed searches cannot establish a
-branch or rule out the binding. Discard the prefix with the phase owners.
-The full route still requires synthesis, timed validation and certification.
-First-attempt replay and legacy search keep their original guide order and
-prescreen every attempted guide independently.
+Adaptive `decide` uses `contact-scene-prefix-v2`. The original box and
+contact indices identify one pickup, strict alignment and loaded scene
+within a single request. Contact rank can change after reach and release
+filtering. Every job builds its own placed scene. Each guarded lift owns
+a fresh departure monitor. The deadline owner reserves storage for the
+retained scenes until the request leaves search.
+
+Prescreen pickup approach, contact and lift once per successful contact.
+Each later eligible guide, including across placements and release gaps,
+receives copies of all three probes and accepted raw branches and starts
+carry IK with the lift seed. Only actual probes count toward endpoint work.
+A completed pickup failure ends just that binding. Interrupted searches
+cannot establish a prefix or rule out the binding. The full route still
+requires synthesis, timed validation and certification. First-attempt replay
+and legacy search keep their guide order and prescreen each attempt independently.
 
 The charged 44-request replay of `p0_capacity_10r.20261219_225914_3afecef8`
 retained 36 legal drafts with both the integration baseline and prefix reuse.
@@ -183,10 +188,14 @@ contacts cannot authorize self-contact through a signed distance receipt
 or a support declaration. All 24 movable tool–base/link1..5 pairs also
 retain a signed minimum distance >=0 m. Planning states reserve at least
 2 mm (the default). No online ACM repair is allowed.
-Online timed-sample distance queries use FCL's distance threshold to prove a
-signed lower bound. Their receipt explicitly says `raw_signed_lower_bound`;
-only the independent exhaustive-distance audit reports a global raw minimum.
-This traversal has not demonstrated a real-workload speedup in this stage.
+Endpoint, geometric and timed checks share one `clearance::StateBounds`
+per scene owner. The first bounded query measures exact signed distance.
+Later checks can prove the margin from enclosing geometry or motion since
+a positive finite exact measurement. Inconclusive proofs, multiple attached
+bodies and mismatched margins require exact distance. A bounded margin
+change discards the proof. Exact audits bypass it. A raw margin failure
+takes priority over a scene collision. The online receipt reports a
+`raw_signed_lower_bound`. Only the exhaustive audit reports a global minimum.
 
 Loaded motion uses task-space waypoint projection with deterministic numeric IK.
 The primary seed, explicit alternative seeds, raw winding and finite failures

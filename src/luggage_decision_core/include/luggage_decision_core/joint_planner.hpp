@@ -91,6 +91,10 @@ enum class GuidePosition { curve_clearance, inset, preferred, centered };
 std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry& geometry,
                                             const Binding& binding, const Opening& opening,
                                             GuidePosition position, VerticalProfile profile);
+// Account checks on the actual owner used for each leg, including temporary lifts.
+RouteDraft generate_route(const std::array<const SceneOwner*,3>&,const std::array<std::vector<Pose>,6>&,
+                          const Joints&,const Pose&,const std::string&,DeadlineOwner&,const std::optional<Pose>&,
+                          const MotionAttempt*,TimingLimits,double margin,double& check_s);
 JointDraft decide(const SceneOwner&,SceneGeometry,const std::vector<Box>&,
                   const Opening&,const Joints&,const std::string&,DeadlineOwner&,
                   bool replay_first_attempt_only,const MotionSelection& motion,

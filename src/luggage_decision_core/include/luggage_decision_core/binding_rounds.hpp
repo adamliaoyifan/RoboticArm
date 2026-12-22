@@ -28,9 +28,13 @@ inline bool identical_motion(const Box& a,const Binding& x,const Box& b,const Bi
          u.tool_from_collision_box.matrix()==v.tool_from_collision_box.matrix();
 }
 inline std::vector<BindingRound> binding_rounds(
-    const SceneGeometry& geometry, const std::vector<Box>& boxes,
+    const SceneGeometry& geometry, std::vector<Box> boxes,
     const std::vector<Selection>& selections, const std::function<bool()>& more,
     const VerticalPolicy& policy = {}) {
+  // bind_grasps copies surviving contacts into Bindings in filtered order.
+  // Stamp a request-local copy so duplicate contacts retain distinct identities.
+  for (auto& box : boxes)
+    for (std::size_t i=0;i<box.contacts.size();++i) box.contacts[i].contact_index=i;
   struct Entry {
     std::size_t box_index;
     double predicted_volume_m3;

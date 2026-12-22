@@ -60,6 +60,7 @@ class CheckBreakdown {
 
 class SceneOwner {
  public:
+  static constexpr unsigned adapter_depth=2;  // Mesh cover splits for the adapter and link 3.
   SceneOwner(const std::string& urdf, const std::string& srdf);
   // Own exact bytes; no caller message or mutable PlanningScene escapes.
   bool acquire(const std::string& scene_cdr, const std::string& expected_sha,
@@ -95,8 +96,7 @@ class SceneOwner {
   explicit SceneOwner(const SceneOwner&, int);
   void initialize_model_queries();
   void reset_query_state();
-  double endpoint_lower_bound(const Joints&) const;
-  double path_lower_bound(const Joints&, const moveit::core::RobotState&) const;
+  double state_lower_bound(const Joints&, const moveit::core::RobotState&) const;
   moveit::core::RobotState& set_scratch(const Joints&) const;
   moveit::core::RobotModelConstPtr model_;
   const moveit::core::JointModelGroup* group_ = nullptr;
@@ -115,20 +115,14 @@ class SceneOwner {
   std::size_t generation_ = 0;
   mutable std::size_t next_phase_id_ = 0;
   Joints lower_bounds_, upper_bounds_;
-  // Per protected pair, per joint point-motion coefficients in m/radian.
-  std::array<Joints,24> pair_motion_bounds_{};
-  Joints maximum_link_motion_{};
-  mutable Joints attachment_motion_bound_{};
-  bool motion_bound_available_ = false;
-  bool attachment_bound_available_ = true;
   // Public state/FK/Jacobian queries serialize access to this owner's scratch
   // and knot. Phase owners have independent scratch, counters and certificates.
   mutable std::mutex query_mutex_;
   mutable std::unique_ptr<moveit::core::RobotState> scratch_;
-  mutable std::optional<std::pair<Joints,double>> endpoint_knot_;
   clearance::Identity proof_identity_;
-  bool path_bounds_available_ = false;
-  mutable std::optional<clearance::StateBounds> path_bounds_;
+  bool state_bounds_available_ = false;
+  // Borrows scratch_. Reset before replacing it and destroy in reverse declaration order.
+  mutable std::optional<clearance::StateBounds> state_bounds_;
   mutable SceneCheckCounters counters_;
 };
 }  // namespace luggage_decision_core

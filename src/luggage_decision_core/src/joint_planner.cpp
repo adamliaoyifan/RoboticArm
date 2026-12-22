@@ -77,13 +77,25 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
 }
 
 namespace {
-// One instance lives inside a binding, strictly within the lifetime of its
-// three phase owners and alignment scene. Start, winding, seed policy,
-// attachment and planning margin are immutable throughout that scope.
+// Empty until all three pickup legs succeed. Start, winding, seed policy
+// and planning margin are fixed within decide().
 struct PickupPrefix {
   std::vector<EndpointProbe> probes;
   std::size_t calls=0, checks=0;
-  bool failed=false;
+};
+
+// A scene diff shares its parent's meshes and has no retained CDR. Reserve a
+// base wire image per diff as well as the owners and completed probe storage.
+struct ContactSearch {
+  MemoryReservation storage;
+  const PickupScenes scenes;
+  const std::unique_ptr<SceneOwner> strict_align;
+  PickupPrefix prefix;
+
+  ContactSearch(DeadlineOwner& deadline,const SceneOwner& base,const Box& box,const Contact& contact,double margin)
+      : storage(deadline,3*(base.retained_wire_bytes()+sizeof(SceneOwner)+sizeof(EndpointProbe)+10*sizeof(Joints))),
+        scenes(build_pickup_scenes(base,box,contact,margin)),
+        strict_align(scenes.pickup->alignment_phase(box.pickup_object_id.empty()?box.id:box.pickup_object_id,margin)) {}
 };
 
 bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
@@ -98,6 +110,7 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
   Joints previous=start;
   std::size_t begin=0;
   if(prefix && !prefix->probes.empty()) {
+    if(!more()) return false;
     evidence=prefix->probes;
     for(std::size_t i=0;i<3;++i) {
       if(targets[i].size()!=1 || targets[i].front().matrix()!=evidence[i].target.matrix())
@@ -189,7 +202,6 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
       }
       if(!accepted) {
         if(prefix && leg<3 && !interrupted && more()) {
-          prefix->failed=true;
           ++search.prefix_failures;
         }
         return false;
@@ -292,6 +304,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
       }
   }
   search.binding_s=DeadlineOwner::steady_seconds()-binding_start;
+  std::map<std::pair<std::size_t,std::size_t>,ContactSearch> contacts;
   for (const auto& [c,round] : rounds) {
     if (!more()) break;
     for (const auto& job : round) {
@@ -313,17 +326,20 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
       }
       stage="scenes";
       const auto scene_start=DeadlineOwner::steady_seconds();
-      auto phases=build_phase_scenes(base,box,binding,geometry.world_from_container,
-                                     config.tool_arm_planning_margin_m);
-      const std::array<const SceneOwner*,3> owners{phases.owners[0].get(),phases.owners[1].get(),phases.owners[2].get()};
-      const auto strict_align=owners[0]->alignment_phase(
-          box.pickup_object_id.empty() ? box.id : box.pickup_object_id,config.tool_arm_planning_margin_m);
-      const auto& alignment_scene=*strict_align;
+      const auto margin=config.tool_arm_planning_margin_m;
+      // Legacy and first-attempt replay keep per-job owners and probe every guide.
+      if(!adaptive) contacts.clear();
+      const auto key=std::make_pair(job.box_index,binding.contact.contact_index);
+      auto& contact=contacts.try_emplace(key,deadline,base,box,binding.contact,margin).first->second;
+      auto placed=build_placed_scene(base,box,binding,geometry.world_from_container,margin);
+      const std::array<const SceneOwner*,3> owners{
+          contact.scenes.pickup.get(),contact.scenes.loaded.get(),placed.get()};
+      const auto& alignment_scene=*contact.strict_align;
       double guide_start=DeadlineOwner::steady_seconds();
       search.scenes_s+=guide_start-scene_start;
       if(adaptive && !more()) break;
       stage="guides";
-      PickupPrefix prefix;
+      auto& prefix=contact.prefix;
       auto capture_replay_scenes=[&](RouteDraft& route) {
         route.request.request_id=id;route.request.scene_revision=base.identity();
         if(route.request.load_state_scenes.size()!=3) {
@@ -332,7 +348,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         }
       };
       auto check_seconds=[&] {
-        double seconds=strict_align->check_counters().check_wall_s;
+        double seconds=alignment_scene.check_counters().check_wall_s;
         for(const auto* owner : owners)seconds+=owner->check_counters().check_wall_s;
         return seconds;
       };
@@ -451,7 +467,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         AcceptedEndpoints accepted;
         const bool endpoints_valid=prescreen_endpoints(owners,targets,start,
             geometry.world_from_container.linear().col(2),guide.overflight,more,alignment_scene,attempt.endpoints,
-            accepted,config.tool_arm_planning_margin_m,adaptive ? &prefix : nullptr,search);
+            accepted,margin,adaptive ? &prefix : nullptr,search);
         const double prescreen_wall=DeadlineOwner::steady_seconds()-prescreen_start;
         const double prescreen_check_s=check_seconds()-prescreen_checks;
         search.prescreen_s+=prescreen_wall;
@@ -464,7 +480,9 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
             capture_replay_scenes(result.route);result.reason="OFFLINE_FIRST_ATTEMPT_ENDPOINT_FAILURE";return result;
           }
           guide_start=DeadlineOwner::steady_seconds();
-          if(adaptive && (prefix.failed || !more())) break;
+          // A pickup failure ends this binding only. No failure survives
+          // in the contact cache, and interrupted searches never publish.
+          if(adaptive && (prefix.probes.empty() || !more())) break;
           stage="guides";
           continue;
         }
@@ -476,12 +494,11 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
             {world_opening,opening.lower_uv,opening.upper_uv},binding.contact,config.require_opening_knot,&box};
         const auto exit=motion.external ? std::nullopt :
             empty_exit_guide(alignment_scene,world_opening,opening,start,attempt.endpoints.front());
-        const double synthesis_checks=check_seconds();
+        double route_check_s=0.;
         auto route=generate_route(owners,targets,start,binding.contact.box_from_tool,id,deadline,exit,
-                                  &attempt_context,config.timing,config.tool_arm_planning_margin_m);
+                                  &attempt_context,config.timing,margin,route_check_s);
         guide_start=DeadlineOwner::steady_seconds();
         search.route_s+=guide_start-route_start;
-        const double route_check_s=check_seconds()-synthesis_checks;
         for(double seconds : route.synthesis_s)result.synthesis_s+=seconds;
         for(double seconds : route.sample_validation_s) {result.sample_validation_s+=seconds;result.synthesis_s+=seconds;}
         result.synthesis_s-=route_check_s;result.online_check_s+=route_check_s;

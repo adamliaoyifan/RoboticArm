@@ -221,6 +221,16 @@ void check_binding_rounds() {
           legacy_rounds.front()[0].binding.release_gap_m==.05,"legacy keeps one gap per placement");
   require(core::binding_rounds(scene,{box_a,box_b},{selection_a,selection_b},[]{return false;},policy).empty(),
           "deadline stops rounds");
+  // Only the smaller gap clears the block for contact zero. The two
+  // identical survivors must retain their own indices across both ranks.
+  auto filtered=box_a;
+  filtered.contacts={first,second,second};
+  filtered.contacts[0].collision_dimensions_wdh=box_a.dimensions_wdh;
+  const auto indexed=core::binding_rounds(scene,{box_b,filtered},{selection_a},[]{return true;},policy);
+  require(indexed.size()==3 && indexed[0][0].box_index==1 &&
+          indexed[0][0].binding.contact.contact_index==1 && indexed[0][1].binding.contact.contact_index==0 &&
+          indexed[1][0].binding.contact.contact_index==2 && indexed[1][1].binding.contact.contact_index==1,
+          "original contact index survives gap filtering and duplicate values");
   auto twin=selection_a.first;twin.placement.box_id="b";twin.release_gap_m=.01;
   require(!core::identical_motion(box_a,selection_a.first,box_b,twin),"different gaps never share motion");
   twin.release_gap_m=.05;

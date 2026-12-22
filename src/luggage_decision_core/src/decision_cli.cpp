@@ -276,7 +276,7 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         return result;
       }
       if(config.vertical.adaptive && !replay) {
-        result["scheduler_version"]="binding-prefix-v1";
+        result["scheduler_version"]="contact-scene-prefix-v2";
         result["search"]=write_search(decision.search);
       }
       if(decision.route.crossing) {

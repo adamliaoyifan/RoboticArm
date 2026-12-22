@@ -1,4 +1,4 @@
-"""Binding-scoped pickup IK through the installed adaptive decision path."""
+"""Contact-scoped pickup IK through the installed adaptive decision path."""
 import hashlib
 import json
 import math
@@ -30,7 +30,8 @@ def frozen(round_id, index, campaign=CAMPAIGN):
 
 
 @pytest.fixture
-def decide(tmp_path):
+def decide(tmp_path, monkeypatch):
+    monkeypatch.setenv('LUGGAGE_DECISION_CHECK_TIMING', '1')
     prefix = Path(packages.get_package_prefix('luggage_decision_core')).parent
     model = CAMPAIGN/'R01/world/operation/prepare/cpp'
     with CoreClient(prefix, tmp_path/'core', urdf=model/'robot.urdf', srdf=model/'robot.srdf') as core:
@@ -49,7 +50,7 @@ def test_last_nominal_guide_and_shorter_retreat(decide):
     # The P0 witness now clears on g4. This later capture still needs g7.
     request = frozen('R01', 3, EVIDENCE/'sim-mainline/cap_pr123_10r.20261220_102344_4169f08f')
     result = decide(request)
-    assert result['complete'] and result['scheduler_version'] == 'binding-prefix-v1'
+    assert result['complete'] and result['scheduler_version'] == 'contact-scene-prefix-v2'
     attempts = result['attempts']
     assert [a['guide_id'] for a in attempts] == ['g4', 'g5', 'g7']
     prefix = attempts[0]['endpoint_probes'][:3]
@@ -72,12 +73,34 @@ def test_last_nominal_guide_and_shorter_retreat(decide):
 
 
 def test_cargo_guide_after_nominal_failures(decide):
-    result = decide(frozen('R10', 2))
+    request = frozen('R10', 2)
+    assert request['boxes'][0]['guarded_pickup_departure']
+    result = decide(request)
+    timing = result['timing']
+    checks = sum(row['check_wall_s'] for row in result['check_breakdown'].values())
+    assert timing['online_check_s'] == pytest.approx(checks, abs=1e-8, rel=0.)
+    measured = checks + timing['ik_prescreen_s'] + timing['synthesis_s'] + timing['core_measured_residual_s']
+    assert timing['core_dispatch_s'] == pytest.approx(measured, abs=1e-8, rel=0.)
     assert result['complete'] and result['selected']['chosen_vertical']['guide_id'] == 'c0'
     assert result['attempts'][-2]['guide_id'] == 'g7'
     stats = result['search']
     jobs = sum(r['visited'] for r in stats['bindings'])
-    assert jobs > 1 and stats['pickup_prefix']['hits'] == len(result['attempts']) - jobs
+    # Five placement/gap jobs use four contacts. The repeated contact
+    # crosses a job boundary and must reproduce all three raw branches.
+    prefixes = {}
+    for attempt in result['attempts']:
+        probes = attempt['endpoint_probes']
+        key = json.dumps(attempt['box_from_tool'], sort_keys=True)
+        assert probes[:3] == prefixes.setdefault(key, probes[:3])
+        assert probes[3]['seed'] == probes[2]['solution']
+    assert jobs == 5 and len(prefixes) == 4
+    hits = len(result['attempts']) - len(prefixes)
+    assert stats['pickup_prefix'] == dict(hits=hits, failures=0, ik_calls_saved=3*hits, checks_saved=3*hits)
+    pickup = {e['stage']: e['probes'] for e in stats['endpoints'] if e['stage'] in
+              ('pick_approach', 'pick', 'lift')}
+    assert pickup == dict(pick_approach=4, pick=4, lift=4)
+    assert result['search_accounted_bytes'] == 0
+    assert result['search_peak_reserved_bytes'] > 6*100000*25*8
     assert len({a.get('release_gap_m', .05) for a in result['attempts']}) > 1
 
 
