@@ -6,7 +6,6 @@ are the complete operation's existing ones; unresolved transport retains them.
 """
 import hashlib
 import json
-import math
 import time
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -25,27 +24,7 @@ from luggage_planning.joint_operation.release_coverage import (
 from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 from luggage_planning.placement_prior.contracts import Transform
 from .exploration_clearance import ClearanceRefused, proposal_snapshot
-
-
-MAX_VIEW_DURATION_NS = 60_000_000_000
-MAX_VIEW_JOINT_STEP_RAD = 5.5
-MAX_VIEW_JOINT_EXCURSION_RAD = 6.0
-MAX_VIEW_JOINT_TRAVEL_RAD = 7.5
-
-
-def _trajectory_refusal(knots):
-    """Measure each joint in controller coordinates, preserving full turns."""
-    positions = np.asarray([k.positions for k in knots])
-    steps = np.abs(np.diff(positions, axis=0))
-    if steps.max() > MAX_VIEW_JOINT_STEP_RAD:
-        return 'EXPLORATION_EXCESSIVE_JOINT_STEP'
-    if np.ptp(positions, axis=0).max() > MAX_VIEW_JOINT_EXCURSION_RAD:
-        return 'EXPLORATION_EXCESSIVE_JOINT_EXCURSION'
-    if steps.sum(axis=0).max() > MAX_VIEW_JOINT_TRAVEL_RAD:
-        return 'EXPLORATION_EXCESSIVE_JOINT_TRAVEL'
-    if knots[-1].time_from_start_ns > MAX_VIEW_DURATION_NS:
-        return 'EXPLORATION_EXCESSIVE_DURATION'
-    return None
+from .trajectory_quality import EXPLORE_QUALITY_LIMITS, validate_and_measure_trajectory_quality
 
 
 def carry_lidar_views(ports, targets, tool_from_camera, tool_from_lidar, tried):
@@ -292,17 +271,6 @@ class PostPlaceExplorer:
         self.record('explore_candidate_refused.json', json.dumps(dict(
             request_id=request_id, reason=reason, minimum_m=minimum_m), allow_nan=False).encode())
 
-    def _check_knots(self, leg):
-        times = [k.time_from_start_ns for k in leg.knots]
-        valid = (len(times) >= 2
-                 and all(type(t) is int and 0 <= t < 2**31 * 10**9 for t in times)
-                 and all(a < b for a, b in zip(times, times[1:]))
-                 and all(len(k.positions) == len(OPERATION_JOINTS)
-                         and all(map(math.isfinite, k.positions)) for k in leg.knots))
-        if not valid:
-            self._reject(leg.trajectory_request_id, 'EXPLORATION_INVALID_TRAJECTORY')
-        return valid
-
     def _certificates(self, leg, deadline):
         from .certification import _valid_response
         from luggage_planning.trajectory_postprocess.operation import leg_message
@@ -381,8 +349,12 @@ class PostPlaceExplorer:
                     raise ValueError('EXPLORATION_SNAPSHOT_MISMATCH')
                 return ports.source_current(snapshot, ports.geometry)
 
-            # Check ROS duration and position fields before serializing the proof.
-            if not self._check_knots(leg):
+            # Invalid knots cannot be serialized. Defer excess motion limits
+            # until the optimizer has selected its final trajectory.
+            quality = validate_and_measure_trajectory_quality(
+                leg, canonical_joints=OPERATION_JOINTS, limits=EXPLORE_QUALITY_LIMITS)
+            if quality.metrics is None:
+                self._reject(leg.trajectory_request_id, quality.reason)
                 return False
             try:
                 certificates = self._certificates(leg, ports.deadline)
@@ -397,11 +369,10 @@ class PostPlaceExplorer:
                         continue
                     raise ValueError('POSTPROCESS_INPUT_INVALID_OR_STOPPED')
                 leg, certificates = result.trajectory, result.certificate
-                if not self._check_knots(leg):
-                    return False
-            reason = _trajectory_refusal(leg.knots)
-            if reason:
-                self._reject(leg.trajectory_request_id, reason)
+                quality = validate_and_measure_trajectory_quality(
+                    leg, canonical_joints=OPERATION_JOINTS, limits=EXPLORE_QUALITY_LIMITS)
+            if not quality.accepted:
+                self._reject(leg.trajectory_request_id, quality.reason)
                 return False
             native, clearance = certificates
             outcome = self.motion.execute_observation(leg, model_sha256=ports.model.model_sha256,

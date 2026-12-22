@@ -1,5 +1,6 @@
-"""Two pre-truth controller windows, sampled at the actual rejection boundary."""
+"""Exact sampled guard witnesses and separate continuous exploration proofs."""
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -7,7 +8,7 @@ import pytest
 from builtin_interfaces.msg import Duration
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
-from luggage_newton.uld_guard import JOINTS, MeshDistances, UldGuard, model_inputs, surfaces
+from luggage_newton.uld_guard import JOINTS, MeshDistances, UldGuard, model_inputs, samples, surfaces
 
 
 ASSETS = Path.home()/'.local/share/elfin-assets/newton/a5-492adf93-v1'
@@ -124,3 +125,115 @@ def test_proof_bound_to_exact_curve_model_scene_and_asset(exploration):
     with pytest.raises(TimeoutError, match='DEADLINE'):
         guard.prove(trajectory, snapshot, deadline=time.monotonic()-1., cancelled=lambda:False,
                     record=lambda *_: None)
+
+
+def checked(guard, trajectory, name='test'):
+    records = []
+    passed = guard.check(trajectory, name, lambda key, raw: records.append((key, json.loads(raw))))
+    (key, result), = records
+    assert key == 'uld_path.json' and result['name'] == name and result['passed'] is passed
+    return result
+
+
+@pytest.mark.parametrize('first,second', [(0, 2), (1, 2), (2, 3)])
+def test_first_collision_before_or_at_seed(exploration, first, second):
+    guard, _ = exploration
+    fixture = json.loads(Path(__file__).with_name('uld_windows.json').read_bytes())['mj1']
+    # The 96 controller samples include seed 3 (knot 2) and skip 1 and 2.
+    rows = [fixture['before']]*49
+    rows[first], rows[second] = fixture['q'], fixture['target']
+    result = checked(guard, path(*rows))
+    expected = max(0, first*2-1)
+    hit = result['closest']
+    assert not result['passed'] and result['samples'] == expected+1
+    assert hit['sample'] == expected and hit['q'] == fixture['q']
+    assert hit['gap_m'] == 0. and hit['points'][0] == hit['points'][1]
+
+
+@pytest.mark.parametrize('run', ['isaac1', 'mj1'])
+def test_near_contact_repeated_minimum_matches_unsplit_mesh(exploration, run):
+    guard, _ = exploration
+    fixture = json.loads(Path(__file__).with_name('uld_windows.json').read_bytes())[run]
+    start = fixture['before']
+    near = (.25*np.array(start) + .75*np.array(fixture['q'])).tolist()
+    trajectory = path(start, near, start, near)
+    expected = None
+    for i, q in enumerate(samples(trajectory)):
+        poses = {link: guard.arm.tcp(q, joints) for link, joints in guard.paths.items()}
+        hit = guard.mesh.closest(poses, path_minimum=expected)
+        if expected is None or hit['gap_m'] < expected['gap_m']:
+            expected = dict(hit, sample=i, q=list(q))
+    assert expected['sample'] == 1 and 0 < expected['gap_m'] < .0002
+    result = checked(guard, trajectory)
+    assert result['passed'] and result['samples'] == 6 and result['closest'] == expected
+
+
+@pytest.mark.parametrize('previous', ['camera_link', 'suction_panel'])
+def test_simultaneous_link_contacts_respect_previous_winner(exploration, previous, monkeypatch):
+    guard, _ = exploration
+    q = [-.41497630312249134, -2.6152235405285076, -1.3249012613595328,
+         -.6554384739271129, .035227315323479225, 1.5344333526600291]
+    monkeypatch.setattr(guard.mesh, 'winner', list(guard.paths).index(previous))
+    result = checked(guard, path(q, q))
+    assert not result['passed'] and result['samples'] == 1
+    assert result['closest']['pair'] == ['uld', previous]
+
+
+@pytest.mark.parametrize('invalid', ['distance', 'point', 'empty', 'sample'])
+def test_invalid_guard_evidence_fails_closed(exploration, monkeypatch, invalid):
+    import newton_distance
+    from luggage_newton import uld_guard
+    guard, _ = exploration
+    nan = float('nan')
+    if invalid == 'sample':
+        monkeypatch.setattr(uld_guard, 'samples', lambda _: [(nan,)*6, (0.,)*6])
+    else:
+        gap = nan if invalid == 'distance' else .01
+        point = [0.]*3 if invalid == 'empty' else [nan]*3
+        monkeypatch.setattr(newton_distance, 'distance', lambda *_: (gap, point, [0.]*3))
+    with pytest.raises(ValueError, match='INVALID_ULD_'):
+        guard.check(clear_endpoints(), 'invalid', lambda *_: pytest.fail('published invalid evidence'))
+
+
+def test_cap_without_witness_is_only_a_lower_bound(exploration, monkeypatch):
+    import newton_distance
+    guard, _ = exploration
+    q = clear_endpoints().points[0].positions
+    geometry = guard._geometry(q, np.arange(10))
+    cap_only = []
+
+    def capped(*args):
+        cap_only.append(args[-1])
+        return args[-1], [0.]*3, [0.]*3
+
+    monkeypatch.setattr(newton_distance, 'distance', capped)
+    _, best, winners = guard._distances(geometry, .5)
+    assert cap_only and best == .5 and not winners
+
+
+@pytest.mark.skipif(not os.environ.get('WAVE0_EVIDENCE_ROOT'), reason='requires frozen Wave 0 CDRs')
+@pytest.mark.parametrize('run,source,oracle', [
+    ('R04', '0363', '0365'), ('R01', '0367', '0369'),
+    ('R03', '0593', '0595'), ('R08', '0248', '0250'),
+    ('R09', '0285', '0283'), ('R04', '0285', '0284'),
+])
+def test_wave0_unsplit_mesh_oracle(exploration, run, source, oracle):
+    from luggage_msgs.action import ExecuteJointOperationV2
+    from moveit_msgs.action import MoveGroup
+    from rclpy.serialization import deserialize_message
+
+    driver = Path(os.environ['WAVE0_EVIDENCE_ROOT'])/run/'world/operation/driver'
+    expected = json.loads((driver/f'{oracle}_uld_path.json.cdr').read_bytes())
+    name = expected['name']
+    if name.startswith('observe_'):
+        raw = (driver/f'{source}_{name}_result.cdr').read_bytes()
+        response = deserialize_message(raw, MoveGroup.Impl.GetResultService.Response)
+        trajectory = response.result.planned_trajectory.joint_trajectory
+    else:
+        raw = (driver/f'{source}_execute_goal.cdr').read_bytes()
+        goal = deserialize_message(raw, ExecuteJointOperationV2.Goal)
+        trajectory, = (leg.trajectory.trajectory for leg in goal.plan.legs if leg.name == name)
+    guard, _ = exploration
+    actual = checked(guard, trajectory, name)
+    print(run, oracle, name, 'seconds', expected.pop('elapsed_s'), '->', actual.pop('elapsed_s'))
+    assert actual == expected

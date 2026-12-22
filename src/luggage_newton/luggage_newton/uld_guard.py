@@ -12,9 +12,14 @@ from luggage_planning.joint_operation.tool_arm_acm_policy import TOOL_COLLISION_
 from luggage_planning.motion.moveit_state_validity import sample_states
 from luggage_planning.motion.offline_ik import JOINTS, Urdf
 from luggage_planning.planning_contract.graph import TimedTrajectory
-from research.newton_scene.motion_clearance import MeshDistances, surfaces
+from research.newton_scene.motion_clearance import MeshDistances, intersection_point, surfaces
 from research.newton_scene.motion_replay import model_inputs
 from .assets import require_release
+
+
+_SLACK_M = 1e-10
+_QUERY_MARGIN_M = .01
+_LOOKAHEAD = 256
 
 
 def samples(trajectory):
@@ -27,6 +32,14 @@ def samples(trajectory):
     if path.time_from_start_ns[0] != 0:
         raise ValueError('MISSING_ULD_START')
     return sample_states(path)
+
+
+@dataclass
+class _Geometry:
+    links: np.ndarray
+    rotation: np.ndarray
+    xyz: np.ndarray
+    bounds: np.ndarray
 
 
 class UldGuard:
@@ -51,6 +64,7 @@ class UldGuard:
         self.mesh = MeshDistances({k: geometry[k] for k in ('uld', *links)},
                                   [('uld', link) for link in links])
 
+        self.half = np.asarray(self.mesh.half[1:])
         self.radii = np.zeros((len(links), len(JOINTS)))
         for i, (link, path) in enumerate(self.paths.items()):
             # For any joint angles, every vertex is at most the sum of
@@ -73,20 +87,133 @@ class UldGuard:
         import newton_distance
         self.parts = [newton_distance.Tree(np.ascontiguousarray(part)) for part in parts]
 
+    def _geometry(self, q, links):
+        """World poses and conservative separation from every static part."""
+        poses = np.stack([self.arm.tcp(q, self.paths[self.mesh.labels[i+1]]) for i in links])
+        rotation = Rotation.from_matrix(poses[:, :3, :3]).as_matrix()
+        xyz = poses[:, :3, 3]
+        centres = np.einsum('ijk,ik->ij', rotation, self.mesh.centre[links+1]) + xyz
+        extent = np.einsum('ijk,ik->ij', abs(rotation), self.half[links])
+        delta = abs(centres[:, None]-self.centres) - extent[:, None] - self.extents
+        bounds = np.linalg.norm(np.maximum(delta, 0.), axis=2)
+        if not np.isfinite(bounds).all():
+            raise ValueError('INVALID_ULD_DISTANCE')
+        return _Geometry(links, rotation, xyz, bounds)
+
+    def _distance(self, uld, geometry, i, cap):
+        import newton_distance
+        link = self.mesh.labels[geometry.links[i]+1]
+        gap, p, q = newton_distance.distance(
+            uld, self.mesh.objects[link], geometry.rotation[i].tolist(), geometry.xyz[i].tolist(), cap)
+        if not np.isfinite(gap) or not 0 <= gap <= cap:
+            raise ValueError('INVALID_ULD_DISTANCE')
+        if gap < cap:
+            points = np.asarray([p, q])
+            expected = (2, 3, 3) if gap == 0 else (2, 3)
+            if (points.shape != expected or not np.isfinite(points).all()
+                    or (gap > 0 and abs(np.linalg.norm(points[0]-points[1]) - gap) > _SLACK_M)):
+                raise ValueError('INVALID_ULD_WITNESS')
+        return gap, p, q
+
+    def _distances(self, geometry, best, *, certify=False):
+        """Tighten all-part lower bounds and retain only measured witnesses.
+
+        A capped query with no improvement returns the cap and empty points.
+        Give the anchors some extra range to certify neighbouring samples.
+        The continuous proof needs each link independently up to its threshold.
+        """
+        bounds = geometry.bounds
+        winners = set()
+        rows, parts = np.where(bounds <= best + _SLACK_M)
+        for k in np.argsort(bounds[rows, parts]):
+            i, j = rows[k], parts[k]
+            if bounds[i, j] > best + _SLACK_M:
+                break
+            cap = best if certify else best + _QUERY_MARGIN_M
+            gap, _, _ = self._distance(self.parts[j], geometry, i, cap)
+            bounds[i, j] = gap
+            if certify or gap >= cap or gap > best:
+                continue
+            if gap < best:
+                winners.clear()
+                best = gap
+            winners.add(geometry.links[i])
+        return bounds.min(axis=1), best, winners
+
+    def _seed(self, qs):
+        links = np.arange(len(self.paths))
+        indices = np.linspace(0, len(qs)-1, min(25, len(qs)), dtype=int)
+        seeds = [self._geometry(qs[i], links) for i in indices]
+        best = np.inf
+        for geometry in sorted(seeds, key=lambda g: g.bounds.min()):
+            if geometry.bounds.min() > best + _SLACK_M or best == 0:
+                break
+            _, best, _ = self._distances(geometry, best)
+        return best
+
     def check(self, trajectory, name, record):
         start = time.monotonic()
+        qs = np.asarray(samples(trajectory))
+        if not np.isfinite(qs).all():
+            raise ValueError('INVALID_ULD_TRAJECTORY')
+        # Seeds set only the upper bound. Resolve ties and the first contact
+        # in controller sample order, including repeated interval endpoints.
+        best = self._seed(qs)
+        winner = None
+        pending = np.zeros(len(self.paths), dtype=int)
+        while (i := int(pending.min())) < len(qs):
+            links = np.flatnonzero(pending == i)
+            geometry = self._geometry(qs[i], links)
+            gaps, gap, links_at_min = self._distances(geometry, best)
+            if links_at_min and (winner is None or gap < best):
+                best = gap
+                winner = i, links_at_min
+                if best == 0:
+                    break
+
+            # Each link has its own anchor. Find its next unresolved index
+            # in a bounded vectorized window, even on non-monotone paths.
+            end = min(len(qs), i+1 + _LOOKAHEAD)
+            pending[links] = end
+            if i+1 < end:
+                motion = abs(qs[i+1:end] - qs[i]) @ self.radii[links].T
+                unresolved = ~(gaps - motion > best + _SLACK_M)
+                active = unresolved.any(axis=0)
+                pending[links[active]] = i+1 + unresolved.argmax(axis=0)[active]
+
+        if winner is None:
+            raise ValueError('MISSING_ULD_WITNESS')
+        index, links_at_min = winner
+        if len(links_at_min) > 1:
+            # The oracle prioritizes its previous winning link on an exact tie.
+            closest = self._resolve_tie(qs[:index+1])
+        else:
+            # Multiple triangles can realize the same distance. Recover the
+            # original BVH's world witness once, on the winning link only.
+            link, = links_at_min
+            geometry = self._geometry(qs[index], np.array([link]))
+            gap, p, q = self._distance(self.mesh.objects['uld'], geometry, 0, best + _QUERY_MARGIN_M)
+            if gap != best:
+                raise ValueError('INCONSISTENT_ULD_WITNESS')
+            if gap == 0:
+                p = q = intersection_point(p, q)
+            self.mesh.winner = link
+            closest = dict(pair=['uld', self.mesh.labels[link+1]], gap_m=gap,
+                           points=[list(p), list(q)], sample=index, q=qs[index].tolist())
+        passed = closest['gap_m'] > 0
+        count = len(qs) if passed else closest['sample']+1
+        record('uld_path.json', json.dumps(dict(name=name, passed=passed, closest=closest,
+               samples=count, elapsed_s=time.monotonic()-start), allow_nan=False).encode())
+        return passed
+
+    def _resolve_tie(self, qs):
         closest = None
-        for i, q in enumerate(samples(trajectory)):
+        for i, q in enumerate(qs):
             hit = self.mesh.closest({link: self.arm.tcp(q, path) for link, path in self.paths.items()},
                                     path_minimum=closest)
             if closest is None or hit['gap_m'] < closest['gap_m']:
-                closest = dict(hit, sample=i, q=q)
-            if hit['gap_m'] <= 0:
-                break
-        passed = closest['gap_m'] > 0
-        record('uld_path.json', json.dumps(dict(name=name, passed=passed, closest=closest,
-               samples=i + 1, elapsed_s=time.monotonic()-start), allow_nan=False).encode())
-        return passed
+                closest = dict(hit, sample=i, q=q.tolist())
+        return closest
 
     def _binding(self, trajectory, snapshot):
         from rosidl_runtime_py.convert import message_to_ordereddict
@@ -135,7 +262,8 @@ class UldGuard:
             nonlocal checked
             live()
             checked += 1
-            gaps = self._gaps(q)
+            geometry = self._geometry(q, np.arange(len(self.paths)))
+            gaps, _, _ = self._distances(geometry, .025, certify=True)
             live()
             if not np.isfinite(gaps).all():
                 raise ValueError('INVALID_ULD_DISTANCE')
@@ -160,7 +288,7 @@ class UldGuard:
             live()
             q = np.asarray(point.positions)
             gaps = anchor_gaps - self.radii @ abs(q-anchor)
-            if gaps.min() <= CLEARANCE_M + 1e-10:
+            if gaps.min() <= CLEARANCE_M + _SLACK_M:
                 anchor, anchor_gaps = q, inspect(q)
                 gaps = anchor_gaps
             knots.append(gaps)
@@ -175,7 +303,7 @@ class UldGuard:
                 bound = np.maximum(
                     left - self.radii @ np.max(abs(control-control[0]), axis=0),
                     right - self.radii @ np.max(abs(control-control[-1]), axis=0))
-                if bound.min() > CLEARANCE_M + 1e-10:
+                if bound.min() > CLEARANCE_M + _SLACK_M:
                     lower = min(lower, float(bound.min()))
                     continue
                 a, b = _bisect(control)
@@ -187,24 +315,6 @@ class UldGuard:
             checked=checked, elapsed_s=time.monotonic()-start), allow_nan=False).encode())
         live()
         return proof
-
-    def _gaps(self, q):
-        """Per-link lower bounds, exact for every pair within the threshold."""
-        import newton_distance
-        poses = np.stack([self.arm.tcp(q, path) for path in self.paths.values()])
-        rotation, xyz = poses[:, :3, :3], poses[:, :3, 3]
-        centres = np.einsum('ijk,ik->ij', rotation, self.mesh.centre[1:]) + xyz
-        extent = np.einsum('ijk,ik->ij', abs(rotation), self.mesh.half[1:])
-        delta = abs(centres[:, None]-self.centres) - extent[:, None] - self.extents
-        bounds = np.linalg.norm(np.maximum(delta, 0.), axis=2)
-        # Capped queries certify a lower bound even when no closer pair
-        # exists. Never report that cap as a measured minimum.
-        cap = .025
-        for i, j in zip(*np.where(bounds < cap)):
-            gap, _, _ = newton_distance.distance(self.parts[j],
-                self.mesh.objects[self.mesh.labels[i+1]], rotation[i].tolist(), xyz[i].tolist(), cap)
-            bounds[i, j] = gap
-        return bounds.min(axis=1)
 
 
 @dataclass(frozen=True)

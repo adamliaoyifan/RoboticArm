@@ -813,6 +813,20 @@ a 20 s wall timeout are bounded by the action deadline. The existing
 complete-top-footprint/one-voxel height gate remains unchanged. Exhaustion
 leaves the operation incomplete.
 
+### Guarded observation returns
+
+The simulation driver checks each successful, unexecuted MoveGroup plan
+before the sampled Newton ULD check. Observation returns and post-release
+exploration share the trajectory quality check in `trajectory_quality.py`.
+Both require the canonical joint order, complete finite positions, velocities
+and accelerations, and strictly increasing times starting at zero.
+
+The return profile allows 90 s, a 5.5 rad step, 9 rad range and 16 rad total
+travel per joint in unwrapped coordinates. Record the verdict and metrics in
+the planning attempt. A refusal consumes one attempt within the original
+deadline. Only the checked trajectory may be dispatched. Partial execution,
+uncertain transport and failed dispatch remain terminal.
+
 ### Explicit joint-operation release observation and persistent diagnostic
 
 With exact suction-input diagnostics enabled, the simulation driver reads the

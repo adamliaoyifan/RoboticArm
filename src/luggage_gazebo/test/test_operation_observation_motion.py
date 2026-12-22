@@ -7,32 +7,52 @@ from rclpy.serialization import serialize_message,deserialize_message
 from moveit_msgs.action import MoveGroup
 from moveit_msgs.msg import Constraints,JointConstraint,RobotTrajectory
 from trajectory_msgs.msg import JointTrajectoryPoint,MultiDOFJointTrajectoryPoint
+from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
+from luggage_sim_runtime.entry_survey import ObservationPlanInvalid
 from luggage_sim_runtime.operation_motion import execute_observation_goal
 from pickup_continuation_fixtures import case_archive
 
 
 @pytest.fixture
 def motion_case(case_archive):
-    f=SimpleNamespace(archive=case_archive,clock=[0.],goals=[],deadlines=[],modes=[],records=[])
+    f=SimpleNamespace(archive=case_archive,clock=[0.],goals=[],deadlines=[],modes=[],records=[],raw=[])
     f.goal=MoveGroup.Goal();f.goal.request.num_planning_attempts=3
     f.goal.request.goal_constraints=[Constraints(joint_constraints=[JointConstraint(joint_name='elfin_joint1',position=.3)])]
     def record(name,value):
         raw=value if isinstance(value,bytes) else serialize_message(value)
-        case_archive.save(str(len(f.records))+'_'+name,raw);f.records.append(name)
+        case_archive.save(str(len(f.records))+'_'+name,raw);f.records.append(name);f.raw.append(raw)
     f.record=record
     def action(client,goal,name,remaining,*,deadline):
-        f.goals.append(copy.deepcopy(goal));f.deadlines.append(deadline);record('goal',goal)
+        f.goals.append(copy.deepcopy(goal));f.deadlines.append(deadline);record(name+'_goal',goal)
         mode=f.modes.pop(0) if f.modes else 'success';f.clock[0]+=1.
         if mode=='uncertain':
             record('action_uncertain',b'controlled transport timeout');raise TimeoutError('ACTION_UNCERTAIN')
-        result=MoveGroup.Result();result.error_code.val=1 if mode in ('success','late') else -2
-        status=4 if mode in ('success','late') else 6
+        success = mode in ('success', 'late', 'long', 'incomplete', 'unsupported',
+                           'executed_joint', 'executed_multi')
+        result = MoveGroup.Result()
+        result.error_code.val = 1 if success else -2
+        status = 4 if success else 6
+        if success and client == 'move':
+            planned = result.planned_trajectory
+            path = planned.joint_trajectory
+            path.joint_names = list(OPERATION_JOINTS)
+            path.points = [JointTrajectoryPoint(positions=[q]*6, velocities=[0.]*6,
+                                                accelerations=[0.]*6) for q in (0., .3)]
+            path.points[-1].time_from_start.sec = 120 if mode == 'long' else 2
+            if mode == 'incomplete':
+                path.points[-1].velocities = []
+            if mode == 'unsupported':
+                planned.multi_dof_joint_trajectory.points = [MultiDOFJointTrajectoryPoint()]
+            if mode == 'executed_joint':
+                result.executed_trajectory.joint_trajectory = path
+            if mode == 'executed_multi':
+                result.executed_trajectory.multi_dof_joint_trajectory.points = [MultiDOFJointTrajectoryPoint()]
         if mode=='execution':result.error_code.val=-4
         if mode=='partial':result.executed_trajectory.joint_trajectory.points=[JointTrajectoryPoint()]
         if mode=='multidof':result.executed_trajectory.multi_dof_joint_trajectory.points=[MultiDOFJointTrajectoryPoint()]
         if mode=='nonterminal':status=2
         if mode=='late':f.clock[0]=11.
-        wrapped=MoveGroup.Impl.GetResultService.Response(status=status,result=result);record('result',wrapped)
+        wrapped=MoveGroup.Impl.GetResultService.Response(status=status,result=result);record(name+'_result',wrapped)
         return wrapped
     f.host=SimpleNamespace(move='move',record=record,action=action)
     record('original_goal',f.goal)
@@ -66,7 +86,6 @@ def test_all_invalid_observation_candidates_stop_at_original_attempt_count(motio
 
 
 def test_terminal_unexecuted_invalid_plan_raises_skipable_typed_failure(motion_case):
-    from luggage_sim_runtime.entry_survey import ObservationPlanInvalid
     f=motion_case;f.goal.request.num_planning_attempts=1;f.modes=['invalid']
     with pytest.raises(ObservationPlanInvalid,match='OBSERVE_MOVEIT:-2:ACTION_STATUS:6') as raised:
         invoke(f)
@@ -75,7 +94,6 @@ def test_terminal_unexecuted_invalid_plan_raises_skipable_typed_failure(motion_c
 
 @pytest.mark.parametrize('mode',['partial','execution','nonterminal','uncertain','late'])
 def test_dispatched_uncertain_or_expired_failure_stays_plain_runtime_error(motion_case,mode):
-    from luggage_sim_runtime.entry_survey import ObservationPlanInvalid
     f=motion_case;f.goal.request.num_planning_attempts=1;f.modes=[mode]
     with pytest.raises((RuntimeError,TimeoutError)) as raised:
         invoke(f)
@@ -153,3 +171,142 @@ def test_raw_guard_before_exact_dispatch(motion_case, outcome):
         assert len(accepted) == 2 and len(f.goals) == 3
         assert f.goals[-1].trajectory.joint_trajectory == accepted[-1]
     assert all(g.planning_options.plan_only for g in f.goals[:len(accepted)])
+
+
+@pytest.fixture
+def guarded(motion_case):
+    f = motion_case
+    f.checked = []
+
+    def check(trajectory, name, record):
+        f.checked.append(trajectory)
+        record('uld_path.json', json.dumps(dict(name=name, passed=True, samples=2,
+               closest=dict(gap_m=.02), elapsed_s=.01)).encode())
+        return True
+
+    f.host.uld_guard = SimpleNamespace(check=check)
+    f.host.view_execution = 'trajectory'
+    return f
+
+
+def attempts(f):
+    return [json.loads(data) for name, data in zip(f.records, f.raw)
+            if name == 'observation_planning_attempt.json']
+
+
+def test_quality_retry_precedes_guard_and_preserves_offsets(guarded):
+    f = guarded
+    f.modes = ['long', 'success', 'success']
+    assert invoke(f).status == 4
+    assert f.deadlines == [10.]*3
+    assert f.checked == [f.goals[-1].trajectory.joint_trajectory]
+    first, second = attempts(f)
+    assert first['trajectory_quality']['accepted'] is False
+    assert first['trajectory_quality']['reason'] == 'EXCESSIVE_DURATION'
+    assert first['trajectory_quality']['metrics']['duration_s'] == 120.
+    assert second['trajectory_quality']['accepted'] is True
+    assert second['trajectory_quality']['metrics']['duration_s'] == 2.
+    assert f.records[-5:-1] == ['observe_fixture_result', 'observation_planning_attempt.json',
+                                'uld_path.json', 'observe_fixture_dispatch_goal']
+
+
+@pytest.mark.parametrize('mode,reason', [('long', 'EXCESSIVE_DURATION'),
+                                         ('incomplete', 'INVALID_TRAJECTORY')])
+def test_refused_quality_consumes_only_original_budget(guarded, mode, reason):
+    f = guarded
+    f.modes = ['invalid', mode, mode, 'success']
+    with pytest.raises(ObservationPlanInvalid, match='OBSERVE_TRAJECTORY_QUALITY:' + reason):
+        invoke(f)
+    assert not f.checked and f.modes == ['success']
+    assert [a['attempt'] for a in attempts(f)] == [1, 2, 3]
+    assert attempts(f)[-1]['trajectory_quality']['reason'] == reason
+
+
+@pytest.mark.parametrize('mode', ['executed_joint', 'executed_multi', 'unsupported'])
+def test_unexpected_guarded_plan_is_terminal(guarded, mode):
+    f = guarded
+    f.modes = [mode, 'success']
+    with pytest.raises((RuntimeError, ValueError), match='UNEXPECTED_OBSERVATION|UNSUPPORTED_OBSERVATION'):
+        invoke(f)
+    assert not f.checked and f.modes == ['success']
+    assert 'trajectory_quality' not in attempts(f)[0]
+
+
+@pytest.mark.parametrize('passed', [False, True])
+def test_guard_time_charged_before_retry_or_dispatch(guarded, passed):
+    def expire(*args):
+        guarded.clock[0] = 10.
+        return passed
+    guarded.host.uld_guard.check = expire
+    with pytest.raises(TimeoutError, match='OBSERVE_PLANNING_DEADLINE'):
+        invoke(guarded)
+    assert len(guarded.goals) == 1
+
+
+@pytest.mark.parametrize('mode', ['execution', 'uncertain'])
+def test_dispatch_failure_or_transport_timeout_is_terminal(guarded, mode):
+    guarded.modes = ['success', mode, 'success']
+    with pytest.raises((RuntimeError, TimeoutError)) as error:
+        invoke(guarded)
+    assert not isinstance(error.value, ObservationPlanInvalid)
+    assert len(guarded.checked) == 1 and guarded.modes == ['success']
+
+
+def test_unguarded_motion_does_not_apply_return_limits(motion_case):
+    motion_case.modes = ['long']
+    assert invoke(motion_case).status == 4
+    assert 'trajectory_quality' not in attempts(motion_case)[0]
+
+
+@pytest.mark.parametrize('change', ['accepted', 'legacy', 'metric', 'reason', 'verdict',
+                                    'missing_metrics', 'numeric_verdict', 'partial', 'runaway'])
+def test_checked_paths_recomputes_recorded_quality(guarded, tmp_path, monkeypatch, change):
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[3]/'scripts/production'))
+    from chain_execution import checked_paths
+    from moveit_msgs.action import ExecuteTrajectory
+
+    f = guarded
+    assert invoke(f).status == 4
+    driver = tmp_path/'operation/driver'
+    driver.mkdir(parents=True)
+    records = []
+    for i, (name, raw) in enumerate(zip(f.records, f.raw)):
+        filename = f'{i:04d}_{name}.cdr'
+        (driver/filename).write_bytes(raw)
+        records.append(dict(file=filename))
+    (driver/'manifest.json').write_text(json.dumps(dict(records=records, cycles=[])))
+    dispatch = f.records.index('observe_fixture_dispatch_goal')
+    path = driver/records[dispatch-2]['file']
+    attempt = json.loads(path.read_bytes())
+    quality = attempt['trajectory_quality']
+    if change == 'legacy':
+        del attempt['trajectory_quality']
+    elif change == 'metric':
+        quality['metrics']['max_travel_rad'] += .1
+    elif change == 'reason':
+        quality['reason'] = 'INVALID_TRAJECTORY'
+    elif change == 'verdict':
+        quality['accepted'] = False
+    elif change == 'numeric_verdict':
+        quality['accepted'] = 1
+    elif change == 'missing_metrics':
+        del quality['metrics']
+    elif change == 'partial':
+        attempt['joint_points_executed'] = 1
+    elif change == 'runaway':
+        # Even if the recorded dispatch and metrics agree with the plan,
+        # the recomputed verdict must authorize the motion.
+        result_path = driver/records[dispatch-3]['file']
+        response = deserialize_message(result_path.read_bytes(), MoveGroup.Impl.GetResultService.Response)
+        planned = response.result.planned_trajectory
+        planned.joint_trajectory.points[-1].time_from_start.sec = 120
+        result_path.write_bytes(serialize_message(response))
+        (driver/records[dispatch]['file']).write_bytes(serialize_message(
+            ExecuteTrajectory.Goal(trajectory=planned)))
+        quality['metrics']['duration_s'] = 120.
+    path.write_text(json.dumps(attempt))
+    if change in ('accepted', 'legacy'):
+        assert checked_paths(tmp_path, {}, {'boxes': []})['views'] == 1
+    else:
+        with pytest.raises(ValueError, match='OBSERVATION_TRAJECTORY_QUALITY_MISMATCH'):
+            checked_paths(tmp_path, {}, {'boxes': []})

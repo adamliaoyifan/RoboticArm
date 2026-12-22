@@ -141,6 +141,39 @@ def execution(world, manifest):
                         manifest['box_count'], manifest['steps'], base)
 
 
+def _check_observation_attempt(path, response):
+    from dataclasses import asdict
+    from action_msgs.msg import GoalStatus
+    from moveit_msgs.msg import MoveItErrorCodes
+    from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
+    from luggage_planning.joint_operation.trajectory_quality import (
+        OBSERVATION_RETURN_QUALITY_LIMITS, validate_and_measure_trajectory_quality)
+
+    if not path.name.endswith('_observation_planning_attempt.json.cdr'):
+        raise ValueError('MISSING_OBSERVATION_ATTEMPT')
+    attempt = json.loads(path.read_bytes())
+    if not isinstance(attempt, dict):
+        raise ValueError('INVALID_OBSERVATION_ATTEMPT')
+    if 'trajectory_quality' not in attempt:
+        return  # Historical attempts predate the quality gate.
+
+    plan = response.result
+    executed = plan.executed_trajectory
+    planned = plan.planned_trajectory
+    quality = validate_and_measure_trajectory_quality(
+        planned.joint_trajectory, canonical_joints=OPERATION_JOINTS,
+        limits=OBSERVATION_RETURN_QUALITY_LIMITS)
+    # Compare JSON types too. Python dict equality treats true and 1 as equal.
+    recorded = json.dumps(attempt['trajectory_quality'], sort_keys=True)
+    expected = json.dumps(asdict(quality), sort_keys=True)
+    if (attempt.get('status') != response.status or response.status != GoalStatus.STATUS_SUCCEEDED
+            or attempt.get('error_code') != plan.error_code.val or plan.error_code.val != MoveItErrorCodes.SUCCESS
+            or attempt.get('joint_points_executed') != 0 or attempt.get('multi_dof_points_executed') != 0
+            or executed.joint_trajectory.points or executed.multi_dof_joint_trajectory.points
+            or planned.multi_dof_joint_trajectory.points or not quality.accepted or recorded != expected):
+        raise ValueError('OBSERVATION_TRAJECTORY_QUALITY_MISMATCH')
+
+
 def checked_paths(world, manifest, audit):
     """Check each view dispatch against its MoveGroup result and preflight record."""
     from moveit_msgs.action import ExecuteTrajectory, MoveGroup
@@ -158,8 +191,10 @@ def checked_paths(world, manifest, audit):
             if (idx < 3 or not entry.get('passed') or not name.endswith('_'+entry['name']+'_dispatch_goal.cdr')
                     or not records[idx-3].endswith('_'+entry['name']+'_result.cdr')):
                 raise ValueError('MISSING_OBSERVATION_CHECK')
-            plan = deserialize_message((driver/records[idx-3]).read_bytes(),
-                                       MoveGroup.Impl.GetResultService.Response).result
+            response = deserialize_message((driver/records[idx-3]).read_bytes(),
+                                           MoveGroup.Impl.GetResultService.Response)
+            _check_observation_attempt(driver/records[idx-2], response)
+            plan = response.result
             goal = deserialize_message((driver/name).read_bytes(), ExecuteTrajectory.Goal)
             if plan.planned_trajectory != goal.trajectory or not goal.trajectory.joint_trajectory.points:
                 raise ValueError('OBSERVATION_TRAJECTORY_MISMATCH')
