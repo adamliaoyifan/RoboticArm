@@ -67,18 +67,8 @@ def boxes_overlap(centers, half_extents, center, dimensions, axes, *, penetratio
     """
     if not np.isfinite(penetration_tolerance_m) or penetration_tolerance_m < 0:
         raise ValueError("INVALID_PENETRATION_TOLERANCE")
-    centers = np.asarray(centers,dtype=float).reshape(-1,3)
-    half_extents = np.asarray(half_extents,dtype=float)
-    axes = np.asarray(axes,dtype=float)
-    half = np.asarray(dimensions)/2
-    delta = centers-np.asarray(center)
-    overlap = np.ones(len(centers),dtype=bool)
-    tests = [*np.eye(3), *axes.T]
-    tests.extend(np.cross(a,b) for a in np.eye(3) for b in axes.T)
-    for axis in tests:
-        norm = np.linalg.norm(axis)
-        if norm<1e-12: continue
-        axis = axis/norm
-        radius = np.abs(axis)@half_extents+np.abs(axes.T@axis)@half
-        overlap &= np.abs(delta@axis)<radius-penetration_tolerance_m
-    return overlap
+    from _luggage_box_overlap import boxes_overlap as native_overlap
+    centers = np.ascontiguousarray(centers, dtype=float).reshape(-1, 3)
+    result = native_overlap(centers, half_extents, center, dimensions,
+                            np.asarray(axes, dtype=float).reshape(9), penetration_tolerance_m)
+    return np.frombuffer(result, dtype=bool)

@@ -79,6 +79,8 @@ ObservationStore::ObservationStore(GeometryDescriptor descriptor, double resolut
   if (cargo_support_z_max_m_ && !std::isfinite(*cargo_support_z_max_m_))
     throw Error("INVALID_CARGO_SUPPORT_Z_MAX");
   if (clock_domain_.empty() || config_digest_.empty()) throw Error("INVALID_CONFIG_IDENTITY");
+  if (!structure_.model_sha256.empty() && structure_.cells.empty())
+    throw Error("EMPTY_STRUCTURE_GRID");
   if ((!structure_.cells.empty() || !structure_.model_sha256.empty()) &&
       (structure_.model_sha256.size() != 64 || structure_.container_instance_id.empty()))
     throw Error("INVALID_STRUCTURE_IDENTITY");

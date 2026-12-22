@@ -352,10 +352,12 @@ def observed_geometry(config, snapshot, raw_scene, *, min_support_ratio=MIN_SUPP
     active=np.asarray(volume.active,dtype=bool).reshape(nz,ny,nx)
     blocked=[]
     for iz in range(nz):
-        mask=np.where((states[iz]!=1)|~active[iz],True,None).tolist()
-        for y0,y1,x0,x1,_ in rectangles(mask):
+        # Keep occupied and unknown runs distinct for metric contact tolerance.
+        mask = np.where(active[iz] & (states[iz] == 2), 2,
+                        np.where(active[iz] & (states[iz] == 1), None, 0)).tolist()
+        for y0,y1,x0,x1,state in rectangles(mask):
             low=vo+np.array([x0,y0,iz])*vr;high=vo+np.array([x1,y1,iz+1])*vr
-            blocked.append(dict(lower=low.tolist(),upper=high.tolist()))
+            blocked.append(dict(lower=low.tolist(),upper=high.tolist(),state=state))
     placed = placed_boxes(cargo.records)
     if support_model is not None:
         supports = list(support_model.patches)

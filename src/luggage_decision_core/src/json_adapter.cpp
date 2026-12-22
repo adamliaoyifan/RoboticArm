@@ -235,7 +235,19 @@ SceneGeometry read_geometry(const Json::Value& value) {
       scene.clearance_columns.push_back(patch);
     }
   }
-  for (const auto& blocked : value["blocked"]) scene.blocked.push_back(bounds(blocked));
+  for (const auto& blocked : value["blocked"]) {
+    const auto b = bounds(blocked);
+    if (blocked.isMember("state")) {
+      const auto& state = blocked["state"];
+      if (!state.isInt() || (state.asInt()!=0 && state.asInt()!=2) || scene.surface_pitch_m<=0.)
+        throw std::invalid_argument("INVALID_BLOCKED_VOXEL_STATE");
+      const auto kind = state.asInt()==2 ? BlockedVolume::Kind::occupied : BlockedVolume::Kind::unknown;
+      const Vector3 origin(scene.surface_origin_xy.x(), scene.surface_origin_xy.y(), scene.hull.lower.z());
+      scene.blocked.emplace_back(b,kind,origin,scene.surface_pitch_m);
+    } else {
+      scene.blocked.emplace_back(b.lower,b.upper);
+    }
+  }
   if (continuous) {
     // Disjointness is required for direct clipped sums. Clearance never
     // overlaps contact, even when the input has been edited for replay.

@@ -70,7 +70,7 @@ def test_floor_prior_never_authorizes_unseen_volume(defect):
     assert result['reason_code'] != 'BIN_FULL'
 
 
-def test_face_touching_is_allowed_but_positive_penetration_is_rejected():
+def test_nominal_voxel_contact_is_inclusive_at_policy_boundary():
     surface, evidence = observed_map()
     # Occupy the left half up to 20cm. A final box may touch x=0 exactly.
     n = evidence['nx']
@@ -80,7 +80,10 @@ def test_face_touching_is_allowed_but_positive_penetration_is_rejected():
     verify = KnownFreeVolume(evidence)
     touching = dict(center_container=[.05, 0., .58], footprint=[.1, .1], size=[.1, .1, .1])
     assert verify(touching) is None
-    penetrating = dict(touching, center_container=[.049, 0., .58])
+    from luggage_description.collision_policy import PENETRATION_TOLERANCE_M
+    boundary = .05 - PENETRATION_TOLERANCE_M
+    assert verify(dict(touching, center_container=[boundary, 0., .58])) is None
+    penetrating = dict(touching, center_container=[boundary-1e-8, 0., .58])
     assert verify(penetrating) == 'volume_occupied'
     # The measured box ledger and the voxel proof both distinguish touching
     # from penetration; the default layout rule adds no five-centimeter gap.

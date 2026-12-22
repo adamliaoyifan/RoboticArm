@@ -4,6 +4,7 @@
 #include <set>
 #include <tuple>
 #include "luggage_decision_core/selection_key.hpp"
+#include "luggage_description/box_overlap.hpp"
 #include "luggage_planning/collision_policy_value.hpp"
 
 namespace luggage_decision_core {
@@ -84,35 +85,45 @@ Binding representative(const SceneGeometry& scene,const Box& box,const Placement
 
 constexpr double contact_epsilon_m = 1e-9;
 
-// Physical admission only. Projection attribution still uses strict
-// CollisionBox::overlaps, even for a sliver of a model voxel.
-bool retained_overlap(const PlacedBox& old, const Bounds& query) {
-  constexpr double tolerance=luggage_planning::kCollisionPenetrationToleranceM;
-  const Bounds bounds=old.collision
-      ? oriented_bounds(old.collision->pose,old.collision->dimensions) : old.bounds;
-  if ((bounds.upper.array()<=query.lower.array()+tolerance).any() ||
-      (query.upper.array()<=bounds.lower.array()+tolerance).any()) return false;
-  if (!old.collision) return true;
-
-  // The three container axes passed above. Test the retained box axes
-  // and the nine edge cross products with the same tolerance in metres.
-  const auto& solid=*old.collision;
-  const auto axes=solid.pose.linear();
-  const Vector3 delta=(query.lower+query.upper)/2.-solid.pose.translation();
-  const Vector3 half=(query.upper-query.lower)/2.;
-  auto separated=[&](Vector3 axis) {
-    const double norm=axis.norm();
-    if (norm<1e-12) return false;
-    axis/=norm;
-    const double reach=axis.cwiseAbs().dot(half)+(axes.transpose()*axis).cwiseAbs().dot(solid.dimensions)/2.;
-    return std::abs(axis.dot(delta))>=reach-tolerance;
-  };
-  for (int i=0;i<3;++i) {
-    if (separated(axes.col(i))) return false;
-    for (int j=0;j<3;++j)
-      if (separated(axes.col(i).cross(Vector3::Unit(j)))) return false;
+// Both retained cargo and the native raster use the same metric SAT. Bounds
+// only cull disjoint runs. A rotated edge can graze both sides of a voxel
+// seam within tolerance even when the merged rectangle would fail.
+bool conflicts(const SceneGeometry& scene, const CollisionBox& box) {
+  constexpr double tolerance = luggage_planning::kCollisionPenetrationToleranceM;
+  const Bounds bounds = oriented_bounds(box.pose, box.dimensions);
+  for (const auto& old : scene.placed) {
+    if (!old.collision) {
+      if (box.overlaps(old.bounds, tolerance)) return true;
+      continue;
+    }
+    const auto& solid = *old.collision;
+    const CollisionBox local{solid.pose.inverse()*box.pose, box.dimensions};
+    if (local.overlaps({-solid.dimensions/2., solid.dimensions/2.}, tolerance)) return true;
   }
-  return true;
+
+  const double pitch = scene.surface_pitch_m;
+  const Vector3 origin(scene.surface_origin_xy.x(), scene.surface_origin_xy.y(), scene.hull.lower.z());
+  const luggage_description::BoxOverlap query(box.pose.translation(), box.dimensions, box.pose.linear());
+  for (const auto& run : scene.blocked) {
+    if (!bounds.overlaps(run)) continue;
+    if (run.kind == BlockedVolume::Kind::legacy) {
+      if (box.overlaps(run)) return true;
+      continue;
+    }
+    const double limit = run.kind == BlockedVolume::Kind::occupied ? tolerance : 1e-12;
+    const Vector3 low = bounds.lower.cwiseMax(run.lower);
+    const Vector3 high = bounds.upper.cwiseMin(run.upper);
+    const Eigen::Vector3i first = ((low-origin)/pitch).array().floor().cast<int>();
+    const Eigen::Vector3i stop = ((high-origin)/pitch).array().ceil().cast<int>();
+    const Eigen::Vector3i begin = run.begin.cwiseMax(first);
+    const Eigen::Vector3i end = run.end.cwiseMin(stop);
+    const Vector3 half = Vector3::Constant(pitch/2.);
+    for (int z=begin.z(); z<end.z(); ++z)
+      for (int y=begin.y(); y<end.y(); ++y)
+        for (int x=begin.x(); x<end.x(); ++x)
+          if (query.overlaps(Vector3(x,y,z)*pitch+origin+half, half, limit)) return true;
+  }
+  return false;
 }
 
 double wrap_angle(double value) {
@@ -333,30 +344,19 @@ bool PlacementRegions::admit(const SceneGeometry& scene, const Box& box, Placeme
     if (plane.first.dot(center)+plane.first.cwiseAbs().dot(half) >
         plane.second-scene.hull_margin_m*plane.first.norm()+1e-12) return false;
   }
-  for (const auto& old : scene.placed)
-    if (retained_overlap(old,b)) return false;
-  // Frozen admission checks nominal settling AND the conservative release
-  // envelope. Unknown volume in the bottom 50 mm must not disappear at lift.
-  if (placement.admissible_gaps_m.empty()) {
-    Bounds release=b;release.lower.z()+=.05;release.upper.z()+=.05;
-    for (const auto& old : scene.placed)
-      if (retained_overlap(old,release)) return false;
-    for (const auto& blocker : scene.blocked) if (blocker.overlaps(b) || blocker.overlaps(release)) return false;
+  const CollisionBox nominal{placement.container_from_box, box.dimensions_wdh};
+  if (conflicts(scene, nominal)) return false;
+  auto blocked_at_gap = [&](double gap) {
+    auto lifted = nominal;
+    lifted.pose.translation().z() += gap;
+    return conflicts(scene, lifted);
+  };
+  auto& gaps = placement.admissible_gaps_m;
+  if (gaps.empty()) {
+    if (blocked_at_gap(.05)) return false;
   } else {
-    // Each candidate gap must clear the occupied volume at its own release
-    // height. A gap that fails only removes itself; an empty set rejects.
-    std::vector<double> clear;
-    for (double gap : placement.admissible_gaps_m) {
-      Bounds release=b;release.lower.z()+=gap;release.upper.z()+=gap;
-      bool blocked=false;
-      for (const auto& old : scene.placed)
-        if (retained_overlap(old,release)) {blocked=true;break;}
-      for (const auto& blocker : scene.blocked)
-        if (!blocked && (blocker.overlaps(b) || blocker.overlaps(release))) {blocked=true;break;}
-      if (!blocked) clear.push_back(gap);
-    }
-    if (clear.empty()) return false;
-    placement.admissible_gaps_m=std::move(clear);
+    gaps.erase(std::remove_if(gaps.begin(), gaps.end(), blocked_at_gap), gaps.end());
+    if (gaps.empty()) return false;
   }
   placement.support_authority.clear();
   if (scene.support_policy==continuous_support) return continuous_contact(scene,box,placement);
@@ -650,15 +650,17 @@ std::vector<Binding> bind_grasps(const SceneGeometry& scene, const Box& box,
     if (scene.release_reach &&
         !scene.release_reach->permits(scene.world_from_container*release*contact.box_from_tool)) continue;
     if((contact.collision_dimensions_wdh.array()>0.).all()) {
-      const auto envelope=oriented_bounds(release*contact.box_from_tool*contact.tool_from_collision_box,contact.collision_dimensions_wdh);
-      if(!scene.hull.contains(envelope))continue;
-      bool blocked=false;
-      for(const auto& plane : scene.hull_planes)
-        if(plane.first.dot((envelope.lower+envelope.upper)/2.)+
-           plane.first.cwiseAbs().dot((envelope.upper-envelope.lower)/2.)>plane.second)blocked=true;
-      for(const auto& obstacle : scene.blocked)if(obstacle.overlaps(envelope))blocked=true;
-      for(const auto& old : scene.placed)if(retained_overlap(old,envelope))blocked=true;
-      if(blocked)continue;
+      // Same composition as PlacementGeometry.at_release. The gap is a
+      // container-Z translation, independent of tool and enclosure tilt.
+      const CollisionBox body{release*(contact.box_from_tool*contact.tool_from_collision_box),
+                              contact.collision_dimensions_wdh};
+      if (!scene.hull.contains(oriented_bounds(body.pose,body.dimensions))) continue;
+      bool outside = false;
+      for (const auto& [normal, offset] : scene.hull_planes) {
+        const double reach = (body.pose.linear().transpose()*normal).cwiseAbs().dot(body.dimensions)/2.;
+        if (normal.dot(body.pose.translation())+reach > offset+1e-12) outside = true;
+      }
+      if (outside || conflicts(scene,body)) continue;
     }
     result.push_back({placement,contact,box.world_from_pick_box*contact.box_from_tool,
                      scene.world_from_container*placement.container_from_box*contact.box_from_tool,

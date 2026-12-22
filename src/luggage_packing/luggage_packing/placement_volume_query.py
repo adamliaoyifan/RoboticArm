@@ -1,8 +1,8 @@
-"""Same-source, container-absolute box-volume admission with constant query work.
+"""Same-source, container-absolute box-volume admission.
 
 This module consumes admitted grids; it does not establish snapshot identity or
-resample cells. All positive-volume intersections must be observed free. Face
-contact is allowed, occupied-cell erosion is deliberately absent.
+resample cells. Prefix counts quickly prove empty regions. All other queries
+use the shared metric SAT with strict coverage for unknown/inactive space.
 """
 from luggage_description.collision_policy import PENETRATION_TOLERANCE_M
 import math
@@ -79,34 +79,7 @@ class KnownFreeVolume:
         if (len(center) != 3 or len(size) != 3 or min(size) <= 0
                 or not all(map(math.isfinite, (*center, *size)))):
             return REASON_VOLUME_UNVERIFIED
-        if self.cargo.overlaps(center, size, np.eye(3)):
-            return REASON_VOLUME_OCCUPIED
-        lower, upper = [], []
-        for value, extent, origin, count in zip(center, size, self.origin, self.dimensions):
-            lo = (value - extent / 2 - origin) / self.resolution
-            hi = (value + extent / 2 - origin) / self.resolution
-            # Dimensionless roundoff allowance only; no physical padding or
-            # permitted penetration. A face exactly on a voxel boundary does
-            # not intersect the next cell with positive volume.
-            first, stop = math.floor(lo + 1e-9), math.ceil(hi - 1e-9)
-            if first < 0 or stop > count or first >= stop:
-                return REASON_VOLUME_UNVERIFIED
-            lower.append(first)
-            upper.append(stop)
-        if self._count(self.unknown, lower, upper):
-            if unknown_sink is None:
-                return REASON_VOLUME_UNKNOWN
-            x0, y0, z0 = lower
-            x1, y1, z1 = upper
-            states = self.states[z0:z1, y0:y1, x0:x1]
-            active = self.active[z0:z1, y0:y1, x0:x1]
-            if not active.all():
-                return REASON_VOLUME_UNVERIFIED
-            zz, yy, xx = np.nonzero(states == 0)
-            unknown_sink(zip(xx+x0, yy+y0, zz+z0))
-        if self._count(self.occupied, lower, upper):
-            return REASON_VOLUME_OCCUPIED
-        return None
+        return self._oriented_box(center, size, np.eye(3), unknown_sink=unknown_sink)
 
     def oriented_box(self, center, dimensions, axes, *, obstacle_margin_xyz=(0.,0.,0.)):
         return self._oriented_box(center, dimensions, axes, obstacle_margin_xyz=obstacle_margin_xyz)
@@ -130,8 +103,12 @@ class KnownFreeVolume:
         grid_end = np.asarray(self.origin)+np.asarray(self.dimensions)*self.resolution
         if np.any(center-projected<np.asarray(self.origin)-1e-9) or np.any(center+projected>grid_end+1e-9):
             return REASON_VOLUME_UNVERIFIED
-        low = np.maximum(0,np.floor((center-projected-margin-self.origin)/self.resolution+1e-9).astype(int))
-        high = np.minimum(self.dimensions,np.ceil((center+projected+margin-self.origin)/self.resolution-1e-9).astype(int))
+        low = np.maximum(0,np.floor((center-projected-margin-self.origin)/self.resolution).astype(int))
+        high = np.minimum(self.dimensions,np.ceil((center+projected+margin-self.origin)/self.resolution).astype(int))
+        if np.any(low >= high):
+            return REASON_VOLUME_UNVERIFIED
+        if not self._count(self.unknown, low, high) and not self._count(self.occupied, low, high):
+            return None
         x0,y0,z0=low; x1,y1,z1=high
         states = self.states[z0:z1,y0:y1,x0:x1]
         active = self.active[z0:z1,y0:y1,x0:x1]
@@ -142,6 +119,8 @@ class KnownFreeVolume:
         centers = np.column_stack((xx+x0,yy+y0,zz+z0))*self.resolution+self.origin+self.resolution/2
         for selected, padding, reason in ((~occupied,np.zeros(3),REASON_VOLUME_UNKNOWN),
                 (occupied,margin,REASON_VOLUME_OCCUPIED)):
+            if not selected.any():
+                continue
             overlaps = boxes_overlap(centers[selected],np.full(3,self.resolution/2)+padding,
                                      center,dimensions,axes, penetration_tolerance_m=(
                                          PENETRATION_TOLERANCE_M if reason == REASON_VOLUME_OCCUPIED else 1e-12))

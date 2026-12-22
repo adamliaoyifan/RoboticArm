@@ -53,8 +53,40 @@ def _write_immutable(path, content):
             raise ValueError('MAP_OWNER_ARTIFACT_CONTENT_MISMATCH')
 
 
+def _stage_structure(config, base, model, descriptor, resolution):
+    """Resolve relative paths before relocating the immutable owner configuration."""
+    from luggage_description.container_structure import canonical_json, project_structure
+
+    if ('structure_file' in config) != ('structure_sha256' in config):
+        raise ValueError('STRUCTURE_FILE_AND_HASH_REQUIRED')
+    if model is not None:
+        if 'structure_file' in config:
+            raise ValueError('CONFLICTING_STRUCTURE_SOURCES')
+        projection = project_structure(model, descriptor, resolution)
+        content = canonical_json(projection).encode()+b'\n'
+        config['structure_sha256'] = hashlib.sha256(content).hexdigest()
+    elif 'structure_file' in config:
+        name = config['structure_file']
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError('STRUCTURE_FILE_UNAVAILABLE')
+        content = (base/name).read_bytes()
+        if hashlib.sha256(content).hexdigest() != config['structure_sha256']:
+            raise ValueError('STRUCTURE_ARTIFACT_CORRUPT')
+        projection = json.loads(content)
+    else:
+        return None
+    if not isinstance(projection.get('cells'), list) or not projection['cells']:
+        raise ValueError('EMPTY_STRUCTURE_GRID')
+    if (projection.get('geometry_hash') != descriptor['geometry_hash']
+            or projection.get('resolution_m') != resolution):
+        raise ValueError('STRUCTURE_IDENTITY_MISMATCH')
+    config['structure_file'] = 'structure.json'
+    return content
+
+
 def owner_configuration(*, backend, scene, resolution_override='',
-                        observer_config='', artifact_root=None, lidar_local_surface=False,
+                        observer_config='', artifact_root=None, structure_model=None,
+                        lidar_local_surface=False,
                         lidar_ray_policy=None, lidar_floor_range_error_m=None, elevation_stats=None):
     if elevation_stats is not None:
         if backend != 'observer':
@@ -70,6 +102,8 @@ def owner_configuration(*, backend, scene, resolution_override='',
     if lidar_floor_range_error_m is not None and backend != 'observer':
         raise ValueError('FLOOR_RETURN_REQUIRES_OBSERVER')
     if backend == 'grid_g':
+        if structure_model is not None:
+            raise ValueError('STRUCTURE_REQUIRES_OBSERVER')
         return MapOwnerConfiguration(backend, resolution)
     descriptor = descriptor_from_scene_config(load_scene_tf_config(scene)).descriptor()
     canonical = json.dumps(descriptor, sort_keys=True, separators=(',', ':'), allow_nan=False)
@@ -85,6 +119,8 @@ def owner_configuration(*, backend, scene, resolution_override='',
         configuration['lidar_floor_range_error_m'] = lidar_floor_range_error_m
     if elevation_stats is not None:
         configuration['elevation_stats'] = asdict(elevation_stats)
+    structure = _stage_structure(configuration, Path(observer_config).parent, structure_model,
+                                 descriptor, resolution)
     encoded = yaml.safe_dump(configuration, sort_keys=True).encode()
     identity = hashlib.sha256(geometry+b'\n'+encoded).hexdigest()
     root = (Path(artifact_root) if artifact_root is not None else
@@ -93,6 +129,8 @@ def owner_configuration(*, backend, scene, resolution_override='',
     folder.mkdir(parents=True, exist_ok=True)
     geometry_path, config_path = folder/'geometry.yaml', folder/'observer.yaml'
     _write_immutable(geometry_path, geometry)
+    if structure is not None:
+        _write_immutable(folder/configuration['structure_file'], structure)
     _write_immutable(config_path, encoded)
     # Validate the very bytes both the native owner and readers will consume.
     from luggage_mapping.observer import ObserverConfiguration

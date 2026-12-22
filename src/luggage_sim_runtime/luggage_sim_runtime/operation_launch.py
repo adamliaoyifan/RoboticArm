@@ -151,6 +151,22 @@ def operation_o_sources(config):
     return selected
 
 
+def _simulation_structure(scene):
+    """Only the registered simulation instance has a CAD-to-container binding."""
+    from luggage_description.container_structure import ContainerStructure
+    instance = load_scene_tf_config(scene).get('gazebo', {}).get('container_model')
+    if instance != 'airport_container_real' or Path(scene).name != 'scene_tf_deploy_update.yaml':
+        return None
+    path = Path(get_package_share_directory('luggage_description'))/'config/airport_container_real.structure.json'
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != 'd1b169c23cd867f407d76e79e02f041fc3490308cbc2ef84c0a3698c1534ef1e':
+        raise ValueError('STRUCTURE_ARTIFACT_CORRUPT')
+    record = json.loads(raw)
+    if record['container_instance_id'] != instance or record['source_kind'] != 'cad':
+        raise ValueError('STRUCTURE_INSTANCE_MISMATCH')
+    return ContainerStructure.from_record(record)
+
+
 def operation_owner(config, folder, lidar_floor_range_error_m):
     backend = selected_map_backend(config)
     sources = operation_o_sources(config)
@@ -165,6 +181,7 @@ def operation_owner(config, folder, lidar_floor_range_error_m):
     if ray_policy == 'bounded_surface' and (backend != 'observer' or sources != 'lidar'):
         raise ValueError('BOUNDED_SURFACE_REQUIRES_LIDAR_OBSERVER')
     return owner_configuration(backend=backend, scene=scene,
+        structure_model=_simulation_structure(scene) if backend == 'observer' else None,
         elevation_stats=operation_elevation_stats(config),
         lidar_floor_range_error_m=lidar_floor_range_error_m,
         lidar_local_surface=local_surface == 'true',

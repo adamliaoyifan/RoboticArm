@@ -6,6 +6,17 @@ find_package(ament_cmake_python REQUIRED)
 
 ament_python_install_package(${PROJECT_NAME})
 
+find_package(Eigen3 REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter Development.Module)
+find_package(pybind11 REQUIRED)
+pybind11_add_module(_luggage_box_overlap src/box_overlap_python.cpp)
+target_include_directories(_luggage_box_overlap PRIVATE include)
+target_link_libraries(_luggage_box_overlap PRIVATE Eigen3::Eigen)
+ament_get_python_install_dir(python_dir)
+install(TARGETS _luggage_box_overlap LIBRARY DESTINATION "${python_dir}")
+install(DIRECTORY include/ DESTINATION include)
+ament_export_include_directories(include)
+
 install(DIRECTORY config urdf
   DESTINATION share/${PROJECT_NAME}
   PATTERN "backups" EXCLUDE

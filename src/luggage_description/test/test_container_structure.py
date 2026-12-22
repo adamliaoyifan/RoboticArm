@@ -67,3 +67,39 @@ def test_wrong_hull_refused(descriptor):
     record['geometry_hash'] = 'a'*64
     with pytest.raises(ValueError, match='STRUCTURE_GEOMETRY_MISMATCH'):
         project_structure(ContainerStructure.from_record(record), descriptor, .1)
+
+
+def test_airport_asset_reproduces_cad_and_installed_grid():
+    import json
+    from pathlib import Path
+    import runpy
+
+    import numpy as np
+    import yaml
+    from ament_index_python.packages import get_package_share_directory
+    from luggage_description.container_geometry import descriptor_from_scene_config
+    from luggage_description.scene_tf_config_utils import load_scene_tf_config
+
+    root = Path(__file__).resolve().parents[1]
+    derive = runpy.run_path(str(root/'scripts/derive_airport_structure.py'))
+    config = Path(get_package_share_directory('luggage_description'))/'config'
+    asset = config/'airport_container_real.structure.json'
+    assert asset.read_bytes() == (root/'config'/asset.name).read_bytes()
+    record = json.loads(asset.read_bytes())
+    assert record == derive['derive']()
+    descriptor = descriptor_from_scene_config(load_scene_tf_config(config/'scene_tf_deploy_update.yaml'))
+    projection = project_structure(ContainerStructure.from_record(record), descriptor.descriptor(), .02)
+    cells = set(map(tuple, projection['cells']))
+    assert len(cells) == 7473
+    assert projection['dimensions_xyz'] == [75, 99, 80]
+    assert {y for x,y,z in cells if x == 0 and z == 25 and y < 90} == {69,70,71}
+    assert all((x,y,25) in cells for x in [73,74] for y in [46,47,48])
+    assert (0,83,6) in cells and (0,83,15) not in cells
+    # CAD vertices on both ends of the extrusion are inside the XY
+    # footprint of row 71 even with zero source uncertainty.
+    raw = (derive['CAD']/'realcontainer.STL').read_bytes()
+    cfg = yaml.safe_load((derive['CAD']/'config/real_container_gazebo.yaml').read_bytes())
+    points = derive['components'](raw, cfg['mesh_align_rpy'])[39]
+    lower = np.array(projection['origin_container']) + np.array([0,71,0])*.02
+    inside = points[((points[:,:2] > lower[:2]) & (points[:,:2] < lower[:2]+.02)).all(1)]
+    assert inside[:,2].min() < lower[2] and inside[:,2].max() > 2.

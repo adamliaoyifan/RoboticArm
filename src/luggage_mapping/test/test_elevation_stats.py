@@ -202,3 +202,11 @@ def test_paged_elevation_cannot_mix_leases(monkeypatch, inputs, fault):
     else:
         assert port._pages(*args) == layer
     assert cursors == [0, 4]
+
+
+def test_structural_evidence_can_never_supply_sensor_support(inputs):
+    snapshot = assemble_snapshot(**inputs)
+    volume = snapshot.volume
+    assert (volume.states[5], volume.evidence_sources[5]) == (2, 3)
+    assert snapshot.surface.record()['confidence'][2][1] != 'sensor'
+    assert not snapshot.surface.confirmation()['elevation_stats_v1']['support_valid'][5]

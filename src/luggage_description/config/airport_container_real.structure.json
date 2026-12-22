@@ -1,0 +1,271 @@
+{
+  "schema": "uld_structure_v1",
+  "frame_id": "container_link",
+  "length_unit": "m",
+  "container_instance_id": "airport_container_real",
+  "geometry_hash": "840466fe16b9036931302613f59a72d604e1f279cd13c15fdb1426b0b8673b74",
+  "source_kind": "cad",
+  "source_sha256": "845e164518dcd4ee0ee0463e92fda2eaf90b4adb9e59934a80236bee5834f135",
+  "boxes": [
+    {
+      "name": "door_right_jamb",
+      "center_container": [
+        -0.75513,
+        0.429666,
+        1.302002
+      ],
+      "dimensions": [
+        0.04,
+        0.040006,
+        1.55
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "door_sill_bracket",
+      "center_container": [
+        -0.75513,
+        0.540915,
+        0.554719
+      ],
+      "dimensions": [
+        0.03,
+        0.119072,
+        0.055434
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "door_diagonal",
+      "center_container": [
+        -0.75513,
+        0.754664,
+        0.702001
+      ],
+      "dimensions": [
+        0.04,
+        0.534975,
+        0.040002
+      ],
+      "quaternion_xyzw": [
+        0.3826834323650898,
+        0.0,
+        0.0,
+        0.9238795325112867
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "back_diagonal",
+      "center_container": [
+        0.74487,
+        0.754664,
+        0.702001
+      ],
+      "dimensions": [
+        0.04,
+        0.534975,
+        0.040002
+      ],
+      "quaternion_xyzw": [
+        0.3826834323650898,
+        0.0,
+        0.0,
+        0.9238795325112867
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "diagonal_cross_rail",
+      "center_container": [
+        -0.00513,
+        0.754664,
+        0.702001
+      ],
+      "dimensions": [
+        1.46,
+        0.04,
+        0.04
+      ],
+      "quaternion_xyzw": [
+        0.3826834323650898,
+        0.0,
+        0.0,
+        0.9238795325112867
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "side_lower_rail",
+      "center_container": [
+        -0.00513,
+        0.949665,
+        0.912
+      ],
+      "dimensions": [
+        1.46,
+        0.04,
+        0.04
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "side_middle_rail",
+      "center_container": [
+        -0.00513,
+        0.949667,
+        1.5045
+      ],
+      "dimensions": [
+        1.46,
+        0.04,
+        0.04
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "side_sheet",
+      "center_container": [
+        -0.00513,
+        0.970067,
+        1.5045
+      ],
+      "dimensions": [
+        1.53,
+        0.000805,
+        1.215
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "diagonal_sheet",
+      "center_container": [
+        -0.00513,
+        0.76991,
+        0.687927
+      ],
+      "dimensions": [
+        1.53,
+        0.574828,
+        0.002538
+      ],
+      "quaternion_xyzw": [
+        0.3826834323650898,
+        0.0,
+        0.0,
+        0.9238795325112867
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "diagonal_return",
+      "center_container": [
+        -0.00513,
+        0.971211,
+        0.906641
+      ],
+      "dimensions": [
+        1.44,
+        0.003172,
+        0.038757
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "door_post",
+      "center_container": [
+        -0.75513,
+        0.949666,
+        1.102
+      ],
+      "dimensions": [
+        0.04,
+        0.040007,
+        2.03
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "back_post",
+      "center_container": [
+        0.74487,
+        0.949665,
+        1.102
+      ],
+      "dimensions": [
+        0.04,
+        0.040007,
+        2.03
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "uncertainty_m": 1e-06
+    },
+    {
+      "name": "back_center_rib",
+      "center_container": [
+        0.74487,
+        -0.035335,
+        1.102004
+      ],
+      "dimensions": [
+        0.04,
+        0.040007,
+        2.03
+      ],
+      "quaternion_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "uncertainty_m": 1e-06
+    }
+  ]
+}
