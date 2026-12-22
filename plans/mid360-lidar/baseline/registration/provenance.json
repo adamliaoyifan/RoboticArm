@@ -1,0 +1,58 @@
+{
+  "0.05": {
+    "git": "c9bff45fd2d1893b74e7ee0c6069e0b78eba38f8",
+    "dirty": 42,
+    "bag_sha256": "3d1d769cf1767d99d22ffb6fde9e2ea72d21ba3c31fe0da3bdc1d18db359b803",
+    "hashes": {
+      "registration_timing.py": "f7f56d5164ba9a8b18ddfd3526bc2b3c798bc69456399159199993b0fa5bcc73",
+      "registration_pairs.json": "3682a8defaf843991becbf88b8210cb457e1fecdeb7d36220ba4e3bbd4d03a55",
+      "evaluate.py": "5f0b6d90e1dde8dc36d4576cf2917a5cb174777f2ad557473f1f014f89c52722",
+      "_teaserpp.cpython-310-x86_64-linux-gnu.so": "030fb4e0c180ca7f8088770687dc31db56781913d8d1c9f2ad6435f262abc94e",
+      "robot.urdf": "d8fe1a91a8a440afd7f59ead13f357f8c1fa9b4771787f7900369311684beb1c",
+      "S20.srdf": "d4ab3e3cfa12dc95adfd7264e165a639b9d7d6d3654360109cc2f8c349d34bbd",
+      "_deskew.cpython-310-x86_64-linux-gnu.so": "509cd4bf189d66ca3aa0788a3f9f524112aec3dc63cd5dfac69ea78dcba78787"
+    },
+    "coarse_m": 0.05,
+    "open3d": "0.19.0",
+    "scipy": "1.15.3",
+    "numpy": "2.2.6",
+    "python": "3.10.12",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "cpu": "model name\t: AMD Ryzen 9 9950X3D 16-Core Processor",
+    "threads": {
+      "OMP_NUM_THREADS": "4",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "capture_complete": true,
+    "replay_possible": true
+  },
+  "0.15": {
+    "git": "c9bff45fd2d1893b74e7ee0c6069e0b78eba38f8",
+    "dirty": 42,
+    "bag_sha256": "3d1d769cf1767d99d22ffb6fde9e2ea72d21ba3c31fe0da3bdc1d18db359b803",
+    "hashes": {
+      "registration_timing.py": "f7f56d5164ba9a8b18ddfd3526bc2b3c798bc69456399159199993b0fa5bcc73",
+      "registration_pairs.json": "3682a8defaf843991becbf88b8210cb457e1fecdeb7d36220ba4e3bbd4d03a55",
+      "evaluate.py": "5f0b6d90e1dde8dc36d4576cf2917a5cb174777f2ad557473f1f014f89c52722",
+      "_teaserpp.cpython-310-x86_64-linux-gnu.so": "030fb4e0c180ca7f8088770687dc31db56781913d8d1c9f2ad6435f262abc94e",
+      "robot.urdf": "d8fe1a91a8a440afd7f59ead13f357f8c1fa9b4771787f7900369311684beb1c",
+      "S20.srdf": "d4ab3e3cfa12dc95adfd7264e165a639b9d7d6d3654360109cc2f8c349d34bbd",
+      "_deskew.cpython-310-x86_64-linux-gnu.so": "509cd4bf189d66ca3aa0788a3f9f524112aec3dc63cd5dfac69ea78dcba78787"
+    },
+    "coarse_m": 0.15,
+    "open3d": "0.19.0",
+    "scipy": "1.15.3",
+    "numpy": "2.2.6",
+    "python": "3.10.12",
+    "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "cpu": "model name\t: AMD Ryzen 9 9950X3D 16-Core Processor",
+    "threads": {
+      "OMP_NUM_THREADS": "4",
+      "OPENBLAS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "capture_complete": true,
+    "replay_possible": true
+  }
+}

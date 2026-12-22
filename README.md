@@ -47,6 +47,7 @@ shows where pairing, segmentation and map integration happen.
 
 | Need | Where to start |
 |---|---|
+| Evaluate Mid-360S LiDAR and OCC offline | [Architecture, measurement and filtering tasks](plans/mid360-lidar/TASK.md) · [Setup and replay](plans/mid360-lidar/README.md) |
 | Run the current cell | [Deployment guide](deployment_ws/README.md) and [project guide](docs/README.md) |
 | Recover the frame and contact poses used for a pick | [Local Pick record](docs/architecture/pickup_recording.md#local-pick-record) |
 | Choose a recording format or check what has passed | [Profiles, tests and open work](docs/status/perception_recording_20261212.md) |

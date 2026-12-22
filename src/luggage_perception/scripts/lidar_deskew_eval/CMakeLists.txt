@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.16)
+project(lidar_deskew_eval LANGUAGES CXX)
+find_package(ament_cmake REQUIRED)
+find_package(moveit_core REQUIRED)
+find_package(urdf REQUIRED)
+find_package(srdfdom REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter Development)
+find_package(pybind11 REQUIRED)
+find_package(yaml-cpp REQUIRED)
+
+set(frontend ../../src)
+pybind11_add_module(_deskew NO_EXTRAS bindings.cpp
+  ${frontend}/lidar_fk_deskew.cpp ${frontend}/lidar_admission_and_filter.cpp)
+target_compile_features(_deskew PRIVATE cxx_std_17)
+target_include_directories(_deskew PRIVATE ${frontend})
+ament_target_dependencies(_deskew PUBLIC moveit_core urdf srdfdom)
+target_link_libraries(_deskew PRIVATE yaml-cpp)

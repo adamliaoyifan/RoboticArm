@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="884" viewBox="0 0 1200 884" role="img" aria-labelledby="title desc"><title id="title">LiDAR 前端如何产生可融合的切片</title><desc id="desc">按列从上向下读取主流程。输入来自雷达、关节及模型。可选的 Veil、ROR 和 IMU 判定默认关闭。</desc><g font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<rect x="0" y="0" width="1200" height="884" rx="18" fill="#F6F9FC" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="28" y="22" width="58" height="43" rx="10" fill="#173E61" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="57" y="52" font-size="23" font-weight="700" text-anchor="middle" fill="white">01</text>
+<text x="105" y="54" font-size="31" font-weight="700" text-anchor="start" fill="#14324D">LiDAR 前端如何产生可融合的切片</text>
+<text x="1167" y="51" font-size="18" font-weight="600" text-anchor="end" fill="#405975">MID-360S    /    ORIN</text>
+<path d="M30 86 L1170 86" fill="none" stroke="#DFE7EF" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="172" y="124" font-size="20" font-weight="700" text-anchor="middle" fill="#405975">输入与依赖</text>
+<text x="600" y="124" font-size="21" font-weight="700" text-anchor="middle" fill="#405975">observer_self_mask</text>
+<text x="1028" y="124" font-size="20" font-weight="700" text-anchor="middle" fill="#405975">输出与检查</text>
+<rect x="26" y="148" width="292" height="88" rx="13" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="172.0" y="186.0" font-size="23" font-weight="700" text-anchor="middle" fill="#164F88">/livox/lidar</text>
+<text x="172.0" y="214.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">PointCloud2 · livox_frame</text>
+<rect x="356" y="148" width="488" height="88" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="186.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">扫描准入</text>
+<text x="600.0" y="214.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">字段、时间、距离、tag、关节覆盖</text>
+<rect x="356" y="262" width="488" height="88" rx="13" fill="#FFF6E2" stroke="#BD7508" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="600.0" y="300.0" font-size="23" font-weight="700" text-anchor="middle" fill="#8B4A04">Veil 边缘飞点过滤</text>
+<text x="600.0" y="328.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">按原始射线检查深度跳变</text>
+<rect x="26" y="316" width="292" height="88" rx="13" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="172.0" y="354.0" font-size="23" font-weight="700" text-anchor="middle" fill="#164F88">/joint_states</text>
+<text x="172.0" y="382.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">六轴位置与采样时刻</text>
+<rect x="26" y="430" width="292" height="108" rx="13" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="172.0" y="464.0" font-size="23" font-weight="700" text-anchor="middle" fill="#164F88">机器人模型与载荷</text>
+<text x="172.0" y="492.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">URDF、固定外参</text>
+<text x="172.0" y="519.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">碰撞几何与载荷状态</text>
+<rect x="356" y="376" width="488" height="114" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="413.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">分片、FK 去畸变与遮挡过滤</text>
+<text x="600.0" y="441.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">按采样时间分桶求雷达位姿</text>
+<text x="600.0" y="468.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">剔除机械臂和载荷上的点，详见图 2</text>
+<rect x="356" y="516" width="488" height="88" rx="13" fill="#FFF6E2" stroke="#BD7508" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="600.0" y="554.0" font-size="23" font-weight="700" text-anchor="middle" fill="#8B4A04">体素邻域过滤 ROR</text>
+<text x="600.0" y="582.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">在每个切片内独立统计邻居</text>
+<rect x="26" y="630" width="292" height="88" rx="13" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="172.0" y="668.0" font-size="23" font-weight="700" text-anchor="middle" fill="#164F88">/livox/imu</text>
+<text x="172.0" y="696.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">已订阅，缓存陀螺与加速度</text>
+<rect x="356" y="630" width="488" height="88" rx="13" fill="#FFF6E2" stroke="#BD7508" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="600.0" y="668.0" font-size="23" font-weight="700" text-anchor="middle" fill="#8B4A04">IMU 一致性判定</text>
+<text x="600.0" y="696.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">检查角速度差，可拒片，不修正点坐标</text>
+<rect x="356" y="744" width="488" height="48" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="776.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">发布通过检查的切片</text>
+<rect x="882" y="720" width="292" height="72" rx="13" fill="#E0F6EF" stroke="#278876" stroke-width="2" stroke-dasharray="none"/>
+<text x="1028.0" y="750.0" font-size="23" font-weight="700" text-anchor="middle" fill="#095C4C">lidar_points</text>
+<text x="1028.0" y="778.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">逐片交给 OCC，见图 3</text>
+<rect x="882" y="148" width="292" height="88" rx="13" fill="#FDEEEF" stroke="#C45162" stroke-width="2" stroke-dasharray="none"/>
+<text x="1028.0" y="186.0" font-size="23" font-weight="700" text-anchor="middle" fill="#972E43">准入失败</text>
+<text x="1028.0" y="214.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">等待或拒绝整帧</text>
+<rect x="882" y="376" width="292" height="114" rx="13" fill="#FDEEEF" stroke="#C45162" stroke-width="2" stroke-dasharray="none"/>
+<text x="1028.0" y="413.0" font-size="23" font-weight="700" text-anchor="middle" fill="#972E43">去畸变阶段拒绝</text>
+<text x="1028.0" y="441.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">超限或载荷状态待确认</text>
+<text x="1028.0" y="468.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">拒绝整帧</text>
+<rect x="882" y="537" width="292" height="114" rx="13" fill="#E0F6EF" stroke="#278876" stroke-width="2" stroke-dasharray="none"/>
+<text x="1028.0" y="574.0" font-size="23" font-weight="700" text-anchor="middle" fill="#095C4C">前端状态</text>
+<text x="1028.0" y="602.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">lidar_status</text>
+<text x="1028.0" y="629.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">self_mask_status</text>
+<path d="M600 236 L600 262" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="600,262 595,252 605,252" fill="#476581"/>
+<path d="M600 350 L600 376" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="600,376 595,366 605,366" fill="#476581"/>
+<path d="M600 490 L600 516" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="600,516 595,506 605,506" fill="#476581"/>
+<path d="M600 604 L600 630" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="600,630 595,620 605,620" fill="#476581"/>
+<path d="M600 718 L600 744" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="600,744 595,734 605,734" fill="#476581"/>
+<path d="M318 192 L356 192" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="356,192 346,197 346,187" fill="#476581"/>
+<path d="M318 674 L356 674" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="356,674 346,679 346,669" fill="#476581"/>
+<path d="M318 360 L337 360 L337 216 L356 216" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="356,216 346,221 346,211" fill="#476581"/>
+<path d="M337 360 L337 402 L356 402" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="356,402 346,407 346,397" fill="#476581"/>
+<path d="M318 484 L337 484 L337 462 L356 462" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="356,462 346,467 346,457" fill="#476581"/>
+<path d="M844 192 L882 192" fill="none" stroke="#C45162" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="882,192 872,197 872,187" fill="#C45162"/>
+<path d="M844 432 L882 432" fill="none" stroke="#C45162" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="882,432 872,437 872,427" fill="#C45162"/>
+<path d="M1174 192 L1187 192 L1187 594 L1174 594" fill="none" stroke="#C45162" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="1174,594 1184,589 1184,599" fill="#C45162"/>
+<path d="M1028 490 L1028 537" fill="none" stroke="#C45162" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="1028,537 1023,527 1033,527" fill="#C45162"/>
+<path d="M844 768 L882 768" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="882,768 872,773 872,763" fill="#476581"/>
+<path d="M844 757 L863 757 L863 594 L882 594" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="882,594 872,599 872,589" fill="#476581"/>
+<path d="M30 807 L1170 807" fill="none" stroke="#DFE7EF" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="32" y="848" font-size="20" font-weight="700" text-anchor="start" fill="#405975">图例</text>
+<rect x="120" y="830" width="31" height="21" rx="4" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="162" y="847" font-size="19" font-weight="500" text-anchor="start" fill="#405975">输入</text>
+<rect x="265" y="830" width="31" height="21" rx="4" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="307" y="847" font-size="19" font-weight="500" text-anchor="start" fill="#405975">默认步骤</text>
+<rect x="447" y="830" width="31" height="21" rx="4" fill="#FFF6E2" stroke="#BD7508" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="489" y="847" font-size="19" font-weight="500" text-anchor="start" fill="#405975">默认关闭，直接通过</text>
+<rect x="722" y="830" width="31" height="21" rx="4" fill="#E0F6EF" stroke="#278876" stroke-width="2" stroke-dasharray="none"/>
+<text x="764" y="847" font-size="19" font-weight="500" text-anchor="start" fill="#405975">输出</text>
+<rect x="858" y="830" width="31" height="21" rx="4" fill="#FDEEEF" stroke="#C45162" stroke-width="2" stroke-dasharray="none"/>
+<text x="900" y="847" font-size="19" font-weight="500" text-anchor="start" fill="#405975">异常</text>
+<path d="M996 840 L1029 840" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="1029,840 1019,845 1019,835" fill="#476581"/>
+<text x="1038" y="847" font-size="19" font-weight="500" text-anchor="start" fill="#405975">处理方向</text>
+</g></svg>

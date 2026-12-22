@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="907" viewBox="0 0 1200 907" role="img" aria-labelledby="title desc"><title id="title">OCC 如何把切片融合成货舱地图</title><desc id="desc">雷达切片按消息时间查询 TF，变换射线原点和端点。有效空间内分别累计空闲和命中证据，生成地图快照与回执。</desc><g font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<rect x="0" y="0" width="1200" height="907" rx="18" fill="#F6F9FC" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="28" y="22" width="58" height="43" rx="10" fill="#173E61" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="57" y="52" font-size="23" font-weight="700" text-anchor="middle" fill="white">03</text>
+<text x="105" y="54" font-size="31" font-weight="700" text-anchor="start" fill="#14324D">OCC 如何把切片融合成货舱地图</text>
+<text x="1167" y="51" font-size="18" font-weight="600" text-anchor="end" fill="#405975">MID-360S    /    ORIN</text>
+<path d="M30 86 L1170 86" fill="none" stroke="#DFE7EF" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="28" y="112" width="346" height="88" rx="13" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="201.0" y="150.0" font-size="23" font-weight="700" text-anchor="middle" fill="#164F88">lidar_points</text>
+<text x="201.0" y="178.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">每片一个消息时间戳</text>
+<rect x="427" y="112" width="346" height="88" rx="13" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="150.0" font-size="23" font-weight="700" text-anchor="middle" fill="#164F88">TF 与场景配置</text>
+<text x="600.0" y="178.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">切片时刻的变换、有效舱体</text>
+<rect x="826" y="112" width="346" height="88" rx="13" fill="#FDEEEF" stroke="#C45162" stroke-width="2" stroke-dasharray="none"/>
+<text x="999.0" y="150.0" font-size="23" font-weight="700" text-anchor="middle" fill="#972E43">拒绝与排队失败</text>
+<text x="999.0" y="178.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">例如缺 TF 或 QUEUE_FULL</text>
+<rect x="28" y="235" width="346" height="88" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="201.0" y="273.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">接收切片</text>
+<text x="201.0" y="301.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">校验坐标系与观测身份，入队</text>
+<rect x="427" y="235" width="346" height="88" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="273.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">按片查 TF，提交融合</text>
+<text x="600.0" y="301.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">livox_frame 到 container_link</text>
+<rect x="826" y="235" width="346" height="88" rx="13" fill="#E0F6EF" stroke="#278876" stroke-width="2" stroke-dasharray="none"/>
+<text x="999.0" y="273.0" font-size="23" font-weight="700" text-anchor="middle" fill="#095C4C">逐次回执 receipts</text>
+<text x="999.0" y="301.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">区分 INTEGRATED 与拒绝</text>
+<path d="M201 200 L201 235" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="201,235 196,225 206,225" fill="#476581"/>
+<path d="M600 200 L600 235" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="600,235 595,225 605,225" fill="#476581"/>
+<path d="M374 279 L427 279" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="427,279 417,284 417,274" fill="#476581"/>
+<path d="M773 259 L799 259 L799 156 L826 156" fill="none" stroke="#C45162" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="826,156 816,161 816,151" fill="#C45162"/>
+<path d="M999 200 L999 235" fill="none" stroke="#C45162" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="999,235 994,225 1004,225" fill="#C45162"/>
+<rect x="28" y="361" width="1144" height="86" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="398.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">将本片雷达原点和各个端点变换到同一货舱坐标系</text>
+<text x="600.0" y="426.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">保留有效射线。结构终点和达到舱顶阈值的回波不写成货物占据。</text>
+<path d="M600 323 L600 361" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="600,361 595,351 605,351" fill="#476581"/>
+<rect x="28" y="485" width="542" height="88" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="299.0" y="523.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">沿途空闲证据  ·  Miss</text>
+<text x="299.0" y="551.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">遍历射线，保留有效区内经过的格子</text>
+<rect x="630" y="485" width="542" height="88" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="901.0" y="523.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">端点占据证据  ·  Hit</text>
+<text x="901.0" y="551.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">有效区内允许命中的回波贡献占据</text>
+<path d="M299 447 L299 485" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="299,485 294,475 304,475" fill="#476581"/>
+<path d="M901 447 L901 485" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="901,485 896,475 906,475" fill="#476581"/>
+<rect x="28" y="614" width="1144" height="86" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="651.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">本次观测内去重，命中优先。更新 OctoMap 概率和树结构</text>
+<text x="600.0" y="679.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">默认 10 mm 网格。Hit 0.7，Miss 0.4，占据阈值 0.5。</text>
+<path d="M299 573 L299 614" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="299,614 294,604 304,604" fill="#476581"/>
+<path d="M901 573 L901 614" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="901,614 896,604 906,604" fill="#476581"/>
+<rect x="28" y="735" width="346" height="66" rx="13" fill="#E0F6EF" stroke="#278876" stroke-width="2" stroke-dasharray="none"/>
+<text x="201.0" y="762.0" font-size="23" font-weight="700" text-anchor="middle" fill="#095C4C">版本化 OCC 快照</text>
+<text x="201.0" y="790.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">占据、空闲、未知</text>
+<rect x="427" y="735" width="346" height="66" rx="13" fill="#E0F6EF" stroke="#278876" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="762.0" font-size="23" font-weight="700" text-anchor="middle" fill="#095C4C">按需读取表面高度</text>
+<text x="600.0" y="790.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">read_surface</text>
+<rect x="826" y="735" width="346" height="66" rx="13" fill="#E0F6EF" stroke="#278876" stroke-width="2" stroke-dasharray="none"/>
+<text x="999.0" y="762.0" font-size="23" font-weight="700" text-anchor="middle" fill="#095C4C">地图有效性 validity</text>
+<text x="999.0" y="790.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">核对版本与新鲜度</text>
+<path d="M201 700 L201 735" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="201,735 196,725 206,725" fill="#476581"/>
+<path d="M374 768 L427 768" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="427,768 417,773 417,763" fill="#476581"/>
+<path d="M999 700 L999 735" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="999,735 994,725 1004,725" fill="#476581"/>
+<path d="M1172 657 L1187 657 L1187 279 L1172 279" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="1172,279 1182,274 1182,284" fill="#476581"/>
+<path d="M30 830 L1170 830" fill="none" stroke="#DFE7EF" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="32" y="871" font-size="20" font-weight="700" text-anchor="start" fill="#405975">图例</text>
+<rect x="120" y="853" width="31" height="21" rx="4" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="162" y="870" font-size="19" font-weight="500" text-anchor="start" fill="#405975">输入</text>
+<rect x="275" y="853" width="31" height="21" rx="4" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="317" y="870" font-size="19" font-weight="500" text-anchor="start" fill="#405975">融合步骤</text>
+<rect x="471" y="853" width="31" height="21" rx="4" fill="#E0F6EF" stroke="#278876" stroke-width="2" stroke-dasharray="none"/>
+<text x="513" y="870" font-size="19" font-weight="500" text-anchor="start" fill="#405975">结果或状态</text>
+<rect x="681" y="853" width="31" height="21" rx="4" fill="#FDEEEF" stroke="#C45162" stroke-width="2" stroke-dasharray="none"/>
+<text x="723" y="870" font-size="19" font-weight="500" text-anchor="start" fill="#405975">拒绝路径</text>
+<path d="M866 863 L899 863" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="899,863 889,868 889,858" fill="#476581"/>
+<text x="908" y="870" font-size="19" font-weight="500" text-anchor="start" fill="#405975">数据方向</text>
+</g></svg>

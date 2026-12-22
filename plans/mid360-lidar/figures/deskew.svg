@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="0 0 1200 850" role="img" aria-labelledby="title desc"><title id="title">一条回波如何变换到切片中点</title><desc id="desc">运动分支将每个点按原始时间分配到一毫秒桶，用关节位置插值与相同模型计算桶位姿及片中位姿。</desc><g font-family="Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif">
+<rect x="0" y="0" width="1200" height="850" rx="18" fill="#F6F9FC" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<rect x="28" y="22" width="58" height="43" rx="10" fill="#173E61" stroke="none" stroke-width="2" stroke-dasharray="none"/>
+<text x="57" y="52" font-size="23" font-weight="700" text-anchor="middle" fill="white">02</text>
+<text x="105" y="54" font-size="31" font-weight="700" text-anchor="start" fill="#14324D">一条回波如何变换到切片中点</text>
+<text x="1167" y="51" font-size="18" font-weight="600" text-anchor="end" fill="#405975">MID-360S    /    ORIN</text>
+<path d="M30 86 L1170 86" fill="none" stroke="#DFE7EF" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<rect x="30" y="115" width="352" height="112" rx="13" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="206.0" y="151.0" font-size="23" font-weight="700" text-anchor="middle" fill="#164F88">原始点云</text>
+<text x="206.0" y="179.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">x、y、z 与逐点 timestamp</text>
+<text x="206.0" y="206.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">帧头和全部采样时刻确定区间</text>
+<rect x="424" y="115" width="352" height="112" rx="13" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="151.0" font-size="23" font-weight="700" text-anchor="middle" fill="#164F88">六轴关节位置</text>
+<text x="600.0" y="179.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">按 name 匹配 position</text>
+<text x="600.0" y="206.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">用 header.stamp 查前后样本</text>
+<rect x="818" y="115" width="352" height="112" rx="13" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="994.0" y="151.0" font-size="23" font-weight="700" text-anchor="middle" fill="#164F88">固定运动学链</text>
+<text x="994.0" y="179.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">URDF 关节链与安装外参</text>
+<text x="994.0" y="206.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">基座到 livox_frame</text>
+<rect x="30" y="270" width="352" height="112" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="206.0" y="306.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">采样时刻与参考时刻</text>
+<text x="206.0" y="334.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">点按时间分片，再分 1 ms 桶</text>
+<text x="206.0" y="361.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">取桶代表时刻和所属片中点</text>
+<rect x="424" y="270" width="352" height="112" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="306.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">关节位置插值</text>
+<text x="600.0" y="334.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">分别求桶时刻和片中点的关节角</text>
+<text x="600.0" y="361.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">相邻样本间做线性插值</text>
+<rect x="818" y="270" width="352" height="112" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="994.0" y="306.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">分别计算 FK</text>
+<text x="994.0" y="334.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">T_bucket 与 T_mid 表示雷达</text>
+<text x="994.0" y="361.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">在同一基座系下的两次位姿</text>
+<path d="M206 227 L206 270" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="206,270 201,260 211,260" fill="#476581"/>
+<path d="M600 227 L600 270" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="600,270 595,260 605,260" fill="#476581"/>
+<path d="M994 227 L994 270" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="994,270 989,260 999,260" fill="#476581"/>
+<path d="M382 326 L424 326" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="424,326 414,331 414,321" fill="#476581"/>
+<path d="M776 326 L818 326" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="818,326 808,331 808,321" fill="#476581"/>
+<rect x="30" y="427" width="1140" height="95" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="468.5" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">把保留的点变换到所属切片的雷达坐标系</text>
+<text x="600.0" y="496.5" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">p_mid  =  inverse(T_mid)  ×  T_bucket  ×  p_raw</text>
+<path d="M994 382 L994 427" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="994,427 989,417 999,417" fill="#476581"/>
+<path d="M206 382 L206 427" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="206,427 201,417 211,417" fill="#476581"/>
+<rect x="30" y="570" width="352" height="112" rx="13" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="206.0" y="606.0" font-size="23" font-weight="700" text-anchor="middle" fill="#112F48">运动分片限制</text>
+<text x="206.0" y="634.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">单片最长 25 ms，最多 4 片</text>
+<text x="206.0" y="661.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">原点相对片中点最多移动 5 mm</text>
+<rect x="424" y="570" width="352" height="112" rx="13" fill="#E0F6EF" stroke="#278876" stroke-width="2" stroke-dasharray="none"/>
+<text x="600.0" y="606.0" font-size="23" font-weight="700" text-anchor="middle" fill="#095C4C">运动补偿输出</text>
+<text x="600.0" y="634.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">每片单独发布，坐标系不改名</text>
+<text x="600.0" y="661.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">帧头和逐点时间写为片中时刻</text>
+<rect x="818" y="570" width="352" height="112" rx="13" fill="#FDEEEF" stroke="#C45162" stroke-width="2" stroke-dasharray="none"/>
+<text x="994.0" y="606.0" font-size="23" font-weight="700" text-anchor="middle" fill="#972E43">旁路或拒绝</text>
+<text x="994.0" y="634.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">静止或缺时间字段时旁路</text>
+<text x="994.0" y="661.0" font-size="20" font-weight="400" text-anchor="middle" fill="#405975">无关节覆盖或分片超限时拒绝</text>
+<path d="M600 522 L600 570" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="600,570 595,560 605,560" fill="#476581"/>
+<path d="M382 626 L424 626" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="424,626 414,631 414,621" fill="#476581"/>
+<text x="600" y="736" font-size="22" font-weight="600" text-anchor="middle" fill="#14324D">IMU、RGB-D 和关节消息里的速度字段均不参与当前 FK 位姿计算。</text>
+<path d="M30 773 L1170 773" fill="none" stroke="#DFE7EF" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<text x="32" y="814" font-size="20" font-weight="700" text-anchor="start" fill="#405975">图例</text>
+<rect x="120" y="796" width="31" height="21" rx="4" fill="#E8F2FF" stroke="#5286C2" stroke-width="2" stroke-dasharray="none"/>
+<text x="162" y="813" font-size="19" font-weight="500" text-anchor="start" fill="#405975">输入数据</text>
+<rect x="312" y="796" width="31" height="21" rx="4" fill="#FFFFFF" stroke="#91A6BD" stroke-width="2" stroke-dasharray="none"/>
+<text x="354" y="813" font-size="19" font-weight="500" text-anchor="start" fill="#405975">运动分支</text>
+<rect x="502" y="796" width="31" height="21" rx="4" fill="#E0F6EF" stroke="#278876" stroke-width="2" stroke-dasharray="none"/>
+<text x="544" y="813" font-size="19" font-weight="500" text-anchor="start" fill="#405975">输出</text>
+<rect x="648" y="796" width="31" height="21" rx="4" fill="#FDEEEF" stroke="#C45162" stroke-width="2" stroke-dasharray="none"/>
+<text x="690" y="813" font-size="19" font-weight="500" text-anchor="start" fill="#405975">例外路径</text>
+<path d="M839 806 L872 806" fill="none" stroke="#476581" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="none"/>
+<polygon points="872,806 862,811 862,801" fill="#476581"/>
+<text x="881" y="813" font-size="19" font-weight="500" text-anchor="start" fill="#405975">计算方向</text>
+</g></svg>
