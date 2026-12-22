@@ -55,8 +55,9 @@ Every part of a stacked footprint needs known surface or independent
 clearance evidence. The optional `clearance_columns` rectangles carry the
 snapshot identity and minimum clear container Z derived from model projection
 and sensor free cells under the [stacking contract](placement.md#stacking).
-They may only complete the known area of an already supported pose. They
-supply no contact, edge proposals or new height layers. Under the default native policy a lower
+They supply known area without contact, XY proposals or new physical layers.
+For continuous support, their minimum clear height can raise the proposed
+bottom locally, even where the column and the bearing patches are disjoint. Under the default native policy a lower
 face contributes known area only. Only faces at the bottom within 1e-9 m
 contribute contact area. See the [continuous policy](#continuous-support-wire-contract)
 for the optional settlement interval. Higher faces refuse the pose. A strict majority guarantees centre
@@ -252,6 +253,12 @@ owner, layer ID, physical height at the source column and fit diagnostics.
 Native upper faces remain container-absolute. Invalidated columns retain
 their native blocking face without bearing authority. Floor-only rectangles
 cannot complete elevated coverage. Quotas and alternative-footprint scores
-use canonical layer identity and conservative altitude. A layer mean cannot
-authorize clearance. Hypothetical tops have no v2 measurement authority.
+share a physical layer across local altitudes. Count the union of alternative
+footprints outside the selected shadow once. Scan and release corrections
+use the same maximum of intersecting native faces, clearance requirements
+and nominal and collision tops within the physical ceiling plus settlement
+allowance. Test blocked volumes over the entire reachable vertical band.
+Each accepted layer supplies the minimum and maximum nonnegative drop over
+its contributing patches. Filter adaptive gaps against the combined ceiling
+before scheduling. An empty filtered set rejects the pose. Hypothetical tops have no v2 measurement authority.
 The scene carries the collision identity and a separate elevation digest.

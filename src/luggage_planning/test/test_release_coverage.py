@@ -173,3 +173,53 @@ def test_elevation_columns_are_x_fastest_and_invalid_support_has_no_fallback():
                                [[.01, -.01, .65], [.01, .01, .65]])
     grid['state'][0][0] = 'unknown'
     assert release_coverage(grid, target, dimensions, elevation_stats=stats)['matched_columns'] == 1
+
+
+def shifted_coverage(heights, stamps, **kwargs):
+    s = surface()
+    s['confidence'] = [['sensor']*2]*2
+    layer = dict(support_valid=[True]*4, valid=[True]*4, last_stamp_ns=stamps,
+                 mean_z_container=heights)
+    return release_coverage(s, Transform((0., 0., 1.175), (0., 0., 0., 1.)), (.04, .04, .25),
+        predicted_settlement_interval_m=(.024, .029), elevation_stats=layer, release_stamp_ns=10, **kwargs)
+
+
+def test_layer_three_midpoint_phantom_and_per_column_acquisition():
+    good = shifted_coverage([1.2535, 1.2935]*2, [11]*4)
+    assert good['accepted'] and good['midpoint_top_z_container'] == pytest.approx(1.2735)
+    assert good['expected_top_z_container'] == pytest.approx(1.3)
+    assert not shifted_coverage([1.295]*4, [11]*4)['accepted']
+    mixed = shifted_coverage([1.27]*4, [11, 10, 11, 9])
+    assert mixed['matched_columns'] == 2 and not mixed['accepted']
+    assert np.asarray(mixed['missing_points_container'])[:, 0] == pytest.approx([.01, .01])
+
+
+def test_shifted_measurement_cannot_use_voxel_or_legacy_fallback():
+    with pytest.raises(ValueError, match='POST_RELEASE_ELEVATION_REQUIRED'):
+        release_coverage(surface(), Transform((0., 0., .6), (0., 0., 0., 1.)), (.04, .04, .1),
+            predicted_settlement_interval_m=(.01, .02), measured_top=[[.635]*2]*2)
+
+
+@pytest.mark.parametrize('bad', [(), (.01,), (-.01, .01), (.02, .01), (0., .03001),
+                                 (False, .01), ('0', .01), (float('nan'), .01), (0., np.inf)])
+def test_malformed_prediction_fails_closed(bad):
+    with pytest.raises(ValueError, match='INVALID_PREDICTED_SETTLEMENT_INTERVAL'):
+        release_coverage(surface(), Transform((0., 0., .6), (0., 0., 0., 1.)), (.04, .04, .1),
+                         predicted_settlement_interval_m=bad)
+
+
+def test_shift_after_tilt_preserves_footprint_and_scanner_clearance():
+    from scipy.spatial.transform import Rotation
+    from luggage_planning.joint_operation.post_place_explore import _scanner_clearance_z_container
+    target = Transform((0., 0., .6), tuple(Rotation.from_euler('x', .09).as_quat()))
+    s = surface()
+    s.update(state=[['unknown']*2]*2, confidence=[['sensor']*2]*2)
+    nominal = release_coverage(s, target, (.04, .032, .1))
+    shifted = release_coverage(s, target, (.04, .032, .1), predicted_settlement_interval_m=(.024, .029),
+        elevation_stats=dict(support_valid=[True]*4, valid=[True]*4, last_stamp_ns=[11]*4,
+                             mean_z_container=[.625]*4), release_stamp_ns=10)
+    missing = shifted['missing_points_container']
+    points = np.array(nominal['missing_points_container'])
+    assert len(points) > 0 and np.asarray(missing) == pytest.approx(points-[0., 0., .0265])
+    ports = SimpleNamespace(last_release_coverage=shifted)
+    assert _scanner_clearance_z_container(ports, missing) == max(points[:, 2])

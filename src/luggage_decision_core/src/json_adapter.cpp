@@ -300,7 +300,7 @@ VerticalPolicy read_vertical_policy(const Json::Value& request) {
   }
   const auto& value=request["vertical_policy"];
   if (!value.isObject()) throw std::invalid_argument("VERTICAL_POLICY_OBJECT_REQUIRED");
-  static const char* allowed[]={"mode","guide_family","release_gap_candidates_m","profiles"};
+  static const char* allowed[]={"mode","guide_family","release_gap_candidates_m","profiles","max_combined_release_drop_m"};
   for (const auto& key : value.getMemberNames()) {
     bool known=false;
     for (const char* name : allowed) if (key==name) {known=true;break;}
@@ -319,6 +319,9 @@ VerticalPolicy read_vertical_policy(const Json::Value& request) {
       digest.asString().find_first_not_of("0123456789abcdef")!=std::string::npos)
     throw std::invalid_argument("INVALID_POLICY_DIGEST");
   policy.digest=digest.asString();
+  policy.max_combined_release_drop_m=number(value["max_combined_release_drop_m"]);
+  if (*policy.max_combined_release_drop_m<=0.)
+    throw std::invalid_argument("INVALID_COMBINED_RELEASE_DROP");
   const auto& gaps=value["release_gap_candidates_m"];
   if (!gaps.isArray() || gaps.empty() || gaps.size()>8)
     throw std::invalid_argument("RELEASE_GAP_CANDIDATES_REQUIRED_UPTO_8");
@@ -359,6 +362,8 @@ Json::Value write_placement(const Placement& p) {
   value["support_authority"]=p.support_authority;
   if (p.layer_id>=0) {
     value["layer_id"]=p.layer_id;
+    for (double drop : p.predicted_settlement_interval_m)
+      value["predicted_settlement_interval_m"].append(drop);
     value["support_policy"]=continuous_support;
     value["elevation_evidence_digest"]=p.elevation_evidence_digest;
   }

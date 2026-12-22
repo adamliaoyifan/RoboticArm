@@ -265,6 +265,28 @@ def placed_boxes(records):
     return placed
 
 
+def continuous_bearing_owners(placed, floor_z_container):
+    """Wave 1 allows bearing on floor cargo and cargo directly above it.
+
+    Layer IDs group current plane heights and can be renumbered as tops
+    disappear. Use retained owners to exclude deeper or unverified chains.
+    This only withholds direction authority. All native faces still block.
+    """
+    slack = DIRECTION_ATTRIBUTION_Z_SLACK_M
+    floor = {b['id'] for b in placed if abs(b['lower'][2]-floor_z_container) <= slack}
+    eligible = floor.copy()
+    for box in placed:
+        if box['id'] in floor:
+            continue
+        below = {other['id'] for other in placed if other is not box
+                 and abs(other['upper'][2]-box['lower'][2]) <= slack
+                 and all(box['lower'][i] < other['upper'][i] and other['lower'][i] < box['upper'][i]
+                         for i in (0, 1))}
+        if below and below <= floor:
+            eligible.add(box['id'])
+    return eligible
+
+
 def continuous_model(confirmed, volume, surface, verifier, min_support_ratio, support_thresholds,
                      *, bearing_policy='execute'):
     """Adapt one verified observer lease, shared by the wire and bound predicate."""
@@ -286,9 +308,12 @@ def continuous_model(confirmed, volume, surface, verifier, min_support_ratio, su
     directions = placed_directions(records, record, surface, min_support_ratio,
                                    bearing_policy=bearing_policy)
     hull = normalize_descriptor(surface['geometry_descriptor'])
+    placed = placed_boxes(records)
+    owners = continuous_bearing_owners(placed, hull.floor_z)
+    directions = {key: value for key, value in directions.items() if key in owners}
     patches = list(floor_contacts(record, volume, hull))
     patches.extend(physical_patches(dict(record, elevation_stats_v1=metadata['elevation_stats_v1']),
-                                   volume, placed_boxes(records), directions, thresholds,
+                                   volume, placed, directions, thresholds,
                                    rectangles, DIRECTION_ATTRIBUTION_Z_SLACK_M))
     model = ContinuousPlaneContact(surface, clearance=verifier.clearance_levels,
                                    patches=patches, thresholds=thresholds,

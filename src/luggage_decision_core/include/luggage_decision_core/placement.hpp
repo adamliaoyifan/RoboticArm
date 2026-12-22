@@ -10,12 +10,16 @@ struct PlacementBatch {
 };
 class PlacementRegions {
  public:
+  explicit PlacementRegions(std::optional<double> max_combined_release_drop_m = std::nullopt)
+      : max_combined_release_drop_m_(max_combined_release_drop_m) {}
   // Empty release_gap_candidates_m means the legacy single 50 mm release offset.
   PlacementBatch generate(const SceneGeometry&, const Box&, std::size_t limit,
                           const std::function<bool()>& may_continue,
                           const std::vector<double>& release_gap_candidates_m = {},
                           bool deep_first=true) const;
   bool admit(const SceneGeometry&, const Box&, Placement&) const;
+ private:
+  std::optional<double> max_combined_release_drop_m_;
 };
 std::vector<Binding> bind_grasps(const SceneGeometry&, const Box&, const Placement&,
                                std::size_t contact_limit, double release_gap_m=.05);

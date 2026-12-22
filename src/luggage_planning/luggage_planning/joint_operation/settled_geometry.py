@@ -24,11 +24,14 @@ def _digest(value):
 
 
 # Re-export the legacy class so archived consumers keep the same import path.
+from .settlement import DEFAULT_SETTLEMENT_LIMIT_M, settled_observation_window
 from .spatial_error_policy import SpatialFreeErrorModel, spatial_source_type
 
 
 def estimate_settled_top_container(authority, observed, *, min_inlier_ratio=.60,
-                                   max_rms_m=.008, max_tilt_rad=.05):
+                                   max_rms_m=.008, max_tilt_rad=.05,
+                                   predicted_settlement_interval_m=None,
+                                   max_predicted_settlement_m=DEFAULT_SETTLEMENT_LIMIT_M):
     """Describe the measured top at the nominal top centre, without proposing a pose.
 
     The inlier fraction describes the segmented measurements. Also require
@@ -86,7 +89,10 @@ def estimate_settled_top_container(authority, observed, *, min_inlier_ratio=.60,
             # sensor samples, including their XY coordinates in grid order.
             result['evidence_digest'] = hashlib.sha256(
                 points.astype('<f8', copy=False).tobytes()).hexdigest()
-        mask = box_top_mask(points, center, axes, dimensions, pitch, z_slack_m=.03)
+        window = settled_observation_window(predicted_settlement_interval_m, pitch,
+                                            max_predicted_settlement_m)
+        search_center = (*center[:2], window.center(center[2]))
+        mask = box_top_mask(points, search_center, axes, dimensions, pitch, z_slack_m=.03)
     except (KeyError, TypeError, ValueError):
         return invalid('INVALID_TOP_EVIDENCE')
     fit = fit_robust_top_plane(points[mask], pitch=pitch,

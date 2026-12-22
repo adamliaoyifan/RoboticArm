@@ -94,7 +94,20 @@ def selected_vertical(policy, result):
         return None
     value = VerticalSelection(policy_digest=result['policy_digest'], **selected['chosen_vertical'])
     value.validate(policy)
+    if value.release_gap_m not in selected['placement']['admissible_gaps_m']:
+        raise ValueError('CPP_RELEASE_GAP_MISMATCH')
     return value
+
+
+def check_support_parity(placement, verdict):
+    interval = placement.get('predicted_settlement_interval_m')
+    if (verdict['layer_id'] != placement['layer_id']
+            or not math.isclose(verdict['support_ratio'], placement['support_ratio'], rel_tol=0., abs_tol=1e-9)
+            or not isinstance(interval, list) or len(interval) != 2
+            or not all(type(v) in (float, int) and math.isfinite(v) for v in interval)
+            or not 0 <= interval[0] <= interval[1]
+            or not np.allclose(interval, verdict['predicted_settlement_interval_m'], rtol=0., atol=1e-9)):
+        raise ValueError('CPP_SUPPORT_PARITY')
 
 
 def check_binding(bound, selected):
@@ -222,7 +235,8 @@ class MeasuredDecision:
         if admission.min_support_ratio != self.min_support_ratio:
             raise ValueError('SUPPORT_RATIO_MISMATCH')
         admission.pin_support(**self.support_settings, bearing_direction=bearing_direction,
-                              bearing_policy='prepare')
+                              bearing_policy='prepare',
+                              max_combined_release_drop_m=self.policy.vertical.max_combined_release_drop_m)
         atomic_json(folder/'identity.json', dict(operation=asdict(identity), source=asdict(measured.source),
             operation_ratios_sha256=self.ratios_digest, support=admission.support_params,
             bearing_policy=admission.bearing_policy))
@@ -288,10 +302,8 @@ class MeasuredDecision:
         check_binding(bound, selected)
         verdict = inputs.placement_admission(bound)
         trace.append(('bound_placement_admission', bound.candidate_id, verdict))
-        if admission.support_model is not None and verdict['accepted'] and (
-                verdict['layer_id'] != placement['layer_id']
-                or abs(verdict['support_ratio']-placement['support_ratio']) > 1e-9):
-            raise ValueError('CPP_SUPPORT_PARITY')
+        if admission.support_model is not None and verdict['accepted']:
+            check_support_parity(placement, verdict)
         if not verdict['accepted']:
             raise ValueError('CPP_PLACEMENT_REFUSED:'+verdict['reason'])
         bound = replace(bound, place_entry=Transform(**selected['place_entry']),

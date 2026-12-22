@@ -27,11 +27,17 @@ from .exploration_clearance import ClearanceRefused, proposal_snapshot
 from .trajectory_quality import EXPLORE_QUALITY_LIMITS, validate_and_measure_trajectory_quality
 
 
+def _scanner_clearance_z_container(ports, targets):
+    highest = max(point[2] for point in targets)
+    nominal = getattr(ports, 'last_release_coverage', {}).get('nominal_missing_max_z_container')
+    return highest if nominal is None else max(highest, nominal)
+
+
 def carry_lidar_views(ports, targets, tool_from_camera, tool_from_lidar, tried):
     """Propose above-top scanner poses from the last carry, without reusing motion authority."""
     if not len(targets):
         return []
-    highest=max(point[2] for point in targets)
+    highest = _scanner_clearance_z_container(ports, targets)
     proposals=[]
     for index,knot in enumerate(ports.plan.legs[3].knots):
         name=f'carry_lidar_{index}'
@@ -53,7 +59,7 @@ def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, b
         return None
     model = ports.model
     center = np.mean(targets, axis=0)
-    highest = max(point[2] for point in targets)
+    highest = _scanner_clearance_z_container(ports, targets)
     container_from_world = ports.container.inverse()
     best = None
     best_score = 0.

@@ -26,6 +26,7 @@ def test_canonical_conservative_altitude_and_clipped_support(client):
     for row in rows:
         assert row['layer_id'] == 1 and row['lower'][2] == .73
         assert row['support_ratio'] == pytest.approx(.6)
+        assert row['predicted_settlement_interval_m'] == pytest.approx([.015, .016])
         assert row['stack_alternated'] and row['elevation_evidence_digest'] == 'd'*64
     other['layer_id'] = 2
     assert not placements(client, data)['placements']
@@ -72,3 +73,14 @@ def test_invalid_physical_support_refused(client, fault):
     elif fault == 'floor_only':
         patch['floor_only'] = True
     assert not placements(client, data).get('placements')
+
+
+def test_layer_four_does_not_acquire_bearing_from_renumbered_tops():
+    from luggage_decision_tools.input_geometry import continuous_bearing_owners
+
+    def owner(name, bottom):
+        return dict(id=name, lower=[0., 0., bottom], upper=[.5, .4, bottom+.25])
+
+    boxes = [owner('base', .53), owner('middle', .79), owner('third', 1.05)]
+    assert continuous_bearing_owners(boxes, .53) == {'base', 'middle'}
+    assert continuous_bearing_owners(boxes[1:], .53) == set()

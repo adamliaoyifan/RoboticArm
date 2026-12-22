@@ -5,6 +5,7 @@
 #include <tuple>
 #include "luggage_decision_core/selection_key.hpp"
 #include "luggage_description/box_overlap.hpp"
+#include "luggage_description/release_drop.hpp"
 #include "luggage_planning/collision_policy_value.hpp"
 
 namespace luggage_decision_core {
@@ -236,11 +237,12 @@ double remaining_footprints(const SceneGeometry& scene, const Placement& selecte
                             const PlacementBatch& batch) {
   const auto& b=selected.envelope;
   const auto shadow=top_cells(scene,b,false);
+  const bool physical=scene.support_policy==continuous_support && selected.layer_id>0;
   std::vector<Bounds> alternatives;
   for (const auto& other : batch.placements) {
     const auto& a=other.envelope;
     if (other.layer_id!=selected.layer_id ||
-        std::abs(a.lower.z()-b.lower.z())>contact_epsilon_m) continue;
+        (!physical && std::abs(a.lower.z()-b.lower.z())>contact_epsilon_m)) continue;
     if ((a.lower.head<2>().array()<shadow.upper.head<2>().array()).all() &&
         (a.upper.head<2>().array()>shadow.lower.head<2>().array()).all()) continue;
     alternatives.push_back(a);
@@ -309,6 +311,57 @@ int layer_of(const SceneGeometry& scene,const SupportPatch& patch) {
   return patch.physical ? patch.physical->layer_id : -1;
 }
 
+struct LayerSpan {
+  double min_face=INFINITY;
+  double max_bottom=-INFINITY;
+};
+
+double footprint_area(const Bounds& a,const Bounds& b) {
+  const double dx=std::min(a.upper.x(),b.upper.x())-std::max(a.lower.x(),b.lower.x());
+  if (dx<=1e-12) return 0.;
+  const double dy=std::min(a.upper.y(),b.upper.y())-std::max(a.lower.y(),b.lower.y());
+  return dy>1e-12 ? dx*dy : 0.;
+}
+
+// Layers own quotas. Only a footprint owns a collision bottom. A higher
+// obstacle outside the settlement band remains an independent veto in admit.
+bool local_altitude(const SceneGeometry& scene,const LayerSpan& span,
+                    double height,Placement& placement) {
+  auto& b=placement.envelope;
+  const double ceiling=span.max_bottom+1e-12;
+  double z=-INFINITY;
+  for (const auto& patch : scene.supports) {
+    if (patch.z_container<=z || !footprint_area(b,patch.bounds)) continue;
+    z=patch.z_container;
+    if (z>ceiling) return false;
+  }
+  if (z<span.min_face) return false;  // Below every face of this layer.
+  auto raise=[&](const Bounds& obstacle,double top) {
+    if (z<top && top<=ceiling && footprint_area(b,obstacle)) z=top;
+  };
+  for (const auto& column : scene.clearance_columns) raise(column,column.lower.z());
+  for (const auto& placed : scene.placed) {
+    raise(placed.bounds,placed.bounds.upper.z());
+    if (placed.collision) {
+      const auto& solid=*placed.collision;
+      const auto bounds=oriented_bounds(solid.pose,solid.dimensions);
+      // Extrude the footprint through the solid's full height. A corner of
+      // the enclosing AABB alone need not intersect the rotated box.
+      const double top=bounds.upper.z();
+      if (z<top && top<=ceiling && footprint_area(b,bounds)) {
+        Bounds prism=b;
+        prism.lower.z()=bounds.lower.z();
+        prism.upper.z()=top;
+        if (solid.overlaps(prism,1e-12)) z=top;
+      }
+    }
+  }
+  b.lower.z()=z;
+  b.upper.z()=z+height;
+  placement.container_from_box.translation().z()=z+height/2.;
+  return true;
+}
+
 bool continuous_contact(const SceneGeometry& scene,const Box& box,Placement& placement) {
   const auto& b=placement.envelope;
   const double bottom=b.lower.z();
@@ -319,15 +372,14 @@ bool continuous_contact(const SceneGeometry& scene,const Box& box,Placement& pla
       (raised && !box.bearing_direction)) return false;
   const double yaw=std::atan2(placement.container_from_box.linear()(1,0),
                               placement.container_from_box.linear()(0,0));
-  auto clipped_area=[&](const Bounds& bounds) {
-    const Vector3 d=b.upper.cwiseMin(bounds.upper)-b.lower.cwiseMax(bounds.lower);
-    return d.x()>1e-12 && d.y()>1e-12 ? d.x()*d.y() : 0.;
+  struct Layer {
+    double area=0., min_drop=INFINITY, max_drop=0.;
+    bool directed=true;
   };
-  struct Layer {double area=0.; bool directed=true;};
   std::map<int,Layer> contact;
   double known=0.;
   for (const auto& patch : scene.supports) {
-    const double area=clipped_area(patch.bounds);
+    const double area=footprint_area(b,patch.bounds);
     if (!area) continue;
     if (patch.z_container>bottom+contact_epsilon_m) return false;
     if (!patch.observed || patch.predicted || patch.authority!=scene.identity ||
@@ -335,19 +387,22 @@ bool continuous_contact(const SceneGeometry& scene,const Box& box,Placement& pla
     known+=area;
     const int id=layer_of(scene,patch);
     if (id<0 || raised!=(id>0)) continue;
+    double drop=0.;
     if (raised) {
       const auto& p=*patch.physical;
-      const double drop=bottom-p.physical_z_container;
+      drop=bottom-p.physical_z_container;
       if (drop>limits.max_predicted_settlement_m+1e-12 || drop< -limits.contact_upper_epsilon_m-1e-12 ||
           p.plane_rms_m>limits.max_plane_rms_m || p.tilt_rad>limits.max_plane_tilt_rad) continue;
     }
     auto& layer=contact[id];
     layer.area+=area;
+    layer.min_drop=std::min(layer.min_drop,std::max(0.,drop));
+    layer.max_drop=std::max(layer.max_drop,drop);
     if (raised && layer.directed) layer.directed=alternates(*box.bearing_direction,yaw,patch);
   }
   if (raised) {
     for (const auto& column : scene.clearance_columns) {
-      const double area=clipped_area(column);
+      const double area=footprint_area(b,column);
       if (area && column.lower.z()>bottom+1e-12) return false;
       known+=area;
     }
@@ -359,6 +414,7 @@ bool continuous_contact(const SceneGeometry& scene,const Box& box,Placement& pla
     const double ratio=layer.area/footprint;
     if (!layer.directed || ratio<scene.min_support_ratio-1e-9) continue;
     placement.layer_id=id;
+    placement.predicted_settlement_interval_m={layer.min_drop,layer.max_drop};
     placement.support_ratio=ratio>=1.-1e-12 ? 1. : ratio;
     placement.support_authority=scene.identity+";";
     placement.elevation_evidence_digest=scene.elevation_evidence_digest;
@@ -392,15 +448,27 @@ bool PlacementRegions::admit(const SceneGeometry& scene, const Box& box, Placeme
     lifted.pose.translation().z() += gap;
     return conflicts(scene, lifted);
   };
+  const bool adaptive_gaps = !placement.admissible_gaps_m.empty();
   auto& gaps = placement.admissible_gaps_m;
-  if (gaps.empty()) {
+  if (!adaptive_gaps) {
     if (blocked_at_gap(.05)) return false;
   } else {
     gaps.erase(std::remove_if(gaps.begin(), gaps.end(), blocked_at_gap), gaps.end());
     if (gaps.empty()) return false;
   }
   placement.support_authority.clear();
-  if (scene.support_policy==continuous_support) return continuous_contact(scene,box,placement);
+  placement.predicted_settlement_interval_m={};
+  if (scene.support_policy==continuous_support) {
+    if (!continuous_contact(scene,box,placement)) return false;
+    if (max_combined_release_drop_m_ && placement.max_predicted_settlement_m()>0.) {
+      gaps.erase(std::remove_if(gaps.begin(),gaps.end(),[&](double gap) {
+        return !luggage_description::combined_release_drop_allowed(
+            placement.max_predicted_settlement_m(),gap,*max_combined_release_drop_m_);
+      }),gaps.end());
+    }
+    if (adaptive_gaps && placement.admissible_gaps_m.empty()) return false;
+    return true;
+  }
   if (scene.support_policy!=native_support) return false;
   std::vector<Bounds> contact, known;
   std::vector<const SupportPatch*> contact_sources;
@@ -458,17 +526,18 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
   PlacementBatch result;
   const bool continuous=scene.support_policy==continuous_support;
   std::set<std::pair<double,int>> layers;
-  // Enumerate one conservative upper face per physical layer, never the
-  // arithmetic mean. Exact faces are retained for every admission check.
+  std::map<int,LayerSpan> spans;
   if (continuous) {
-    std::map<int,double> ceilings;
     for (const auto& patch : scene.supports) {
       int id=layer_of(scene,patch);
       if (id<0) continue;
-      auto& z=ceilings.try_emplace(id,patch.z_container).first->second;
-      z=std::max(z,patch.z_container);
+      auto& span=spans[id];
+      span.min_face=std::min(span.min_face,patch.z_container);
+      const double ceiling=id==0 ? patch.z_container :
+          patch.physical->physical_z_container+scene.support_thresholds.max_predicted_settlement_m;
+      span.max_bottom=std::max(span.max_bottom,ceiling);
     }
-    for (auto [id,z] : ceilings) layers.emplace(z,id);
+    for (const auto& [id,span] : spans) layers.emplace(span.min_face,id);
   } else {
     for (const auto& patch : scene.supports) if (patch.usable()) layers.emplace(patch.z_container,-1);
   }
@@ -505,13 +574,15 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
     double gap_top=.05;
     if (!release_gap_candidates_m.empty())
       gap_top=*std::max_element(release_gap_candidates_m.begin(),release_gap_candidates_m.end());
-    const double top=(z+half_height)+half_height+gap_top;
+    const double lowest=id>0 ? z : bottom;
+    const double highest=id>0 ? std::min(spans.at(id).max_bottom+1e-12,scene.hull.upper.z()) : z;
+    const double top=(highest+half_height)+half_height+gap_top;
     if (!continuous && scene.min_support_ratio==1.)
       for (const auto& patch : scene.supports)
         if (patch.usable() && !patch.authority.empty() && std::abs(patch.z_container-bottom)<=contact_epsilon_m)
           layer.supports.push_back(patch);
     for (const auto& obstacle : scene.blocked)
-      if (obstacle.upper.z()>bottom && obstacle.lower.z()<top) layer.blocked.push_back(obstacle);
+      if (obstacle.upper.z()>lowest && obstacle.lower.z()<top) layer.blocked.push_back(obstacle);
     for (int yaw : {0,90,180,270}) {
       if (result.placements.size()==limit) {result.truncated=true;break;}
       Vector3 size=box.dimensions_wdh;
@@ -570,7 +641,8 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
           p.envelope={Vector3(x-size.x()/2.,y-size.y()/2.,z),
                       Vector3(x+size.x()/2.,y+size.y()/2.,z+size.z())};
           ++result.considered;
-          if (!admit(layer,box,p) || p.layer_id!=id) {++result.rejected;continue;}
+          if ((id>0 && !local_altitude(scene,spans.at(id),size.z(),p)) ||
+              !admit(layer,box,p) || p.layer_id!=id) {++result.rejected;continue;}
           // Capacity belongs to usable (placement, contact) combinations. Nominal
           // wall-flush boxes whose conservative payload envelopes all collide must
           // not consume the region quota and hide the interior representatives.
@@ -691,7 +763,9 @@ PlacementBatch PlacementRegions::generate(const SceneGeometry& scene, const Box&
       shifted.envelope.upper+=delta;
       shifted.admissible_gaps_m=release_gap_candidates_m;
       ++result.considered;
-      if (!admit(scene,box,shifted) || !keep_bindable_gaps(scene,box,shifted)) {
+      const int id=parent.placement.layer_id;
+      if ((id>0 && !local_altitude(scene,spans.at(id),box.dimensions_wdh.z(),shifted)) ||
+          !admit(scene,box,shifted) || shifted.layer_id!=id || !keep_bindable_gaps(scene,box,shifted)) {
         ++result.rejected;
         continue;
       }
@@ -769,13 +843,14 @@ std::vector<Selection> select_lookahead(const SceneGeometry& scene, const std::v
   };
   const std::vector<double> gaps=config.vertical.adaptive ? config.vertical.release_gap_candidates_m
                                                           : std::vector<double>{};
+  const PlacementRegions regions(config.vertical.max_combined_release_drop_m);
   std::size_t expanded=0;
   for (std::size_t depth=0; depth<config.lookahead_depth && more(); ++depth) {
     std::vector<State> next;
     for (const auto& parent : beam) for (std::size_t index=0;index<boxes.size() && more();++index) {
       if (std::find(parent.used.begin(),parent.used.end(),index)!=parent.used.end()) continue;
       const auto& box=boxes[index];
-      auto batch=PlacementRegions().generate(parent.scene,box,config.placements_per_box,more,gaps,deep_first);
+      auto batch=regions.generate(parent.scene,box,config.placements_per_box,more,gaps,deep_first);
       for (const auto& placement : batch.placements) {
         if (!more()) break;
         if (!config.contacts_per_box) break;

@@ -255,8 +255,12 @@ cells from the floor through the first sensor-free cell above the model.
 The target bottom must be at or above that cell's lower face. Initial or
 declared free, pending cargo and unknown columns confer no such evidence.
 Recheck the exact retained boxes, the full target volume and the conservative
-release envelope. This evidence creates no candidate height, adds zero
-contact and requires at least 60% measured contact elsewhere. The model is a
+release envelope. This evidence supplies no contact or XY proposals
+and requires at least 60% measured contact elsewhere. With continuous support,
+each footprint starts at its highest intersecting native face. Intersecting
+clearance columns and retained bounds can raise that bottom within the measured
+layer's settlement limit. Recompute it after any horizontal correction.
+The native policy retains its original face heights. The model is a
 collision constraint. Its pose does not establish physical flatness or an
 observation of the box underside.
 

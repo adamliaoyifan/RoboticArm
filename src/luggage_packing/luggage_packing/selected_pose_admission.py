@@ -140,6 +140,12 @@ class SelectedPoseAdmission:
             reason = self.support.direction_verdict(support, candidate['heading_theta'], cfg.get('bearing_direction'))
             if reason:
                 return reason
+            cap = cfg.get('max_combined_release_drop_m')
+            high = support['predicted_settlement_interval_m'][1]
+            if cap is not None and high > 0:
+                from _luggage_box_overlap import combined_release_drop_allowed
+                if not combined_release_drop_allowed(high, self.release_gap_m, cap):
+                    return 'combined_release_drop_exceeded'
         reason, _ = placement_constraint_verdict(candidate, surface['inner_size'][2],
             placed_aabbs=self.placed, inner_size=surface['inner_size'],
             smallest_size=self.size, hull=self.hull, floor_z=self.hull.floor_z,

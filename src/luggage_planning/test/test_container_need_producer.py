@@ -33,6 +33,7 @@ def test_real_predicate_unknown_then_late_release_obstacle():
 
 
 def test_retained_cargo_blocks_observation_recovery_for_repeated_candidates():
+    from dataclasses import asdict, replace
     import json
     from test_canonical_cargo_geometry import authority
     geometry=freeze_geometry((.2,.1,.2),(0.,0.,.1),(1.,0.,0.,0.),EnvelopeLimits(0.,(0.,0.,0.),(0.,0.),0.))
@@ -41,10 +42,14 @@ def test_retained_cargo_blocks_observation_recovery_for_repeated_candidates():
     states=bytearray(volume.states)
     states[4+10*(4+10*0)]=0
     volume.states=bytes(states)
+    volume.evidence_sources = bytes([1])*len(states)
+    confirmed = confirmed_grid()
+    metadata = dict(confirmed.confirmation(), source='observer', observer_source=asdict(volume.source))
+    confirmed = replace(confirmed, confirmation_json=json.dumps(metadata).encode())
     volume.cargo_geometry_json=(json.dumps(authority().record()),)
     identity=Transform((0.,0.,0.),(0.,0.,0.,1.))
     for batch in range(3):
-        gate=BoundPlacementAdmission(confirmed_grid(),volume,identity,release_gap_m=.05,
+        gate=BoundPlacementAdmission(confirmed,volume,identity,release_gap_m=.05,
             request_id='batch-'+str(batch),observation_id='domain')
         for candidate in range(8):
             verdict=gate.check(geometry,Transform((0.,0.,.35),(0.,0.,0.,1.)),

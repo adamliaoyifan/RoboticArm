@@ -153,6 +153,8 @@ struct Placement {
   // without measured evidence on every contact patch.
   bool stack_alternated = false;
   int layer_id=-1;
+  std::array<double,2> predicted_settlement_interval_m{};
+  double max_predicted_settlement_m() const { return predicted_settlement_interval_m[1]; }
   std::string elevation_evidence_digest;
 };
 struct Binding {
@@ -179,6 +181,7 @@ struct VerticalPolicy {
   std::string digest;
   std::vector<double> release_gap_candidates_m;
   std::vector<RequestedVerticalProfile> profiles;
+  std::optional<double> max_combined_release_drop_m;
 };
 struct ChosenVertical {
   double release_gap_m = 0.;

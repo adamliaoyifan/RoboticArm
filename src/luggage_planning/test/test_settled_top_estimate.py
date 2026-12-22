@@ -69,13 +69,13 @@ def test_runtime_records_bound_estimate_without_changing_authority(stale):
         assert estimate['expected_top_z_container'] == pytest.approx(1.04)
         assert estimate['plane_z_at_center_container'] == pytest.approx(1.026)
         assert estimate['delta_z_m'] == pytest.approx(-.014)
-        assert estimate['mean_var_z_m2'] == pytest.approx(.001**2)
+        assert estimate['mean_var_z_m2'] == pytest.approx(.001**2 / 3)  # variance of three-scan mean
         assert estimate['inlier_ratio'] == 1.
         assert estimate['plane_rms_m'] < 1e-12
 
 
 def test_noisy_means_and_mismatched_snapshot_are_invalid():
-    old, snap = observed_top(variance=.012**2)
+    old, snap = observed_top(variance=3 * .012**2)  # 12 mm RMS of the mean
     estimate = estimate_settled_top_container(old, snap)
     assert not estimate['valid'] and estimate['reason'] == 'TOP_RMS_EXCEEDED'
     newer = replace(snap, source=replace(snap.source, observed_revision=9))
@@ -121,3 +121,21 @@ def test_legacy_settled_fit_and_rejections(fault):
         assert estimate['reason'] == 'TOP_TILT_EXCEEDED'
     if fault == 'rms':
         assert estimate['reason'] == 'TOP_RMS_EXCEEDED'
+
+
+def test_layer_three_search_moves_without_changing_nominal_delta_or_authority():
+    old, snap, _, _ = fixture()
+    # A 34 mm residual is outside the nominal search band, but within 20 mm
+    # of the prediction. It must still be reported against the nominal top.
+    old = replace(old, nominal_translation=(.5, .5, 1.10))
+    grid = dict(resolution_m=.02, origin_xy_container=(.3, .3), state=[['occupied']*20]*20,
+                confidence=[['sensor']*20]*20)
+    stats = dict(valid=[True]*400, support_valid=[True]*400, mean_z_container=[1.266]*400,
+                 var_z_m2=[0.]*400, evidence_digest='d'*64)
+    snap.surface = NS(record=lambda: grid, confirmation=lambda: dict(elevation_stats_v1=stats))
+    before = old.state_json()
+    assert not estimate_settled_top_container(old, snap)['valid']
+    result = estimate_settled_top_container(old, snap, predicted_settlement_interval_m=(.024, .029))
+    assert result['valid'] and result['expected_top_z_container'] == pytest.approx(1.30)
+    assert result['delta_z_m'] == pytest.approx(-.034)
+    assert old.state_json() == before

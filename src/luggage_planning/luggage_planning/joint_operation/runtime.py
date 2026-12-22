@@ -309,6 +309,8 @@ class JointOperationRuntime:
                                 None if i<2 else self.ports.geometry),read_joints=self.ports.joints,
                             deadline=deadline,cancelled=cancelled,
                             on_accept=lambda i=command.leg_index:self.ports.prefetch_after_dispatch(i))
+                        if command.leg_index == 4:
+                            self.ports.finish_place_motion(motion)
                         self.record('strict_motion_outcome.json',json.dumps(dict(index=command.leg_index,
                             attempt=attempt,success=motion.success,terminal=motion.terminal,
                             submitted=motion.submitted,reason=motion.reason),sort_keys=True).encode())
@@ -372,7 +374,7 @@ class JointOperationRuntime:
             result.outcome='CARRY_FAULT' if self.machine.may_have_payload else 'STOPPED'
             result.motion_terminal=not self.owner.motion_lock.locked()
         finally:
-            self.ports.finish_prefetch()
+            self.ports.finish_action()
             self.finish_action(handle,result,plan)
         return result
 

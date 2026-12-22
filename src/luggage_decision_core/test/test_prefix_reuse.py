@@ -26,7 +26,8 @@ def frozen(round_id, index, campaign=CAMPAIGN):
                        for f in root.glob('*/identity.json'))[index-1]
     request = json.loads((folder/'input.json').read_bytes())
     request['scene_cdr_path'] = str(folder/'scene.cdr')
-    return request
+    from frozen_policy import with_current_drop_policy
+    return with_current_drop_policy(request)
 
 
 @pytest.fixture

@@ -139,3 +139,18 @@ def test_noisy_single_scan_cell_is_excluded_from_an_otherwise_stable_plane():
     result = gate.explain(gate.candidate((0., 0., .84), 0.))
     assert result['accepted']
     assert result['supported_area_m2'] == pytest.approx(.20*.16 - .02**2)
+
+
+def test_compiled_combined_drop_boundary_and_shared_pose_gate():
+    from _luggage_box_overlap import combined_release_drop_allowed
+    assert combined_release_drop_allowed(.020, .050, .070)
+    assert combined_release_drop_allowed(.020 + .5e-9, .050, .070)
+    assert not combined_release_drop_allowed(.020 + 2e-9, .050, .070)
+    gate = fixture()
+    gate.release_gap_m = .05
+    gate.cfg['max_combined_release_drop_m'] = .070
+    candidate = gate.candidate((0., 0., .85), 0.)
+    assert gate(candidate) == 'combined_release_drop_exceeded'
+    gate.release_gap_m = .015
+    detail = gate.explain(candidate)
+    assert detail['accepted'] and detail['predicted_settlement_interval_m'] == pytest.approx([.025]*2)

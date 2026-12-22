@@ -1,4 +1,5 @@
 #include "luggage_description/box_overlap.hpp"
+#include "luggage_description/release_drop.hpp"
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
@@ -8,6 +9,7 @@ using Vector = Eigen::Map<const Eigen::Vector3d>;
 
 // Use the Python buffer protocol so the binary does not depend on NumPy's ABI.
 PYBIND11_MODULE(_luggage_box_overlap, module) {
+  module.def("combined_release_drop_allowed", &luggage_description::combined_release_drop_allowed);
   module.def("boxes_overlap", [](py::buffer centers, Triple half, Triple center,
                                 Triple dimensions, std::array<double, 9> axes, double tolerance) {
     const auto data = centers.request();

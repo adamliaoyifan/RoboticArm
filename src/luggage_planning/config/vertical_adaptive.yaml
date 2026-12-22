@@ -1,8 +1,9 @@
-version: 1
+version: 2
 vertical:
   mode: adaptive
   guide_family: adaptive
   release_gap_candidates_m: [0.050, 0.015, 0.010]
+  max_combined_release_drop_m: 0.070
   profiles:
     - name: low
       crossing_above_settled_m: 0.010

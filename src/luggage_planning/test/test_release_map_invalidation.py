@@ -54,3 +54,14 @@ def test_withdrawal_requires_fresh_native_binding_not_new_epoch():
     assert refresh.admits(identity,snap)  # permits validation, never execution
     assert not replace(refresh,current=replace(current,epoch='2')).admits(identity,snap)
     assert not refresh.admits(identity,NS(**dict(vars(snap),surface_content_hash='f'*64)))
+
+
+def test_verified_empty_union_covers_nominal_and_entire_downward_slab():
+    pose = Transform((0., 0., 1.2), (0., 0., 0., 1.))
+    begin, end = released_envelope_bounds(geometry(), pose)
+    port = NS(invalidate_verified_empty=lambda *args, **kwargs: kwargs)
+    for digest, drop in (('a'*64, .029), ('', 0.)):
+        result = invalidate_released_region(port, NS(verified_empty_sha256=digest), geometry(), pose,
+            deadline=2., predicted_settlement_interval_m=(.024, .029))
+        assert result['begin_container'] == pytest.approx((*begin[:2], begin[2]-drop))
+        assert result['end_container'] == end

@@ -33,7 +33,11 @@ the observer, C++ decision owner, disabled atlas and disabled postprocessing.
 
 Fixed-gap selection is retired. Enabling C++ without a custom policy uses
 the installed adaptive policy. Supply two to eight distinct, positive gaps
-up to 50 mm. The installed profile tries 50, 15 and 10 mm. The two additional
+up to 50 mm. The installed version 2 profile tries 50, 15 and 10 mm.
+For positive predicted settlement, Prepare and fresh Execute enforce
+the same 70 mm ceiling on the gap plus maximum predicted settlement.
+The independent 30 mm settlement bound still applies. Neither limit
+certifies actual displacement. The two additional
 profiles cross 10 or 5 mm above settlement with 20 mm entry and retreat above
 release. The C++ kernel owns the schedule within one deadline. The Prepare
 owner checks the selected pose, exact route and native result before issuance.

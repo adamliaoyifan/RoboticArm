@@ -28,6 +28,8 @@ def test_next_goal_refusal_resets_request_state_without_old_world_effects(tmp_pa
     p.rpc=NS(call=refused,unresolved=lambda:rpc_unresolved)
     p.check_client=object();p.check_type=NS(Request=lambda **kw:NS(**kw))
     p.start_tolerance=.01;p.released=old_released;p.owned_payload=True;p.finalized=True
+    p._pending_settlement = p._accepted_settlement = object()
+    p.released_settlement_interval_m = (.024, .029)
     p.geometry='previous';p.finalize_world=lambda:effects.append('finalize_old_payload')
     r.ports=p
     handle=NS(request=NS(plan=NS(plan_digest='a'*64),budget_s=1.),is_cancel_requested=False,
@@ -40,6 +42,7 @@ def test_next_goal_refusal_resets_request_state_without_old_world_effects(tmp_pa
     assert ('owner_finish' in effects)==(not rpc_unresolved)
     assert effects[-1]=='abort' and not r._active.locked()
     assert p.released is False and p.geometry is None
+    assert p._pending_settlement is p._accepted_settlement is p.released_settlement_interval_m is None
 
 
 def test_reset_cannot_discard_timed_out_native_request():

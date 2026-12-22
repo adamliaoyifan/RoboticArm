@@ -6,6 +6,7 @@ Only the existing owner may remove prior authority; measured hits are retained.
 from itertools import product
 
 from luggage_description.payload_geometry.transforms import rotate_vector
+from .settlement import DEFAULT_SETTLEMENT_LIMIT_M, checked_interval
 
 
 def released_envelope_bounds(geometry, container_from_settled_box):
@@ -19,7 +20,12 @@ def released_envelope_bounds(geometry, container_from_settled_box):
     return tuple(min(p[i] for p in corners) for i in range(3)), tuple(max(p[i] for p in corners) for i in range(3))
 
 
-def invalidate_released_region(port, source, geometry, container_from_settled_box, *, deadline):
+def invalidate_released_region(port, source, geometry, container_from_settled_box, *, deadline,
+                               predicted_settlement_interval_m=None,
+                               max_predicted_settlement_m=DEFAULT_SETTLEMENT_LIMIT_M):
     begin, end = released_envelope_bounds(geometry, container_from_settled_box)
+    if predicted_settlement_interval_m is not None and source.verified_empty_sha256:
+        _, hi = checked_interval(predicted_settlement_interval_m, max_predicted_settlement_m)
+        begin = (*begin[:2], begin[2] - hi)
     return port.invalidate_verified_empty(source, begin_container=begin, end_container=end,
                                           reason='physical_payload_released', deadline=deadline)

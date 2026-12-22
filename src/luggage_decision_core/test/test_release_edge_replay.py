@@ -92,7 +92,8 @@ def admit(data, request, selected):
         model = continuous_model(data.surface, data.volume, surface, verifier, params['min_support_ratio'],
                                  geometry['support_thresholds'], bearing_policy='prepare')
         assert model.digest == geometry['elevation_evidence_digest']
-        params.update(bearing_direction=box['bearing_direction'], support_policy=geometry['support_policy'],
+        params.update(max_combined_release_drop_m=request['vertical_policy']['max_combined_release_drop_m'],
+                      bearing_direction=box['bearing_direction'], support_policy=geometry['support_policy'],
                       support_thresholds=geometry['support_thresholds'])
     admission = SelectedPoseAdmission(
         surface, box['dimensions_wdh'], volume_verifier=verifier, geometry=envelope,
@@ -105,7 +106,9 @@ def frozen(run, number, campaign=CAMPAIGN):
     model = campaign / run / 'world/operation/prepare/cpp'
     _, case = sorted((json.loads(p.read_bytes())['operation']['observation_stamp_ns'], p.parent)
                      for p in model.glob('*/identity.json'))[number-1]
-    return case, json.loads((case / 'input.json').read_bytes()), json.loads((case / 'result.json').read_bytes())
+    from frozen_policy import with_current_drop_policy
+    request = with_current_drop_policy(json.loads((case / 'input.json').read_bytes()))
+    return case, request, json.loads((case / 'result.json').read_bytes())
 
 
 def decide(tmp_path, case, request, original):
@@ -186,3 +189,38 @@ def test_cover_another_depth_and_footprint_before_retries(tmp_path):
     assert result['search']['deadline_phase'] == ''
     assert all(not row['visited'] or (row['contact_rank'], row['gap_slot']) == (0, 0)
                for row in result['search']['bindings'])
+
+
+def test_layer_three_parity_and_fresh_execute_drop_filter(tmp_path):
+    from luggage_decision_tools.live import check_support_parity, selected_vertical
+    from luggage_planning.joint_operation.vertical_policy import load_policy
+    from luggage_planning.placement_prior.requests import admit_placement_targets
+
+    case, request, original = frozen('R08', 6, WAVE05)
+    result = decide(tmp_path, case, request, original)
+    policy = load_policy()
+    selected = result['selected']
+    choice = selected_vertical(policy, result)
+    pose = selected['placement']
+    assert pose['layer_id'] == 2 and pose['lower'][2] == pytest.approx(1.050)
+    assert .05 not in pose['admissible_gaps_m']
+    data = snapshot(case)
+    prepared = admit(data, request, selected)
+    assert prepared['accepted']
+    check_support_parity(pose, prepared)
+    with pytest.raises(ValueError, match='CPP_SUPPORT_PARITY'):
+        check_support_parity(dict(pose, predicted_settlement_interval_m=[0., 0.]), prepared)
+    box, = request['boxes']
+    geometry = request['geometry']
+    params = dict(support_policy=geometry['support_policy'], min_support_ratio=geometry['min_support_ratio'],
+                  support_thresholds=geometry['support_thresholds'], bearing_direction=box['bearing_direction'],
+                  max_combined_release_drop_m=policy.vertical.max_combined_release_drop_m)
+    from luggage_planning.placement_prior.contracts import Transform
+    target = Transform(**pose['container_from_box'])
+    for gap, expected in ((choice.release_gap_m, True), (.05, False)):
+        receipts = []
+        assert admit_placement_targets(data.surface, box['dimensions_wdh'], (target,), volume=data.volume,
+            support_params=params, release_gap_m=gap, on_verdict=receipts.append) == (expected,)
+        check_support_parity(pose, receipts[0])
+        if not expected:
+            assert receipts[0]['reason'] == 'combined_release_drop_exceeded'

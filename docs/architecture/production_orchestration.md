@@ -841,7 +841,25 @@ requires the exact persisted inputs; a successful read alone is not that proof.
 The explicit Gazebo joint profile passes its existing `min_support_ratio` into
 `release_observation_min_ratio` (currently0.6); bare consumers default1.0. The
 ratio applies only to fresh directly occupied columns within one source voxel
-of the planned top. Completion does not claim full rectangular reconstruction,
+of the planned top shifted down by the midpoint of the last accepted
+pre-dispatch settlement interval. Legacy observations retain zero shift.
+A shifted match requires valid sensor elevation V1 evidence acquired in
+that column strictly after release. Project the nominal tilted footprint
+before shifting aim points. Keep the scanner above the nominal targets.
+
+Bind the prediction to the accepted leg 4 validation, plan, candidate,
+actual attachment, requested and FK targets, gap, support settings and
+admitted snapshot with elevation digest. Routine sensor updates during
+travel do not renew it. Freeze it on confirmed vacuum release and record
+the interval, midpoint and final accepted observation source after exploration.
+Withdraw verified-empty authority through the maximum predicted descent.
+The shift changes only the diagnostic top search and observation window.
+Retained cargo and independent negative-space proof remain unchanged.
+The separate P13 packing release verifier uses nominal coverage. Wave 1
+excludes fourth-layer stacking. Third-tier cargo cannot supply direction
+authority for another continuous placement.
+
+Completion does not claim full rectangular reconstruction,
 instance association or support suitability; missing O cells are not filled.
 The next shared placement query retains all support/tilt/known-volume hard gates.
 `joint_operation_sim_driver.py --three-box --failure-hold-s 25` explicitly drives

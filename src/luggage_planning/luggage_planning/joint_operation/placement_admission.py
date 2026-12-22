@@ -26,7 +26,7 @@ class BoundPlacementAdmission:
 
     def __init__(self, surface, volume, world_from_container, *, release_gap_m, min_support_ratio=MIN_SUPPORT_RATIO,
                  support_policy=NATIVE, support_thresholds=None, bearing_direction=None,
-                 bearing_policy='prepare',
+                 bearing_policy='prepare', max_combined_release_drop_m=None,
                  obstacle_margin_xyz=(0.,0.,0.), replay_store=None, request_id='', observation_id=''):
         self.min_support_ratio = checked_ratio('min_support_ratio', min_support_ratio)
         self.request_id, self.observation_id = request_id, observation_id
@@ -46,10 +46,11 @@ class BoundPlacementAdmission:
         self.replay_store = (replay_store if isinstance(replay_store,AdmissionReplayStore) else
             AdmissionReplayStore(replay_store,request_id=request_id) if replay_store is not None else None)
 
-        self.pin_support(support_policy, support_thresholds, bearing_direction, bearing_policy=bearing_policy)
+        self.pin_support(support_policy, support_thresholds, bearing_direction, bearing_policy=bearing_policy,
+                         max_combined_release_drop_m=max_combined_release_drop_m)
 
     def pin_support(self, support_policy, support_thresholds=None, bearing_direction=None, *,
-                    bearing_policy='prepare'):
+                    bearing_policy='prepare', max_combined_release_drop_m=None):
         if self._snapshot_sha256 is not None or getattr(self, 'support_model', None) is not None:
             raise ValueError('SUPPORT_ALREADY_PINNED')
         self.support_params = dict(support_settings(support_policy, support_thresholds),
@@ -62,6 +63,8 @@ class BoundPlacementAdmission:
             self.support_model = continuous_model(self.confirmed, self._volume, self.surface, self.volume,
                 self.min_support_ratio, self.support_params['support_thresholds'],
                 bearing_policy=bearing_policy)
+            if max_combined_release_drop_m is not None:
+                self.support_params['max_combined_release_drop_m'] = max_combined_release_drop_m
             self.support_params.update(bearing_direction=bearing_direction,
                                        elevation_evidence_digest=self.support_model.digest)
 

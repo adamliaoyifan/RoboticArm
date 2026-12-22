@@ -294,7 +294,8 @@ class ContinuousPlaneContact(HorizontalContactSupport):
         contact = layers.get(layer, [])
         area = sum(a for a, _, _ in contact)
         ratio = min(1., area/math.prod(footprint))
-        result.update(supported_area_m2=area, support_ratio=ratio, layer_id=layer)
+        result.update(supported_area_m2=area, support_ratio=ratio, layer_id=layer,
+                      predicted_settlement_interval_m=[0., 0.])
         if contact and raised:
             result.update(
                 physical_z_container=sum(a*p['physical_z_container'] for a, p, _ in contact)/area,

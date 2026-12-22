@@ -1,7 +1,7 @@
 """Recorded C1-C4 production decisions with the direction-evidence path (stack-margin-01 P1).
 
 Every replay consumes the archived production decide payloads, robot models
-and observed top domains exactly as recorded; only the deadline and the
+and observed top domains exactly as recorded; only the vertical policy version, deadline and the
 draft output paths are redirected into the test workspace. No measurement
 is invented: the end direction is derived from each case's recorded
 observed-suction domain through the shared perception gates.
@@ -56,7 +56,8 @@ def core():
 
 def replay(prefix, tmp_path, model_root, payload, deadline_s=600.):
     """Recorded decide payload on this worktree's planner with a fresh deadline."""
-    prepared = dict(payload)
+    from frozen_policy import with_current_drop_policy
+    prepared = with_current_drop_policy(payload)
     prepared['request_start_steady_s'] = time.monotonic()
     folder = tmp_path/f'run-{time.monotonic_ns()}'
     folder.mkdir(parents=True)

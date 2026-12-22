@@ -22,7 +22,7 @@ Json::Value parse_json(const std::string& raw) {
 }
 const char* adaptive_request=R"({
   "vertical_policy":{"mode":"adaptive","guide_family":"adaptive",
-    "release_gap_candidates_m":[0.05,0.015,0.01],
+    "max_combined_release_drop_m":0.07,"release_gap_candidates_m":[0.05,0.015,0.01],
     "profiles":[
       {"crossing_above_settled_m":0.01,"entry_above_release_m":0.02,"retreat_above_release_m":0.02},
       {"crossing_above_settled_m":0.005,"entry_above_release_m":0.02,"retreat_above_release_m":0.02}]},
@@ -53,7 +53,7 @@ void check_pickup_margin() {
 void check_policy_parse() {
   auto request=parse_json(adaptive_request);
   const auto policy=core::read_vertical_policy(request);
-  require(policy.adaptive,"adaptive flag");
+  require(policy.adaptive && policy.max_combined_release_drop_m==.07,"adaptive cap");
   require(policy.guide_family=="adaptive","family");
   require(policy.digest=="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","digest echo");
   require(policy.release_gap_candidates_m==std::vector<double>{.05,.015,.01},"gap order preserved");
@@ -61,7 +61,7 @@ void check_policy_parse() {
           policy.profiles[0].entry_above_release_m==.02 && policy.profiles[0].retreat_above_release_m==.02,
           "profile values");
   const auto legacy=core::read_vertical_policy(parse_json("{}"));
-  require(!legacy.adaptive && legacy.guide_family=="legacy" && legacy.digest.empty() &&
+  require(!legacy.adaptive && !legacy.max_combined_release_drop_m && legacy.guide_family=="legacy" && legacy.digest.empty() &&
           legacy.release_gap_candidates_m.empty() && legacy.profiles.empty(),"absent field is legacy");
   auto mutate=[&](const std::function<void(Json::Value&)>& change) {
     auto request=parse_json(adaptive_request);change(request);
@@ -94,6 +94,8 @@ void check_policy_parse() {
   require(mutate([&](Json::Value& request){request.removeMember("vertical_policy");}),"stray digest rejected");
   require(policy_change([](Json::Value& policy){policy["mode"]="legacy";}),"no legacy mode value");
   require(gaps({.05,.015,.01,.02,.03,.04,.025,.035,.045}),"nine gaps rejected");
+  require(policy_change([](auto& v){v.removeMember("max_combined_release_drop_m");}),"missing cap");
+  require(policy_change([](auto& v){v["max_combined_release_drop_m"]=0.;}),"invalid cap");
   require(gaps({.05,.05}),"duplicate gap");
   require(gaps({.05,.06}),"gap above 50mm");
   require(gaps({.05,0.}),"non-positive gap");

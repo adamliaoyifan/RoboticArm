@@ -4,7 +4,7 @@ Owned payload scene diffs and release-time empty-authority invalidation are
 coordinated here. The selected mapper owns all occupancy/provenance writes;
 this module has no global planning or controller API.
 """
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 import copy
 import hashlib
 import json
@@ -19,9 +19,11 @@ from luggage_planning.joint_operation.attachment import StationaryOperationAttac
 from luggage_planning.joint_operation.certification import EndpointModel
 from luggage_planning.joint_operation.contracts import OperationIdentity, OPERATION_JOINTS
 from luggage_planning.joint_operation.adapters import operation_plan_from_message
-from luggage_planning.joint_operation.map_source import map_source_from_message, OperationMapRefresh
+from luggage_planning.joint_operation.map_source import map_source_from_message, OperationMapRefresh, OperationMapSource
 from luggage_planning.joint_operation.map_inputs import operation_map_port
 from luggage_planning.joint_operation.support_parameters import node_support_settings, require_support_elevation
+from luggage_packing.continuous_support import CONTINUOUS
+from .settlement import DEFAULT_SETTLEMENT_LIMIT_M, checked_interval
 from luggage_mapping.snapshot import same_native_collision_content
 from luggage_mapping.constraint_reuse import compare_motion_constraints
 from luggage_planning.joint_operation.revalidation import NativeOperationRevalidationPort
@@ -36,6 +38,27 @@ from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M
 
 # Compatibility export; transport ownership lives in the focused RPC module.
 from luggage_planning.joint_operation.rpc import OperationRpc
+
+
+@dataclass(frozen=True)
+class SettlementBinding:
+    plan_digest: str
+    candidate_id: str
+    geometry_digest: str
+    requested: Transform
+    released: Transform
+    gap_m: float
+    support_settings_json: str
+    elevation_digest: str
+    snapshot_identity: tuple
+    map_source: OperationMapSource
+
+
+@dataclass(frozen=True)
+class SettlementReceipt:
+    binding: SettlementBinding
+    interval_m: tuple
+    native_validation_id: str
 
 
 class OperationRuntimePorts:
@@ -152,6 +175,10 @@ class OperationRuntimePorts:
         self.geometry = self.last_map = self.validated = self._last_scene = None
         self.owned_payload = False
         self.released = False
+        self.support_params = {}
+        self._pending_settlement = self._accepted_settlement = None
+        self.released_settlement_interval_m = None
+        self.released_settlement_limit_m = DEFAULT_SETTLEMENT_LIMIT_M
         self.cargo_authority = None
         self.pending_retained_authority = None
         self.release_top_gate_source = None
@@ -235,9 +262,11 @@ class OperationRuntimePorts:
         from .placement_admission import domain_support
         from luggage_packing.continuous_support import prepared_elevation
         self.support_params = domain_support(domain, self.support_settings, self.min_support_ratio)
+        if self.vertical_policy is not None and self.support_params['support_policy'] == CONTINUOUS:
+            self.support_params['max_combined_release_drop_m'] = self.vertical_policy.vertical.max_combined_release_drop_m
         self.prepared_elevation = ''
         if (self.vertical_policy is not None or '|support=' in self.plan.candidate_id
-                or self.support_settings['support_policy'] == 'continuous_plane_contact_v2'):
+                or self.support_settings['support_policy'] == CONTINUOUS):
             self.prepared_elevation = prepared_elevation(self.plan.candidate_id, self.support_params)
         if self.original_source.producer != self.map_backend:
             raise ValueError('OPERATION_MAP_BACKEND_MISMATCH')
@@ -404,11 +433,23 @@ class OperationRuntimePorts:
             current_revision=current_source.map_revision), sort_keys=True).encode())
         return source_admitted and world_equal
 
-    def settled_admission(self,snapshot,geometry,settled,**kwargs):
+    def _requires_settlement(self):
+        return (getattr(self, 'support_params', {}).get('support_policy') == CONTINUOUS
+                or getattr(self, 'support_settings', {}).get('support_policy') == CONTINUOUS)
+
+    def _settlement_binding(self, snapshot, geometry, requested, released):
+        return SettlementBinding(self.plan.plan_digest, self.plan.candidate_id, geometry.digest(),
+            requested, released, self.release_gap_m,
+            json.dumps(self.support_params, sort_keys=True, allow_nan=False),
+            self.last_map.volume.elevation_evidence_digest, snapshot.identity, self.last_map.source)
+
+    def settled_admission(self,snapshot,geometry,settled,*,stage=None,**kwargs):
         def record_verdict(verdict):
             self.record('settled_box_admission.json', json.dumps(dict(
                 schema='settled_box_admission_v1', map_source=asdict(self.last_map.source),
                 geometry_digest=geometry.digest(), verdict=verdict), sort_keys=True).encode())
+            if stage is not None and not self.released and verdict['accepted']:
+                stage(snapshot, geometry, settled, kwargs['released_box_target'], verdict)
         if self.released:
             # Release follows the successful pre-release check. Native retreat
             # still includes both current map obstacles and the released world box.
@@ -451,10 +492,19 @@ class OperationRuntimePorts:
                 index, deadline=limit, cancelled=stop), deadline=self.deadline,
                 cancelled=self.cancelled)
 
-    def finish_prefetch(self):
+    def finish_action(self):
+        self._pending_settlement = self._accepted_settlement = None
         self.prefetch_job.finish(cancel=True)
 
+    def finish_place_motion(self, motion):
+        # Dispatch performs one last source check after native validation.
+        # A failed dispatch, retry or controller failure consumes the attempt.
+        receipt, self._pending_settlement = self._pending_settlement, None
+        self._accepted_settlement = (receipt if motion.submitted and motion.terminal
+                                     and motion.success and not self.cancelled() else None)
+
     def validate(self,index):
+        self._pending_settlement = self._accepted_settlement = None
         self.prefetch_job.finish()
         self.retryable_change=False
         self.capture()
@@ -463,11 +513,30 @@ class OperationRuntimePorts:
             result = self.contacts.check(self.observation,identity=self.plan.identity,geometry=geometry,
                 deadline=self.deadline,cancelled=self.cancelled)
             return result.checked is True and result.accepted is True
+        bind = index == 4 and self._requires_settlement()
+        staged = None
+
+        def stage(snapshot, actual, requested, released, verdict):
+            nonlocal staged
+            binding = self._settlement_binding(snapshot, actual, requested, released)
+            interval = verdict.get('predicted_settlement_interval_m')
+            if (staged is not None or snapshot is not self.snapshot or actual is not geometry
+                    or requested != self.plan.world_from_settled_box or released is None
+                    or verdict.get('support_model') != CONTINUOUS or interval is None
+                    or not binding.elevation_digest
+                    or verdict.get('elevation_evidence_digest') != binding.elevation_digest):
+                raise ValueError('SETTLEMENT_ADMISSION_MISMATCH')
+            limit = self.support_params['support_thresholds']['max_predicted_settlement_m']
+            staged = (binding, checked_interval(interval, limit))
+
+        def admit(*args, **kwargs):
+            return self.settled_admission(*args, stage=stage if bind else None, **kwargs)
+
         self.validated = self.native.validate(self.plan,expected_identity=self.plan.identity,
             expected_digest=self.plan.plan_digest,snapshot=self.snapshot,pickup_object_id=self.pickup_id,
             next_leg_index=index,actual_joints=self.joints().positions,geometry=geometry,
             certificate_current=self.check_issued,source_current=self.source_current,
-            admit_actual_contact=actual_contact,admit_settled_box=self.settled_admission,
+            admit_actual_contact=actual_contact,admit_settled_box=admit,
             deadline=self.deadline,cancelled=self.cancelled,map_refresh=self.refresh,
             vertical=self.vertical)
         self.record('native_suffix_verdict.json',json.dumps(dict(index=index,
@@ -475,6 +544,15 @@ class OperationRuntimePorts:
             native_validation_id=self.validated.native_validation_id,
             scene_sha256=self.validated.current_scene_sha256,
             map_revision=self.last_map.source.map_revision),sort_keys=True).encode())
+        receipt = self.validated.receipt
+        if bind and receipt.accepted and not self.cancelled() and time.monotonic() < self.deadline:
+            if (staged is None or receipt.next_leg_index != index
+                    or receipt.identity != self.plan.identity or receipt.certificate_id != self.plan.certificate_id
+                    or receipt.plan_digest != staged[0].plan_digest
+                    or receipt.attachment_geometry_digest != staged[0].geometry_digest
+                    or not self.validated.native_validation_id):
+                raise ValueError('SETTLEMENT_RECEIPT_MISMATCH')
+            self._pending_settlement = SettlementReceipt(*staged, self.validated.native_validation_id)
         return self.validated
 
     def apply_phase(self,phase,geometry):
@@ -579,21 +657,39 @@ class OperationRuntimePorts:
         return command()
 
     def release(self):
+        from .revalidation import settled_box_from_release
+        accepted = getattr(self, '_accepted_settlement', None)
+        self._accepted_settlement = self._pending_settlement = None
+        continuous = self._requires_settlement()
+        canonical = getattr(self.map_port, 'canonical_geometry', False)
+        requested = self.plan.world_from_settled_box
+        if continuous and accepted is None:
+            raise ValueError('SETTLEMENT_RECEIPT_REQUIRED')
+        if canonical or continuous:
+            released = settled_box_from_release(self.model, self.plan, self.geometry,
+                                                self.container, self.release_gap_m)
+        if accepted is not None:
+            if (not continuous or self.cancelled() or time.monotonic() >= self.deadline
+                    or accepted.native_validation_id != self.validated.native_validation_id
+                    or accepted.binding != self._settlement_binding(
+                        self.snapshot, self.geometry, requested, released)):
+                raise ValueError('SETTLEMENT_RECEIPT_MISMATCH')
         result = self.release_vacuum(self.deadline, 'confirm_release')
         if result.success is not True:return False
-        self.release_stamp_ns=self.node.get_clock().now().nanoseconds
-        self.released_target=self.plan.world_from_settled_box
         self.released=True
-        if getattr(self.map_port, 'canonical_geometry', False):
+        self.released_settlement_interval_m = accepted.interval_m if accepted else None
+        if accepted:
+            self.released_settlement_limit_m = self.support_params['support_thresholds']['max_predicted_settlement_m']
+        self.release_stamp_ns=self.node.get_clock().now().nanoseconds
+        self.released_target = released if canonical else requested
+        if canonical:
             from .cargo_transition import publish_pending_release
-            from .revalidation import settled_box_from_release
-            self.released_target = settled_box_from_release(self.model,self.plan,self.geometry,
-                self.container,self.release_gap_m)
             publish_pending_release(self)
         if getattr(getattr(self, 'original_source', None), 'verified_empty_sha256', ''):
             from luggage_planning.joint_operation.release_map_invalidation import invalidate_released_region
             invalidate_released_region(self.map_port, self.original_source, self.geometry,
-                self.container.inverse().compose(self.released_target), deadline=self.deadline)
+                self.container.inverse().compose(self.released_target), deadline=self.deadline,
+                **self._released_prediction())
         return True
 
 
@@ -645,6 +741,17 @@ class OperationRuntimePorts:
         if self.pending_retained_authority is not None:
             self.cargo_authority = self.pending_retained_authority
 
+    def _released_prediction(self):
+        if getattr(self, 'recovery_release', False):
+            return {}
+        interval = getattr(self, 'released_settlement_interval_m', None)
+        if interval is None:
+            if self._requires_settlement():
+                raise ValueError('SETTLEMENT_RECEIPT_REQUIRED')
+            return {}
+        return dict(predicted_settlement_interval_m=interval,
+                    max_predicted_settlement_m=self.released_settlement_limit_m)
+
     def observed_target(self, captured):
         """Confirm measured released-top coverage, without filling missing cells.
 
@@ -660,12 +767,24 @@ class OperationRuntimePorts:
         coverage=release_coverage(captured.surface.record(),target,self.geometry.measured_dimensions_wdh,
             min_observed_ratio=getattr(self,"release_observation_min_ratio",1.),
             measured_top=confirmation.get('measured_top_z_container'),
-            elevation_stats=confirmation.get('elevation_stats_v1'))
+            elevation_stats=confirmation.get('elevation_stats_v1'),
+            release_stamp_ns=self.release_stamp_ns, **self._released_prediction())
         self.last_release_coverage=coverage
         return coverage['accepted'],coverage['expected_columns']
 
     def adopt_observed_release(self,settled_view_stamp_ns,*,explore=None):
         if not self.released:raise ValueError('POST_RELEASE_OBSERVATION_WITHOUT_RELEASE')
+        def record_coverage(capture, accepted, final):
+            coverage = self.last_release_coverage
+            self.record('observed_release.json', json.dumps(dict(accepted=accepted, final=final,
+                sample_columns=last_count, matched_columns=coverage['matched_columns'],
+                min_observed_ratio=coverage['min_observed_ratio'], observed_ratio=coverage['observed_ratio'],
+                predicted_settlement_interval_m=coverage.get('predicted_settlement_interval_m'),
+                midpoint_top_z_container=coverage.get('midpoint_top_z_container'),
+                settled_view_stamp_ns=settled_view_stamp_ns, release_stamp_ns=self.release_stamp_ns,
+                actual_acquisition_stamp_ns=capture.source.last_integrated_stamp_ns,
+                source=asdict(capture.source)), sort_keys=True).encode())
+
         last_count=0
         baseline=None
         while time.monotonic()<self.deadline and not self.cancelled():
@@ -679,22 +798,18 @@ class OperationRuntimePorts:
             # three-read allowance. Only the explorer waits for acquisition.
             if explore is not None or fresh:
                 accepted,last_count=self.observed_target(captured)
-                self.record('observed_release.json',json.dumps(dict(accepted=fresh and accepted,
-                    sample_columns=last_count,matched_columns=self.last_release_coverage['matched_columns'],
-                    min_observed_ratio=self.last_release_coverage['min_observed_ratio'],
-                    observed_ratio=self.last_release_coverage['observed_ratio'],settled_view_stamp_ns=settled_view_stamp_ns,
-                    release_stamp_ns=self.release_stamp_ns,
-                    actual_acquisition_stamp_ns=captured.source.last_integrated_stamp_ns,
-                    source=captured.source.__dict__),sort_keys=True).encode())
+                if explore is not None or not accepted:
+                    record_coverage(captured, fresh and accepted, False)
                 if explore is not None or accepted:
                     # Top acceptance is terminal. Qualification never asks for
                     # another view; failed candidates cannot reopen this phase.
                     observed=explore(captured,settled_view_stamp_ns) if explore is not None else captured
-                    top_ok,_ = self.observed_target(observed)
+                    top_ok,last_count = self.observed_target(observed)
                     if (self.cancelled() or time.monotonic() >= self.deadline or not top_ok
                             or observed.source.last_integrated_stamp_ns < settled_view_stamp_ns
                             or observed.source.last_integrated_stamp_ns <= self.release_stamp_ns):
                         raise ValueError('RETURNED_RELEASE_OBSERVATION_NOT_QUALIFIED')
+                    record_coverage(observed, True, True)
                     self.release_top_gate_source = observed.source
                     from .released_geometry_evidence import record_released_geometry_evidence
                     record_released_geometry_evidence(baseline,observed,settled_view_stamp_ns,
@@ -713,7 +828,7 @@ class OperationRuntimePorts:
     def qualify_settled(self, observed, temporal):
         from .settled_geometry import estimate_settled_top_container, qualify_settled_geometry
         from .cargo_transition import publish_settled_release
-        estimate = estimate_settled_top_container(self.cargo_authority, observed)
+        estimate = estimate_settled_top_container(self.cargo_authority, observed, **self._released_prediction())
         policy=getattr(self,'settled_spatial_policy',None)
         spatial=policy.bind(observed.source,temporal) if policy is not None else self.settled_spatial_model
         result = qualify_settled_geometry(self.cargo_authority, observed, temporal,

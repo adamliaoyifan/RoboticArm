@@ -17,7 +17,7 @@ from test_joint_operation_issuance import registry, plan
 def policy():
     return replace(load_policy(Path(__file__).parents[1]/'config/vertical_adaptive.yaml'), vertical=VerticalPolicy(
         mode='adaptive', guide_family='adaptive', release_gap_candidates_m=(.05, .01),
-        profiles=(VerticalProfile('low', .005, .02, .035),)))
+        max_combined_release_drop_m=.06, profiles=(VerticalProfile('low', .005, .02, .035),)))
 
 
 @pytest.fixture

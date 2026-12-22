@@ -64,6 +64,18 @@ def test_installed_share_path_resolves_through_the_ament_index(tmp_path, monkeyp
     assert load_policy(default_policy_path()) == load_policy(SHIPPED)
 
 
+def test_cap_required_finite_positive_and_digest_bound(tmp_path):
+    field = 'max_combined_release_drop_m'
+    policy = load_policy(SHIPPED)
+    assert policy.vertical.max_combined_release_drop_m == .070
+    refuses(tmp_path, lambda d: d['vertical'].pop(field), 'VERTICAL_POLICY_MISSING_FIELD')
+    for bad in (0., -1., True, float('inf'), None):
+        refuses(tmp_path, lambda d: d['vertical'].update({field: bad}), 'VERTICAL_POLICY_')
+    changed = policy.as_dict()
+    changed['vertical'][field] = .06
+    assert load_policy(write_policy(tmp_path, changed)).digest != policy.digest
+
+
 def test_missing_installed_policy_refuses_rather_than_guessing(tmp_path, monkeypatch):
     (tmp_path / 'share/ament_index/resource_index/packages').mkdir(parents=True)
     (tmp_path / 'share/ament_index/resource_index/packages/luggage_planning').write_text('')
@@ -87,7 +99,7 @@ def test_explicit_unreadable_and_malformed_files_refuse(tmp_path):
 
 def test_adaptive_policy_loads_typed_immutable_values(tmp_path):
     policy = load_policy(write_policy(tmp_path, adaptive_document()))
-    assert policy.version == 1
+    assert policy.version == 2
     assert policy.vertical.mode == 'adaptive'
     assert policy.vertical.guide_family == 'adaptive'
     assert policy.vertical.release_gap_candidates_m == (0.050, 0.010, 0.015)
@@ -202,7 +214,7 @@ def test_unknown_and_missing_fields_refuse(tmp_path):
 
 
 def test_mixed_and_unsupported_versions_refuse(tmp_path):
-    refuses(tmp_path, lambda d: d.update(version=2), 'VERTICAL_POLICY_VERSION_UNSUPPORTED')
+    refuses(tmp_path, lambda d: d.update(version=1), 'VERTICAL_POLICY_VERSION_UNSUPPORTED')
     refuses(tmp_path, lambda d: d.update(version='1'), 'VERTICAL_POLICY_VERSION_UNSUPPORTED')
     refuses(tmp_path, lambda d: d.update(version=True), 'VERTICAL_POLICY_VERSION_UNSUPPORTED')
 

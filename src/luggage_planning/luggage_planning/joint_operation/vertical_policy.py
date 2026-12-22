@@ -13,7 +13,7 @@ from pathlib import Path
 from ament_index_python.packages import get_package_share_directory
 import yaml
 
-POLICY_VERSION = 1
+POLICY_VERSION = 2
 MIN_TOOL_ARM_PLANNING_MARGIN_M = 0.002
 MAX_RELEASE_GAP_CANDIDATES = 8
 MAX_VERTICAL_PROFILES = 16
@@ -37,6 +37,7 @@ class VerticalPolicy:
     guide_family: str
     release_gap_candidates_m: tuple
     profiles: tuple
+    max_combined_release_drop_m: float
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,7 @@ class EffectivePolicy:
                 'mode': self.vertical.mode,
                 'guide_family': self.vertical.guide_family,
                 'release_gap_candidates_m': list(self.vertical.release_gap_candidates_m),
+                'max_combined_release_drop_m': self.vertical.max_combined_release_drop_m,
                 'profiles': [dict(zip(_PROFILE_FIELDS, (p.name, p.crossing_above_settled_m,
                                                         p.entry_above_release_m,
                                                         p.retreat_above_release_m)))
@@ -160,14 +162,17 @@ def _metre(where, value):
 
 
 def _vertical_policy(section):
-    _section('vertical', section, ('mode', 'release_gap_candidates_m', 'guide_family'),
-             ('mode', 'release_gap_candidates_m', 'guide_family', 'profiles'))
+    required = ('mode', 'release_gap_candidates_m', 'guide_family', 'max_combined_release_drop_m')
+    _section('vertical', section, required, (*required, 'profiles'))
     mode = section['mode']
     if mode != 'adaptive':
         _reject('VERTICAL_POLICY_MODE_UNSUPPORTED', str(mode))
     guide_family = section['guide_family']
     if guide_family != 'adaptive':
         _reject('VERTICAL_POLICY_GUIDE_FAMILY_UNSUPPORTED', str(guide_family))
+    cap = _metre('max_combined_release_drop_m', section['max_combined_release_drop_m'])
+    if cap <= 0:
+        _reject('VERTICAL_POLICY_DROP_POSITIVE_REQUIRED', str(cap))
     gaps = section['release_gap_candidates_m']
     if not isinstance(gaps, list) or not gaps:
         _reject('VERTICAL_POLICY_GAP_SET_REQUIRED', 'release_gap_candidates_m must be a non-empty list')
@@ -198,7 +203,7 @@ def _vertical_policy(section):
     if not profiles:
         _reject('VERTICAL_POLICY_PROFILE_SET_REQUIRED', 'the adaptive guide family needs a profile')
     return VerticalPolicy(mode=mode, guide_family=guide_family,
-                          release_gap_candidates_m=values, profiles=profiles)
+                          release_gap_candidates_m=values, profiles=profiles, max_combined_release_drop_m=cap)
 
 
 def _profile_row(where, row):
