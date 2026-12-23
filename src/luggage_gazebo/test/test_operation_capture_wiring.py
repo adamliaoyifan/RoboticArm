@@ -165,3 +165,97 @@ def test_native_executor_progresses_during_busy_capture_writer(tmp_path,monkeypa
         if publisher is not None:publisher.destroy_node()
         if node is not None:node.destroy_node()
         rclpy.shutdown()
+
+
+def test_stepped_engine_failure_capture_uses_reliable_camera_qos_and_no_rgb_drops(tmp_path):
+    """Stepped Newton/MuJoCo camera topics publish RELIABLE; BEST_EFFORT drops fragmented RGB."""
+    import threading
+    import time
+    from rclpy.executors import MultiThreadedExecutor
+    from rclpy.qos import QoSProfile, ReliabilityPolicy, qos_profile_sensor_data
+    from rosgraph_msgs.msg import Clock
+    from sensor_msgs.msg import JointState, CameraInfo
+    from tf2_msgs.msg import TFMessage
+    from geometry_msgs.msg import TransformStamped
+    from test_operation_sim_driver import driver_module
+
+    module = driver_module()
+    _, geometry, config = configuration(tmp_path)
+    scene = Path(__file__).parents[2] / 'luggage_description/config/scene_tf_deploy_update.yaml'
+    (tmp_path / 'launch.json').write_text(json.dumps(dict(
+        map_owner=dict(backend='observer', resolution_m=.1,
+                       geometry_file=str(geometry), config_file=str(config)),
+        resolved=dict(scene_tf_config=str(scene)),
+        scene_revision=hashlib.sha256(scene.read_bytes()).hexdigest())))
+    args = SimpleNamespace(evidence=tmp_path / 'driver', run_dir=tmp_path, view_poses=None,
+                           sim_engine='mujoco', start=False, three_box=False,
+                           failure_hold_s=5., pickup_recovery_config=None)
+    node = publisher = executor = spin = None
+    rclpy.init(domain_id=180)
+    try:
+        node = module.OperationSimDriver(args)
+        rgb_subs = [s for s in node.subscriptions if s.topic_name == '/camera/color/image_raw']
+        depth_subs = [s for s in node.subscriptions if s.topic_name == '/camera/depth/image_raw']
+        assert len(rgb_subs) == 1 and rgb_subs[0].qos_profile.reliability == ReliabilityPolicy.RELIABLE
+        assert len(depth_subs) == 1 and depth_subs[0].qos_profile.reliability == ReliabilityPolicy.RELIABLE
+
+        publisher = Node('capture_reliable_rgb_source')
+        executor = MultiThreadedExecutor(num_threads=4)
+        executor.add_node(node)
+        executor.add_node(publisher)
+        spin = threading.Thread(target=executor.spin, daemon=True)
+        spin.start()
+        pubs = {
+            '/clock': publisher.create_publisher(Clock, '/clock', qos_profile_sensor_data),
+            '/camera/color/image_raw': publisher.create_publisher(Image, '/camera/color/image_raw', QoSProfile(depth=5)),
+            '/camera/depth/image_raw': publisher.create_publisher(Image, '/camera/depth/image_raw', QoSProfile(depth=5)),
+            '/camera/depth/camera_info': publisher.create_publisher(CameraInfo, '/camera/depth/camera_info', QoSProfile(depth=5)),
+            '/joint_states': publisher.create_publisher(JointState, '/joint_states', qos_profile_sensor_data),
+            '/tf': publisher.create_publisher(TFMessage, '/tf', qos_profile_sensor_data),
+        }
+        deadline = time.monotonic() + 3.
+        while any(pub.get_subscription_count() == 0 for pub in pubs.values()):
+            assert time.monotonic() < deadline
+            time.sleep(.01)
+
+        rgb_payload = bytes(640 * 360 * 3)
+        depth_payload = bytes(640 * 360 * 2)
+        for index in range(15):
+            ns = 10_000_000_000 + index * 66_000_000
+            sec, nsec = divmod(ns, 10**9)
+            clk = Clock()
+            clk.clock.sec, clk.clock.nanosec = sec, nsec
+            pubs['/clock'].publish(clk)
+            rgb = Image(height=360, width=640, encoding='rgb8', step=640 * 3, data=rgb_payload)
+            rgb.header.stamp.sec, rgb.header.stamp.nanosec = sec, nsec
+            pubs['/camera/color/image_raw'].publish(rgb)
+            depth = Image(height=360, width=640, encoding='16UC1', step=640 * 2, data=depth_payload)
+            depth.header.stamp.sec, depth.header.stamp.nanosec = sec, nsec
+            pubs['/camera/depth/image_raw'].publish(depth)
+            info = CameraInfo()
+            info.header.stamp.sec, info.header.stamp.nanosec = sec, nsec
+            pubs['/camera/depth/camera_info'].publish(info)
+            js = JointState()
+            js.header.stamp.sec, js.header.stamp.nanosec = sec, nsec
+            pubs['/joint_states'].publish(js)
+            tf_msg = TFMessage(transforms=[TransformStamped(child_frame_id='measured_camera')])
+            tf_msg.transforms[0].header.stamp.sec, tf_msg.transforms[0].header.stamp.nanosec = sec, nsec
+            pubs['/tf'].publish(tf_msg)
+            time.sleep(0.03)
+        deadline = time.monotonic() + 3.
+        while len(node.sensor_window_progress.stamps['/camera/color/image_raw']) < 15 and time.monotonic() < deadline:
+            time.sleep(.02)
+        assert len(node.sensor_window_progress.stamps['/camera/color/image_raw']) == 15
+        assert len(node.sensor_window_progress.stamps['/camera/depth/image_raw']) == 15
+    finally:
+        if node is not None:
+            node.close_captures()
+        if executor is not None:
+            executor.shutdown(timeout_sec=2.)
+        if spin is not None:
+            spin.join(2.)
+        if publisher is not None:
+            publisher.destroy_node()
+        if node is not None:
+            node.destroy_node()
+        rclpy.shutdown()

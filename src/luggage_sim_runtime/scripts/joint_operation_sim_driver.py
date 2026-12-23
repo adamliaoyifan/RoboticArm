@@ -180,8 +180,11 @@ class OperationSimDriver(Node):
                     ('/luggage/observation/self_mask_status',String),
                     ('/camera/color/image_raw',Image),('/camera/depth/image_raw',Image),
                     ('/camera/depth/camera_info',CameraInfo)]:
+                reliable_images = (self.pickup_protocol is JOINT_PROTOCOLS["newton"]
+                                   and topic in ('/camera/color/image_raw', '/camera/depth/image_raw'))
                 qos = (QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
-                       if topic=='/tf_static' else qos_profile_sensor_data)
+                       if topic=='/tf_static' else QoSProfile(depth=5) if reliable_images
+                       else qos_profile_sensor_data)
                 # One group per stream: serialization on a large cloud must not
                 # exclude /clock or another topic's lightweight progress update.
                 group = MutuallyExclusiveCallbackGroup()
