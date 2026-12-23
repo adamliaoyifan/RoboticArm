@@ -538,7 +538,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
         shorter.reset();
       }
       result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-shortcut_start;
-      if(shorter && more() && validate(*shorter,.05)) {
+      if(shorter && more() && validate(*shorter,opening_curve_margin_m)) {
         path=std::move(*shorter);
         valid=true;
       }

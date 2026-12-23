@@ -3,6 +3,8 @@
 #include <optional>
 
 namespace luggage_decision_core {
+inline constexpr double opening_curve_margin_m=.05;
+
 struct HeightBand { double lower,upper; };
 std::vector<HeightBand> passage_bands(const SceneGeometry& geometry, const Bounds& sweep,
                                      HeightBand limits);
@@ -11,6 +13,7 @@ bool cargo_passage(const SceneGeometry& geometry,const Contact& contact,const Bo
                    const Pose& lift,std::vector<Pose>& carry);
 struct VerticalProfile {
   double entry_m=.15, retreat_m=.25, crossing_m=.15;
+  bool fixed_crossing=false;  // Requested height, even when crossing equals entry.
 };
 std::vector<VerticalProfile> vertical_alternatives(double headroom_m);
 // World poses. This optional waypoint changes search order only. All motion

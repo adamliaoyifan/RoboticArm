@@ -56,18 +56,30 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
   const Vector3 preferred=world_opening.inverse()*entry.translation();
   Eigen::Vector2d uv=preferred.tail<2>().cwiseMax(low).cwiseMin(high);
   if(position==GuidePosition::centered)uv=(low+high)*.5;
-  if(position==GuidePosition::curve_clearance || position==GuidePosition::inset) {
-    const double margin_m=position==GuidePosition::curve_clearance ? .05 : .002;
-    const Eigen::Vector2d inner_low=low.array()+margin_m,inner_high=high.array()-margin_m;
-    if((inner_low.array()>inner_high.array()).any())return std::nullopt;
-    const Eigen::Vector2d shifted=uv.cwiseMax(inner_low).cwiseMin(inner_high);
-    if(shifted==uv)return std::nullopt;
-    uv=shifted;
-  }
-  if (profile.crossing_m!=profile.entry_m) {
+  const bool fixed_height=profile.fixed_crossing || profile.crossing_m!=profile.entry_m;
+  if(fixed_height) {
     const Vector3 gate=world_opening.inverse()*(release.translation()+profile.crossing_m*up);
     if(gate.z()<low.y() || gate.z()>high.y()) return std::nullopt;
     uv.y()=gate.z();
+  }
+  if(position==GuidePosition::curve_clearance || position==GuidePosition::inset) {
+    const bool curve=position==GuidePosition::curve_clearance;
+    const double margin_m=curve ? opening_curve_margin_m : .002;
+    if(fixed_height) {
+      // The profile owns V. Try at most one improvement along U, preserving
+      // the nominal crossing even under a low lintel.
+      const bool fits_curve=low.x()+opening_curve_margin_m<=high.x()-opening_curve_margin_m;
+      if(curve!=fits_curve || low.x()+margin_m>high.x()-margin_m) return std::nullopt;
+      const double shifted=std::clamp(uv.x(),low.x()+margin_m,high.x()-margin_m);
+      if(shifted==uv.x()) return std::nullopt;
+      uv.x()=shifted;
+    } else {
+      const Eigen::Vector2d inner_low=low.array()+margin_m,inner_high=high.array()-margin_m;
+      if((inner_low.array()>inner_high.array()).any())return std::nullopt;
+      const Eigen::Vector2d shifted=uv.cwiseMax(inner_low).cwiseMin(inner_high);
+      if(shifted==uv)return std::nullopt;
+      uv=shifted;
+    }
   }
   const double outside=-std::max(0.,maximum.x())-.02;
   const double inside=-std::min(0.,minimum.x())+.02;
@@ -370,10 +382,13 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         for(std::size_t j=0;j<config.vertical.profiles.size();++j) {
           const auto& requested=config.vertical.profiles[j];
           const VerticalProfile internal{requested.entry_above_release_m,requested.retreat_above_release_m,
-              requested.crossing_above_settled_m-binding.release_gap_m};
-          for(bool overflight : {true,false})
-            guides.push_back({GuidePosition::preferred,overflight,internal,false,
-                              "p"+std::to_string(j),requested.crossing_above_settled_m});
+              requested.crossing_above_settled_m-binding.release_gap_m,adaptive};
+          for(auto kind : {GuidePosition::curve_clearance,GuidePosition::inset,GuidePosition::preferred}) {
+            if(!adaptive && kind!=GuidePosition::preferred) continue;  // Historical first attempt.
+            for(bool overflight : {true,false})
+              guides.push_back({kind,overflight,internal,false,
+                                "p"+std::to_string(j),requested.crossing_above_settled_m});
+          }
         }
         const Guide fallback[]={{GuidePosition::curve_clearance,true,{},{},{},{}},
                                 {GuidePosition::curve_clearance,false,{},{},{},{}},
@@ -420,6 +435,9 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
             guides.push_back({kind,true,{},true,{},{}});
         }
       }
+      // For this binding only carry (including entry) and retreat vary.
+      // Compare after pedestal/cargo edits and before prescreen can shorten retreat.
+      std::vector<std::pair<std::vector<Pose>,Pose>> seen;
       for(const auto& guide : guides) {
         if(!more())break;
         ++search.proposed;
@@ -444,7 +462,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
           if(guide.cargo) {
             if(!cargo_passage(geometry,binding.contact,*pedestal,geometry.world_from_container*opening.container_from_opening,
                               opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) {++search.filtered;continue;}
-          } else if(guide.profile.entry_m!=guide.profile.crossing_m) {
+          } else if(guide.profile.fixed_crossing || guide.profile.entry_m!=guide.profile.crossing_m) {
             const auto gate=geometry.world_from_container*opening.container_from_opening;
             const auto turn=lateral_turn(*pedestal,binding.contact,gate,opening.lower_uv,opening.upper_uv,
                                          targets[2].front(),targets[3].front());
@@ -459,7 +477,19 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
                         opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) {++search.filtered;continue;}
           }
         }
+        if(adaptive) {
+          const auto duplicate=[&](const auto& prior) {
+            return prior.second.matrix()==targets[5].front().matrix() &&
+                std::equal(prior.first.begin(),prior.first.end(),targets[3].begin(),targets[3].end(),
+                           [](const Pose& a,const Pose& b){return a.matrix()==b.matrix();});
+          };
+          if(std::any_of(seen.begin(),seen.end(),duplicate)) {++search.filtered;continue;}
+          seen.emplace_back(targets[3],targets[5].front());
+        }
         JointAttempt attempt;attempt.binding=binding;attempt.pedestal_overflight=guide.overflight;
+        if(guide.profile.fixed_crossing)
+          attempt.lateral_variant=guide.position==GuidePosition::preferred ? "preferred" :
+              guide.position==GuidePosition::inset ? "inset" : "curve_clearance";
         attempt.guide_id=guide.guide_id;
         const double prescreen_start=DeadlineOwner::steady_seconds();
         search.guides_s+=prescreen_start-guide_start;

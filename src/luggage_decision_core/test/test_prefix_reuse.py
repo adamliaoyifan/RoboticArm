@@ -71,7 +71,7 @@ def test_last_nominal_guide_and_shorter_retreat(decide):
         for leg in attempt['stage_timings'][:3]:
             assert leg['synthesis_s'] == leg['sample_validation_s'] == 0.
     assert sum(r['visited'] for r in search['bindings']) == 1
-    assert search['guides'] == dict(proposed=12, filtered=9, prescreened=3, routed=3)
+    assert search['guides'] == dict(proposed=20, filtered=17, prescreened=3, routed=3)
     assert all(e['probes'] == 1 for e in search['endpoints'] if e['stage'] in
                ('pick_approach', 'pick', 'lift'))
     replay = decide(dict(request, operation='replay_first_attempt'))

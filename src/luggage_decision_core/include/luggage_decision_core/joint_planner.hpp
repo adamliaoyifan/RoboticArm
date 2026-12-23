@@ -38,7 +38,7 @@ struct JointAttempt {
   std::size_t failed_leg_index=0;
   MotionPath failed_motion;
   std::array<double,6> synthesis_s{}, sample_validation_s{};
-  std::string guide_id;
+  std::string guide_id, lateral_variant;
 };
 struct PlacementCounts {
   using XY=std::pair<double,double>;

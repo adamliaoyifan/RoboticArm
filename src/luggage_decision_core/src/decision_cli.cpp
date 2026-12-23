@@ -309,6 +309,7 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         for(const auto& q : attempt.failed_motion.knots)row["failed_motion_knots"].append(core::write_joints(q));
         row["pedestal_overflight"]=attempt.pedestal_overflight;
         if(!attempt.guide_id.empty())row["guide_id"]=attempt.guide_id;
+        if(!attempt.lateral_variant.empty())row["lateral_variant"]=attempt.lateral_variant;
         row["stage_timings"]=Json::arrayValue;
         for(std::size_t i=0;i<6;++i) {
           Json::Value stage;stage["leg_index"]=Json::UInt64(i);stage["synthesis_s"]=attempt.synthesis_s[i];
