@@ -21,10 +21,18 @@ from luggage_sim_runtime.supervision import SessionBudget, failure_cause, run_dr
 
 RETURN_COLLISION = 'ObservationPlanInvalid:ULD_PATH_COLLISION:'
 VIEWS_EXHAUSTED = 'RuntimeError:EXECUTE:STOPPED:ValueError:BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'
+CARRY_ADMISSION_FAULTS = (
+    'RuntimeError:EXECUTE:CARRY_FAULT:SETTLED_BOX_ADMISSION_REFUSED',
+    'RuntimeError:EXECUTE:CARRY_FAULT:BOUND_NATIVE_ADMISSION_REQUIRED',
+)
 
 
 def _post_place_failure(reason):
     return reason.startswith(RETURN_COLLISION) or reason == VIEWS_EXHAUSTED
+
+
+def _carry_fault(reason):
+    return reason in CARRY_ADMISSION_FAULTS
 
 
 def operation_budget(args, survey_receipt, config):
@@ -201,7 +209,7 @@ def _check_exhausted_views(events, profile):
             'EXPLORATION_RECEIPT')
 
 
-def _check_execution(folder, goal, reply, *, exhausted_profile=None):
+def _check_execution(folder, goal, reply, *, exhausted_profile=None, carry_fault=False):
     from action_msgs.msg import GoalStatus
     from luggage_msgs.action import ExecuteJointOperationV2
     from rclpy.serialization import deserialize_message
@@ -211,10 +219,10 @@ def _check_execution(folder, goal, reply, *, exhausted_profile=None):
     journal = read(folder/'manifest.json')
     # Post-place exploration runs after the motion state machine completes.
     # Exhaustion aborts the action while the motion journal stays COMPLETE.
-    outcome = 'COMPLETE' if result.success else 'STOPPED'
+    outcome = 'COMPLETE' if result.success else ('CARRY_FAULT' if carry_fault else 'STOPPED')
     phase = 'COMPLETE' if exhausted_profile is not None else outcome
-    require(journal['motion_owned'] is False and journal['may_have_payload'] is False
-            and result.motion_terminal and not result.may_have_payload
+    require(journal['motion_owned'] is False and journal['may_have_payload'] is carry_fault
+            and result.motion_terminal and (result.may_have_payload is carry_fault)
             and journal['phase'] == phase and result.outcome == outcome
             and reply.status == status, 'UNRESOLVED_EXECUTION')
     records = journal['records']
@@ -378,9 +386,14 @@ def _check_cycles(runtime, facts, truth, profile):
     # A prepare refusal dispatches nothing. A stopped execution needs its own
     # terminal action result even though it never produced a loaded-box receipt.
     returning = reason.startswith(RETURN_COLLISION)
+    carry_fault = _carry_fault(reason)
     executions = len(boxes) + int(returning or reason.startswith('RuntimeError:EXECUTE:'))
     state = read(runtime/'operation_state.json')
-    require(state['active'] is None and len(list((runtime/'execution').iterdir())) == executions,
+    expected_active = (
+        dict(kind='joint_operation', may_have_payload=True, motion_owned=False, stage='SHUTDOWN_UNRESOLVED')
+        if carry_fault else None
+    )
+    require(state['active'] == expected_active and len(list((runtime/'execution').iterdir())) == executions,
             'EXECUTION_OWNERSHIP')
     if boxes or _post_place_failure(reason) or state.get('cargo_transaction') is not None:
         cargo = state['cargo_transaction']
@@ -415,7 +428,8 @@ def _check_cycles(runtime, facts, truth, profile):
         plans.append(key)
         execution, = (runtime/'execution').glob('*_' + key[:16])
         _check_execution(execution, goal, reply,
-                         exhausted_profile=profile if final and reason == VIEWS_EXHAUSTED else None)
+                         exhausted_profile=profile if final and reason == VIEWS_EXHAUSTED else None,
+                         carry_fault=final and carry_fault)
         if final and _post_place_failure(reason):
             require(cargo['operation_id'] == key, 'POST_PLACE_OWNERSHIP')
             _check_post_place_driver(driver, facts, key, reply.result, profile)
@@ -425,10 +439,16 @@ def _check_cycles(runtime, facts, truth, profile):
                     and key == cycle['plan_digest'] == boxes[i]['plan_digest'] == receipt['receipt_id'],
                     'COMPLETED_BOX')
         elif not returning:
-            require(reason == 'RuntimeError:EXECUTE:STOPPED:' + reply.result.reason, 'STOP_REASON')
-    # The journal expires older plans by acquisition age.
+            prefix = 'RuntimeError:EXECUTE:CARRY_FAULT:' if carry_fault else 'RuntimeError:EXECUTE:STOPPED:'
+            require(reason == prefix + reply.result.reason, 'STOP_REASON')
+            if carry_fault:
+                require(receipt['physical_placed'] is False and receipt['empty_confirmed'] is False,
+                        'CARRY_FAULT_RECEIPT')
+    # The journal expires older plans by acquisition age. A held CARRY_FAULT retains
+    # its session instead of calling journal.finish(), so the failed plan is not in used.
+    committed = plans[:-1] if carry_fault else plans
     used = [row['digest'] for row in state['used']]
-    require(bool(used) == bool(plans) and used == plans[-len(used):], 'TERMINAL_PLAN')
+    require(bool(used) == bool(committed) and used == committed[-len(used):], 'TERMINAL_PLAN')
 
 
 def _check_world(folder, manifest, limit, arrivals, truth):
@@ -460,8 +480,12 @@ def _check_world(folder, manifest, limit, arrivals, truth):
         require(event['request'] and event['response'] and switch['seq'] == event['seq']
                 and switch['epoch'] == epoch and switch['sim_ns'] == event['seq'] * dt, 'VACUUM_BINDING')
         switches.append((switch['operation'], switch['arrival']))
+    carry_fault = _carry_fault(reason)
     released = arrivals if _post_place_failure(reason) else arrivals[:-1]
-    require(switches == [(op, a) for a in released for op in ('attach', 'release')], 'VACUUM_SEQUENCE')
+    expected_switches = [(op, a) for a in released for op in ('attach', 'release')]
+    if carry_fault:
+        expected_switches.append(('attach', arrivals[-1]))
+    require(switches == expected_switches, 'VACUUM_SEQUENCE')
     pickups = {r['seq']: r for r in truth}
     require(len(pickups) == len(truth), 'PICKUP_SEQUENCE')
     camera = _rows(folder/'camera.jsonl')
@@ -485,7 +509,7 @@ def _check_world(folder, manifest, limit, arrivals, truth):
                     'CAMERA_STEP')
     require(not pickups and next(camera, None) is None and active == len(arrivals) - 1
             and 0 < count == read(folder/'lidar_summary.json')['states'] <= limit
-            and row['mask'] == 'empty', 'WORLD_COUNT')
+            and row['mask'] == ('held' if carry_fault else 'empty'), 'WORLD_COUNT')
     check_stream(folder, 'lidar', dict(manifest, steps=count))
     return count
 
@@ -495,7 +519,7 @@ def _supported_driver_failure(manifest):
     reason = cause.get('detail')
     return (mode_of(manifest) == 'environment_pickup_truth' and manifest.get('start_authorized') is True
             and cause.get('stage') == 'driver' and isinstance(reason, str)
-            and (_post_place_failure(reason) or reason in (
+            and (_post_place_failure(reason) or _carry_fault(reason) or reason in (
                 'RuntimeError:PREPARE:CPP_DECISION_REFUSED:SEARCH_DEADLINE',
                 'RuntimeError:PREPARE:CPP_DECISION_REFUSED:NO_CERTIFIED_PLAN_IN_BOUNDED_CANDIDATES',
                 'RuntimeError:EXECUTE:STOPPED:SETTLED_BOX_ADMISSION_REFUSED',

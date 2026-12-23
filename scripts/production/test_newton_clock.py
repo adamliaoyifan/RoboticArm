@@ -26,6 +26,8 @@ from simulation_receipt import adjudicate
 SEARCH = 'RuntimeError:PREPARE:CPP_DECISION_REFUSED:SEARCH_DEADLINE'
 BOUNDED = 'RuntimeError:PREPARE:CPP_DECISION_REFUSED:NO_CERTIFIED_PLAN_IN_BOUNDED_CANDIDATES'
 STOPPED = 'RuntimeError:EXECUTE:STOPPED:SETTLED_BOX_ADMISSION_REFUSED'
+CARRY_BOUND = 'RuntimeError:EXECUTE:CARRY_FAULT:BOUND_NATIVE_ADMISSION_REQUIRED'
+CARRY_SETTLED = 'RuntimeError:EXECUTE:CARRY_FAULT:SETTLED_BOX_ADMISSION_REFUSED'
 COLLISION = 'ObservationPlanInvalid:ULD_PATH_COLLISION:observe_pickup_observe_sim'
 EXHAUSTED = 'RuntimeError:EXECUTE:STOPPED:ValueError:BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'
 DT = 10_000_000
@@ -132,7 +134,8 @@ def refusal(world, reason=STOPPED):
     world_traces(world)
     post = observer(driver)
     request = Prepare.Request(request_id='trial', generation=1, observation_id='domain')
-    prepared = reason in (STOPPED, COLLISION, EXHAUSTED)
+    carry_fault = reason in (CARRY_BOUND, CARRY_SETTLED)
+    prepared = reason in (STOPPED, CARRY_BOUND, CARRY_SETTLED, COLLISION, EXHAUSTED)
     response = Prepare.Response(success=prepared, trace_json='[["prepare"]]',
                                 reason='PLAN_READY' if prepared else reason.split('PREPARE:')[1])
     prepare = runtime/'prepare'
@@ -156,16 +159,19 @@ def refusal(world, reason=STOPPED):
         dict(record(prepare, '00002.cdr.gz', response), boundary='prepare_response')])
     records = [record(driver, '0000_prepare_request.cdr', request),
                record(driver, '0001_prepare_response.cdr', response)]
-    receipt = dict(index=1, disposition='FAULT', reason=reason, motion_terminal=False)
+    receipt = dict(index=1, disposition='FAULT', reason=reason, motion_terminal=False,
+                   physical_placed=False, empty_confirmed=False)
     cycle = dict(index=1, status='failed', reason=reason, box_receipt=receipt,
                  prepare_records=[r['file'] for r in records],
                  pickup_identity=dict(model_name=ARRIVAL['model_name'], expected_generation=1))
     if prepared:
         goal = Execute.Goal(plan=response.plan)
         success = reason == COLLISION
-        result = Execute.Result(success=success, outcome='COMPLETE' if success else 'STOPPED',
-            reason='OBSERVED_OPERATION_COMPLETE' if success else reason.removeprefix('RuntimeError:EXECUTE:STOPPED:'),
-            motion_terminal=True)
+        outcome = 'COMPLETE' if success else ('CARRY_FAULT' if carry_fault else 'STOPPED')
+        prefix = 'RuntimeError:EXECUTE:CARRY_FAULT:' if carry_fault else 'RuntimeError:EXECUTE:STOPPED:'
+        result = Execute.Result(success=success, outcome=outcome,
+            reason='OBSERVED_OPERATION_COMPLETE' if success else reason.removeprefix(prefix),
+            motion_terminal=True, may_have_payload=carry_fault)
         if success:
             result.final_map_source.bound = True
             result.final_map_source.epoch = '1'
@@ -178,11 +184,20 @@ def refusal(world, reason=STOPPED):
         execution.mkdir()
         actions = [record(execution, '00000_execute_goal.gz', goal),
                    record(execution, '00001_execute_result.gz', result)]
-        write(execution/'manifest.json', dict(phase='STOPPED' if reason == STOPPED else 'COMPLETE',
-              motion_owned=False, may_have_payload=False,
+        phase = 'STOPPED' if reason == STOPPED else ('CARRY_FAULT' if carry_fault else 'COMPLETE')
+        write(execution/'manifest.json', dict(phase=phase,
+              motion_owned=False, may_have_payload=carry_fault,
               records=actions, bytes=sum(a['stored_bytes'] for a in actions)))
-    used = [dict(digest=response.plan.plan_digest)] if prepared else []
-    write(runtime/'operation_state.json', dict(active=None, used=used))
+    used = [dict(digest=response.plan.plan_digest)] if prepared and not carry_fault else []
+    active = (dict(kind='joint_operation', may_have_payload=True, motion_owned=False, stage='SHUTDOWN_UNRESOLVED')
+              if carry_fault else None)
+    write(runtime/'operation_state.json', dict(active=active, used=used))
+    if carry_fault:
+        lines(world/'vacuum.jsonl', [dict(seq=1, request=True, response=True,
+              switch=dict(seq=1, epoch=42, sim_ns=DT, operation='attach', arrival=ARRIVAL))])
+        lines(world/'steps.jsonl', (dict(epoch=42, seq=i, sim_ns=i*DT, arrival=ARRIVAL, pose=[0.]*7,
+              q=[0.]*6, bodies=[[0.]*13]*2, twist=[0.]*6, mask='held' if i == STEPS else 'empty')
+              for i in range(1, STEPS+1)))
     facts = dict(reason=reason, capture_complete=True, replay_possible=True, outcome='INCOMPLETE',
                  size_source='simulation_truth', failure_post_capture=post, latest_boundary_capture_errors=[],
                  records=records, cycles=[cycle], completed_boxes=[], arrival_ledger=dict(receipts=[receipt]))
@@ -197,7 +212,7 @@ def refusal(world, reason=STOPPED):
     return manifest
 
 
-@pytest.mark.parametrize('reason', [SEARCH, BOUNDED, STOPPED, COLLISION, EXHAUSTED])
+@pytest.mark.parametrize('reason', [SEARCH, BOUNDED, STOPPED, CARRY_BOUND, CARRY_SETTLED, COLLISION, EXHAUSTED])
 @pytest.mark.parametrize('chunked', [False, True])
 def test_complete_refusal_preserves_failure_through_judge(tmp_path, reason, chunked):
     manifest = refusal(tmp_path, reason)
@@ -533,6 +548,54 @@ def test_post_place_requires_matching_failure_artifacts(tmp_path, reason, suffix
     finish_run(tmp_path, manifest, 'DRIVER_COMPLETED', 1000, tmp_path/'pid')
     assert manifest['capture_complete'] is manifest['replay_possible'] is False
     assert manifest['first_failure']['detail'] == reason and manifest['missing']
+
+
+@pytest.mark.parametrize('reason', [CARRY_BOUND, CARRY_SETTLED])
+@pytest.mark.parametrize('damage', [
+    'missing_attach', 'extra_release', 'mask_empty', 'active_cleared', 'motion_owned',
+    'plan_marked_used', 'claimed_empty', 'claimed_placed',
+])
+def test_carry_fault_requires_held_payload_invariants(tmp_path, reason, damage):
+    manifest = refusal(tmp_path, reason)
+    runtime = tmp_path/'operation'
+    driver = runtime/'driver'
+    first = manifest['first_failure'].copy()
+
+    def change(path, **fields):
+        write(path, dict(json.loads(path.read_bytes()), **fields))
+
+    if damage == 'missing_attach':
+        (tmp_path/'vacuum.jsonl').write_text('')
+    elif damage == 'extra_release':
+        lines(tmp_path/'vacuum.jsonl', [dict(seq=i, request=True, response=True,
+              switch=dict(seq=i, epoch=42, sim_ns=i*DT, operation=op, arrival=ARRIVAL))
+              for i, op in enumerate(('attach', 'release'), 1)])
+    elif damage == 'mask_empty':
+        lines(tmp_path/'steps.jsonl', (dict(epoch=42, seq=i, sim_ns=i*DT, arrival=ARRIVAL, pose=[0.]*7,
+              q=[0.]*6, bodies=[[0.]*13]*2, twist=[0.]*6, mask='empty') for i in range(1, STEPS+1)))
+    elif damage == 'active_cleared':
+        change(runtime/'operation_state.json', active=None)
+    elif damage == 'motion_owned':
+        change(runtime/'operation_state.json', active=dict(kind='joint_operation',
+               may_have_payload=True, motion_owned=True, stage='SHUTDOWN_UNRESOLVED'))
+    elif damage == 'plan_marked_used':
+        change(runtime/'operation_state.json', used=[dict(digest='a'*64)])
+    elif damage == 'claimed_empty':
+        facts = json.loads((driver/'manifest.json').read_bytes())
+        facts['cycles'][0]['box_receipt']['empty_confirmed'] = True
+        facts['arrival_ledger']['receipts'][0]['empty_confirmed'] = True
+        write(driver/'manifest.json', facts)
+    elif damage == 'claimed_placed':
+        facts = json.loads((driver/'manifest.json').read_bytes())
+        facts['cycles'][0]['box_receipt']['physical_placed'] = True
+        facts['arrival_ledger']['receipts'][0]['physical_placed'] = True
+        write(driver/'manifest.json', facts)
+
+    finish_run(tmp_path, manifest, 'DRIVER_COMPLETED', 1000, tmp_path/'pid')
+    assert manifest['capture_complete'] is manifest['replay_possible'] is False
+    assert manifest['outcome'] == 'OPERATION_INCOMPLETE'
+    assert manifest['first_failure'] == first
+    assert manifest['missing']
 
 
 def test_normal_run_rejects_lost_chunk(tmp_path):
