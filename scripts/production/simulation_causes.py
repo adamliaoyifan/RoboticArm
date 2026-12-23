@@ -43,7 +43,7 @@ def _dispatch_counts(root):
     return facts, counts
 
 
-def _refusal(root, reason):
+def _refusal(root, reason, manifest):
     from verify_live_decision import (PrepareJointOperationV2, load_cdr, ordered_records,
                                       PREPARE_REQUEST_RE, PREPARE_RESPONSE_RE)
 
@@ -67,9 +67,15 @@ def _refusal(root, reason):
             raise ValueError('invalid record')
         prepared = load_cdr(driver/request['file'], request, PrepareJointOperationV2.Request)
         result = load_cdr(driver/reply['file'], reply, PrepareJointOperationV2.Response)
-        if (not prepared.request_id or result.success or not result.reason.startswith('CPP_DECISION_REFUSED:')
+        if (not prepared.request_id or '/' in prepared.request_id or result.success
+                or not result.reason.startswith('CPP_DECISION_REFUSED:')
                 or reason != 'RuntimeError:PREPARE:' + result.reason):
             raise ValueError('invalid refusal')
+        # Refused responses have no plan ID. Bind the reply to the driver's
+        # request-specific trace, as in newton_clock._check_prepare.
+        trace = f'prepare_trace_{prepared.request_id}.json' if prior else 'prepare_trace.json'
+        if json.loads((driver/trace).read_bytes()) != json.loads(result.trace_json):
+            raise ValueError('unbound prepare response')
         if prior:
             from verify_live_decision import index_cycles, verify_newton_cycle
             previous, failed = facts['cycles'][:-1], facts['cycles'][-1]
@@ -86,7 +92,7 @@ def _refusal(root, reason):
                         prepared.generation != 2*prior+1 or
                         facts['completed_boxes'][index]['plan_digest'] != attempt['cycle']['plan_digest']):
                     raise ValueError('unbound dispatch')
-                verify_newton_cycle(root, attempt)
+                verify_newton_cycle(root, attempt, manifest)
             event['counts'] = dict(execute_goals=0, vacuum_requests=0, completed_boxes=prior,
                                    prior_execute_goals=prior, prior_vacuum_requests=2*prior)
     except (ValueError, KeyError, RuntimeError, OSError, TypeError, IndexError):
@@ -179,7 +185,7 @@ def _primary_event(root, manifest, operation):
         return event
 
     if verdict == 'NATIVE_REFUSAL' or 'CPP_DECISION_REFUSED' in reason:
-        return _refusal(root, reason)
+        return _refusal(root, reason, manifest)
 
     if 'TIMEOUT' in reason and 'detect' in reason.lower():
         _, counts = _dispatch_counts(root)

@@ -276,6 +276,8 @@ def main():
     parser.add_argument('--seal-sha256', help=argparse.SUPPRESS)
     args = parser.parse_args()
     root = args.root.resolve()
+    if root.name == 'manifest.json' and root.is_file():
+        root = root.parent
     output = args.output
     if output and output.resolve().is_relative_to(root):
         parser.error('Offline output must be outside the recorded world')
