@@ -12,7 +12,8 @@ from shape_msgs.msg import Mesh, MeshTriangle
 
 from luggage_planning.joint_operation import certification
 from luggage_planning.joint_operation.contracts import JointKnot, OperationLeg, OPERATION_JOINTS
-from luggage_planning.joint_operation.exploration_clearance import ClearanceRefused, proposal_snapshot
+from luggage_planning.joint_operation.exploration_clearance import (
+    ClearanceRefused, covered_container_object, proposal_snapshot)
 from luggage_planning.joint_operation.motion import MotionOutcome
 from luggage_planning.joint_operation.post_place_explore import PostPlaceExplorer
 from luggage_planning.placement_prior.contracts import Snapshot, Transform
@@ -21,10 +22,15 @@ from luggage_planning.placement_prior.contracts import Snapshot, Transform
 def test_proposal_encloses_uld_face_preserves_padding_and_pinned_acm():
     scene = PlanningScene()
     pose = Pose()
-    pose.orientation.w = 1.
+    pose.position.y = -1.
+    pose.orientation.z = 1.
+    pose.orientation.w = 0.
+    mesh_pose = Pose()
+    mesh_pose.position.x = .5
+    mesh_pose.orientation.w = 1.
     mesh = Mesh(vertices=[Point(), Point(x=.25), Point(y=.5)],
                 triangles=[MeshTriangle(vertex_indices=[0, 1, 2])])
-    obj = CollisionObject(id='uld', pose=pose, meshes=[mesh], mesh_poses=[pose])
+    obj = CollisionObject(id='uld', pose=pose, meshes=[mesh], mesh_poses=[mesh_pose])
     obj.header.frame_id = 'world'
     scene.world.collision_objects = [obj]
     scene.link_padding = [LinkPadding(link_name='camera_link', padding=.01)]
@@ -37,13 +43,27 @@ def test_proposal_encloses_uld_face_preserves_padding_and_pinned_acm():
     assert enlarged.link_padding == scene.link_padding
     assert enlarged.allowed_collision_matrix == scene.allowed_collision_matrix
     obstacle, = enlarged.world.collision_objects
+    covered = covered_container_object(scene, 'uld')
+    assert covered == obstacle and covered.operation == CollisionObject.ADD
+    assert covered.header == obj.header and covered.pose == pose and covered.mesh_poses == [mesh_pose]
+    assert covered.meshes[0] is not mesh and covered.pose is not obj.pose
+    assert scene == deserialize_message(pinned.scene_cdr, PlanningScene)
     assert obstacle.meshes == [mesh]
     box, = obstacle.primitives
     assert box.dimensions == pytest.approx([.256, .506, .006])
+    assert obstacle.primitive_poses[0].position == Point(x=.625, y=.25)
     scene.allowed_collision_matrix.default_entry_names = ['camera_link']
     scene.allowed_collision_matrix.default_entry_values = [True]
     with pytest.raises(ValueError, match='TOOL_ARM_ACM'):
         proposal_snapshot(replace(pinned, scene_cdr=serialize_message(scene)), 'uld')
+
+
+@pytest.mark.parametrize('count', [0, 2])
+def test_cover_requires_exactly_one_admitted_container(count):
+    scene = PlanningScene()
+    scene.world.collision_objects = [CollisionObject(id='uld') for _ in range(count)]
+    with pytest.raises(ValueError, match='EXPLORATION_ULD_REQUIRED'):
+        covered_container_object(scene, 'uld')
 
 
 @pytest.fixture

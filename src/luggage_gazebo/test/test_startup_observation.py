@@ -176,10 +176,28 @@ def test_ik_missing_robot_joints_cannot_issue_movegroup_goal(tmp_path):
         module.OperationSimDriver.observe_pose(owner,APERTURE_VIEW,protect_unknown_interior=True)
 
 
+def observation_scene():
+    from geometry_msgs.msg import Point, Pose
+    from moveit_msgs.msg import CollisionObject, PlanningScene
+    from shape_msgs.msg import Mesh, MeshTriangle
+    from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
+
+    mesh = Mesh(vertices=[Point(), Point(x=.5), Point(y=.5)],
+                triangles=[MeshTriangle(vertex_indices=[0, 1, 2])])
+    obj = CollisionObject(id='uld', meshes=[mesh], mesh_poses=[Pose()])
+    obj.header.frame_id = 'world'
+    scene = PlanningScene()
+    scene.world.collision_objects = [obj]
+    scene.robot_state.joint_state.name = list(reversed(OPERATION_JOINTS))
+    scene.robot_state.joint_state.position = [float(i) for i in reversed(range(6))]
+    return scene
+
+
 @pytest.mark.parametrize('case', ['aperture', 'pickup', 'guard', 'qualified'])
 def test_startup_requires_guard_and_stationary_goal(tmp_path, monkeypatch, case):
     import json
     from sensor_msgs.msg import JointState
+    from trajectory_msgs.msg import JointTrajectoryPoint
     from test_operation_initialization import startup_probe
     from luggage_sim_runtime.operation_initialization import ObservedStartup, begin_initialization
 
@@ -189,8 +207,8 @@ def test_startup_requires_guard_and_stationary_goal(tmp_path, monkeypatch, case)
     host.launch['resolved'] = setup_launch(tmp_path)['resolved']
     host.move, host.view_execution = 'plan', 'dispatch'
     host.extra_views, host.images = {}, {}
-    host.read_scene = lambda name: NS(scene=object())
-    host.static_world = NS(admit=lambda scene: None)
+    host.read_scene = lambda name: NS(scene=observation_scene())
+    host.static_world = NS(container_id='uld', admit=lambda scene: None)
     host.uld_guard = NS(check=lambda *args: case != 'guard')
     calls = []
     pickup = case == 'pickup'
@@ -203,7 +221,9 @@ def test_startup_requires_guard_and_stationary_goal(tmp_path, monkeypatch, case)
         calls.append(client)
         if client == 'plan':
             assert goal.planning_options.plan_only
-            assert goal.planning_options.planning_scene_diff.world.collision_objects
+            unknown, covered = goal.planning_options.planning_scene_diff.world.collision_objects
+            assert unknown.id == 'diagnostic-startup-unknown-interior'
+            assert covered.id == 'uld' and covered.meshes and covered.primitives
             constraints = goal.request.goal_constraints[0].joint_constraints
             assert all(c.tolerance_above == c.tolerance_below == tolerance for c in constraints)
         else:
@@ -211,6 +231,12 @@ def test_startup_requires_guard_and_stationary_goal(tmp_path, monkeypatch, case)
             host.joint = JointState(name=list(reversed(module.JOINTS)), position=[delta]+[0.]*5)
         reply = module.MoveGroup.Impl.GetResultService.Response(status=4)
         reply.result.error_code.val = 1
+        if client == 'plan':
+            path = reply.result.planned_trajectory.joint_trajectory
+            path.joint_names = module.JOINTS
+            path.points = [JointTrajectoryPoint(positions=[q]*6, velocities=[0.]*6,
+                                                accelerations=[0.]*6) for q in (.1, 0.)]
+            path.points[-1].time_from_start.sec = 2
         return reply
 
     host.action = action

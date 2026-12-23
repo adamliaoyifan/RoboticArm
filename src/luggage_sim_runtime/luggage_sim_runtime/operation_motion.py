@@ -12,21 +12,62 @@ from moveit_msgs.action import ExecuteTrajectory
 from moveit_msgs.msg import MoveItErrorCodes
 
 from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
+from luggage_planning.joint_operation.exploration_clearance import (
+    COVER_PADDING_M, covered_container_object)
 from luggage_planning.joint_operation.trajectory_quality import (
     OBSERVATION_RETURN_QUALITY_LIMITS, validate_and_measure_trajectory_quality)
 from luggage_sim_runtime.entry_survey import ObservationPlanInvalid
+from luggage_sim_runtime.startup_joint_target import named_positions
 
 
-def execute_observation_goal(host, goal, name, *, timeout, clock=time.monotonic):
+def _cover_fallback(guard, scene, wrapped, attempt):
+    """Called only for an unexecuted proposal with another attempt available."""
+    code = wrapped.result.error_code.val
+    aborted = wrapped.status == GoalStatus.STATUS_ABORTED
+    if aborted and code == MoveItErrorCodes.START_STATE_IN_COLLISION:
+        return 'START_STATE_IN_COLLISION'
+
+    planned = wrapped.result.planned_trajectory
+    no_path = not planned.joint_trajectory.points and not planned.multi_dof_joint_trajectory.points
+    invalid = aborted and code == MoveItErrorCodes.INVALID_MOTION_PLAN
+    empty_plan = no_path and (
+        (aborted and code == MoveItErrorCodes.PLANNING_FAILED)
+        or (wrapped.status == GoalStatus.STATUS_SUCCEEDED and code == MoveItErrorCodes.SUCCESS))
+    if not (invalid or empty_plan):
+        return None
+
+    # An ambiguous planning failure alone doesn't implicate the cover. Measure
+    # the admitted start against the guard's execution mesh before removing it.
+    q = named_positions(scene.robot_state.joint_state, OPERATION_JOINTS)
+    poses = {link: guard.arm.tcp(q, path) for link, path in guard.paths.items()}
+    gap = guard.mesh.closest(poses)['gap_m']
+    attempt['start_uld_gap_m'] = gap
+    return 'START_WITHIN_ULD_PADDING' if 0 < gap < COVER_PADDING_M else None
+
+
+def execute_observation_goal(host, goal, name, *, timeout, admitted_scene=None, clock=time.monotonic):
     attempts = goal.request.num_planning_attempts
     if attempts < 1:
         raise ValueError('POSITIVE_OBSERVATION_PLANNING_ATTEMPTS_REQUIRED')
     deadline = clock() + timeout
-    candidate = copy.deepcopy(goal)
-    candidate.request.num_planning_attempts = 1
+    original = copy.deepcopy(goal)
+    original.request.num_planning_attempts = 1
     guard = getattr(host, 'uld_guard', None)
     if guard is not None:
-        candidate.planning_options.plan_only = True
+        original.planning_options.plan_only = True
+    candidate = original
+    if guard is not None and admitted_scene is not None:
+        # Keep the other view obstacles and plan-only mode on both proposals.
+        # Switching back to the original removes only the ULD override.
+        diff = original.planning_options.planning_scene_diff
+        diff.is_diff = True
+        diff.robot_state.is_diff = True
+        container_id = host.static_world.container_id
+        if any(obj.id == container_id for obj in diff.world.collision_objects):
+            raise RuntimeError('CONTAINER_VIEW_GUARD_NAMESPACE_ALREADY_OWNED')
+        candidate = copy.deepcopy(original)
+        candidate.planning_options.planning_scene_diff.world.collision_objects.append(
+            covered_container_object(admitted_scene, container_id))
 
     def remaining():
         budget = deadline - clock()
@@ -47,6 +88,14 @@ def execute_observation_goal(host, goal, name, *, timeout, clock=time.monotonic)
                        joint_points_executed=len(executed.joint_trajectory.points),
                        multi_dof_points_executed=len(executed.multi_dof_joint_trajectory.points),
                        retryable_empty_invalid_plan=retry)
+        covered = candidate is not original
+        if guard is not None:
+            attempt['uld_cover'] = covered
+        fallback = None
+        if covered and empty and index + 1 < attempts:
+            fallback = _cover_fallback(guard, admitted_scene, wrapped, attempt)
+            if fallback:
+                attempt['uld_cover_fallback'] = fallback
         quality = None
         if guard is not None and success and empty:
             planned = result.planned_trajectory
@@ -59,6 +108,9 @@ def execute_observation_goal(host, goal, name, *, timeout, clock=time.monotonic)
         host.record('observation_planning_attempt.json', json.dumps(attempt, allow_nan=False).encode())
         remaining()
 
+        if fallback:
+            candidate = original
+            continue
         if not success:
             if retry and index + 1 < attempts:
                 continue
