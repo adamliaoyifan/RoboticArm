@@ -297,6 +297,34 @@ def flush_sensor_snapshot(node, *, timeout_s=15.):
         node.destroy_client(client)
 
 
+def final_sensor_snapshot(folder, manifest, probe):
+    """Record one final RPC, including an interrupted or unacknowledged call."""
+    snapshot = dict(success=False, reason='SNAPSHOT_INTERRUPTED')
+    try:
+        snapshot = flush_sensor_snapshot(probe)
+    except (Exception, KeyboardInterrupt) as error:
+        snapshot = dict(success=False, reason=type(error).__name__+':'+str(error))
+        raise
+    finally:
+        manifest['snapshot_exit_code'] = 0 if snapshot['success'] else 1
+        if not snapshot['success']:
+            manifest['missing'].append(snapshot['reason'])
+        (folder/'snapshot.json').write_text(json.dumps(snapshot, indent=2)+'\n')
+    return snapshot
+
+
+def record_session_abort(folder, manifest, error, bag, probe):
+    if isinstance(error, KeyboardInterrupt):
+        manifest.setdefault('first_failure', dict(stage='session', code='CANCELLED'))
+    else:
+        manifest['exception'] = type(error).__name__+':'+str(error)
+    if bag is not None and bag.poll() is None and 'snapshot_exit_code' not in manifest:
+        try:
+            manifest['exception_snapshot'] = final_sensor_snapshot(folder, manifest, probe)
+        except Exception as capture_error:
+            manifest['exception_snapshot'] = dict(success=False, reason=str(capture_error))
+
+
 def simulation_overrides(run_dir, semantic_deps, occupancy_backend,
                               observation_sources=None, eval_declared_size=False, *,
                               position_ranker=None, policy_weights=None,
@@ -750,8 +778,10 @@ def main():
         write();return reject_preflight(75)
     # One persistent discovery probe, no repeated ros2 CLI graph polling.
     import rclpy
+    from rclpy.signals import SignalHandlerOptions
     os.environ.update(ROS_DOMAIN_ID=str(args.domain),ROS_LOCALHOST_ONLY='1')
-    rclpy.init()
+    # The session owns cancellation. Keep discovery alive for the final snapshot.
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     probe=rclpy.create_node('operation_simulation_exclusivity_probe')
     until=time.monotonic()+2.
     while time.monotonic()<until:rclpy.spin_once(probe,timeout_sec=.1)
@@ -976,10 +1006,7 @@ def main():
                     result = run_ready_work()
                 manifest['launch_exit_code']=launch.poll()
                 # Flush the bounded pre-trigger cache before stopping sensors.
-                snapshot=flush_sensor_snapshot(probe)
-                (folder/'snapshot.json').write_text(json.dumps(snapshot,indent=2)+'\n')
-                manifest['snapshot_exit_code']=0 if snapshot['success'] else 1
-                if not snapshot['success']:manifest['missing'].append(snapshot['reason'])
+                snapshot=final_sensor_snapshot(folder, manifest, probe)
                 stop(bag)
                 bag=None
                 metadata=folder/'sensor_window/metadata.yaml'
@@ -996,20 +1023,10 @@ def main():
                         manifest['capture_complete']=False
                 if not manifest['capture_complete']:manifest['missing'].append('nonempty bounded sensor bag')
                 write()
-    except KeyboardInterrupt:
-        result = 130
-        manifest.setdefault('first_failure', dict(stage='session', code='CANCELLED'))
+    except (Exception, KeyboardInterrupt) as error:
+        result = 130 if isinstance(error, KeyboardInterrupt) else 1
+        record_session_abort(folder, manifest, error, bag, probe)
         write()
-    except Exception as error:
-        result=1
-        manifest['exception']=type(error).__name__+':'+str(error)
-        write()
-        if bag is not None and bag.poll() is None:
-            try:
-                manifest['exception_snapshot']=flush_sensor_snapshot(probe)
-            except Exception as capture_error:
-                manifest['exception_snapshot']=dict(success=False,reason=str(capture_error))
-            write()
     finally:
         stop(bag)
         # Recorder owns its native queries: finish a current<=3s read before

@@ -533,3 +533,41 @@ def test_motion_wait_bound_requires_explicit_simulation_truth(monkeypatch, flag,
     _, _, motion, _ = launch._motion_nodes({}, dict(robot_description='', robot_description_semantic='',
                                                    frame_scene_revision=0))
     assert motion['parameters'] == [dict(operation_exploration_uld_guard=True), *expected]
+
+
+@pytest.mark.parametrize('error', [KeyboardInterrupt(), RuntimeError('monitor stopped')])
+def test_abort_flushes_live_recorder_once_before_teardown(tmp_path, monkeypatch, error):
+    import json
+    from types import SimpleNamespace
+    runner = module('simulation')
+    calls = []
+    manifest = dict(missing=[], capture_complete=False, residuals_after=[])
+    bag = SimpleNamespace(poll=lambda: None)
+    probe = object()
+    monkeypatch.setattr(runner, 'flush_sensor_snapshot',
+                        lambda node: calls.append(node) or dict(success=True))
+    runner.record_session_abort(tmp_path, manifest, error, bag, probe)
+    assert calls == [probe]
+    assert json.loads((tmp_path/'snapshot.json').read_text()) == {'success': True}
+    assert manifest['snapshot_exit_code'] == 0
+    assert runner.final_result(manifest, 1, start=True, three_box=False) == (
+        ('CANCELLED', 130) if isinstance(error, KeyboardInterrupt) else ('INCOMPLETE', 1))
+
+
+@pytest.mark.parametrize('error', [KeyboardInterrupt(), TimeoutError('no reply')])
+def test_abort_during_final_snapshot_retains_failure_without_retry(tmp_path, monkeypatch, error):
+    import json
+    from types import SimpleNamespace
+    runner = module('simulation')
+    calls = []
+    manifest = dict(missing=[])
+    def interrupted(node):
+        calls.append(node)
+        raise error
+    monkeypatch.setattr(runner, 'flush_sensor_snapshot', interrupted)
+    with pytest.raises(type(error)):
+        runner.final_sensor_snapshot(tmp_path, manifest, 'probe')
+    runner.record_session_abort(tmp_path, manifest, error, SimpleNamespace(poll=lambda: None), 'probe')
+    assert calls == ['probe']
+    assert manifest['snapshot_exit_code'] == 1 and manifest['missing']
+    assert json.loads((tmp_path/'snapshot.json').read_text())['success'] is False

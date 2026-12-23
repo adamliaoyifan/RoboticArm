@@ -52,6 +52,18 @@ def skipped_failure_stages(stages):
     return failures
 
 
+def terminal_failure(stages):
+    """Do not use capture errors or an earlier, recovered attempt as the trigger."""
+    for row in reversed(stages):
+        if row.get('stage') == 'failure_stationary_capture':
+            continue
+        if row.get('outcome') == 'refused':
+            return row
+        if row.get('outcome') == 'running' or row.get('stage', '').endswith('safe_skip'):
+            break
+    return None
+
+
 class FailureSnapshots:
     """Flush the whole failure window after its post interval, at most once.
 
@@ -80,24 +92,28 @@ class FailureSnapshots:
     def _snapshot(self, phase, trigger_id=None):
         # An unacknowledged mutation is not retried. The final byte audit is
         # independent and a failed receipt remains a capture failure.
+        result = dict(success=False, reason='SNAPSHOT_INTERRUPTED')
         try:
             result = self.flush()
-        except Exception as error:
+        except (Exception, KeyboardInterrupt) as error:
             result = dict(success=False, reason=type(error).__name__+':'+str(error))
-        self.receipts.append(dict(phase=phase, trigger_id=trigger_id, **result))
-        self._save()
+            if isinstance(error, KeyboardInterrupt):
+                raise
+        finally:
+            self.receipts.append(dict(phase=phase, trigger_id=trigger_id, **result))
+            self._save()
 
     def poll(self):
         try:
             driver = read_json(self.run/'driver/manifest.json')
             stages = driver['stages']
             hold = next((r for r in stages if r.get('stage') == 'failure_stationary_capture'), None)
-            refused = [r for r in stages if r.get('outcome') == 'refused']
+            failure = terminal_failure(stages)
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             self.journal_read_errors += 1
             return
-        if self.trigger is None and hold is not None and refused:
-            self.trigger = refused[-1]
+        if self.trigger is None and hold is not None and failure is not None:
+            self.trigger = failure
             self._save()
         skip_failures = skipped_failure_stages(stages)
         if self.trigger is None and not skip_failures:
@@ -176,7 +192,6 @@ def audit_single_window(run, *, failure=None, bag_samples=None, clock_bracket=No
                 result.update(verdict='not_evaluated', reasons=['PRODUCT_DRIVER_NOT_STARTED'])
                 return result
         driver = read_json(run/'driver/manifest.json')
-        refused = [r for r in driver['stages'] if r.get('outcome') == 'refused']
         # A pre-pick refusal can be recovered within the authorized cycle.
         # Keep that attempt in the journal without requiring a terminal failure
         # window for a completed campaign. A failure hold contradicts success
@@ -186,16 +201,16 @@ def audit_single_window(run, *, failure=None, bag_samples=None, clock_bracket=No
                      ('FULL_CYCLE_PASS', 'TWO_BOX_PASS', 'THREE_BOX_PASS', 'BOX_LIMIT_REACHED')))
         held_failure = any(r.get('stage') == 'failure_stationary_capture'
                            for r in driver['stages'])
-        if failure is None and completed and refused and not held_failure:
-            result.update(verdict='not_evaluated', reasons=['RECOVERED_REFUSALS_ONLY'])
+        if failure is None and completed and not held_failure:
+            recovered = any(r.get('outcome') == 'refused' for r in driver['stages'])
+            result.update(verdict='not_evaluated', reasons=[
+                'RECOVERED_REFUSALS_ONLY' if recovered else 'NO_REFUSED_STAGE_REACHED'])
             return result
-        if failure is None and not refused:
-            if completed and not held_failure:
-                result.update(verdict='not_evaluated', reasons=['NO_REFUSED_STAGE_REACHED'])
-            else:
-                reasons.append('T2_FAILURE_STAGE_MISSING')
+        if failure is None:
+            failure = terminal_failure(driver['stages'])
+        if failure is None:
+            reasons.append('T2_FAILURE_STAGE_MISSING')
             return result
-        failure = refused[-1] if failure is None else failure
         result['failure_stage'] = failure
         before,after=(read_clock_brackets(run,[failure])[0]
                       if clock_bracket is None else clock_bracket)
@@ -230,13 +245,16 @@ def audit_single_window(run, *, failure=None, bag_samples=None, clock_bracket=No
                 reasons.append('T2_POST_WINDOW_SHORT:'+name)
             if gap > MAX_GAP_NS/1e9:
                 reasons.append('T2_WINDOW_GAP:'+name)
-        receipts = run/'failure_snapshots.json'
-        if receipts.is_file():
-            state = read_json(receipts)
-            if any(row.get('success') is not True for row in state['receipts']):
-                reasons.append('T2_SNAPSHOT_RPC_FAILED')
+        snapshots = run/'failure_snapshots.json'
+        receipts = read_json(snapshots)['receipts'] if snapshots.is_file() else []
+        if (run/'snapshot.json').is_file():
+            receipts.append(read_json(run/'snapshot.json'))
+        if 'exception_snapshot' in owner:
+            receipts.append(owner['exception_snapshot'])
+        if owner.get('snapshot_exit_code', 0) != 0 or any(row.get('success') is not True for row in receipts):
+            reasons.append('T2_SNAPSHOT_RPC_FAILED')
         result['verdict'] = 'PASS' if not reasons else 'INCOMPLETE'
-    except (OSError, EOFError, ValueError, KeyError, TypeError, AttributeError, sqlite3.Error) as error:
+    except (OSError, EOFError, ValueError, OverflowError, KeyError, TypeError, AttributeError, sqlite3.Error) as error:
         reasons.append('T2_INPUT_UNAVAILABLE:'+type(error).__name__+':'+str(error))
     return result
 
@@ -250,12 +268,19 @@ def audit_window(run):
         driver = read_json(run/'driver/manifest.json')
         stages = driver['stages']
         failures = skipped_failure_stages(stages)
+        if len(failures) != sum(row.get('stage','').endswith('safe_skip') for row in stages):
+            return dict(schema='failure-window-v2', verdict='INCOMPLETE', windows=[],
+                        reasons=['T2_FAILURE_STAGE_MISSING'])
         if not failures:
             return audit_single_window(run)
-        refused = [row for row in stages if row.get('outcome') == 'refused']
-        if any(row.get('stage') == 'failure_stationary_capture' for row in stages):
-            if refused and refused[-1] not in failures:
-                failures.append(refused[-1])
+        completed = (driver.get('capture_complete') is True
+                     and driver.get('outcome') == 'BOX_SEQUENCE_PROCESSED_WITH_SKIPS')
+        if not completed or any(row.get('stage') == 'failure_stationary_capture' for row in stages):
+            terminal = terminal_failure(stages)
+            if terminal is None:
+                return dict(schema='failure-window-v2', verdict='INCOMPLETE', windows=[],
+                            reasons=['T2_FAILURE_STAGE_MISSING'])
+            failures.append(terminal)
         samples=read_bag_samples(run)
         brackets=read_clock_brackets(run,failures)
         windows = [audit_single_window(run, failure=row,bag_samples=samples,clock_bracket=bracket)
@@ -265,7 +290,7 @@ def audit_window(run):
         return dict(schema='failure-window-v2', scope='each skipped and terminal failure',
             verdict='PASS' if all(w['verdict']=='PASS' for w in windows) else 'INCOMPLETE',
             reasons=reasons, windows=windows)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, EOFError, sqlite3.Error) as error:
+    except (OSError, ValueError, OverflowError, KeyError, TypeError, AttributeError, EOFError, sqlite3.Error) as error:
         if 'failures' in locals() and failures:
             return dict(schema='failure-window-v2',verdict='INCOMPLETE',windows=[],
                 reasons=['T2_INPUT_UNAVAILABLE:'+type(error).__name__+':'+str(error)])
