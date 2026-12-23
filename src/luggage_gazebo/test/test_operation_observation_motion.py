@@ -5,9 +5,11 @@ from types import SimpleNamespace
 import pytest
 from rclpy.serialization import serialize_message,deserialize_message
 from moveit_msgs.action import MoveGroup
-from moveit_msgs.msg import Constraints,JointConstraint,RobotTrajectory
+from moveit_msgs.msg import CollisionObject,Constraints,JointConstraint,MoveItErrorCodes,RobotTrajectory
 from trajectory_msgs.msg import JointTrajectoryPoint,MultiDOFJointTrajectoryPoint
 from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
+from luggage_planning.joint_operation.exploration_clearance import (
+    COVER_PADDING_M, covered_container_object)
 from luggage_sim_runtime.entry_survey import ObservationPlanInvalid
 from luggage_sim_runtime.operation_motion import execute_observation_goal
 from pickup_continuation_fixtures import case_archive
@@ -48,6 +50,13 @@ def motion_case(case_archive):
             if mode == 'executed_multi':
                 result.executed_trajectory.multi_dof_joint_trajectory.points = [MultiDOFJointTrajectoryPoint()]
         if mode=='execution':result.error_code.val=-4
+        if mode == 'start_collision':
+            result.error_code.val = MoveItErrorCodes.START_STATE_IN_COLLISION
+        if mode == 'planning_failed':
+            result.error_code.val = MoveItErrorCodes.PLANNING_FAILED
+        if mode == 'empty':
+            status = 4
+            result.error_code.val = MoveItErrorCodes.SUCCESS
         if mode=='partial':result.executed_trajectory.joint_trajectory.points=[JointTrajectoryPoint()]
         if mode=='multidof':result.executed_trajectory.multi_dof_joint_trajectory.points=[MultiDOFJointTrajectoryPoint()]
         if mode=='nonterminal':status=2
@@ -61,8 +70,8 @@ def motion_case(case_archive):
         calls=len(f.goals),remaining_modes=f.modes))
 
 
-def invoke(f):
-    try:return execute_observation_goal(f.host,f.goal,'observe_fixture',timeout=10.,clock=lambda:f.clock[0])
+def invoke(f, **options):
+    try:return execute_observation_goal(f.host,f.goal,'observe_fixture',timeout=10.,clock=lambda:f.clock[0],**options)
     except Exception as error:
         f.archive.save('motion_exception',dict(type=type(error).__name__,message=str(error)));raise
 
@@ -107,14 +116,19 @@ def test_execution_partial_uncertain_or_expired_observation_never_retries(motion
     assert len(f.goals)==1 and f.modes==['success']
 
 
-def test_expired_recording_cannot_dispatch_another_observation_candidate(motion_case):
-    f=motion_case;f.modes=['invalid','success'];normal=f.host.record
-    def record(name,value):
-        normal(name,value)
-        if name=='observation_planning_attempt.json':f.clock[0]=11.
-    f.host.record=record
-    with pytest.raises(TimeoutError,match='OBSERVE_PLANNING_DEADLINE'):invoke(f)
-    assert len(f.goals)==1
+@pytest.mark.parametrize('mode', ['invalid', 'start_collision'])
+def test_expired_recording_cannot_dispatch_another_observation_candidate(covered, mode):
+    covered.modes = [mode, 'success']
+
+    def record(name, data):
+        covered.record(name, data)
+        if name == 'observation_planning_attempt.json':
+            covered.clock[0] = 10.
+
+    covered.host.record = record
+    with pytest.raises(TimeoutError, match='OBSERVE_PLANNING_DEADLINE'):
+        invoke(covered, admitted_scene=covered.scene)
+    assert len(covered.goals) == 1 and not covered.checked
 
 
 @pytest.mark.skipif(not os.environ.get('OBSERVATION_RETURN_REPLAY_ROOT'),reason='explicit full-model recorded candidate gate')
@@ -192,6 +206,135 @@ def guarded(motion_case):
 def attempts(f):
     return [json.loads(data) for name, data in zip(f.records, f.raw)
             if name == 'observation_planning_attempt.json']
+
+
+@pytest.fixture
+def covered(guarded):
+    from test_startup_observation import observation_scene
+    f = guarded
+    f.scene = observation_scene()
+    f.admissions = []
+    f.host.static_world = SimpleNamespace(container_id='uld', admit=f.admissions.append)
+    f.host.uld_guard.paths = {'tool': 'path'}
+    f.host.uld_guard.arm = SimpleNamespace(tcp=lambda q, path: q)
+    f.gap = .001
+
+    def closest(poses):
+        assert poses == {'tool': tuple(range(6))}
+        return {'gap_m': f.gap}
+
+    f.host.uld_guard.mesh = SimpleNamespace(closest=closest)
+    return f
+
+
+@pytest.mark.parametrize('aperture', [False, True])
+def test_guarded_observe_preserves_scene_and_other_guards_on_fallback(
+        covered, tmp_path, monkeypatch, aperture):
+    from test_startup_observation import APERTURE_VIEW, setup_launch, unknown_interior_scene
+    from test_operation_sim_driver import driver_module
+
+    module = driver_module()
+    f = covered
+    host = f.host
+    host.launch = setup_launch(tmp_path)
+    host.extra_views, host.images, host.joint = {}, {}, f.scene.robot_state.joint_state
+    host.read_scene = lambda name: SimpleNamespace(scene=f.scene)
+    host.map_session = SimpleNamespace(validity=lambda **kw: SimpleNamespace(last_integrated_stamp_ns=1))
+    original = copy.deepcopy(f.scene)
+    expected = unknown_interior_scene(host.launch)
+    extra = copy.deepcopy(expected.world.collision_objects[0])
+    extra.id = 'pickup-guard'
+    expected.world.collision_objects.append(extra)
+    intents = []
+    monkeypatch.setattr(module.time, 'sleep', lambda _: None)
+    monkeypatch.setattr(module, 'aperture_joint_values',
+                        lambda *args, scene, **kw: intents.append(scene) or [0.]*6)
+    f.modes = ['start_collision', 'success', 'success']
+    module.OperationSimDriver.observe_pose(
+        host, APERTURE_VIEW if aperture else 'portal_observe_sim',
+        protect_unknown_interior=True, extra_collision_objects=(extra,))
+    assert f.admissions == [original] and f.admissions[0] is f.scene and f.scene == original
+    if aperture:
+        assert intents[0].world.collision_objects == [*original.world.collision_objects, extra]
+    first, retry, dispatch = f.goals
+    assert first.planning_options.plan_only and retry.planning_options.plan_only
+    assert first.request == retry.request and retry.request.num_planning_attempts == 1
+    assert retry.planning_options.planning_scene_diff == expected
+    expected.world.collision_objects.append(covered_container_object(original, 'uld'))
+    assert first.planning_options.planning_scene_diff == expected
+    assert f.checked == [dispatch.trajectory.joint_trajectory]
+    assert len(set(f.deadlines)) == 1
+    a, b = attempts(f)
+    assert a['uld_cover'] and a['uld_cover_fallback'] == 'START_STATE_IN_COLLISION'
+    assert not b['uld_cover'] and b['trajectory_quality']['accepted']
+
+
+@pytest.mark.parametrize('mode', ['invalid', 'planning_failed', 'empty'])
+def test_ambiguous_failure_can_drop_cover_at_positive_sub_padding_gap(covered, mode):
+    f = covered
+    f.modes = [mode, 'success', 'success']
+    assert invoke(f, admitted_scene=f.scene).status == 4
+    first, second = attempts(f)
+    assert first['start_uld_gap_m'] == f.gap
+    assert first['uld_cover_fallback'] == 'START_WITHIN_ULD_PADDING'
+    assert not second['uld_cover'] and f.checked == [f.goals[-1].trajectory.joint_trajectory]
+    assert f.deadlines == [10.]*3
+
+
+@pytest.mark.parametrize('gap', [0., COVER_PADDING_M, .15])
+def test_invalid_plan_outside_positive_padding_band_keeps_cover(covered, gap):
+    f = covered
+    f.gap = gap
+    f.modes = ['invalid', 'success', 'success']
+    assert invoke(f, admitted_scene=f.scene).status == 4
+    assert f.goals[0] == f.goals[1]
+    assert all(a['uld_cover'] and 'uld_cover_fallback' not in a for a in attempts(f))
+
+
+def test_fallback_shares_attempt_cap_quality_and_guard(covered):
+    f = covered
+    f.modes = ['start_collision', 'long', 'success', 'success']
+    f.host.uld_guard.check = lambda trajectory, *_: f.checked.append(trajectory) or False
+    with pytest.raises(ObservationPlanInvalid, match='ULD_PATH_COLLISION'):
+        invoke(f, admitted_scene=f.scene)
+    first, second, third = attempts(f)
+    assert first['uld_cover'] and not second['uld_cover'] and not third['uld_cover']
+    assert second['trajectory_quality']['reason'] == 'EXCESSIVE_DURATION'
+    assert len(f.checked) == 1 and len(f.goals) == 3 and f.modes == ['success']
+    assert all(g.planning_options.plan_only for g in f.goals)
+
+
+def test_one_attempt_cannot_borrow_a_fallback(covered):
+    covered.goal.request.num_planning_attempts = 1
+    covered.modes = ['start_collision', 'success']
+    with pytest.raises(RuntimeError, match='OBSERVE_MOVEIT'):
+        invoke(covered, admitted_scene=covered.scene)
+    assert len(covered.goals) == 1 and 'uld_cover_fallback' not in attempts(covered)[0]
+
+
+@pytest.mark.parametrize('mode', ['partial', 'multidof', 'execution', 'nonterminal', 'uncertain'])
+def test_cover_never_retries_unconfirmed_or_executed_plan(covered, mode):
+    covered.modes = [mode, 'success']
+    with pytest.raises((RuntimeError, TimeoutError)):
+        invoke(covered, admitted_scene=covered.scene)
+    assert len(covered.goals) == 1 and not covered.checked
+
+
+@pytest.mark.parametrize('mode', ['uncertain', 'execution'])
+def test_fallback_dispatch_failure_is_terminal(covered, mode):
+    covered.modes = ['start_collision', 'success', mode, 'success']
+    with pytest.raises((RuntimeError, TimeoutError)):
+        invoke(covered, admitted_scene=covered.scene)
+    assert len(covered.goals) == 3 and covered.modes == ['success']
+    assert covered.checked == [covered.goals[-1].trajectory.joint_trajectory]
+
+
+def test_uld_override_conflict_cannot_replace_another_guard(covered):
+    covered.goal.planning_options.planning_scene_diff.world.collision_objects = [
+        CollisionObject(id='uld')]
+    with pytest.raises(RuntimeError, match='NAMESPACE_ALREADY_OWNED'):
+        invoke(covered, admitted_scene=covered.scene)
+    assert not covered.goals
 
 
 def test_quality_retry_precedes_guard_and_preserves_offsets(guarded):

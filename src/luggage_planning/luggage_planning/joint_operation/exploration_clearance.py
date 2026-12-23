@@ -1,4 +1,5 @@
 """Private ULD envelope for unloaded view proposals only."""
+from copy import deepcopy
 from dataclasses import replace
 import hashlib
 
@@ -10,6 +11,7 @@ from .scene_admission import _mesh_vertices, _pose
 from .tool_arm_acm_policy import validate_tool_arm_acm
 
 CLEARANCE_M = .002
+COVER_PADDING_M = CLEARANCE_M + PENETRATION_TOLERANCE_M
 
 
 class ClearanceRefused(ValueError):
@@ -30,8 +32,7 @@ def _cover(triangles):
     rotations = Rotation.from_euler('x', [0., 45., -45.], degrees=True)
     points = triangles @ rotations.as_matrix()[:, None]
     low, high = points.min(axis=2), points.max(axis=2)
-    padding = CLEARANCE_M + PENETRATION_TOLERANCE_M
-    choice = np.prod(high-low+2*padding, axis=2).argmin(axis=0)
+    choice = np.prod(high-low+2*COVER_PADDING_M, axis=2).argmin(axis=0)
     for i, rotation in enumerate(rotations):
         bounds = np.hstack((low[i, choice == i], high[i, choice == i]))
         if not len(bounds):
@@ -42,25 +43,21 @@ def _cover(triangles):
         np.minimum.at(lower, index, bounds[:, :3])
         np.maximum.at(upper, index, bounds[:, 3:])
         centres = rotation.apply((upper+lower)/2)
-        for centre, size in zip(centres, upper-lower+2*padding):
+        for centre, size in zip(centres, upper-lower+2*COVER_PADDING_M):
             yield centre, size, rotation.as_quat()
 
 
-def proposal_snapshot(snapshot, container_id):
+def covered_container_object(scene, container_id):
+    """Copy the admitted ULD for a proposal. MoveIt ADD replaces the entire object."""
     from geometry_msgs.msg import Pose
-    from moveit_msgs.msg import PlanningScene
-    from rclpy.serialization import deserialize_message, serialize_message
     from shape_msgs.msg import SolidPrimitive
 
-    scene = deserialize_message(snapshot.scene_cdr, PlanningScene)
-    if scene.is_diff or scene.robot_state.is_diff or scene.robot_state.attached_collision_objects:
-        raise ValueError('FULL_UNLOADED_EXPLORATION_SCENE_REQUIRED')
     validate_tool_arm_acm(scene.allowed_collision_matrix)
     objects = [obj for obj in scene.world.collision_objects if obj.id == container_id]
     if len(objects) != 1:
         raise ValueError('EXPLORATION_ULD_REQUIRED')
-    obj = objects[0]
-    vertices, faces = _mesh_vertices(obj)
+    vertices, faces = _mesh_vertices(objects[0])
+    obj = deepcopy(objects[0])
     # Work in object coordinates so every primitive inherits the same pose,
     # object ID and ACM as the original mesh. Keep the mesh itself intact.
     pose = _pose(obj.pose)
@@ -72,6 +69,19 @@ def proposal_snapshot(snapshot, container_id):
         box.orientation.x, box.orientation.y, box.orientation.z, box.orientation.w = quat.tolist()
         obj.primitives.append(primitive)
         obj.primitive_poses.append(box)
+    return obj
+
+
+def proposal_snapshot(snapshot, container_id):
+    from moveit_msgs.msg import PlanningScene
+    from rclpy.serialization import deserialize_message, serialize_message
+
+    scene = deserialize_message(snapshot.scene_cdr, PlanningScene)
+    if scene.is_diff or scene.robot_state.is_diff or scene.robot_state.attached_collision_objects:
+        raise ValueError('FULL_UNLOADED_EXPLORATION_SCENE_REQUIRED')
+    covered = covered_container_object(scene, container_id)
+    scene.world.collision_objects = [
+        covered if obj.id == container_id else obj for obj in scene.world.collision_objects]
     data = serialize_message(scene)
     digest = hashlib.sha256(data).hexdigest()
     return replace(snapshot, scene_cdr=data, scene_content_hash=digest, proposal_scene_hash=digest)

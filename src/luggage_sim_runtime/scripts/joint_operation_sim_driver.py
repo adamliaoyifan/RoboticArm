@@ -541,23 +541,25 @@ class OperationSimDriver(Node):
     def observe_pose(self, name, *, require_uld_observation=True, protect_unknown_interior=False,
                      initialization=None, deadline=None, extra_collision_objects=(), planning_attempts=3,
                      startup=None):
-        if name == APERTURE_VIEW:
-            # Reuse the existing read before selecting an intent; no extra RPC.
-            before = self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
-            if extra_collision_objects:
-                if before is None:
-                    raise RuntimeError('CONTAINER_VIEW_FULL_SCENE_REQUIRED')
-                existing = {obj.id for obj in before.scene.world.collision_objects}
-                if any(obj.id in existing for obj in extra_collision_objects):
-                    raise RuntimeError('CONTAINER_VIEW_GUARD_NAMESPACE_ALREADY_OWNED')
-                before.scene.world.collision_objects.extend(copy.deepcopy(extra_collision_objects))
-            target={'values':aperture_joint_values(self,JOINTS, initialization=initialization,
-                scene=before.scene if before is not None else None, **({} if deadline is None else dict(deadline=deadline)))}
-        else:
+        if name != APERTURE_VIEW:
             target = site_view(self.launch, self.extra_views, name)
-            before = self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
+        before = self.read_scene('before_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
+        options = {}
         if getattr(self, 'uld_guard', None) is not None:
             self.static_world.admit(before.scene)
+            options['admitted_scene'] = before.scene
+        if name == APERTURE_VIEW:
+            intent_scene = before.scene if before is not None else None
+            if extra_collision_objects:
+                if intent_scene is None:
+                    raise RuntimeError('CONTAINER_VIEW_FULL_SCENE_REQUIRED')
+                existing = {obj.id for obj in intent_scene.world.collision_objects}
+                if any(obj.id in existing for obj in extra_collision_objects):
+                    raise RuntimeError('CONTAINER_VIEW_GUARD_NAMESPACE_ALREADY_OWNED')
+                intent_scene = copy.deepcopy(intent_scene)
+                intent_scene.world.collision_objects.extend(copy.deepcopy(extra_collision_objects))
+            target={'values':aperture_joint_values(self,JOINTS, initialization=initialization,
+                scene=intent_scene, **({} if deadline is None else dict(deadline=deadline)))}
         goal = MoveGroup.Goal()
         from luggage_sim_runtime.entry_survey import EntryViewContext
         goal.request.group_name='elfin_arm'
@@ -578,7 +580,9 @@ class OperationSimDriver(Node):
             diff.is_diff = True; diff.robot_state.is_diff = True
             diff.world.collision_objects.extend(copy.deepcopy(extra_collision_objects))
         observe_timeout_s = 300. if os.environ.get('ELFIN_SIM_PICKUP_TRUTH') == '1' else 90.
-        execute_observation_goal(self,goal,'observe_'+name,timeout=observe_timeout_s if deadline is None else max(0., min(observe_timeout_s, deadline-time.monotonic())))
+        if deadline is not None:
+            observe_timeout_s = max(0., min(observe_timeout_s, deadline-time.monotonic()))
+        execute_observation_goal(self, goal, 'observe_'+name, timeout=observe_timeout_s, **options)
         self.read_scene('after_observe_'+name, **({} if deadline is None else dict(deadline=deadline)))
         if startup is not None:
             joints = startup.qualify(self, name, JOINTS, target['values'], tolerance,
