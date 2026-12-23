@@ -1,6 +1,9 @@
 """Humble-only, process-isolated N4 capture from quantized LiDAR frames."""
 from dataclasses import asdict, dataclass
 import json
+import os
+import stat
+import tempfile
 from pathlib import Path
 import subprocess
 import time
@@ -80,7 +83,29 @@ def _bound_config(context):
     return cfg
 
 
-def _stage_inputs(out, frames):
+def _share_rays(store, destination, raw, sha):
+    store.mkdir(exist_ok=True)
+    if store.is_symlink():
+        raise ValueError('N4_INVALID_RAY_STORE')
+    blob = store / sha
+    if not blob.exists():
+        # Only a complete read-only inode can win publication across workers.
+        with tempfile.NamedTemporaryFile(dir=store) as tmp:
+            tmp.write(raw)
+            tmp.flush()
+            os.fchmod(tmp.fileno(), 0o444)
+            try:
+                os.link(tmp.name, blob)
+            except FileExistsError:
+                pass
+    info = blob.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_mode & 0o222
+            or info.st_size != len(raw) or blob.read_bytes() != raw):
+        raise ValueError('N4_RAY_STORE_MISMATCH')
+    os.link(blob, destination, follow_symlinks=False)
+
+
+def _stage_inputs(out, frames, ray_store):
     if len(frames) != 3:
         raise ValueError('N4_THREE_FRAMES_REQUIRED')
     rows = []
@@ -103,7 +128,10 @@ def _stage_inputs(out, frames):
         raw = xyz.astype('<i4', copy=False).tobytes() + terminals.tobytes()
         row = dict(stamp_ns=stamp, origin_container=origin.tolist(), points=len(xyz),
                    structure_terminals=int(terminals.sum()), rays_sha256=digest(raw))
-        (path / 'rays.bin').write_bytes(raw)
+        if ray_store is None:
+            (path / 'rays.bin').write_bytes(raw)
+        else:
+            _share_rays(ray_store, path / 'rays.bin', raw, row['rays_sha256'])
         (path / 'frame.json').write_bytes(canonical(row))
         rows.append(row)
     return rows
@@ -144,13 +172,13 @@ def _assemble(path, cfg, identity, scene_revision):
         evidence_sources=cells[size:])
 
 
-def capture_native(context: CaptureContext, frames, out: Path):
+def capture_native(context: CaptureContext, frames, out: Path, *, ray_store=None):
     """Persist three native O grids and return their validated snapshot identities."""
     out.mkdir(parents=True)
     result = dict(build_sha256=context.build_sha256, passed=False, stage='inputs', completed=0)
     try:
         cfg = _bound_config(context)
-        rows = _stage_inputs(out, tuple(frames))
+        rows = _stage_inputs(out, tuple(frames), ray_store)
         result['stage'] = 'integrate'
         command = list(map(str, (context.executable, context.geometry, context.config, out)))
         start = time.perf_counter()
@@ -169,9 +197,9 @@ def capture_native(context: CaptureContext, frames, out: Path):
         raise
 
 
-def capture(context: CaptureContext, frames, out: Path):
+def capture(context: CaptureContext, frames, out: Path, *, ray_store=None):
     """Yield three independent immutable snapshots of one incrementally observed world."""
-    updates = capture_native(context, frames, out)
+    updates = capture_native(context, frames, out, ray_store=ray_store)
     result = json.loads((out / 'result.json').read_bytes())
     result.update(passed=False, completed=0, stage='assemble')
     try:

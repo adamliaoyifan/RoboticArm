@@ -147,3 +147,53 @@ def test_native_capture_retains_repeatable_owner_grids(context, frames, tmp_path
             assert (step / filename).read_bytes() == (reset / str(i) / filename).read_bytes()
     result = json.loads((first / 'result.json').read_bytes())
     assert result['passed'] and result['stage'] == 'native' and result['completed'] == 3
+
+
+def test_observer_reuses_identical_input_across_independent_captures(context, frames, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    runs = [tmp_path / f'variant-{i}' for i in range(3)]
+    store = tmp_path / 'rays'
+    with ThreadPoolExecutor(3) as pool:
+        results = list(pool.map(lambda p: tuple(capture(context, frames, p, ray_store=store)), runs))
+    assert len({snapshots[-1].source.content_sha256 for snapshots in results}) == 1
+    rays = [p / '0/rays.bin' for p in runs]
+    assert all(f.samefile(rays[0]) for f in rays)
+    assert not (rays[0].stat().st_mode & 0o222)
+    assert not (runs[0] / '0/receipt.yaml').samefile(runs[1] / '0/receipt.yaml')
+    expected = rays[0].read_bytes()
+    rays[0].unlink()
+    assert rays[1].read_bytes() == expected
+    frames[0].points_um[0, 2] -= 10000
+    tuple(capture(context, frames, tmp_path/'different', ray_store=store))
+    assert not rays[1].samefile(tmp_path/'different/0/rays.bin')
+    assert rays[1].read_bytes() == expected
+    # A corrupted cache entry must never be passed to the native observer.
+    blob = store / sha256(expected).hexdigest()
+    blob.unlink()
+    blob.write_bytes(b'x' * len(expected))
+    blob.chmod(0o444)
+    frames[0].points_um[0, 2] += 10000
+    with pytest.raises(ValueError, match='N4_RAY_STORE_MISMATCH'):
+        tuple(capture(context, frames, tmp_path/'bad', ray_store=store))
+
+
+def test_episode_variants_share_only_the_raw_input(context, frames, tmp_path):
+    from research.packing_newton.episodes.reference import observe
+
+    arrays = {}
+    for i, f in enumerate(frames):
+        arrays.update({f't{i}': f.stamp_ns, f'o{i}': f.origin_container,
+                       f'p{i}': f.points_um, f's{i}': f.structure_terminal})
+    views = []
+    for generation in (1, 2):
+        path = tmp_path / str(generation) / 'returns.npz'
+        path.parent.mkdir()
+        np.savez(path, **arrays)
+        req = dict(returns=str(path), sha256=sha256(path.read_bytes()).hexdigest(),
+                   after_ns=0, dimensions=[], generation=generation)
+        result = observe(context, {}, req, None, ray_store=tmp_path/'.observer-rays')
+        assert result['view']['generation'] == generation
+        views.append(result['view']['map_sha256'])
+    assert views[0] == views[1]
+    assert (tmp_path/'1/observer/0/rays.bin').samefile(tmp_path/'2/observer/0/rays.bin')

@@ -147,7 +147,7 @@ with TemporaryDirectory() as tmp:
 def runner_hashes(root):
     return {name: digest(root / 'scripts' / name) for name in (
         'stop_sim.sh', 'production/run.sh', 'production/simulation.py', 'production/newton_clock.py',
-        'production/workspace_layout.py', 'production/simulation_receipt.py',
+        'production/runtime_metrics.py', 'production/workspace_layout.py', 'production/simulation_receipt.py',
         'production/simulation_causes.py', 'production/simulation_verdict.py',
         'production/accept_simulation.py', 'production/verify_live_decision.py',
         'production/chain_execution.py', 'production/chain_planes.py', 'production/chain_timing.py',

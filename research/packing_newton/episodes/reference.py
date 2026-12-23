@@ -37,7 +37,7 @@ def candidates(ranking, dimensions):
                 yield Transform((x, y, z + height), (0., 0., 0., 1.))
 
 
-def observe(context, scene, req, ranker):
+def observe(context, scene, req, ranker, *, ray_store=None):
     path = Path(req['returns'])
     if hashlib.sha256(path.read_bytes()).hexdigest() != req['sha256']:
         raise ValueError('RETURNS_DIGEST')
@@ -46,7 +46,7 @@ def observe(context, scene, req, ranker):
                   for i in range(3)]
     if frames[0].stamp_ns <= req['after_ns']:
         raise ValueError('STALE_OBSERVATION')
-    *_, snapshot = capture(context, frames, path.parent/'observer')
+    *_, snapshot = capture(context, frames, path.parent/'observer', ray_store=ray_store)
     source = snapshot.source
     if (source.last_integrated_stamp_ns != frames[-1].stamp_ns or source.observed_revision != 3
             or snapshot.volume.cargo_geometry_json):

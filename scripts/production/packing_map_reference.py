@@ -26,7 +26,7 @@ def _world(job):
     report = dict(action=action, passed=False, views=[], backend='installed uld_occ_observer')
     try:
         parent = None
-        snapshots = capture(context, frames, out / 'observer')
+        snapshots = capture(context, frames, out / 'observer', ray_store=out.parent / '.observer-rays')
         for tick, (name, frame, snapshot) in enumerate(zip(VIEWS, frames, snapshots, strict=True), 1):
             source = snapshot.source
             if source.epoch != '1' or source.observed_revision != tick:

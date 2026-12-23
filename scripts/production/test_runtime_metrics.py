@@ -157,3 +157,44 @@ def test_campaign_storage_does_not_revisit_closed_history(tmp_path):
     (tmp_path/'unexpected_writer').mkdir()
     with pytest.raises(ValueError, match='CONCURRENT_CAMPAIGN_WRITER'):
         meter.sample()
+
+
+def test_step_storage_budget_reports_limits_and_stops(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from runtime_metrics import StepStorage
+    monkeypatch.setattr('runtime_metrics.shutil.disk_usage', lambda p: SimpleNamespace(free=30*1024**3))
+    folder = tmp_path / 'run'
+    folder.mkdir()
+    (tmp_path/'closed').write_bytes(b'a'*100)
+    state = {}
+    meter = StepStorage(folder, state, case_bytes=20, campaign_bytes=115)
+    meter.check()
+    assert state['campaign_bytes'] == 100
+    (folder/'steps.jsonl').write_bytes(b'x'*16)
+    with pytest.raises(ValueError, match='CAMPAIGN_STORAGE_BUDGET_EXHAUSTED'):
+        meter.check()
+    assert state['run_bytes'] == 16 and state['campaign_bytes'] == 116
+    standalone = StepStorage(folder, {}, case_bytes=15, campaign_bytes=None)
+    with pytest.raises(ValueError, match='CAMPAIGN_STORAGE_BUDGET_EXHAUSTED'):
+        standalone.check()
+    monkeypatch.setattr('runtime_metrics.shutil.disk_usage', lambda p: SimpleNamespace(free=1))
+    with pytest.raises(ValueError, match='CAMPAIGN_STORAGE_BUDGET_EXHAUSTED'):
+        StepStorage(folder, {}, case_bytes=100, campaign_bytes=None).check()
+
+
+def test_step_storage_enforces_budget_during_backend_wait(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from runtime_metrics import StepStorage
+    monkeypatch.setattr('runtime_metrics.shutil.disk_usage', lambda p: SimpleNamespace(free=30*1024**3))
+    state = {}
+    meter = StepStorage(tmp_path, state, case_bytes=10, campaign_bytes=None)
+    meter.check()
+
+    class Backend:
+        def wait(self, timeout):
+            (tmp_path/'steps.jsonl').write_bytes(b'x'*11)
+            raise subprocess.TimeoutExpired('backend', timeout)
+
+    with pytest.raises(ValueError, match='CAMPAIGN_STORAGE_BUDGET_EXHAUSTED'):
+        meter.wait(Backend(), 60)
+    assert state['run_bytes'] == 11 and state['samples'] == 2

@@ -452,6 +452,9 @@ def test_step_engine_wall_budget(engine, monkeypatch, tmp_path):
             "--newton-cycle", "--newton-arm", "--newton-sensors", "both"]
     if engine == "newton":
         argv.append("--newton-reference")
+    monkeypatch.setattr(sys, "argv", argv + ["--case-disk-limit-gib", "9", "--campaign-disk-limit-gib", "21"])
+    args = runner.main()
+    assert (args.case_disk_limit_gib, args.campaign_disk_limit_gib) == (9, 21)
     config = dict(operation_prepare_budget_s=300, operation_execution_budget_s=600)
     for options, seconds in [([], 180), (["--start"], 900), (["--start", "--sim-pickup-truth"], 1800),
                              (["--start", "--driver-timeout-s", "2700"], 2700)]:

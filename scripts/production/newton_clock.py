@@ -9,6 +9,7 @@ import time
 import zlib
 
 from accept_simulation import check_startup, check_stream, read, require
+from runtime_metrics import StepStorage
 from simulation_receipt import adjudicate, begin_run, digest
 from simulation_verdict import mode_of
 from luggage_newton import inputs
@@ -28,13 +29,14 @@ def operation_budget(args, survey_receipt, config):
     return budget
 
 
-def supervise_operation(launch, folder, args, env, budget, survey, manifest, record):
+def supervise_operation(launch, folder, args, env, budget, survey, manifest, record, storage):
     from luggage_sim_runtime.driver_command import newton_driver_command
     from luggage_sim_runtime.startup_admission import run_after_controller_probe
     output = folder / 'operation'
     began = manifest['launch_monotonic_s']
     startup_deadline = began + budget.startup_s
     while not (output / 'arrival.json').is_file():
+        storage.poll()
         if launch.poll() is not None:
             raise RuntimeError('BACKEND_EXIT_BEFORE_READY')
         if time.monotonic() >= startup_deadline:
@@ -58,6 +60,7 @@ def supervise_operation(launch, folder, args, env, budget, survey, manifest, rec
 
         def check_steps():
             nonlocal last_size, last_change
+            storage.poll()
             if (folder/'failure.json').is_file():
                 raise RuntimeError('BACKEND_FAILURE')
             if 'ready_monotonic_s' not in row:
@@ -489,6 +492,11 @@ def run(root, args, residuals, finish):
                     release=inputs.RELEASE, capture_complete=False, replay_possible=False,
                     missing=[], outcome="NOT_EVALUATED")
 
+    manifest['evidence_owner'] = dict(workspace=str(root),
+        session=os.environ.get('CODEX_THREAD_ID'), agent=os.environ.get('ELFIN_EVIDENCE_AGENT'),
+        parent_task=os.environ.get('ELFIN_PARENT_TASK'))
+    manifest['storage'] = {}
+
     def record():
         pending = folder / "manifest.tmp"
         pending.write_text(json.dumps(manifest, indent=2))
@@ -508,6 +516,10 @@ def run(root, args, residuals, finish):
                 raise ValueError("matching Newton build receipt required")
             if installed_revision != revision or inputs.runner_hashes(root) != receipt.get('newton_runner'):
                 raise ValueError('NEWTON_RUNNER_MISMATCH')
+            case_limit = args.case_disk_limit_gib or (32 if args.box_count > 1 else 8)
+            storage = StepStorage(folder, manifest['storage'], case_bytes=case_limit*1024**3,
+                campaign_bytes=args.campaign_disk_limit_gib*1024**3 if args.campaign_disk_limit_gib else None)
+            storage.check()
             manifest['newton_assets_sha256'] = require_release(args.newton_assets, receipt.get('newton_assets_sha256'))
             bundle = inputs.bundle_root()
             if bundle is None:
@@ -576,18 +588,20 @@ def run(root, args, residuals, finish):
                 record()
                 if args.newton_sensors == 'both':
                     stage = 'operation'
-                    supervise_operation(launch, folder, args, env, budget, survey, manifest, record)
+                    supervise_operation(launch, folder, args, env, budget, survey, manifest, record, storage)
                     stage = 'backend_stop'
                     timeout = budget.graph_stop_s
                 else:
                     timeout = 600 if args.newton_cycle else 300
-                manifest['exit_code'] = launch.wait(timeout=timeout)
+                manifest['exit_code'] = storage.wait(launch, timeout)
+                storage.check()
         except KeyboardInterrupt:
             manifest.setdefault('first_failure', dict(stage=stage, code='CANCELLED',
                                                      monotonic_s=time.monotonic()))
         except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as exc:
             code = ('BACKEND_WALL_TIMEOUT' if isinstance(exc, subprocess.TimeoutExpired)
-                    else str(exc) if isinstance(exc, TimeoutError)
+                    else str(exc) if isinstance(exc, TimeoutError) or str(exc) in (
+                        'CAMPAIGN_STORAGE_BUDGET_EXHAUSTED', 'CONCURRENT_CAMPAIGN_WRITER')
                     else 'PREFLIGHT_REJECTED' if stage == 'preflight' else 'SESSION_ERROR')
             manifest.setdefault('first_failure', dict(stage=stage, code=code, detail=str(exc),
                                                      monotonic_s=time.monotonic()))

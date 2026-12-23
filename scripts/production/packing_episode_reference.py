@@ -69,7 +69,7 @@ def serve(args):
             try:
                 req = json.loads(line)
                 with contextlib.redirect_stdout(sys.stderr):
-                    result = observe(context, scene, req, ranker)
+                    result = observe(context, scene, req, ranker, ray_store=args.out/'.observer-rays')
                 print(json.dumps(result, allow_nan=False), flush=True)
             except Exception as error:
                 traceback.print_exc(file=sys.stderr)

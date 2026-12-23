@@ -104,6 +104,45 @@ def storage_state(used, campaign, free, *, run_limit, campaign_limit, reserve=20
     return 'continue'
 
 
+class StepStorage:
+    """Meter one step-driven run. A campaign cap includes the run's siblings."""
+
+    def __init__(self, folder, receipt, *, case_bytes, campaign_bytes):
+        self.folder = folder
+        self.receipt = receipt
+        self.campaign = CampaignStorage(folder) if campaign_bytes is not None else None
+        self.next_poll = 0.
+        receipt.update(case_limit_bytes=case_bytes, campaign_limit_bytes=campaign_bytes,
+                       reserve_bytes=20*1024**3, samples=0)
+
+    def poll(self):
+        if time.monotonic() >= self.next_poll:
+            self.check()
+
+    def check(self):
+        used, total = self.campaign.sample() if self.campaign else (tree_bytes(self.folder), None)
+        free = shutil.disk_usage(self.folder).free
+        row = self.receipt
+        row.update(run_bytes=used, campaign_bytes=total, free_bytes=free, samples=row['samples']+1)
+        state = storage_state(used, total or 0, free, run_limit=row['case_limit_bytes'],
+                              campaign_limit=row['campaign_limit_bytes'] or float('inf'),
+                              reserve=row['reserve_bytes'])
+        self.next_poll = time.monotonic() + 10.
+        if state == 'hard_limit':
+            raise ValueError('CAMPAIGN_STORAGE_BUDGET_EXHAUSTED')
+
+    def wait(self, launch, timeout):
+        deadline = time.monotonic() + timeout
+        while True:
+            remaining = deadline - time.monotonic()
+            try:
+                return launch.wait(timeout=min(10., max(0., remaining)))
+            except subprocess.TimeoutExpired:
+                if time.monotonic() >= deadline:
+                    raise
+                self.check()
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',required=True,type=Path)

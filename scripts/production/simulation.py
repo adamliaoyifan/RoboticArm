@@ -361,7 +361,8 @@ def main():
     parser.add_argument('--driver-timeout-s',type=float,
         help='Explicit campaign driver wall allowance; leaves per-request and readiness budgets unchanged')
     parser.add_argument('--case-disk-limit-gib',type=int,choices=range(1,129))
-    parser.add_argument('--campaign-disk-limit-gib',type=int,default=128,choices=range(1,385))
+    parser.add_argument('--campaign-disk-limit-gib',type=int,choices=range(1,385),
+        help='Include sibling runs in the storage budget. Gazebo defaults to 128 GiB. Step engines count siblings only when set.')
     parser.add_argument('--boundary-resource-stop',action='store_true')
     parser.add_argument('--min-support-ratio', type=float,
                         help='Minimum supported footprint [0.60, 1.00]. Omit to inherit the profile.')
@@ -437,6 +438,7 @@ def main():
                 or args.eval_declared_size):
             parser.error(f'{args.sim_engine} requires measured boxes without Kamino reference or entity checks')
         allowed = {'evidence', 'domain', 'profile_config', 'build_receipt', 'sim_engine',
+                   'case_disk_limit_gib', 'campaign_disk_limit_gib',
                    'newton_sensors', 'newton_assets', 'newton_clock_steps', 'newton_dt_ms', 'newton_cycle', 'newton_arm', 'newton_reference', 'newton_entities'}
         if args.newton_sensors:
             allowed.update(ratios)
@@ -770,7 +772,7 @@ def main():
                 '--output',str(folder/'metrics'),'--launch-pid',str(launch.pid),
                 '--run-root',str(folder),'--disk-limit-gib',
                 str(args.case_disk_limit_gib or (32 if args.box_count>1 else 8)),
-                '--campaign-disk-limit-gib',str(args.campaign_disk_limit_gib)]
+                '--campaign-disk-limit-gib',str(args.campaign_disk_limit_gib or 128)]
             if args.boundary_resource_stop:metrics_command.append('--boundary-resource-stop')
             manifest['metrics_command']=metrics_command
             write()
