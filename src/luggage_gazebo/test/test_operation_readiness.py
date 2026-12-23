@@ -88,6 +88,27 @@ def test_neither_half_ready_nor_missing_controllers_authorize_cycle(sample):
     assert now[0]==.5
 
 
+def test_controller_read_timeout_can_recover_without_new_readiness_budget():
+    now=[0.];calls=[]
+    def read():
+        calls.append(now[0])
+        if len(calls)==1:
+            raise TimeoutError('ready_controllers_TIMEOUT')
+        return states('active')
+    result=wait_active_controllers(read,deadline=1.,clock=lambda:now[0],
+        pause=lambda dt:now.__setitem__(0,now[0]+dt))
+    assert result.controller[1].state=='active' and calls==[0.,.2]
+
+
+def test_slow_controller_read_after_deadline_cannot_authorize_motion():
+    now=[0.]
+    def read():
+        now[0]=1.1
+        return states('active')
+    with pytest.raises(TimeoutError,match='CONTROLLERS_NOT_ACTIVE_BEFORE_READINESS_DEADLINE'):
+        wait_active_controllers(read,deadline=1.,clock=lambda:now[0],pause=lambda dt:None)
+
+
 def observation(stamp=1, valid=True, height=True, source=1):
     header=SimpleNamespace(stamp=stamp,frame_id='world')
     domain=SimpleNamespace(valid=valid,box_id='measured',header=header)

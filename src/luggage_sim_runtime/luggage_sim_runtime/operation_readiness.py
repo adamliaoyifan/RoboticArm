@@ -42,9 +42,13 @@ def wait_active_controllers(read, *, deadline, clock=time.monotonic, pause=time.
     from luggage_sim_runtime.controller_probe import REQUIRED_CONTROLLERS
     required=set(REQUIRED_CONTROLLERS)
     while clock()<deadline:
-        controllers=read()
-        active={controller.name for controller in controllers.controller if controller.state=='active'}
-        if required.issubset(active):return controllers
+        try:
+            controllers=read()
+        except TimeoutError:
+            controllers=None
+        if controllers is not None and clock()<deadline:
+            active={controller.name for controller in controllers.controller if controller.state=='active'}
+            if required.issubset(active):return controllers
         pause(min(.2,max(0.,deadline-clock())))
     raise TimeoutError('CONTROLLERS_NOT_ACTIVE_BEFORE_READINESS_DEADLINE')
 

@@ -521,8 +521,11 @@ class OperationSimDriver(Node):
                     '/validate_route_v2','/luggage/evaluate_directed_suction_v2',
                     '/luggage/retain_suction_observation_v2','/vacuum/command_v2'}
         self.wait(lambda:required.issubset(dict(self.get_service_names_and_types())),10.,'NATIVE_OR_OBSERVATION_PORT_NOT_READY')
-        wait_active_controllers(lambda:self.call(self.controllers,ListControllers.Request(),'ready_controllers'),
-                                deadline=time.monotonic()+45.)
+        controllers_deadline = time.monotonic() + 45.
+        wait_active_controllers(
+            lambda: self.call(self.controllers, ListControllers.Request(), 'ready_controllers',
+                              timeout=2., deadline=controllers_deadline),
+            deadline=controllers_deadline)
         if not set(JOINTS).issubset(self.joint.name):raise RuntimeError('SIX_JOINTS_MISSING')
         for name,msg in self.images.items():self.record('ready_'+name,msg)
         self.record('ready_joints',self.joint)
