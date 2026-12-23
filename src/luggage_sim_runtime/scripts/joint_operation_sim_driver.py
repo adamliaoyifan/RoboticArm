@@ -67,6 +67,19 @@ from luggage_planning.joint_operation import cycle
 from luggage_sim_runtime.acquisition_capture import AcquisitionCapture, SELECTED_INPUT_TOPICS
 
 
+class DriverInterrupted(KeyboardInterrupt):
+    """Bypass recoverable operation errors and retain the signal time across cancellation."""
+    def __init__(self, signum):
+        self.monotonic_s = time.monotonic()
+        super().__init__(signal.Signals(signum).name)
+
+
+def interrupt_driver(signum, frame):
+    # A subsequent SIGTERM is the supervisor's hard escalation.
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    raise DriverInterrupted(signum)
+
+
 def load_diagnostic_views(path, launch):
     """Explicit offline-generated observation goals, bound to this exact cell.
 
@@ -350,13 +363,15 @@ class OperationSimDriver(Node):
             # A late lease-release callback may append evidence after the
             # terminal result. Keep that result when refreshing the index.
             self._final_status={**getattr(self,'_final_status',{}),**result}
-            (self.folder/'manifest.json').write_text(json.dumps(dict(records=self.records,
+            pending = self.folder/'manifest.pending'
+            pending.write_text(json.dumps(dict(records=self.records,
                 stages=self.stages,completed_boxes=self.completed_boxes,
                 cycles=getattr(self,'cycles',[]),
                 size_source='simulation_truth' if getattr(self,'truth_pickup',False) else
                     INPUT_SOURCE if getattr(self,'declared_size',None) is not None else 'measured',
                 diagnostic_skip_control=getattr(self.args,'safe_skip_control',None) if hasattr(self,'args') else None,
                 arrival_ledger=self.box_ledger.report() if hasattr(self,'box_ledger') else None, **self._final_status),indent=2)+'\n')
+            pending.replace(self.folder/'manifest.json')
 
     def wait(self, predicate, timeout, reason):
         deadline = time.monotonic()+timeout
@@ -413,10 +428,16 @@ class OperationSimDriver(Node):
             wait = timeout if deadline is None else min(timeout,max(0.,deadline-time.monotonic()))
             if wait<=0:raise TimeoutError(name+'_RESULT_TIMEOUT')
             wrapped = self.future(handle.get_result_async(),wait,name+'_RESULT_TIMEOUT')
-        except (TimeoutError, KeyboardInterrupt):
-            self.future(handle.cancel_goal_async(),5.,name+'_CANCEL_TIMEOUT')
-            terminal = self.future(handle.get_result_async(),5.,name+'_CANCEL_TERMINAL_TIMEOUT')
-            self.record(name+'_cancel_terminal',terminal)
+        except (TimeoutError, KeyboardInterrupt) as error:
+            try:
+                self.future(handle.cancel_goal_async(),5.,name+'_CANCEL_TIMEOUT')
+                terminal = self.future(handle.get_result_async(),5.,name+'_CANCEL_TERMINAL_TIMEOUT')
+                self.record(name+'_cancel_terminal',terminal)
+            except Exception as cancel_error:
+                if isinstance(error, KeyboardInterrupt):
+                    # A cancellation fault must not turn a stop into a safe-skip attempt.
+                    raise error from cancel_error
+                raise
             raise
         result_file = self.record(name+'_result',wrapped)
         if name.startswith('execute'):
@@ -460,8 +481,10 @@ class OperationSimDriver(Node):
     def stage(self, name, function, *, result_failure=None):
         began = time.monotonic()
         row = dict(stage=name,begin=began,outcome='running')
-        self.stages.append(row);self.flush()
+        self.stages.append(row)
+        interrupted = None
         try:
+            self.flush()
             value = function()
             # Semantic refusal must be journaled at the action boundary, but
             # returned to the cycle owner so safe pre-pick recovery can run.
@@ -469,11 +492,13 @@ class OperationSimDriver(Node):
             row['outcome']='refused' if failure else 'pass'
             if failure:row['reason']=failure
             return value
-        except Exception as error:
+        except (Exception, KeyboardInterrupt, SystemExit) as error:
+            if isinstance(error, DriverInterrupted):
+                interrupted = error.monotonic_s
             row.update(outcome='refused',reason=type(error).__name__+':'+str(error))
             raise
         finally:
-            row['elapsed_s']=time.monotonic()-began
+            row['elapsed_s']=(interrupted if interrupted is not None else time.monotonic())-began
             self.flush()
 
     def readiness(self):
@@ -627,6 +652,7 @@ class OperationSimDriver(Node):
         from luggage_sim_runtime.operation_skip import SkippedCycle,loaded_receipt,skipped_receipt,record_receipt,fault_receipt
         self.box_ledger=BoxLedger()
         current_cycle = None
+        began = time.monotonic()
         try:
             self.stage('readiness',self.readiness)
             if not self.args.start:
@@ -738,12 +764,22 @@ class OperationSimDriver(Node):
             self.flush(outcome=outcome_name,capture_complete=True,replay_possible=True,
                        stop_classification='experiment_limit' if box_count>1 else 'requested_cycle_complete')
             return 0
-        except Exception as error:
+        except (Exception, KeyboardInterrupt, SystemExit) as error:
+            reason = type(error).__name__+':'+str(error)
+            # Some checks (e.g. spawn response validation) fail between stages.
+            # Record that live exception without relabelling a completed RPC.
+            stages = getattr(self, 'stages', [])
+            if not stages or stages[-1]['outcome'] != 'refused':
+                observed = error.monotonic_s if isinstance(error, DriverInterrupted) else time.monotonic()
+                stages.append(dict(stage='driver_exception', begin=began, elapsed_s=observed-began,
+                                   outcome='refused', reason=reason))
+            # Recovery diagnostics can block or fail during supervisor teardown.
+            self.flush(outcome='INCOMPLETE',reason=reason,capture_complete=False,replay_possible=False)
             if current_cycle is not None:
-                transition(self, cycle.Cancelled(type(error).__name__+':'+str(error)))
+                transition(self, cycle.Cancelled(reason))
             if current_cycle is not None and current_cycle['status'] == 'running':
                 current_cycle.update(status='failed', end=time.monotonic(),
-                    task_id=self.pickup_task_id, reason=type(error).__name__+':'+str(error))
+                    task_id=self.pickup_task_id, reason=reason)
                 fault_receipt(self,current_cycle,current_cycle['reason'])
                 self.flush()
             elif current_cycle is not None and current_cycle['status']=='skipped':
@@ -776,7 +812,7 @@ class OperationSimDriver(Node):
             if self.domain is not None:self.record('failure_top_domain',self.domain)
             for name,msg in self.images.items():self.record('failure_'+name,msg)
             if self.joint is not None:self.record('failure_joints',self.joint)
-            self.flush(outcome='INCOMPLETE',reason=type(error).__name__+':'+str(error),
+            self.flush(outcome='INCOMPLETE',reason=reason,
                        stop_classification=failure_classification(str(error)),
                        capture_complete=not capture_errors,replay_possible=not capture_errors,
                        failure_post_capture=post_capture,
@@ -842,7 +878,8 @@ def main():
         parser.error("three-box requires failure hold and uses bounded per-box exploration capture")
     from rclpy.signals import SignalHandlerOptions
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
-    signal.signal(signal.SIGINT, signal.default_int_handler)
+    signal.signal(signal.SIGINT, interrupt_driver)
+    signal.signal(signal.SIGTERM, interrupt_driver)
     node = OperationSimDriver(args)
     executor = MultiThreadedExecutor(num_threads=4);executor.add_node(node)
     thread = threading.Thread(target=executor.spin,daemon=True);thread.start()

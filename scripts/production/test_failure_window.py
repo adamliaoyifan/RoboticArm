@@ -28,6 +28,8 @@ def fixture_window(run, damage='healthy'):
         if damage=='topic' and i==0:continue
         db.execute('insert into topics values(?,?)',(i,name))
         times=list(range(89_000_000_000,107_000_000_000,100_000_000))
+        if damage=='boundary':
+            times=list(range(90_000_000_000,106_000_000_000,1_000_000_000))+[105_020_000_000]
         if damage=='pre':times=[t for t in times if t>=92_000_000_000]
         if damage=='post':times=[t for t in times if t<=104_000_000_000]
         if damage=='gap':times=[t for t in times if not 101_000_000_000<t<104_000_000_000]
@@ -38,7 +40,7 @@ def fixture_window(run, damage='healthy'):
 
 
 @pytest.mark.parametrize('damage,reason',[
-    ('healthy',None),('pre','T2_PRE_WINDOW_SHORT'),('post','T2_POST_WINDOW_SHORT'),
+    ('healthy',None),('boundary',None),('pre','T2_PRE_WINDOW_SHORT'),('post','T2_POST_WINDOW_SHORT'),
     ('gap','T2_WINDOW_GAP'),('topic','T2_TOPIC_MISSING'),('bracket','T2_FAILURE_CLOCK_BRACKET_MISSING'),
     ('malformed','T2_INPUT_UNAVAILABLE'),
 ])
@@ -51,6 +53,12 @@ def test_official_window_cli_uses_each_high_rate_topic(tmp_path,damage,reason):
     assert p.returncode==(0 if reason is None else 1),p.stderr
     assert report['verdict']==('PASS' if reason is None else 'INCOMPLETE')
     if reason:assert any(r.startswith(reason) for r in report['reasons'])
+    if damage == 'boundary':
+        assert set(report['topics']) == set(REQUIRED_TOPICS)
+        for topic in report['topics'].values():
+            assert topic['pre_failure_lower_bound_s'] == 10
+            assert topic['post_failure_lower_bound_s'] == 5
+            assert topic['maximum_window_gap_s'] == 1
 
 
 @pytest.mark.parametrize('rpc_ok',[True,False])
@@ -247,3 +255,100 @@ def test_completed_skips_audit_every_window_not_only_last_refusal(tmp_path, seco
     assert result['verdict']==('PASS' if second_clock==101 else 'INCOMPLETE')
     if second_clock==105:
         assert any('T2_POST_WINDOW_SHORT' in reason for reason in result['reasons'])
+
+
+def terminal_fixture(run, case):
+    failed = fixture_window(run)
+    retry = dict(stage='box1_execute_retry_1', outcome='refused', begin=100., elapsed_s=1.)
+    hold = dict(stage='failure_stationary_capture', outcome='pass', begin=101., elapsed_s=5.)
+    skip = dict(stage='box1_safe_skip', outcome='pass')
+    second = dict(retry, stage='box2_prepare')
+    cases = {
+        'consecutive': [dict(failed, stage='entry_survey_view', begin=70.), failed, retry, hold],
+        'skip_terminal': [failed, skip, second, hold],
+        'skip_no_hold': [failed, skip, second],
+        'skip_running': [failed, skip, dict(second, outcome='running')],
+        'missing_skip': [skip, second, hold],
+        'retry_running': [failed, dict(retry, outcome='running')],
+        'hold_only': [dict(hold, outcome='refused')],
+        'failed_hold': [failed, dict(hold, outcome='refused')],
+        'missing': [dict(failed, outcome='running')],
+    }
+    (run/'driver/manifest.json').write_text(json.dumps(dict(
+        outcome='INCOMPLETE', stages=cases.get(case, [failed, hold]))))
+    if case in ('consecutive', 'skip_terminal', 'failed_hold', 'hold_only', 'retry_running', 'skip_running'):
+        with gzip.open(run/'metrics/trace.jsonl.gz', 'at') as stream:
+            for end in (101, 106):
+                for offset in (-10_000_000, 10_000_000):
+                    stamp = end*10**9 + offset
+                    stream.write(json.dumps(dict(kind='joints', monotonic_ns=stamp, stamp_ns=stamp))+'\n')
+    if case in ('backward', 'jump', 'host_gap'):
+        with gzip.open(run/'metrics/trace.jsonl.gz', 'wt') as stream:
+            for host, stamp in [(99_990_000_000, 100_000_000_000),
+                    (101_000_000_000 if case=='host_gap' else 100_010_000_000,
+                     {'backward':99, 'jump':102, 'host_gap':100}[case]*10**9)]:
+                stream.write(json.dumps(dict(kind='joints', monotonic_ns=host, stamp_ns=stamp))+'\n')
+    if case == 'rpc':
+        (run/'failure_snapshots.json').write_text(json.dumps(dict(receipts=[dict(success=False)])))
+    if case == 'final_rpc':
+        (run/'snapshot.json').write_text(json.dumps(dict(success=False, reason='SNAPSHOT_RESPONSE_TIMEOUT')))
+    if case == 'abort_rpc':
+        (run/'manifest.json').write_text(json.dumps(dict(stages=[dict(stage='driver')],
+            exception_snapshot=dict(success=False, reason='no reply'))))
+
+
+@pytest.mark.parametrize('case,reason', [
+    ('consecutive', None), ('skip_terminal', None), ('failed_hold', None),
+    ('skip_no_hold', '1:T2_FAILURE_CLOCK_BRACKET_MISSING'),
+    ('skip_running', 'T2_FAILURE_STAGE_MISSING'), ('retry_running', 'T2_FAILURE_STAGE_MISSING'),
+    ('missing_skip', 'T2_FAILURE_STAGE_MISSING'),
+    ('hold_only', 'T2_FAILURE_STAGE_MISSING'), ('missing', 'T2_FAILURE_STAGE_MISSING'),
+    ('backward', 'T2_FAILURE_CLOCK_BRACKET_INVALID'), ('jump', 'T2_FAILURE_CLOCK_BRACKET_INVALID'),
+    ('host_gap', 'T2_FAILURE_CLOCK_BRACKET_INVALID'), ('rpc', 'T2_SNAPSHOT_RPC_FAILED'),
+    ('final_rpc', 'T2_SNAPSHOT_RPC_FAILED'), ('abort_rpc', 'T2_SNAPSHOT_RPC_FAILED'),
+])
+def test_terminal_failure_cli(tmp_path, case, reason):
+    run = tmp_path/'run'
+    terminal_fixture(run, case)
+    output = tmp_path/'audit.json'
+    process = subprocess.run([sys.executable, str(Path(__file__).with_name('failure_window.py')),
+        '--run', str(run/'manifest.json'), '--output', str(output)], capture_output=True, text=True, timeout=10)
+    assert process.returncode == (1 if reason else 0), process.stdout + process.stderr
+    report = json.loads(output.read_text())
+    assert report['verdict'] == ('INCOMPLETE' if reason else 'PASS')
+    if reason:
+        assert any(item.endswith(reason) for item in report['reasons'])
+    if case in ('skip_terminal', 'skip_no_hold'):
+        assert report['schema'] == 'failure-window-v2'
+        assert [w['failure_stage']['stage'] for w in report['windows']] == ['box1_prepare','box2_prepare']
+    if case in ('consecutive', 'failed_hold', 'hold_only'):
+        collector = FailureSnapshots(run, lambda: pytest.fail('no post clock'))
+        collector.poll()
+        assert collector.trigger == report.get('failure_stage')
+        if case != 'hold_only':
+            expected = 'box1_execute_retry_1' if case == 'consecutive' else 'box1_prepare'
+            assert collector.trigger['stage'] == expected
+
+
+def test_interrupted_post_rpc_is_durable_and_never_retried(tmp_path):
+    run = tmp_path/'run'
+    terminal_fixture(run, 'consecutive')
+    calls = []
+    def flush():
+        calls.append('post')
+        raise KeyboardInterrupt
+    collector = FailureSnapshots(run, flush)
+    clock = run/'metrics/health.json'
+    clock.write_text(json.dumps(dict(last_sim_ns=102_000_000_000)))
+    collector.poll()
+    clock.write_text(json.dumps(dict(last_sim_ns=108_000_000_000)))
+    with pytest.raises(KeyboardInterrupt):
+        collector.poll()
+    collector.poll()
+    assert calls == ['post']
+    assert json.loads((run/'failure_snapshots.json').read_text())['receipts'][0]['success'] is False
+    result = subprocess.run([sys.executable, str(Path(__file__).with_name('failure_window.py')),
+        '--run', str(run/'manifest.json'), '--output', str(tmp_path/'audit.json')],
+        capture_output=True, text=True, timeout=10)
+    assert result.returncode == 1
+    assert json.loads(result.stdout)['reasons'] == ['T2_SNAPSHOT_RPC_FAILED']
