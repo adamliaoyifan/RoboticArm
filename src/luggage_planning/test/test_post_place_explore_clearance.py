@@ -264,3 +264,229 @@ def test_optimization_cannot_swallow_identity_failure(case):
     with pytest.raises(ValueError, match='ULD_MODEL_MISMATCH'):
         explorer.move(case.leg, ('span',))
     assert not case.sent
+
+
+@pytest.fixture
+def winding(case, monkeypatch):
+    from luggage_planning.joint_operation import post_place_explore as explore
+    from luggage_planning.joint_operation.connection import constraint_span
+
+    explorer = case.explorer
+    ports = explorer.ports
+    ports.model.urdf = NS(joints={j: dict(lower=-6.28, upper=6.28) for j in OPERATION_JOINTS})
+    ports.static_world = NS(container_id='uld')
+    ports.revision = 'scene'
+    ports.joints = lambda: NS(stamp_ns=1)
+    explorer.velocity_scale, explorer.acceleration_scale = .2, .1
+    case.proposal = NS(scene_cdr=b'enlarged')
+    case.calls = []
+    case.start, case.goal = (0.,)*6, (.1,)*6
+    case.rows = (case.start, (5.8,) + (0.,)*5, case.goal)
+    case.retry_rows = (case.start, case.goal)
+    case.failure = None
+
+    def proposal(snapshot, container):
+        assert snapshot is ports.snapshot and container == 'uld'
+        return case.proposal
+
+    def connect(snapshot, start, goal, *, request_id, deadline, cancelled, path_constraints):
+        assert snapshot is case.proposal and (start, goal) == (case.start, case.goal)
+        assert deadline == ports.deadline and cancelled is ports.cancelled
+        case.calls.append((request_id, path_constraints))
+        if path_constraints is not None and case.failure:
+            return NS(success=False, reason=case.failure)
+        rows = case.rows if path_constraints is None else case.retry_rows
+        return NS(success=True, positions=rows,
+                  constraint_spans=(constraint_span(start, goal, path_constraints),))
+
+    monkeypatch.setattr(explore, 'proposal_snapshot', proposal)
+    explorer.connection = NS(connect=connect)
+    case.run = lambda: explorer.move(*explorer._connect(case.proposal, case.start, case.goal, 'view'))
+    return case
+
+
+def test_corridor_targets_only_excessive_short_spans_and_clamps_to_urdf(winding):
+    from luggage_planning.joint_operation.post_place_explore import _winding_corridor
+    from luggage_planning.joint_operation.trajectory_quality import EXPLORE_QUALITY_LIMITS
+
+    # J2 winds but has a large raw span. J3 moves directly, J4 ends on
+    # its limit. Only J1 and the reverse-direction J6 need a corridor.
+    rows = [(-6.2, -3., 0., 6.1, 0., 6.2), (0., 3., .1, 0., 0., 0.),
+            (-6.1, 3., .2, 6.28, 0., 6.1)]
+    leg = replace(winding.leg, knots=tuple(
+        replace(winding.leg.knots[0], positions=q, time_from_start_ns=i*10**9)
+        for i, q in enumerate(rows)))
+    constraints = _winding_corridor(leg, winding.explorer.ports.model.urdf)
+    first, last = constraints.joint_constraints
+    assert (first.joint_name, last.joint_name) == (OPERATION_JOINTS[0], OPERATION_JOINTS[-1])
+    assert first.position - first.tolerance_below == pytest.approx(-6.28)
+    assert last.position + last.tolerance_above == pytest.approx(6.28)
+    for c, j in ((first, 0), (last, 5)):
+        assert c.weight == 1.
+        assert c.tolerance_above + c.tolerance_below <= EXPLORE_QUALITY_LIMITS.max_joint_step_rad / 4
+        for q in (rows[0], rows[-1]):
+            assert c.position - c.tolerance_below < q[j] < c.position + c.tolerance_above
+
+
+@pytest.mark.parametrize('angles,reason', [
+    ((5.8,), 'STEP'), ((3., 6.1, 3.), 'EXCURSION'), ((4.,), 'TRAVEL')])
+def test_winding_retry_retains_constraint_and_repeats_both_certificates(winding, angles, reason):
+    from moveit_msgs.msg import Constraints
+    from luggage_planning.trajectory_postprocess.operation import span_indices
+
+    case = winding
+    # Give the excursion a corner so timing retains the intermediate knots.
+    case.rows = (case.start, *((a, .1) + (0.,)*4 for a in angles), case.goal)
+    optimized = []
+
+    def improve(leg, certificates, spans, **kwargs):
+        _, (cdr,) = span_indices(leg, spans)
+        optimized.append(deserialize_message(cdr, Constraints))
+        return NS(reason='NO_NET_GAIN', adopted=False, trajectory=leg,
+                  certificate=certificates, elapsed_s=.1)
+
+    case.explorer.postprocessor = NS(improve=improve, budget=NS(remaining_s=4.))
+    case.outcomes.append(MotionOutcome(True, True, True, 'ok'))
+    assert case.run()
+    assert case.calls[0] == ('view', None)
+    assert len(case.calls) == 2
+    request_id, constraints = case.calls[1]
+    assert request_id == 'view:corridor'
+    assert optimized == [Constraints(), constraints]
+    c, = constraints.joint_constraints
+    assert c.joint_name == OPERATION_JOINTS[0]
+    assert c.position-c.tolerance_below < 0. < .1 < c.position+c.tolerance_above
+    receipt, = [r for r in case.records if 'bounds_rad' in r]
+    assert receipt['reason'] == 'EXPLORATION_EXCESSIVE_JOINT_' + reason
+    assert receipt['bounds_rad'] == {c.joint_name: [c.position-c.tolerance_below, c.position+c.tolerance_above]}
+    for checks in (case.proofs, case.native):
+        assert [s.scene_cdr for s, _ in checks] == [b'pin', b'pin']
+    assert case.sent == [case.native[-1][1]]
+    assert case.sent[0].trajectory_request_id == request_id
+
+
+@pytest.mark.parametrize('failure', [None, 'PATH_CONSTRAINT', 'DEADLINE', 'NO_CONNECTION', 'STATE_CHECK_CAP'])
+def test_winding_retry_stops_after_one_refusal(winding, failure):
+    winding.failure = failure
+    # A different joint winds on the recovery. No second corridor is allowed.
+    winding.retry_rows = (winding.start, (0., 4.) + (0.,)*4, winding.goal)
+    assert not winding.run()
+    assert len(winding.calls) == 2 and not winding.sent
+    assert winding.records[-1]['reason'] == (failure or 'EXPLORATION_EXCESSIVE_JOINT_TRAVEL')
+
+
+@pytest.mark.parametrize('refusal', ['clearance', 'native', 'identity'])
+def test_winding_retry_never_reuses_a_certificate(winding, monkeypatch, refusal):
+    case = winding
+    explorer = case.explorer
+    if refusal == 'clearance':
+        prove = explorer.motion.exploration_guard.prove
+
+        def guard(*args, **kw):
+            if case.proofs:
+                raise ClearanceRefused(.001)
+            return prove(*args, **kw)
+
+        explorer.motion.exploration_guard.prove = guard
+        assert not case.run()
+        assert case.records[-1]['minimum_m'] == .001
+        assert len(case.native) == 1
+    elif refusal == 'native':
+        monkeypatch.setattr(certification, '_valid_response',
+                            lambda *args: 'CERTIFICATION_IDENTITY_MISMATCH' if len(case.native) == 2 else '')
+        with pytest.raises(ValueError, match='CERTIFICATION_IDENTITY_MISMATCH'):
+            case.run()
+    else:
+        case.failure = 'CONNECTION_IDENTITY_MISMATCH'
+        with pytest.raises(ValueError, match=case.failure):
+            case.run()
+    assert len(case.calls) == 2 and not case.sent
+
+
+@pytest.mark.parametrize('stop', ['expired', 'cancelled', 'insufficient'])
+def test_corridor_respects_original_operation_deadline(winding, monkeypatch, stop):
+    import luggage_planning.joint_operation.post_place_explore as module
+    case = winding
+    ports = case.explorer.ports
+    now = [0.]
+    ports.deadline = 300.
+    ports.cancelled = lambda: stop == 'cancelled' and bool(case.native)
+    monkeypatch.setattr(module.time, 'monotonic', lambda: now[0])
+    certify = case.explorer.certify
+
+    def after_certificate(*args):
+        now[0] = 300. if stop == 'expired' else 299.99
+        return certify(*args)
+
+    case.explorer.certify = after_certificate
+    if stop == 'insufficient':
+        assert not case.run()
+        assert case.records[-1]['reason'] == 'POST_PLACE_INSUFFICIENT_MOTION_TIME'
+        assert len(case.calls) == 2
+    else:
+        with pytest.raises(ValueError, match='POST_PLACE_DEADLINE' if stop == 'expired' else 'POST_PLACE_CANCELLED'):
+            case.run()
+        assert len(case.calls) == 1
+    assert not case.sent
+
+
+def test_no_corridor_for_prior_constraints_long_raw_span_or_duration(winding):
+    from moveit_msgs.msg import Constraints, JointConstraint
+    from luggage_planning.joint_operation.connection import constraint_span
+    case = winding
+    for angles, duration, constraints in [
+        ((0., 4., 0.), 50, Constraints(joint_constraints=[JointConstraint(joint_name=OPERATION_JOINTS[0])])),
+        ((-3., 3.), 40, None),
+        ((0., .1), 61, None),
+    ]:
+        leg = timed_leg(case.leg, angles, duration * 10**9)
+        span = constraint_span(leg.knots[0].positions, leg.knots[-1].positions, constraints)
+        assert not case.explorer.move(leg, (span,))
+    assert not case.calls and not case.sent
+
+
+@pytest.mark.parametrize('invalidate', ['original', 'retry'])
+def test_refresh_rechecks_the_selected_path_without_resetting_corridor_retry(winding, invalidate):
+    case = winding
+    case.explorer.ports.retryable_change = True
+    case.outcomes.append(MotionOutcome(True, True, True, 'ok'))
+    optimized = []
+
+    def improve(leg, certificates, spans, **kwargs):
+        stage = 'retry' if leg.trajectory_request_id.endswith(':corridor') else 'original'
+        optimized.append(stage)
+        if stage == invalidate:
+            return NS(reason='INPUT_INVALID_OR_STOPPED', trajectory=None, adopted=False, elapsed_s=.1)
+        return NS(reason='NO_NET_GAIN', trajectory=leg, certificate=certificates, adopted=False, elapsed_s=.1)
+
+    case.explorer.postprocessor = NS(improve=improve, budget=NS(remaining_s=4.))
+    assert case.run()
+    assert len(case.calls) == 2 and optimized == ['original', 'retry']
+    assert case.sent == [case.native[-1][1]]
+    assert case.sent[0].trajectory_request_id == 'view:corridor'
+    expected = [b'pin', b'replaced' if invalidate == 'original' else b'pin', b'replaced']
+    for checks in (case.proofs, case.native):
+        assert [s.scene_cdr for s, _ in checks] == expected
+
+
+@pytest.mark.parametrize('same_box', [True, False])
+def test_zero_budget_skips_only_optional_freshness_for_the_same_box(case, same_box):
+    explorer = case.explorer
+    reads = []
+    explorer.ports.source_current = lambda *args: reads.append('source') or True
+
+    def improve(leg, certificates, spans, **kwargs):
+        assert not same_box
+        assert kwargs['current']()
+        return NS(reason='NO_NET_GAIN', elapsed_s=.1, adopted=False, trajectory=leg, certificate=certificates)
+
+    def execute(leg, **kwargs):
+        assert kwargs['source_current']()
+        return MotionOutcome(True, True, True, 'ok')
+
+    explorer.postprocessor = NS(operation_id='operation' if same_box else 'previous',
+                                budget=NS(remaining_s=0.), improve=improve)
+    explorer.motion.execute_observation = execute
+    assert explorer.move(case.leg, ('span',))
+    assert len(reads) == (1 if same_box else 2)
+    assert case.records[0]['reason'] == ('INSUFFICIENT_BUDGET' if same_box else 'NO_NET_GAIN')

@@ -15,7 +15,7 @@ from luggage_description.scene_tf_config_utils import load_scene_tf_config
 from luggage_planning.geometry.geometry_view_generator import generate_interior_downward_views
 from luggage_planning.geometry.interior_view_scorer import CameraIntrinsics
 from luggage_planning.joint_operation.certification import _wire_leg
-from luggage_planning.joint_operation.connection import NativeSnapshotConnectionPort
+from luggage_planning.joint_operation.connection import ConnectionSpan, NativeSnapshotConnectionPort
 from luggage_planning.joint_operation.contracts import OPERATION_JOINTS,JointKnot,OperationLeg
 from luggage_planning.joint_operation.ik import NativeSnapshotIKPort
 from luggage_planning.joint_operation.polyline_timing import time_parameterize_joint_polyline
@@ -169,6 +169,38 @@ def _lidar_proposals(ports, tool_from_camera, tool_from_lidar, tried, measured_p
         if wrist is not None:
             wrists.append(wrist)
     return carries, wrists
+
+
+def _winding_corridor(leg, urdf):
+    """Restrict only excessive joints with closely spaced raw endpoints."""
+    from moveit_msgs.msg import Constraints, JointConstraint
+
+    limits = EXPLORE_QUALITY_LIMITS
+    positions = np.asarray([knot.positions for knot in leg.knots])
+    steps = np.abs(np.diff(positions, axis=0))
+    excessive = ((steps.max(axis=0) > limits.max_joint_step_rad)
+                 | (np.ptp(positions, axis=0) > limits.max_joint_excursion_rad)
+                 | (steps.sum(axis=0) > limits.max_joint_travel_rad))
+    constraints = Constraints()
+    # Keep one raw step well inside its limit and leave the other joints
+    # free for the detour. Repeated sweeps still need the final travel gate.
+    width = limits.max_joint_step_rad / 4
+    for index in np.flatnonzero(excessive):
+        lower, upper = sorted((float(positions[0, index]), float(positions[-1, index])))
+        margin = (width - (upper - lower)) / 2
+        if margin <= 0:
+            continue
+        name = OPERATION_JOINTS[index]
+        bounds = urdf.joints[name]
+        low = max(bounds['lower'], lower - margin)
+        high = min(bounds['upper'], upper + margin)
+        if not low < lower <= upper < high:
+            continue
+        center = (low + high) / 2
+        constraints.joint_constraints.append(JointConstraint(
+            joint_name=name, position=center, tolerance_below=center-low,
+            tolerance_above=high-center, weight=1.))
+    return constraints if constraints.joint_constraints else None
 
 
 def fresh_observation(ports, settled_stamp_ns, previous, *, initial=None, record):
@@ -382,12 +414,21 @@ class PostPlaceExplorer:
                 fatal = error
                 raise
 
-        result = self.postprocessor.improve(leg, certificates, spans,
-            operation_id=ports.plan.identity.request_id, scene_cdr=ports.snapshot.scene_cdr,
-            velocity_limit=min(ports.native.velocity_limits),
-            acceleration_limit=min(ports.native.acceleration_limits),
-            deadline=ports.deadline, cancelled=ports.cancelled,
-            current=current, certify=certify_candidate)
+        operation_id = ports.plan.identity.request_id
+        # The budget is lazy and resets on a new box. Motion still checks
+        # source freshness before admitting and dispatching the incumbent.
+        budget = self.postprocessor.budget
+        if (budget is not None and budget.remaining_s <= 0
+                and self.postprocessor.operation_id == operation_id):
+            from luggage_planning.trajectory_postprocess.bounded import Improvement
+            result = Improvement(leg, certificates, False, 'INSUFFICIENT_BUDGET', 0., False)
+        else:
+            result = self.postprocessor.improve(leg, certificates, spans,
+                operation_id=operation_id, scene_cdr=ports.snapshot.scene_cdr,
+                velocity_limit=min(ports.native.velocity_limits),
+                acceleration_limit=min(ports.native.acceleration_limits),
+                deadline=ports.deadline, cancelled=ports.cancelled,
+                current=current, certify=certify_candidate)
         self.record('explore_postprocess.json', json.dumps(dict(reason=result.reason,
             adopted=result.adopted, elapsed_s=result.elapsed_s,
             remaining_s=self.postprocessor.budget.remaining_s)).encode())
@@ -395,6 +436,92 @@ class PostPlaceExplorer:
         if fatal is not None:
             raise fatal
         return result
+
+    def _connect(self, snapshot, start, goal, request_id, *, path_constraints=None):
+        ports = self.ports
+        self._check_live()
+        path = self.connection.connect(snapshot, start, goal, request_id=request_id,
+            deadline=ports.deadline, cancelled=ports.cancelled, path_constraints=path_constraints)
+        self._check_live()
+        if not path.success:
+            refusals = ('STATE_COLLISION', 'JOINT_BOUNDS', 'NO_CONNECTION', 'DEADLINE')
+            if path_constraints is not None:
+                refusals += ('PATH_CONSTRAINT', 'STATE_CHECK_CAP')
+            if path.reason not in refusals:
+                raise ValueError(path.reason)
+            self._reject(request_id, path.reason)
+            return None
+        rows, timing = time_parameterize_joint_polyline(
+            path.positions, self.velocity_scale, self.acceleration_scale)
+        if timing.duration >= ports.deadline-time.monotonic():
+            self._reject(request_id, 'POST_PLACE_INSUFFICIENT_MOTION_TIME')
+            return None
+        knots = tuple(JointKnot(tuple(q), tuple(v), tuple(a), (), round(t*1e9))
+            for q, v, a, t in zip(rows, timing.velocities_rad, timing.accelerations_rad, timing.times_s))
+        leg = OperationLeg('post_place_explore', 'retreat', request_id, ports.revision,
+                           ports.joints().stamp_ns, OPERATION_JOINTS, knots)
+        return leg, path.constraint_spans
+
+    def _recover_winding(self, leg, spans, quality):
+        from moveit_msgs.msg import Constraints
+        from rclpy.serialization import deserialize_message
+
+        # Only replace a single unconstrained native connection. Never drop
+        # constraints or intermediate waypoints from a different path owner.
+        if len(spans) != 1 or not isinstance(spans[0], ConnectionSpan):
+            return None
+        span = spans[0]
+        if (span.start != leg.knots[0].positions or span.end != leg.knots[-1].positions
+                or deserialize_message(span.constraints_cdr, Constraints) != Constraints()):
+            return None
+        ports = self.ports
+        corridor = _winding_corridor(leg, ports.model.urdf)
+        if corridor is None:
+            return None
+        self._check_live()
+        snapshot = proposal_snapshot(ports.snapshot, ports.static_world.container_id)
+        request_id = leg.trajectory_request_id + ':corridor'
+        self.record('explore_corridor_recovery.json', json.dumps(dict(
+            request_id=request_id, original_request_id=leg.trajectory_request_id,
+            reason=quality.reason, metrics=vars(quality.metrics),
+            bounds_rad={c.joint_name: [c.position-c.tolerance_below, c.position+c.tolerance_above]
+                        for c in corridor.joint_constraints}), allow_nan=False).encode())
+        return self._connect(snapshot, span.start, span.end, request_id, path_constraints=corridor)
+
+    def _prepare_motion(self, leg, spans, current, *, refresh):
+        ports = self.ports
+        for retry in (False, True):
+            # Invalid knots cannot be serialized. Defer excess motion limits
+            # until the optimizer has selected its final trajectory.
+            quality = validate_and_measure_trajectory_quality(
+                leg, canonical_joints=OPERATION_JOINTS, limits=EXPLORE_QUALITY_LIMITS)
+            if quality.metrics is None:
+                self._reject(leg.trajectory_request_id, quality.reason)
+                return None
+            try:
+                certificates = self._certificates(leg, ports.deadline)
+            except ClearanceRefused as error:
+                self._reject(leg.trajectory_request_id, str(error), error.minimum_m)
+                return None
+
+            if self.postprocessor is not None and spans and (not refresh or retry):
+                result = self._improve(leg, certificates, spans, current)
+                if result.trajectory is None:
+                    if ports.retryable_change:
+                        return leg, spans, None
+                    raise ValueError('POSTPROCESS_INPUT_INVALID_OR_STOPPED')
+                leg, certificates = result.trajectory, result.certificate
+                quality = validate_and_measure_trajectory_quality(
+                    leg, canonical_joints=OPERATION_JOINTS, limits=EXPLORE_QUALITY_LIMITS)
+            if quality.accepted:
+                return leg, spans, certificates
+            self._reject(leg.trajectory_request_id, quality.reason)
+            if retry or not quality.reason.startswith('EXPLORATION_EXCESSIVE_JOINT_'):
+                return None
+            recovered = self._recover_winding(leg, spans, quality)
+            if recovered is None:
+                return None
+            leg, spans = recovered
 
     def move(self, leg, spans=()):
         ports = self.ports
@@ -413,31 +540,12 @@ class PostPlaceExplorer:
                     raise ValueError('EXPLORATION_SNAPSHOT_MISMATCH')
                 return ports.source_current(snapshot, ports.geometry)
 
-            # Invalid knots cannot be serialized. Defer excess motion limits
-            # until the optimizer has selected its final trajectory.
-            quality = validate_and_measure_trajectory_quality(
-                leg, canonical_joints=OPERATION_JOINTS, limits=EXPLORE_QUALITY_LIMITS)
-            if quality.metrics is None:
-                self._reject(leg.trajectory_request_id, quality.reason)
+            prepared = self._prepare_motion(leg, spans, current, refresh=attempt > 0)
+            if prepared is None:
                 return False
-            try:
-                certificates = self._certificates(leg, ports.deadline)
-            except ClearanceRefused as error:
-                self._reject(leg.trajectory_request_id, str(error), error.minimum_m)
-                return False
-
-            if not attempt and self.postprocessor is not None and spans:
-                result = self._improve(leg, certificates, spans, current)
-                if result.trajectory is None:
-                    if ports.retryable_change:
-                        continue
-                    raise ValueError('POSTPROCESS_INPUT_INVALID_OR_STOPPED')
-                leg, certificates = result.trajectory, result.certificate
-                quality = validate_and_measure_trajectory_quality(
-                    leg, canonical_joints=OPERATION_JOINTS, limits=EXPLORE_QUALITY_LIMITS)
-            if not quality.accepted:
-                self._reject(leg.trajectory_request_id, quality.reason)
-                return False
+            leg, spans, certificates = prepared
+            if certificates is None:
+                continue  # Optimizer observed a retryable source change.
             native, clearance = certificates
             outcome = self.motion.execute_observation(leg, model_sha256=ports.model.model_sha256,
                 validate_current=lambda _: native, source_current=current,
@@ -593,24 +701,12 @@ class PostPlaceExplorer:
                     raise ValueError(result.reason)
                 self._reject(request_id, result.reason)
             if solution is None:continue
-            path=self.connection.connect(snapshot,start,solution,request_id=request_id,
-                deadline=ports.deadline,cancelled=ports.cancelled)
-            self._check_live()
-            if not path.success:
-                if path.reason not in ('STATE_COLLISION', 'JOINT_BOUNDS', 'NO_CONNECTION', 'DEADLINE'):
-                    raise ValueError(path.reason)
-                self._reject(request_id, path.reason)
+            connected = self._connect(snapshot, start, solution, request_id)
+            if connected is None:
                 continue
-            rows,timing=time_parameterize_joint_polyline(path.positions,self.velocity_scale,self.acceleration_scale)
-            if timing.duration >= ports.deadline-time.monotonic():
-                self._reject(request_id, 'POST_PLACE_INSUFFICIENT_MOTION_TIME')
-                continue
-            knots=tuple(JointKnot(tuple(q),tuple(v),tuple(a),(),round(t*1e9))
-                for q,v,a,t in zip(rows,timing.velocities_rad,timing.accelerations_rad,timing.times_s))
-            leg=OperationLeg('post_place_explore','retreat',request_id,ports.revision,
-                ports.joints().stamp_ns,OPERATION_JOINTS,knots)
             self.checkpoint('post_place_explore:'+name)
-            if not self.move(leg,path.constraint_spans):continue
+            if not self.move(*connected):
+                continue
             executed += 1
             settled_stamp = self.settled()
             settled_tool = Transform.from_matrix(ports.model.urdf.tcp(ports.joints().positions, ports.model.path))
