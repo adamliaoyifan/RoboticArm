@@ -2,6 +2,7 @@
 #include "luggage_decision_core/carry_guide.hpp"
 #include "luggage_decision_core/release_edge_risk.hpp"
 #include "route_prefix.hpp"
+#include "endpoint_memo.hpp"
 #include <algorithm>
 #include <string_view>
 
@@ -89,6 +90,65 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
   targets[3].push_back(entry);return targets;
 }
 
+std::size_t probe_endpoint(const SceneOwner& scene,std::size_t leg,const Joints& start,
+                           const std::function<bool()>& more,double margin,bool adaptive,
+                           EndpointMemo* memo,EndpointProbe& probe) {
+  constexpr bool precise=false;  // Prescreen uses standard IK, including fallback seeds.
+  std::optional<EndpointMemo::Key> key;
+  if(memo && leg>=3) {
+    key=EndpointMemo::key(scene.identity(),scene.generation(),leg,probe,start,margin,precise);
+    if(const auto* cached=memo->find(*key);cached && more()) {
+      probe=*cached;
+      return 0;
+    }
+  }
+  const auto& previous=probe.seed;
+  probe.seeds={previous};
+  auto result=deterministic_ik(scene,probe.target,{previous},more,margin,precise);
+  bool interrupted=result.interrupted;
+  std::size_t probe_calls=1;
+  probe.iterations=result.iterations;
+  if(result.solutions.empty() && more()) {
+    std::vector<Joints> seeds{start};
+    for(std::size_t joint : {std::size_t(0),std::size_t(2),std::size_t(4)})
+      for(double delta : {-.7,.7}) {
+        auto alternative=previous;alternative[joint]+=delta;
+        if(scene.in_bounds(alternative))seeds.push_back(alternative);
+      }
+    if(leg==0) {
+      for(double turn : {-pi,pi}) {
+        auto q=previous;
+        q[0]+=turn;
+        q[5]+=turn;
+        if(scene.in_bounds(q)) seeds.push_back(q);
+      }
+    }
+    result=deterministic_ik(scene,probe.target,seeds,more,margin,precise);
+    interrupted|=result.interrupted;
+    ++probe_calls;
+    probe.seeds.insert(probe.seeds.end(),seeds.begin(),seeds.end());
+    probe.iterations+=result.iterations;
+  }
+  // Multi-seed IK can return a solution before finishing all seeds.
+  // An interrupted set cannot establish the closest raw joint branch.
+  if(adaptive && !more()) interrupted=true;
+  const bool expired=adaptive ? interrupted : result.interrupted;
+  probe.reason=expired?"ENDPOINT_DEADLINE":result.last_reason;
+  probe.solution=result.last_joints;probe.position_error_m=result.position_error_m;
+  probe.orientation_error_rad=result.orientation_error_rad;
+  if(!result.solutions.empty() && !(adaptive && interrupted)) {
+    auto distance=[&](const Joints& q) {
+      double value=0.;for(std::size_t j=0;j<6;++j)value+=std::abs(q[j]-previous[j]);return value;
+    };
+    const auto selected=std::min_element(result.solutions.begin(),result.solutions.end(),
+        [&](const Joints& a,const Joints& b){return distance(a)<distance(b);});
+    probe.valid=true;probe.solution=*selected;probe.raw_branch_distance_rad=distance(*selected);
+    probe.reason="ENDPOINT_VALID_REQUIRES_FULL_ROUTE";
+  }
+  if(key && !interrupted) memo->remember(std::move(*key),probe,more);
+  return probe_calls;
+}
+
 namespace {
 // Empty until all three pickup legs succeed. Start, winding, seed policy
 // and planning margin are fixed within decide().
@@ -117,7 +177,7 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
                          const Vector3& up,bool overflight,const std::function<bool()>& more,
                          const SceneOwner& alignment_scene,std::vector<EndpointProbe>& evidence,
                          AcceptedEndpoints& accepted_by_leg,double margin,
-                         PickupPrefix* prefix,SearchDiagnostics& search) {
+                         PickupPrefix* prefix,EndpointMemo* memo,SearchDiagnostics& search) {
   const CheckBreakdown::Scope stage(&CheckBreakdown::endpoint);
   constexpr std::size_t phases[]={0,0,1,1,1,2};
   constexpr const char* names[]={"pick_approach","pick","lift","opening_or_place_entry","place_release","place_retreat"};
@@ -153,53 +213,19 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
         EndpointProbe probe;probe.endpoint=names[leg];probe.target=target;probe.seed=previous;
         if(leg==3 && overflight && &target==&targets[leg].front())
           probe.endpoint="pedestal_overflight";
-        probe.seeds={previous};
         const auto started=prefix ? DeadlineOwner::steady_seconds() : 0.;
         const auto before=prefix && leg<3 ? scene.check_counters().boolean_queries : 0;
-        auto result=deterministic_ik(scene,target,{previous},more,margin);
-        interrupted|=result.interrupted;
-        std::size_t probe_calls=1;
-        probe.iterations=result.iterations;
-        if(result.solutions.empty() && more()) {
-          std::vector<Joints> seeds{start};
-          for(std::size_t joint : {std::size_t(0),std::size_t(2),std::size_t(4)})
-            for(double delta : {-.7,.7}) {
-              auto alternative=previous;alternative[joint]+=delta;
-              if(scene.in_bounds(alternative))seeds.push_back(alternative);
-            }
-          if(leg==0) {
-            for(double turn : {-pi,pi}) {
-              auto q=previous;
-              q[0]+=turn;
-              q[5]+=turn;
-              if(scene.in_bounds(q)) seeds.push_back(q);
-            }
-          }
-          result=deterministic_ik(scene,target,seeds,more,margin);
-          interrupted|=result.interrupted;
-          ++probe_calls;
-          probe.seeds.insert(probe.seeds.end(),seeds.begin(),seeds.end());
-          probe.iterations+=result.iterations;
+        const auto probe_calls=probe_endpoint(scene,leg,start,more,margin,prefix!=nullptr,memo,probe);
+        interrupted=probe.reason=="ENDPOINT_DEADLINE";
+        accepted=probe.valid;
+        if(accepted) {
+          previous=probe.solution;
+          accepted_by_leg[leg].push_back(previous);
         }
-        // Multi-seed IK can return a solution before finishing all seeds.
-        // An interrupted set cannot establish the closest raw joint branch.
-        if(prefix && !more()) interrupted=true;
-        const bool expired=prefix ? interrupted : result.interrupted;
-        probe.reason=expired?"ENDPOINT_DEADLINE":result.last_reason;
-        probe.solution=result.last_joints;probe.position_error_m=result.position_error_m;
-        probe.orientation_error_rad=result.orientation_error_rad;
-        if(!result.solutions.empty() && !(prefix && interrupted)) {
-          auto distance=[&](const Joints& q) {
-            double value=0.;for(std::size_t j=0;j<6;++j)value+=std::abs(q[j]-previous[j]);return value;
-          };
-          const auto selected=std::min_element(result.solutions.begin(),result.solutions.end(),
-              [&](const Joints& a,const Joints& b){return distance(a)<distance(b);});
-          probe.valid=true;probe.solution=*selected;probe.raw_branch_distance_rad=distance(*selected);
-          probe.reason="ENDPOINT_VALID_REQUIRES_FULL_ROUTE";
-          previous=*selected;accepted=true;
-          accepted_by_leg[leg].push_back(*selected);
-        }
-        if(prefix) {
+        if(!probe_calls) {
+          ++search.memo_hits;
+          search.memo_ik_calls_saved+=probe.seeds.size()>1 ? 2 : 1;
+        } else if(prefix) {
           auto& stats=search.endpoints[{probe.endpoint,ordinal}];
           ++stats.probes;
           stats.ik_calls+=probe_calls;
@@ -318,6 +344,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
       }
   }
   search.binding_s=DeadlineOwner::steady_seconds()-binding_start;
+  EndpointMemo memo(deadline);
   std::map<std::pair<std::size_t,std::size_t>,ContactSearch> contacts;
   for (const auto& [c,round] : rounds) {
     if (!more()) break;
@@ -499,7 +526,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         AcceptedEndpoints accepted;
         const bool endpoints_valid=prescreen_endpoints(owners,targets,start,
             geometry.world_from_container.linear().col(2),guide.overflight,more,alignment_scene,attempt.endpoints,
-            accepted,margin,adaptive ? &prefix : nullptr,search);
+            accepted,margin,adaptive ? &prefix : nullptr,adaptive && !motion.external ? &memo : nullptr,search);
         const double prescreen_wall=DeadlineOwner::steady_seconds()-prescreen_start;
         const double prescreen_check_s=check_seconds()-prescreen_checks;
         search.prescreen_s+=prescreen_wall;

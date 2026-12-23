@@ -65,6 +65,7 @@ struct SearchDiagnostics {
   };
   std::map<std::pair<std::string,std::size_t>,Endpoint> endpoints;
   std::size_t prefix_hits=0, prefix_failures=0, ik_calls_saved=0, checks_saved=0;
+  std::size_t memo_hits=0, memo_ik_calls_saved=0;
   std::size_t route_prefix_hits=0, route_samples_saved=0;
   double placement_s=0., binding_s=0., scenes_s=0., guides_s=0., prescreen_s=0., route_s=0.;
   std::string deadline_phase;

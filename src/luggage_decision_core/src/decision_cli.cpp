@@ -98,6 +98,8 @@ Json::Value write_search(const core::SearchDiagnostics& search) {
   prefix["checks_saved"]=Json::UInt64(search.checks_saved);
   result["route_prefix"]["hits"]=Json::UInt64(search.route_prefix_hits);
   result["route_prefix"]["samples_saved"]=Json::UInt64(search.route_samples_saved);
+  result["endpoint_memo"]["hits"]=Json::UInt64(search.memo_hits);
+  result["endpoint_memo"]["ik_calls_saved"]=Json::UInt64(search.memo_ik_calls_saved);
   auto& wall=result["wall_s"];
   wall["placement"]=search.placement_s;
   wall["binding"]=search.binding_s;

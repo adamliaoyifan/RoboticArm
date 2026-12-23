@@ -165,3 +165,12 @@ def test_search_config_digest_refusal(tmp_path, monkeypatch):
     monkeypatch.setattr(packages, 'get_package_share_directory', lambda _: str(tmp_path))
     with pytest.raises(ValueError, match='SIZE_SEARCH_CONFIG_MISMATCH'):
         size_cases.write_size_identity(tmp_path, {}, {}, {})
+
+
+def test_r05_seed_sensitive_opening_ik():
+    folder = EVIDENCE/'sim-mainline/w1_capacity_10r.20261223_f58c67d8/R05/world/operation/prepare/cpp'
+    terminal = max(folder.glob('*/identity.json'),
+                   key=lambda path: json.loads(path.read_bytes())['operation']['observation_stamp_ns'])
+    package = Path(packages.get_package_prefix('luggage_decision_core'))
+    subprocess.run([package/'lib/luggage_decision_core/decision_endpoint_memo_controls', terminal.parent],
+                   check=True, timeout=20)
