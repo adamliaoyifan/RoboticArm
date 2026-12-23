@@ -96,6 +96,8 @@ Json::Value write_search(const core::SearchDiagnostics& search) {
   prefix["failures"]=Json::UInt64(search.prefix_failures);
   prefix["ik_calls_saved"]=Json::UInt64(search.ik_calls_saved);
   prefix["checks_saved"]=Json::UInt64(search.checks_saved);
+  result["route_prefix"]["hits"]=Json::UInt64(search.route_prefix_hits);
+  result["route_prefix"]["samples_saved"]=Json::UInt64(search.route_samples_saved);
   auto& wall=result["wall_s"];
   wall["placement"]=search.placement_s;
   wall["binding"]=search.binding_s;

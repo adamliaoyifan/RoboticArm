@@ -64,6 +64,12 @@ def test_last_nominal_guide_and_shorter_retreat(decide):
     assert result['selected']['chosen_vertical']['retreat_above_release_m'] == pytest.approx(.15)
     search = result['search']
     assert search['pickup_prefix'] == dict(hits=2, failures=0, ik_calls_saved=6, checks_saved=6)
+    assert search['route_prefix']['hits'] == 2
+    samples = sum(leg['sampled_states'] for leg in result['last_route_diagnostics'][:3])
+    assert samples > 0 and search['route_prefix']['samples_saved'] == 2*samples
+    for attempt in attempts[1:]:
+        for leg in attempt['stage_timings'][:3]:
+            assert leg['synthesis_s'] == leg['sample_validation_s'] == 0.
     assert sum(r['visited'] for r in search['bindings']) == 1
     assert search['guides'] == dict(proposed=12, filtered=9, prescreened=3, routed=3)
     assert all(e['probes'] == 1 for e in search['endpoints'] if e['stage'] in

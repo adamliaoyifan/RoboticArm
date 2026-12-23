@@ -1,6 +1,7 @@
 #include "luggage_decision_core/phase_scenes.hpp"
 #include "luggage_decision_core/motion.hpp"
-#include "luggage_decision_core/route.hpp"
+#include "luggage_decision_core/joint_planner.hpp"
+#include "../src/route_prefix.hpp"
 #include <luggage_msgs/srv/validate_route_v2.hpp>
 #include <rclcpp/serialization.hpp>
 #include <fstream>
@@ -375,6 +376,48 @@ void planning_margin_controls(core::SceneOwner& owner,const std::vector<core::Jo
     // above); the align-leg fallback reports the same exhausted attempts.
     require(!draft.complete && draft.reason.rfind("align:",0)==0,
             "ROUTE_RAISED_MARGIN_BAND_REJECTED");
+  }
+  {
+    // A stationary carry cannot traverse the opening. Its failure must leave
+    // the completed, timed pickup available, with no carry evidence in it.
+    core::Box box;
+    core::Contact contact;
+    contact.collision_dimensions_wdh={.1,.1,.1};
+    core::AcceptedEndpoints accepted;
+    accepted[0]={band};accepted[3]={band};
+    core::MotionAttempt motion{nullptr,owner,accepted,
+        {core::Pose::Identity(),{-1.,-1.},{1.,1.}},contact,false,&box};
+    core::DeadlineOwner deadline(8.,1.,[&]{return clock;});
+    core::RoutePrefixCache cache;
+    auto route=[&](core::RoutePrefixCache* slot) {
+      double check_s=0.;
+      return core::generate_route(scenes,targets,band,binding,"prefix",deadline,
+                                  std::nullopt,&motion,{},.002,check_s,slot);
+    };
+    const auto control=route(nullptr);
+    require(control.request.legs.size()==3 && control.tilt[2].certified,"PICKUP_BEFORE_CARRY");
+    const auto cold=route(&cache);
+    require(cache && deadline.memory_bytes() && cold.reason==control.reason,"PREFIX_RETAINED");
+    const auto hit=route(&cache);
+    require(core::serialize_route(control.request)==core::serialize_route(hit.request) &&
+            hit.reason==control.reason && hit.sampled_states==control.sampled_states &&
+            hit.raw_minimum_m==control.raw_minimum_m &&
+            hit.tilt[2].maximum_upper_rad==control.tilt[2].maximum_upper_rad,"PREFIX_CONTROL_PARITY");
+    for(std::size_t i=0;i<3;++i)
+      require(hit.paths[i].knots==control.paths[i].knots && !hit.synthesis_s[i] &&
+              !hit.sample_validation_s[i],"PREFIX_RAW_KNOTS_AND_WORK");
+    require(!cache->matches(targets,tight,binding,{},motion,{},.002) &&
+            !cache->matches(targets,band,binding,band_pose,motion,{},.002) &&
+            !cache->matches(targets,band,binding,{},motion,{.2,.5},.002) &&
+            !cache->matches(targets,band,binding,{},motion,{},.003),"PREFIX_INVARIANTS");
+    box.guarded_pickup_departure=true;
+    require(!cache->matches(targets,band,binding,{},motion,{},.002),"PREFIX_DEPARTURE_CHANGED");
+    box.guarded_pickup_departure=false;
+    cache.reset();
+    require(!deadline.memory_bytes(),"PREFIX_RELEASED");
+    clock=2.;
+    require(route(&cache).reason=="ROUTE_DEADLINE" && !cache,"NO_INTERRUPTED_ROUTE_PREFIX");
+    clock=0.;
   }
   // A clone raised to 3 mm keys its proof caches at 3 mm: repeats hit the
   // endpoint bound, while a 2 mm query on the same clone falls back to exact.

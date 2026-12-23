@@ -1,6 +1,7 @@
 #include "luggage_decision_core/joint_planner.hpp"
 #include "luggage_decision_core/carry_guide.hpp"
 #include "luggage_decision_core/release_edge_risk.hpp"
+#include "route_prefix.hpp"
 #include <algorithm>
 #include <string_view>
 
@@ -91,6 +92,7 @@ struct ContactSearch {
   const PickupScenes scenes;
   const std::unique_ptr<SceneOwner> strict_align;
   PickupPrefix prefix;
+  RoutePrefixCache route_prefix;
 
   ContactSearch(DeadlineOwner& deadline,const SceneOwner& base,const Box& box,const Contact& contact,double margin)
       : storage(deadline,3*(base.retained_wire_bytes()+sizeof(SceneOwner)+sizeof(EndpointProbe)+10*sizeof(Joints))),
@@ -495,8 +497,14 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         const auto exit=motion.external ? std::nullopt :
             empty_exit_guide(alignment_scene,world_opening,opening,start,attempt.endpoints.front());
         double route_check_s=0.;
+        auto* cache=adaptive && !motion.external ? &contact.route_prefix : nullptr;
+        const bool cached=cache && *cache;
         auto route=generate_route(owners,targets,start,binding.contact.box_from_tool,id,deadline,exit,
-                                  &attempt_context,config.timing,margin,route_check_s);
+                                  &attempt_context,config.timing,margin,route_check_s,cache);
+        if(cached && route.request.legs.size()>=3) {
+          ++search.route_prefix_hits;
+          for(std::size_t i=0;i<3;++i) search.route_samples_saved+=route.sampled_states[i];
+        }
         guide_start=DeadlineOwner::steady_seconds();
         search.route_s+=guide_start-route_start;
         for(double seconds : route.synthesis_s)result.synthesis_s+=seconds;
