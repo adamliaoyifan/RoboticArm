@@ -67,3 +67,32 @@ allocated sizes and exact restore argv. It never removes a source. Only after
 these checks should original files enter a deletion plan with their compressed
 counterparts as retained proofs. Restore before using historical bag readers;
 the original manifests and their hashes stay authoritative after restoration.
+
+### Identical files and inventories inside sealed cases
+
+Use `evidence_objects.py` to keep one Zstd object per uncompressed SHA-256.
+Keep the store and the JSONL receipts outside all sealed cases. Each receipt
+records the relative path, mode, modification time, size and both digests.
+A repeated path in different runs gets independent restored bytes. Only the
+compressed object is shared. The tool never removes a source.
+
+Run from the workspace root with the environment loaded. For closed inputs,
+use a new receipt file for each batch. The example assumes shell variables
+pointing to an existing evidence root, a separate store and a new ledger.
+
+```bash
+source scripts/setup/env.sh
+/usr/bin/python3 scripts/evidence_objects.py pack --root "$ROOT" --store "$STORE" \
+  --ledger "$LEDGER" run-a/observer/0/rays.bin run-b/observer/0/rays.bin
+/usr/bin/python3 scripts/evidence_objects.py restore --root "$SCRATCH" --store "$STORE" \
+  --ledger "$LEDGER" --prefix run-a
+```
+
+A directory prefix selects only its descendants in the supplied receipt.
+Explicit file names work for both commands. Restore creates missing parent
+directories and refuses to overwrite existing files. Set `--reserve-bytes`
+to keep headroom for other work. After an interrupted batch, list the missing
+files explicitly. For a full replay, combine restored files with the remaining
+case contents and check the original inventory or acceptance seal. Offline
+receipts never replace those checks. Any retirement still requires an explicit
+retention plan and its approved evidence scope.
