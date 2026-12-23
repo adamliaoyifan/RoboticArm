@@ -1,5 +1,6 @@
 #include "luggage_decision_core/branch_graph.hpp"
 #include "luggage_decision_core/joint_planner.hpp"
+#include "route_prefix.hpp"
 #include <rclcpp/serialization.hpp>
 #include <fcntl.h>
 #include <unistd.h>
@@ -316,6 +317,57 @@ TiltProof prove_timed_leg_tilt(const luggage_msgs::msg::RouteLegV2& leg,const Po
   }
   result.certified=true;result.reason="INTERVAL_BOUND_PROVED";return result;
 }
+namespace {
+std::size_t prefix_bytes(const RouteDraft& draft) {
+  std::size_t bytes=sizeof(RoutePrefix);
+  for(std::size_t i=0;i<3;++i) {
+    const auto& leg=draft.request.legs[i];
+    // Copied samples, geometric knots, quintic points (three six-vectors),
+    // plus both joint-name lists, labels and support identifiers.
+    bytes+=leg.n_samples*7*sizeof(double)+draft.paths[i].knots.size()*sizeof(Joints)
+        +leg.knots.points.size()*(sizeof(trajectory_msgs::msg::JointTrajectoryPoint)+18*sizeof(double))
+        +2048+leg.support_payload_id.size();
+  }
+  return bytes;
+}
+}
+
+RoutePrefix::RoutePrefix(DeadlineOwner& owner,const RouteDraft& draft,
+                         const std::array<std::vector<Pose>,6>& goals,const Joints& initial,
+                         const Pose& box_from_tool,const std::optional<Pose>& exit,
+                         const MotionAttempt& motion,TimingLimits timing,double planning_margin)
+    : storage(owner,prefix_bytes(draft)), lift_tilt(draft.tilt[2]), raw_minimum_m(draft.raw_minimum_m),
+      start(initial), approach(motion.accepted[0].back()), binding(box_from_tool), empty_exit(exit),
+      limits(timing), margin(planning_margin), lower_margin_m(motion.contact.lower_margin_m),
+      guarded(motion.box->guarded_pickup_departure) {
+  for(std::size_t i=0;i<3;++i) {
+    targets[i]=goals[i].front();
+    paths[i]=draft.paths[i];
+    legs[i]=draft.request.legs[i];
+    sampled_states[i]=draft.sampled_states[i];
+  }
+}
+
+bool RoutePrefix::matches(const std::array<std::vector<Pose>,6>& goals,const Joints& initial,
+                          const Pose& box_from_tool,const std::optional<Pose>& exit,
+                          const MotionAttempt& motion,TimingLimits timing,double planning_margin) const {
+  for(std::size_t i=0;i<3;++i)
+    if(goals[i].size()!=1 || targets[i].matrix()!=goals[i].front().matrix()) return false;
+  return initial==start && motion.accepted[0].size()==1 && approach==motion.accepted[0].front() &&
+      box_from_tool.matrix()==binding.matrix() && exit.has_value()==empty_exit.has_value() &&
+      (!exit || exit->matrix()==empty_exit->matrix()) && margin==planning_margin &&
+      limits.velocity==timing.velocity && limits.acceleration==timing.acceleration &&
+      motion.contact.lower_margin_m==lower_margin_m && motion.box->guarded_pickup_departure==guarded;
+}
+
+void RoutePrefix::restore(RouteDraft& draft) const {
+  std::copy(paths.begin(),paths.end(),draft.paths.begin());
+  draft.request.legs.assign(legs.begin(),legs.end());
+  std::copy(sampled_states.begin(),sampled_states.end(),draft.sampled_states.begin());
+  draft.tilt[2]=lift_tilt;
+  draft.raw_minimum_m=raw_minimum_m;
+}
+
 RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
                           const std::array<std::vector<Pose>,6>& targets,
                           const Joints& start,const Pose& binding,
@@ -330,7 +382,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
                           const Joints& start,const Pose& binding,
                           const std::string& id,DeadlineOwner& deadline,
                           const std::optional<Pose>& empty_exit,const MotionAttempt* motion,TimingLimits limits,
-                          double margin,double& check_s) {
+                          double margin,double& check_s,RoutePrefixCache* cache) {
   if (id.empty()) throw std::invalid_argument("REQUEST_ID_REQUIRED");
   // Reserve bounded wire, sample and knot storage before any route allocation.
   // This is search-owned storage accounting; process RSS is measured separately.
@@ -343,7 +395,16 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
   request.max_sample_dt_ns=1e7;request.max_sample_step_m=.01;
   request.joint_velocity_limits.assign(6,limits.velocity);request.joint_acceleration_limits.assign(6,limits.acceleration);
   request.distance_stride=1U<<30;
-  for (std::size_t i=0;i<6;++i) {
+  if(cache && (!motion || motion->external || !motion->box))
+    throw std::logic_error("INVALID_ROUTE_PREFIX_OWNER");
+  if(cache && *cache) {
+    if(!more()) {result.reason="ROUTE_DEADLINE";return result;}
+    if(!(*cache)->matches(targets,start,binding,empty_exit,*motion,limits,margin))
+      throw std::logic_error("ROUTE_PREFIX_INPUT_CHANGED");
+    (*cache)->restore(result);
+    current=result.paths[2].knots.back();
+  }
+  for (std::size_t i=request.legs.size();i<6;++i) {
     if (!more()) {result.reason="ROUTE_DEADLINE";return result;}
     std::unique_ptr<SceneOwner> lift;
     luggage_msgs::msg::PickupDepartureV2 departure;
@@ -477,7 +538,7 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
         shorter.reset();
       }
       result.synthesis_s[i]+=DeadlineOwner::steady_seconds()-shortcut_start;
-      if(shorter && more() && validate(*shorter,.05)) {
+      if(shorter && more() && validate(*shorter,opening_curve_margin_m)) {
         path=std::move(*shorter);
         valid=true;
       }
@@ -512,6 +573,9 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
       return result;
     }
     current=path.knots.back();
+    // Publish only after the last ordered lift sample, before any carry check.
+    if(i==2 && cache && more())
+      *cache=std::make_unique<const RoutePrefix>(deadline,result,targets,start,binding,empty_exit,*motion,limits,margin);
   }
   // Search phase scenes stay in memory. Serialize only the complete six-leg route.
   std::string identity;

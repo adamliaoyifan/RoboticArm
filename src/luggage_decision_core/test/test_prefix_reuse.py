@@ -64,8 +64,14 @@ def test_last_nominal_guide_and_shorter_retreat(decide):
     assert result['selected']['chosen_vertical']['retreat_above_release_m'] == pytest.approx(.15)
     search = result['search']
     assert search['pickup_prefix'] == dict(hits=2, failures=0, ik_calls_saved=6, checks_saved=6)
+    assert search['route_prefix']['hits'] == 2
+    samples = sum(leg['sampled_states'] for leg in result['last_route_diagnostics'][:3])
+    assert samples > 0 and search['route_prefix']['samples_saved'] == 2*samples
+    for attempt in attempts[1:]:
+        for leg in attempt['stage_timings'][:3]:
+            assert leg['synthesis_s'] == leg['sample_validation_s'] == 0.
     assert sum(r['visited'] for r in search['bindings']) == 1
-    assert search['guides'] == dict(proposed=12, filtered=9, prescreened=3, routed=3)
+    assert search['guides'] == dict(proposed=20, filtered=17, prescreened=3, routed=3)
     assert all(e['probes'] == 1 for e in search['endpoints'] if e['stage'] in
                ('pick_approach', 'pick', 'lift'))
     replay = decide(dict(request, operation='replay_first_attempt'))
@@ -159,3 +165,12 @@ def test_search_config_digest_refusal(tmp_path, monkeypatch):
     monkeypatch.setattr(packages, 'get_package_share_directory', lambda _: str(tmp_path))
     with pytest.raises(ValueError, match='SIZE_SEARCH_CONFIG_MISMATCH'):
         size_cases.write_size_identity(tmp_path, {}, {}, {})
+
+
+def test_r05_seed_sensitive_opening_ik():
+    folder = EVIDENCE/'sim-mainline/w1_capacity_10r.20261223_f58c67d8/R05/world/operation/prepare/cpp'
+    terminal = max(folder.glob('*/identity.json'),
+                   key=lambda path: json.loads(path.read_bytes())['operation']['observation_stamp_ns'])
+    package = Path(packages.get_package_prefix('luggage_decision_core'))
+    subprocess.run([package/'lib/luggage_decision_core/decision_endpoint_memo_controls', terminal.parent],
+                   check=True, timeout=20)

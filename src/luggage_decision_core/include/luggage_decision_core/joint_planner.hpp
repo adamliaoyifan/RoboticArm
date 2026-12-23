@@ -38,7 +38,7 @@ struct JointAttempt {
   std::size_t failed_leg_index=0;
   MotionPath failed_motion;
   std::array<double,6> synthesis_s{}, sample_validation_s{};
-  std::string guide_id;
+  std::string guide_id, lateral_variant;
 };
 struct PlacementCounts {
   using XY=std::pair<double,double>;
@@ -65,6 +65,8 @@ struct SearchDiagnostics {
   };
   std::map<std::pair<std::string,std::size_t>,Endpoint> endpoints;
   std::size_t prefix_hits=0, prefix_failures=0, ik_calls_saved=0, checks_saved=0;
+  std::size_t memo_hits=0, memo_ik_calls_saved=0;
+  std::size_t route_prefix_hits=0, route_samples_saved=0;
   double placement_s=0., binding_s=0., scenes_s=0., guides_s=0., prescreen_s=0., route_s=0.;
   std::string deadline_phase;
 };
@@ -91,10 +93,12 @@ enum class GuidePosition { curve_clearance, inset, preferred, centered };
 std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry& geometry,
                                             const Binding& binding, const Opening& opening,
                                             GuidePosition position, VerticalProfile profile);
+struct RoutePrefix;
 // Account checks on the actual owner used for each leg, including temporary lifts.
 RouteDraft generate_route(const std::array<const SceneOwner*,3>&,const std::array<std::vector<Pose>,6>&,
                           const Joints&,const Pose&,const std::string&,DeadlineOwner&,const std::optional<Pose>&,
-                          const MotionAttempt*,TimingLimits,double margin,double& check_s);
+                          const MotionAttempt*,TimingLimits,double margin,double& check_s,
+                          std::unique_ptr<const RoutePrefix>* cache=nullptr);
 JointDraft decide(const SceneOwner&,SceneGeometry,const std::vector<Box>&,
                   const Opening&,const Joints&,const std::string&,DeadlineOwner&,
                   bool replay_first_attempt_only,const MotionSelection& motion,

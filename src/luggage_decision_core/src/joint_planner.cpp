@@ -1,6 +1,8 @@
 #include "luggage_decision_core/joint_planner.hpp"
 #include "luggage_decision_core/carry_guide.hpp"
 #include "luggage_decision_core/release_edge_risk.hpp"
+#include "route_prefix.hpp"
+#include "endpoint_memo.hpp"
 #include <algorithm>
 #include <string_view>
 
@@ -55,18 +57,30 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
   const Vector3 preferred=world_opening.inverse()*entry.translation();
   Eigen::Vector2d uv=preferred.tail<2>().cwiseMax(low).cwiseMin(high);
   if(position==GuidePosition::centered)uv=(low+high)*.5;
-  if(position==GuidePosition::curve_clearance || position==GuidePosition::inset) {
-    const double margin_m=position==GuidePosition::curve_clearance ? .05 : .002;
-    const Eigen::Vector2d inner_low=low.array()+margin_m,inner_high=high.array()-margin_m;
-    if((inner_low.array()>inner_high.array()).any())return std::nullopt;
-    const Eigen::Vector2d shifted=uv.cwiseMax(inner_low).cwiseMin(inner_high);
-    if(shifted==uv)return std::nullopt;
-    uv=shifted;
-  }
-  if (profile.crossing_m!=profile.entry_m) {
+  const bool fixed_height=profile.fixed_crossing || profile.crossing_m!=profile.entry_m;
+  if(fixed_height) {
     const Vector3 gate=world_opening.inverse()*(release.translation()+profile.crossing_m*up);
     if(gate.z()<low.y() || gate.z()>high.y()) return std::nullopt;
     uv.y()=gate.z();
+  }
+  if(position==GuidePosition::curve_clearance || position==GuidePosition::inset) {
+    const bool curve=position==GuidePosition::curve_clearance;
+    const double margin_m=curve ? opening_curve_margin_m : .002;
+    if(fixed_height) {
+      // The profile owns V. Try at most one improvement along U, preserving
+      // the nominal crossing even under a low lintel.
+      const bool fits_curve=low.x()+opening_curve_margin_m<=high.x()-opening_curve_margin_m;
+      if(curve!=fits_curve || low.x()+margin_m>high.x()-margin_m) return std::nullopt;
+      const double shifted=std::clamp(uv.x(),low.x()+margin_m,high.x()-margin_m);
+      if(shifted==uv.x()) return std::nullopt;
+      uv.x()=shifted;
+    } else {
+      const Eigen::Vector2d inner_low=low.array()+margin_m,inner_high=high.array()-margin_m;
+      if((inner_low.array()>inner_high.array()).any())return std::nullopt;
+      const Eigen::Vector2d shifted=uv.cwiseMax(inner_low).cwiseMin(inner_high);
+      if(shifted==uv)return std::nullopt;
+      uv=shifted;
+    }
   }
   const double outside=-std::max(0.,maximum.x())-.02;
   const double inside=-std::min(0.,minimum.x())+.02;
@@ -74,6 +88,65 @@ std::optional<std::array<std::vector<Pose>,6>> guide_targets(const SceneGeometry
     Pose target=entry;target.translation()=world_opening*Vector3(n,uv.x(),uv.y());targets[3].push_back(target);
   }
   targets[3].push_back(entry);return targets;
+}
+
+std::size_t probe_endpoint(const SceneOwner& scene,std::size_t leg,const Joints& start,
+                           const std::function<bool()>& more,double margin,bool adaptive,
+                           EndpointMemo* memo,EndpointProbe& probe) {
+  constexpr bool precise=false;  // Prescreen uses standard IK, including fallback seeds.
+  std::optional<EndpointMemo::Key> key;
+  if(memo && leg>=3) {
+    key=EndpointMemo::key(scene.identity(),scene.generation(),leg,probe,start,margin,precise);
+    if(const auto* cached=memo->find(*key);cached && more()) {
+      probe=*cached;
+      return 0;
+    }
+  }
+  const auto& previous=probe.seed;
+  probe.seeds={previous};
+  auto result=deterministic_ik(scene,probe.target,{previous},more,margin,precise);
+  bool interrupted=result.interrupted;
+  std::size_t probe_calls=1;
+  probe.iterations=result.iterations;
+  if(result.solutions.empty() && more()) {
+    std::vector<Joints> seeds{start};
+    for(std::size_t joint : {std::size_t(0),std::size_t(2),std::size_t(4)})
+      for(double delta : {-.7,.7}) {
+        auto alternative=previous;alternative[joint]+=delta;
+        if(scene.in_bounds(alternative))seeds.push_back(alternative);
+      }
+    if(leg==0) {
+      for(double turn : {-pi,pi}) {
+        auto q=previous;
+        q[0]+=turn;
+        q[5]+=turn;
+        if(scene.in_bounds(q)) seeds.push_back(q);
+      }
+    }
+    result=deterministic_ik(scene,probe.target,seeds,more,margin,precise);
+    interrupted|=result.interrupted;
+    ++probe_calls;
+    probe.seeds.insert(probe.seeds.end(),seeds.begin(),seeds.end());
+    probe.iterations+=result.iterations;
+  }
+  // Multi-seed IK can return a solution before finishing all seeds.
+  // An interrupted set cannot establish the closest raw joint branch.
+  if(adaptive && !more()) interrupted=true;
+  const bool expired=adaptive ? interrupted : result.interrupted;
+  probe.reason=expired?"ENDPOINT_DEADLINE":result.last_reason;
+  probe.solution=result.last_joints;probe.position_error_m=result.position_error_m;
+  probe.orientation_error_rad=result.orientation_error_rad;
+  if(!result.solutions.empty() && !(adaptive && interrupted)) {
+    auto distance=[&](const Joints& q) {
+      double value=0.;for(std::size_t j=0;j<6;++j)value+=std::abs(q[j]-previous[j]);return value;
+    };
+    const auto selected=std::min_element(result.solutions.begin(),result.solutions.end(),
+        [&](const Joints& a,const Joints& b){return distance(a)<distance(b);});
+    probe.valid=true;probe.solution=*selected;probe.raw_branch_distance_rad=distance(*selected);
+    probe.reason="ENDPOINT_VALID_REQUIRES_FULL_ROUTE";
+  }
+  if(key && !interrupted) memo->remember(std::move(*key),probe,more);
+  return probe_calls;
 }
 
 namespace {
@@ -91,6 +164,7 @@ struct ContactSearch {
   const PickupScenes scenes;
   const std::unique_ptr<SceneOwner> strict_align;
   PickupPrefix prefix;
+  RoutePrefixCache route_prefix;
 
   ContactSearch(DeadlineOwner& deadline,const SceneOwner& base,const Box& box,const Contact& contact,double margin)
       : storage(deadline,3*(base.retained_wire_bytes()+sizeof(SceneOwner)+sizeof(EndpointProbe)+10*sizeof(Joints))),
@@ -103,7 +177,7 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
                          const Vector3& up,bool overflight,const std::function<bool()>& more,
                          const SceneOwner& alignment_scene,std::vector<EndpointProbe>& evidence,
                          AcceptedEndpoints& accepted_by_leg,double margin,
-                         PickupPrefix* prefix,SearchDiagnostics& search) {
+                         PickupPrefix* prefix,EndpointMemo* memo,SearchDiagnostics& search) {
   const CheckBreakdown::Scope stage(&CheckBreakdown::endpoint);
   constexpr std::size_t phases[]={0,0,1,1,1,2};
   constexpr const char* names[]={"pick_approach","pick","lift","opening_or_place_entry","place_release","place_retreat"};
@@ -139,53 +213,19 @@ bool prescreen_endpoints(const std::array<const SceneOwner*,3>& scenes,
         EndpointProbe probe;probe.endpoint=names[leg];probe.target=target;probe.seed=previous;
         if(leg==3 && overflight && &target==&targets[leg].front())
           probe.endpoint="pedestal_overflight";
-        probe.seeds={previous};
         const auto started=prefix ? DeadlineOwner::steady_seconds() : 0.;
         const auto before=prefix && leg<3 ? scene.check_counters().boolean_queries : 0;
-        auto result=deterministic_ik(scene,target,{previous},more,margin);
-        interrupted|=result.interrupted;
-        std::size_t probe_calls=1;
-        probe.iterations=result.iterations;
-        if(result.solutions.empty() && more()) {
-          std::vector<Joints> seeds{start};
-          for(std::size_t joint : {std::size_t(0),std::size_t(2),std::size_t(4)})
-            for(double delta : {-.7,.7}) {
-              auto alternative=previous;alternative[joint]+=delta;
-              if(scene.in_bounds(alternative))seeds.push_back(alternative);
-            }
-          if(leg==0) {
-            for(double turn : {-pi,pi}) {
-              auto q=previous;
-              q[0]+=turn;
-              q[5]+=turn;
-              if(scene.in_bounds(q)) seeds.push_back(q);
-            }
-          }
-          result=deterministic_ik(scene,target,seeds,more,margin);
-          interrupted|=result.interrupted;
-          ++probe_calls;
-          probe.seeds.insert(probe.seeds.end(),seeds.begin(),seeds.end());
-          probe.iterations+=result.iterations;
+        const auto probe_calls=probe_endpoint(scene,leg,start,more,margin,prefix!=nullptr,memo,probe);
+        interrupted=probe.reason=="ENDPOINT_DEADLINE";
+        accepted=probe.valid;
+        if(accepted) {
+          previous=probe.solution;
+          accepted_by_leg[leg].push_back(previous);
         }
-        // Multi-seed IK can return a solution before finishing all seeds.
-        // An interrupted set cannot establish the closest raw joint branch.
-        if(prefix && !more()) interrupted=true;
-        const bool expired=prefix ? interrupted : result.interrupted;
-        probe.reason=expired?"ENDPOINT_DEADLINE":result.last_reason;
-        probe.solution=result.last_joints;probe.position_error_m=result.position_error_m;
-        probe.orientation_error_rad=result.orientation_error_rad;
-        if(!result.solutions.empty() && !(prefix && interrupted)) {
-          auto distance=[&](const Joints& q) {
-            double value=0.;for(std::size_t j=0;j<6;++j)value+=std::abs(q[j]-previous[j]);return value;
-          };
-          const auto selected=std::min_element(result.solutions.begin(),result.solutions.end(),
-              [&](const Joints& a,const Joints& b){return distance(a)<distance(b);});
-          probe.valid=true;probe.solution=*selected;probe.raw_branch_distance_rad=distance(*selected);
-          probe.reason="ENDPOINT_VALID_REQUIRES_FULL_ROUTE";
-          previous=*selected;accepted=true;
-          accepted_by_leg[leg].push_back(*selected);
-        }
-        if(prefix) {
+        if(!probe_calls) {
+          ++search.memo_hits;
+          search.memo_ik_calls_saved+=probe.seeds.size()>1 ? 2 : 1;
+        } else if(prefix) {
           auto& stats=search.endpoints[{probe.endpoint,ordinal}];
           ++stats.probes;
           stats.ik_calls+=probe_calls;
@@ -304,6 +344,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
       }
   }
   search.binding_s=DeadlineOwner::steady_seconds()-binding_start;
+  EndpointMemo memo(deadline);
   std::map<std::pair<std::size_t,std::size_t>,ContactSearch> contacts;
   for (const auto& [c,round] : rounds) {
     if (!more()) break;
@@ -368,10 +409,13 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         for(std::size_t j=0;j<config.vertical.profiles.size();++j) {
           const auto& requested=config.vertical.profiles[j];
           const VerticalProfile internal{requested.entry_above_release_m,requested.retreat_above_release_m,
-              requested.crossing_above_settled_m-binding.release_gap_m};
-          for(bool overflight : {true,false})
-            guides.push_back({GuidePosition::preferred,overflight,internal,false,
-                              "p"+std::to_string(j),requested.crossing_above_settled_m});
+              requested.crossing_above_settled_m-binding.release_gap_m,adaptive};
+          for(auto kind : {GuidePosition::curve_clearance,GuidePosition::inset,GuidePosition::preferred}) {
+            if(!adaptive && kind!=GuidePosition::preferred) continue;  // Historical first attempt.
+            for(bool overflight : {true,false})
+              guides.push_back({kind,overflight,internal,false,
+                                "p"+std::to_string(j),requested.crossing_above_settled_m});
+          }
         }
         const Guide fallback[]={{GuidePosition::curve_clearance,true,{},{},{},{}},
                                 {GuidePosition::curve_clearance,false,{},{},{},{}},
@@ -418,6 +462,9 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
             guides.push_back({kind,true,{},true,{},{}});
         }
       }
+      // For this binding only carry (including entry) and retreat vary.
+      // Compare after pedestal/cargo edits and before prescreen can shorten retreat.
+      std::vector<std::pair<std::vector<Pose>,Pose>> seen;
       for(const auto& guide : guides) {
         if(!more())break;
         ++search.proposed;
@@ -442,7 +489,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
           if(guide.cargo) {
             if(!cargo_passage(geometry,binding.contact,*pedestal,geometry.world_from_container*opening.container_from_opening,
                               opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) {++search.filtered;continue;}
-          } else if(guide.profile.entry_m!=guide.profile.crossing_m) {
+          } else if(guide.profile.fixed_crossing || guide.profile.entry_m!=guide.profile.crossing_m) {
             const auto gate=geometry.world_from_container*opening.container_from_opening;
             const auto turn=lateral_turn(*pedestal,binding.contact,gate,opening.lower_uv,opening.upper_uv,
                                          targets[2].front(),targets[3].front());
@@ -457,7 +504,19 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
                         opening.lower_uv,opening.upper_uv,targets[2].front(),targets[3])) {++search.filtered;continue;}
           }
         }
+        if(adaptive) {
+          const auto duplicate=[&](const auto& prior) {
+            return prior.second.matrix()==targets[5].front().matrix() &&
+                std::equal(prior.first.begin(),prior.first.end(),targets[3].begin(),targets[3].end(),
+                           [](const Pose& a,const Pose& b){return a.matrix()==b.matrix();});
+          };
+          if(std::any_of(seen.begin(),seen.end(),duplicate)) {++search.filtered;continue;}
+          seen.emplace_back(targets[3],targets[5].front());
+        }
         JointAttempt attempt;attempt.binding=binding;attempt.pedestal_overflight=guide.overflight;
+        if(guide.profile.fixed_crossing)
+          attempt.lateral_variant=guide.position==GuidePosition::preferred ? "preferred" :
+              guide.position==GuidePosition::inset ? "inset" : "curve_clearance";
         attempt.guide_id=guide.guide_id;
         const double prescreen_start=DeadlineOwner::steady_seconds();
         search.guides_s+=prescreen_start-guide_start;
@@ -467,7 +526,7 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         AcceptedEndpoints accepted;
         const bool endpoints_valid=prescreen_endpoints(owners,targets,start,
             geometry.world_from_container.linear().col(2),guide.overflight,more,alignment_scene,attempt.endpoints,
-            accepted,margin,adaptive ? &prefix : nullptr,search);
+            accepted,margin,adaptive ? &prefix : nullptr,adaptive && !motion.external ? &memo : nullptr,search);
         const double prescreen_wall=DeadlineOwner::steady_seconds()-prescreen_start;
         const double prescreen_check_s=check_seconds()-prescreen_checks;
         search.prescreen_s+=prescreen_wall;
@@ -495,8 +554,14 @@ JointDraft decide(const SceneOwner& base,SceneGeometry geometry,const std::vecto
         const auto exit=motion.external ? std::nullopt :
             empty_exit_guide(alignment_scene,world_opening,opening,start,attempt.endpoints.front());
         double route_check_s=0.;
+        auto* cache=adaptive && !motion.external ? &contact.route_prefix : nullptr;
+        const bool cached=cache && *cache;
         auto route=generate_route(owners,targets,start,binding.contact.box_from_tool,id,deadline,exit,
-                                  &attempt_context,config.timing,margin,route_check_s);
+                                  &attempt_context,config.timing,margin,route_check_s,cache);
+        if(cached && route.request.legs.size()>=3) {
+          ++search.route_prefix_hits;
+          for(std::size_t i=0;i<3;++i) search.route_samples_saved+=route.sampled_states[i];
+        }
         guide_start=DeadlineOwner::steady_seconds();
         search.route_s+=guide_start-route_start;
         for(double seconds : route.synthesis_s)result.synthesis_s+=seconds;

@@ -96,6 +96,10 @@ Json::Value write_search(const core::SearchDiagnostics& search) {
   prefix["failures"]=Json::UInt64(search.prefix_failures);
   prefix["ik_calls_saved"]=Json::UInt64(search.ik_calls_saved);
   prefix["checks_saved"]=Json::UInt64(search.checks_saved);
+  result["route_prefix"]["hits"]=Json::UInt64(search.route_prefix_hits);
+  result["route_prefix"]["samples_saved"]=Json::UInt64(search.route_samples_saved);
+  result["endpoint_memo"]["hits"]=Json::UInt64(search.memo_hits);
+  result["endpoint_memo"]["ik_calls_saved"]=Json::UInt64(search.memo_ik_calls_saved);
   auto& wall=result["wall_s"];
   wall["placement"]=search.placement_s;
   wall["binding"]=search.binding_s;
@@ -307,6 +311,7 @@ Json::Value dispatch(const Json::Value& request, core::SceneOwner* scene,core::C
         for(const auto& q : attempt.failed_motion.knots)row["failed_motion_knots"].append(core::write_joints(q));
         row["pedestal_overflight"]=attempt.pedestal_overflight;
         if(!attempt.guide_id.empty())row["guide_id"]=attempt.guide_id;
+        if(!attempt.lateral_variant.empty())row["lateral_variant"]=attempt.lateral_variant;
         row["stage_timings"]=Json::arrayValue;
         for(std::size_t i=0;i<6;++i) {
           Json::Value stage;stage["leg_index"]=Json::UInt64(i);stage["synthesis_s"]=attempt.synthesis_s[i];

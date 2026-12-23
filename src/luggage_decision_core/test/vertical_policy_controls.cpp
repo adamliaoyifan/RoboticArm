@@ -272,6 +272,41 @@ void check_guide_targets() {
   require(((*legacy)[4].front().translation()-binding.world_from_release_tool.translation()
            -(.05*up)).norm()<1e-12,"legacy release stays settled+50mm");
 }
+void check_lateral_clearance() {
+  core::SceneGeometry scene;
+  core::Binding binding;
+  binding.release_gap_m=.01;
+  binding.contact.collision_dimensions_wdh={.3,.2,.2};
+  core::Opening opening;
+  opening.lower_uv={-.5,-.10};opening.upper_uv={.5,.12};
+  using Position=core::GuidePosition;
+  auto guide=[&](Position position,double crossing=0.) {
+    return core::guide_targets(scene,binding,opening,position,{.02,.02,crossing,true});
+  };
+  for(double side : {-1.,1.}) {
+    for(double u : {.387,.41}) {
+      binding.world_from_release_tool.translation().y()=side*u;
+      const auto nominal=guide(Position::preferred),shifted=guide(Position::curve_clearance);
+      require(nominal && shifted && !guide(Position::inset),"one lateral shift under low lintel");
+      for(std::size_t i=0;i<3;++i) {
+        const auto& gate=(*shifted)[3][i].translation();
+        require(std::abs(gate.y()-side*.35)<1e-12 && gate.z()==.01 &&
+                gate.x()==(*nominal)[3][i].translation().x(),"50mm lateral margin preserves V and depth");
+      }
+      require((*nominal)[3].back().matrix()==(*shifted)[3].back().matrix(),"entry stays fixed");
+    }
+  }
+  binding.world_from_release_tool.translation().y()=0.;
+  require(!guide(Position::curve_clearance) && !guide(Position::inset),"no duplicate centered guide");
+  require(!guide(Position::preferred,.02),"equal entry and crossing cannot clamp a requested height");
+  opening.lower_uv.x()=-.13;opening.upper_uv.x()=.13;
+  binding.world_from_release_tool.translation().y()=.1;
+  const auto inset=guide(Position::inset);
+  require(!guide(Position::curve_clearance) && inset &&
+          std::abs((*inset)[3][1].translation().y()-.028)<1e-12,"narrow door gets 2mm inset");
+  binding.world_from_release_tool.translation().y()=.02;
+  require(!guide(Position::inset),"no inward shift without improvement");
+}
 void check_observed_support_order() {
   core::Selection bridge, supported;
   bridge.first.placement.support_ratio=.88;
@@ -449,6 +484,7 @@ int main() {
     check_binding_gap();
     check_binding_rounds();
     check_guide_targets();
+    check_lateral_clearance();
     std::cout<<"{\"pass\":true,\"controls\":[\"pickup_margin\",\"vertical_policy_parse\",\"gap_admission\","
         "\"binding_gap\",\"observed_support_order\",\"remaining_space\",\"mirrored_layouts\",\"binding_round_rotation\",\"guide_targets\"]}"<<std::endl;
     return 0;

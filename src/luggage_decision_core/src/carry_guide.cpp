@@ -140,7 +140,7 @@ std::optional<Pose> lateral_turn(const Bounds& pedestal, const Contact& contact,
   turn.translation().z()=lift.translation().z();
   const Pose local=world_from_opening.inverse();
   const auto bounds=oriented_bounds(local*turn*contact.tool_from_collision_box,contact.collision_dimensions_wdh);
-  constexpr double inset=.05;
+  constexpr double inset=opening_curve_margin_m;
   if (bounds.lower.z()<low.y() || bounds.upper.z()>high.y() ||
       bounds.upper.y()-bounds.lower.y()+2.*inset>high.x()-low.x()) return std::nullopt;
   const Vector3 center=local*((pedestal.lower+pedestal.upper)*.5);

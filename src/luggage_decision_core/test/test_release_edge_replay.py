@@ -175,12 +175,21 @@ def test_reachable_stack_before_floor_fallback(tmp_path):
                for row in result['search']['bindings'])
 
 
-def test_cover_another_depth_and_footprint_before_retries(tmp_path):
-    # The full set now routes via an off-center grasp. With only central
-    # grasps, stack prescreen still fails and the floor must get a turn.
+def test_central_grasp_clears_opening_at_requested_height(tmp_path):
+    # The central grasps previously exhausted the stack and fell back to the floor.
     case, request, original = frozen('R02', 4)
     contacts = request['boxes'][0]['contacts']
     request['boxes'][0]['contacts'] = [c for c in contacts if c['offset_box_m'] == contacts[0]['offset_box_m']]
+    result = decide(tmp_path, case, request, original)
+    assert result['attempts'][-1]['lateral_variant'] == 'curve_clearance'
+    assert result['selected']['chosen_vertical']['guide_id'] == 'p0'
+    assert result['opening_crossing']['minimum_clearance_m'] >= 0.
+    assert admit(snapshot(case), request, result['selected'])['accepted']
+
+
+def test_cover_another_depth_and_footprint_before_retries(tmp_path):
+    # This stack still needs the second footprint after several depths.
+    case, request, original = frozen('R07', 6, WAVE05)
     result = decide(tmp_path, case, request, original)
     poses = [attempt['placement'] for attempt in result['attempts']]
     assert {p['directed_yaw_deg'] % 180 for p in poses} == {0, 90}
