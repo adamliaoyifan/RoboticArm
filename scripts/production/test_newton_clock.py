@@ -1,7 +1,9 @@
-"""Offline controls for saturation capture, including the real receipt handoff."""
+"""Offline controls for driver failure capture, including the real receipt handoff."""
+from dataclasses import asdict
 import gzip
 from hashlib import sha256
 import json
+import shutil
 
 import pytest
 from controller_manager_msgs.msg import ControllerState
@@ -23,6 +25,8 @@ from simulation_receipt import adjudicate
 SEARCH = 'RuntimeError:PREPARE:CPP_DECISION_REFUSED:SEARCH_DEADLINE'
 BOUNDED = 'RuntimeError:PREPARE:CPP_DECISION_REFUSED:NO_CERTIFIED_PLAN_IN_BOUNDED_CANDIDATES'
 STOPPED = 'RuntimeError:EXECUTE:STOPPED:SETTLED_BOX_ADMISSION_REFUSED'
+COLLISION = 'ObservationPlanInvalid:ULD_PATH_COLLISION:observe_pickup_observe_sim'
+EXHAUSTED = 'RuntimeError:EXECUTE:STOPPED:ValueError:BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'
 DT = 10_000_000
 STEPS = 610
 ARRIVAL = dict(generation=1, model_name='carryon_42_1')
@@ -59,7 +63,8 @@ def startup(world, manifest):
     receipt = controller_probe.read_probe_receipt(folder)
     manifest['startup_admission'] = dict(receipt, elapsed_s=1.)
     write(world/'startup_admission.json', manifest['startup_admission'])
-    profile = FrozenOperation(dict(operation_run_dir=str(runtime)), {})
+    profile = FrozenOperation(dict(operation_run_dir=str(runtime), observe_pose_name='pickup_observe_sim',
+                                   operation_post_place_views='1', post_place_min_coverage_ratio='0.6'), {})
     manifest['operation_config_sha256'] = profile.digest
     write(world/'operation_profile.json', profile.receipt())
     write(runtime/'launch.json', dict(resolved=dict(profile), scene_revision='scene', model_sha256='model',
@@ -126,7 +131,7 @@ def refusal(world, reason=STOPPED):
     world_traces(world)
     post = observer(driver)
     request = Prepare.Request(request_id='trial', generation=1, observation_id='domain')
-    prepared = reason == STOPPED
+    prepared = reason in (STOPPED, COLLISION, EXHAUSTED)
     response = Prepare.Response(success=prepared, trace_json='[["prepare"]]',
                                 reason='PLAN_READY' if prepared else reason.split('PREPARE:')[1])
     prepare = runtime/'prepare'
@@ -156,23 +161,34 @@ def refusal(world, reason=STOPPED):
                  pickup_identity=dict(model_name=ARRIVAL['model_name'], expected_generation=1))
     if prepared:
         goal = Execute.Goal(plan=response.plan)
-        stopped = Execute.Result(outcome='STOPPED', reason='SETTLED_BOX_ADMISSION_REFUSED', motion_terminal=True)
-        reply = Execute.Impl.GetResultService.Response(status=6, result=stopped)
+        success = reason == COLLISION
+        result = Execute.Result(success=success, outcome='COMPLETE' if success else 'STOPPED',
+            reason='OBSERVED_OPERATION_COMPLETE' if success else reason.removeprefix('RuntimeError:EXECUTE:STOPPED:'),
+            motion_terminal=True)
+        if success:
+            result.final_map_source.bound = True
+            result.final_map_source.epoch = '1'
+            result.final_map_source.map_revision = 2
+        reply = Execute.Impl.GetResultService.Response(status=4 if success else 6, result=result)
         records.extend([record(driver, '0002_execute_goal.cdr', goal),
                         record(driver, '0003_execute_result.cdr', reply)])
         cycle['execute_records'] = [r['file'] for r in records[-2:]]
         execution = runtime/'execution'/('42_' + response.plan.plan_digest[:16])
         execution.mkdir()
         actions = [record(execution, '00000_execute_goal.gz', goal),
-                   record(execution, '00001_execute_result.gz', stopped)]
-        write(execution/'manifest.json', dict(phase='STOPPED', motion_owned=False, may_have_payload=False,
+                   record(execution, '00001_execute_result.gz', result)]
+        write(execution/'manifest.json', dict(phase='STOPPED' if reason == STOPPED else 'COMPLETE',
+              motion_owned=False, may_have_payload=False,
               records=actions, bytes=sum(a['stored_bytes'] for a in actions)))
     used = [dict(digest=response.plan.plan_digest)] if prepared else []
     write(runtime/'operation_state.json', dict(active=None, used=used))
-    records.append(record(driver, f'{len(records):04d}_failure_capture_wait.json.cdr', json.dumps(post).encode()))
     facts = dict(reason=reason, capture_complete=True, replay_possible=True, outcome='INCOMPLETE',
                  size_source='simulation_truth', failure_post_capture=post, latest_boundary_capture_errors=[],
                  records=records, cycles=[cycle], completed_boxes=[], arrival_ledger=dict(receipts=[receipt]))
+    if reason in (COLLISION, EXHAUSTED):
+        post_place(world, facts, response.plan.plan_digest)
+    else:
+        records.append(record(driver, f'{len(records):04d}_failure_capture_wait.json.cdr', json.dumps(post).encode()))
     write(driver/'manifest.json', facts)
     manifest['operation'] = driver_facts(facts, 1, start=True)
     manifest['first_failure'] = dict(stage='driver', code=manifest['operation']['status'], detail=reason)
@@ -180,7 +196,7 @@ def refusal(world, reason=STOPPED):
     return manifest
 
 
-@pytest.mark.parametrize('reason', [SEARCH, BOUNDED, STOPPED])
+@pytest.mark.parametrize('reason', [SEARCH, BOUNDED, STOPPED, COLLISION, EXHAUSTED])
 def test_complete_refusal_preserves_failure_through_judge(tmp_path, reason):
     manifest = refusal(tmp_path, reason)
     first = manifest['first_failure'].copy()
@@ -191,10 +207,15 @@ def test_complete_refusal_preserves_failure_through_judge(tmp_path, reason):
     write(tmp_path/'manifest.json', manifest)
     assert adjudicate(tmp_path, manifest) == 1
     row = json.loads((tmp_path/'acceptance.json').read_bytes())
-    assert row['first_failure']['detail'] == reason
-    assert row['first_failure']['code'] == first['code']
-    assert row['raw_outcome'] == ('OPERATION_INCOMPLETE' if reason == STOPPED else 'NATIVE_REFUSAL')
-    assert row['verdict'] == ('FAIL' if reason == STOPPED else 'REFUSED')
+    if reason == EXHAUSTED:
+        assert row['first_failure']['code'] == 'POST_PLACE_COVERAGE_FAILED'
+        assert row['first_failure']['counts'] == dict(expected_columns=2, matched_columns=1)
+    else:
+        assert row['first_failure']['detail'] == reason
+        assert row['first_failure']['code'] == first['code']
+    native = reason in (SEARCH, BOUNDED)
+    assert row['raw_outcome'] == ('NATIVE_REFUSAL' if native else 'OPERATION_INCOMPLETE')
+    assert row['verdict'] == ('REFUSED' if native else 'FAIL')
 
 
 def test_collision_does_not_inherit_driver_capture(tmp_path):
@@ -336,3 +357,168 @@ def test_empty_stdio_capture_with_mismatched_declared_bytes_fails(tmp_path):
     finish_run(tmp_path, manifest, 'DRIVER_COMPLETED', 1000, tmp_path/'pid')
     assert manifest['capture_complete'] is manifest['replay_possible'] is False
     assert any('CAPTURE_DIGEST:00001_explore_postprocess_stdout.gz' in m for m in manifest['missing'])
+
+
+def return_collision(add):
+    from moveit_msgs.action import MoveGroup
+    from trajectory_msgs.msg import JointTrajectoryPoint
+    from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
+    from luggage_planning.joint_operation.trajectory_quality import (
+        OBSERVATION_RETURN_QUALITY_LIMITS, validate_and_measure_trajectory_quality)
+
+    name = 'observe_pickup_observe_sim'
+    goal = MoveGroup.Goal()
+    goal.request.group_name = 'elfin_arm'
+    goal.request.num_planning_attempts = 1
+    goal.planning_options.plan_only = True
+    reply = MoveGroup.Impl.GetResultService.Response(status=4)
+    reply.result.error_code.val = 1
+    path = reply.result.planned_trajectory.joint_trajectory
+    path.joint_names = list(OPERATION_JOINTS)
+    for i in range(2):
+        point = JointTrajectoryPoint(positions=[i*.1]*6, velocities=[0.]*6, accelerations=[0.]*6)
+        point.time_from_start.sec = i
+        path.points.append(point)
+    quality = validate_and_measure_trajectory_quality(path, canonical_joints=OPERATION_JOINTS,
+                                                      limits=OBSERVATION_RETURN_QUALITY_LIMITS)
+    add(name+'_goal', goal)
+    add(name+'_result', reply)
+    add('observation_planning_attempt.json', dict(attempt=1, max_attempts=1, status=4, error_code=1,
+        joint_points_executed=0, multi_dof_points_executed=0, trajectory_quality=asdict(quality)))
+    add('uld_path.json', dict(name=name, passed=False, samples=1,
+        closest=dict(pair=['uld', 'link'], gap_m=0., sample=0, q=[0.]*6)))
+
+
+def exhausted_views(world):
+    coverage = dict(accepted=False, matched_columns=1, expected_columns=2,
+                    min_observed_ratio=.6, observed_ratio=.5)
+    source = dict(last_integrated_stamp_ns=4*DT)
+    def acquisition(stamp):
+        return dict(release_stamp_ns=2*DT, settled_stamp_ns=stamp,
+                    captures=[dict(source=dict(last_integrated_stamp_ns=stamp))])
+    completion = dict(top_accepted=False, executed_views=1, exit_reason='BOUNDED_POST_PLACE_VIEWS_EXHAUSTED',
+                      release_stamp_ns=2*DT, settled_stamp_ns=4*DT, last_integrated_stamp_ns=4*DT,
+                      coverage=coverage, source=source)
+    events = [('acquisitions', acquisition(3*DT)), ('coverage', coverage),
+              ('motion_outcome', dict(success=True, submitted=True, terminal=True)),
+              ('acquisitions', acquisition(4*DT)), ('coverage', coverage), ('side_completion', completion)]
+    _insert_execution_records(world, [('explore_'+name+'.json.gz', json.dumps(row).encode())
+                                      for name, row in events])
+
+
+def post_place(world, facts, key):
+    from moveit_msgs.msg import CollisionObject
+    from moveit_msgs.srv import GetPlanningScene
+
+    runtime = world/'operation'
+    driver = runtime/'driver'
+    shutil.copytree(driver/'observer_failure', driver/'observer_failure_terminal')
+    reason = facts['reason']
+    returning = reason == COLLISION
+    cycle, = facts['cycles']
+    cycle.update(prefix='box1_', placed=returning, plan_digest=key)
+    cycle['box_receipt'].update(physical_placed=returning, arrival_id='arrival-001', receipt_id='arrival-001:fault')
+    facts['arrival_ledger'].update(loaded=0, fault=1, physical_placed_incomplete=int(returning))
+    facts['stages'] = [dict(stage='box1_return_pick_ready' if returning else 'box1_execute',
+                            outcome='refused', reason=reason.removeprefix('RuntimeError:')),
+                       dict(stage='failure_stationary_capture', outcome='pass')]
+    write(runtime/'operation_state.json', dict(active=None, used=[dict(digest=key)],
+          cargo_transaction=dict(controller_terminal=True, stage='scene_verified', operation_id=key)))
+    lines(world/'vacuum.jsonl', [dict(seq=i, request=True, response=True,
+          switch=dict(seq=i, epoch=42, sim_ns=i*DT, operation=op, arrival=ARRIVAL))
+          for i, op in enumerate(('attach', 'release'), 1)])
+
+    def add(name, message):
+        if isinstance(message, dict):
+            message = json.dumps(message).encode()
+        records = facts['records']
+        records.append(record(driver, f'{len(records):04d}_{name}.cdr', message))
+
+    def scene(name):
+        request = GetPlanningScene.Request()
+        request.components.components = 1023
+        response = GetPlanningScene.Response()
+        response.scene.robot_state.joint_state.position = [0.]*6
+        response.scene.world.collision_objects = [CollisionObject(id='joint-operation-placed:' + key)]
+        add(name+'_request', request)
+        add(name+'_response', response)
+
+    if returning:
+        cycle.update(map_epoch='1', map_revision=2)
+        lines(world/'cycle_entities.jsonl', [dict(operation=op, arrival=ARRIVAL, seq=i)
+              for i, op in enumerate(('spawn', 'finalize'), 1)])
+        scene('before_observe_pickup_observe_sim')
+        return_collision(add)
+    else:
+        exhausted_views(world)
+    add('failure_capture_wait.json', facts['failure_post_capture'])
+    scene('failure_current_scene')
+    for name in ('failure_validity_request', 'failure_validity_response', 'failure_map_receipt', 'failure_joints'):
+        add(name, b'boundary')
+
+
+@pytest.mark.parametrize('reason', [COLLISION, EXHAUSTED])
+@pytest.mark.parametrize('damage', ['teardown', 'receipt', 'scene', 'missing', 'controller', 'motion',
+                                    'release', 'window', 'backend_collision'])
+def test_incomplete_post_place_capture_keeps_failure(tmp_path, reason, damage):
+    manifest = refusal(tmp_path, reason)
+    runtime = tmp_path/'operation'
+    driver = runtime/'driver'
+    if damage == 'teardown':
+        manifest['teardown_exit_code'] = 1
+    elif damage == 'receipt':
+        facts = json.loads((driver/'manifest.json').read_bytes())
+        facts['arrival_ledger']['receipts'].clear()
+        write(driver/'manifest.json', facts)
+    elif damage == 'scene':
+        next(driver.glob('*_failure_current_scene_response.cdr')).unlink()
+    elif damage == 'missing':
+        manifest['missing'].append('missing file')
+    elif damage == 'controller':
+        state = json.loads((runtime/'operation_state.json').read_bytes())
+        state['cargo_transaction']['controller_terminal'] = False
+        write(runtime/'operation_state.json', state)
+    elif damage == 'motion':
+        path = next(runtime.glob('execution/*/manifest.json'))
+        write(path, dict(json.loads(path.read_bytes()), motion_owned=True))
+    elif damage == 'release':
+        (tmp_path/'vacuum.jsonl').write_bytes(b'')
+    elif damage == 'window':
+        (driver/'observer_failure_terminal/cdr.gzblocks').write_bytes(b'truncated')
+    elif damage == 'backend_collision':
+        write(tmp_path/'failure.json', dict(detail='motion collision at link3'))
+    finish_run(tmp_path, manifest, 'DRIVER_COMPLETED', 1000, tmp_path/'pid')
+    assert manifest['capture_complete'] is manifest['replay_possible'] is False
+    assert manifest['outcome'] == ('MOTION_COLLISION' if damage == 'backend_collision' else 'OPERATION_INCOMPLETE')
+
+
+@pytest.mark.parametrize('reason, suffix, change', [
+    (COLLISION, 'observation_planning_attempt.json.cdr', dict(joint_points_executed=1)),
+    (COLLISION, 'uld_path.json.cdr', dict(passed=True)),
+    (EXHAUSTED, 'explore_side_completion.json.gz', dict(exit_reason='TOP_ACCEPTED_FRESH')),
+    (EXHAUSTED, 'explore_coverage.json.gz', dict(accepted=True)),
+    (EXHAUSTED, 'explore_acquisitions.json.gz', dict(captures=[])),
+    (EXHAUSTED, 'explore_motion_outcome.json.gz', dict(terminal=False)),
+])
+@pytest.mark.parametrize('damage', ['missing', 'truncated', 'contradiction'])
+def test_post_place_requires_matching_failure_artifacts(tmp_path, reason, suffix, change, damage):
+    manifest = refusal(tmp_path, reason)
+    runtime = tmp_path/'operation'
+    folder = runtime/'driver' if reason == COLLISION else next((runtime/'execution').iterdir())
+    path = sorted(folder.glob('*_'+suffix))[-1]
+    if damage == 'missing':
+        path.unlink()
+    elif damage == 'truncated':
+        path.write_bytes(path.read_bytes()[:5])
+    else:
+        # Recompute both checksums so a digest mismatch cannot mask a semantic error.
+        journal = json.loads((folder/'manifest.json').read_bytes())
+        row = next(r for r in journal['records'] if r['file'] == path.name)
+        raw = gzip.decompress(path.read_bytes()) if path.suffix == '.gz' else path.read_bytes()
+        row.update(record(folder, path.name, json.dumps(dict(json.loads(raw), **change)).encode()))
+        if path.suffix == '.gz':
+            journal['bytes'] = sum(r['stored_bytes'] for r in journal['records'])
+        write(folder/'manifest.json', journal)
+    finish_run(tmp_path, manifest, 'DRIVER_COMPLETED', 1000, tmp_path/'pid')
+    assert manifest['capture_complete'] is manifest['replay_possible'] is False
+    assert manifest['first_failure']['detail'] == reason and manifest['missing']

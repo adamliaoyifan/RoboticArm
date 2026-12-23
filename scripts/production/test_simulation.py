@@ -452,9 +452,11 @@ def test_step_engine_wall_budget(engine, monkeypatch, tmp_path):
             "--newton-cycle", "--newton-arm", "--newton-sensors", "both"]
     if engine == "newton":
         argv.append("--newton-reference")
-    monkeypatch.setattr(sys, "argv", argv + ["--case-disk-limit-gib", "9", "--campaign-disk-limit-gib", "21"])
+    monkeypatch.setattr(sys, "argv", argv + ["--case-disk-limit-gib", "9", "--campaign-disk-limit-gib", "21",
+                                            "--campaign-root", str(tmp_path)])
     args = runner.main()
     assert (args.case_disk_limit_gib, args.campaign_disk_limit_gib) == (9, 21)
+    assert args.campaign_root == tmp_path
     config = dict(operation_prepare_budget_s=300, operation_execution_budget_s=600)
     for options, seconds in [([], 180), (["--start"], 900), (["--start", "--sim-pickup-truth"], 1800),
                              (["--start", "--driver-timeout-s", "2700"], 2700)]:
@@ -469,6 +471,19 @@ def test_step_engine_wall_budget(engine, monkeypatch, tmp_path):
         monkeypatch.setattr(sys, "argv", argv + options)
         with pytest.raises(SystemExit):
             runner.main()
+
+
+@pytest.mark.parametrize("engine", ["newton", "mujoco", "gazebo"])
+def test_campaign_root_rejected_before_evidence_creation(engine, tmp_path, monkeypatch, capsys):
+    import sys
+    evidence = tmp_path/'other/world'
+    monkeypatch.setattr(sys, 'argv', ['simulation.py', '--evidence', str(evidence),
+        '--sim-engine', engine, '--build-receipt', 'receipt', '--campaign-disk-limit-gib', '100',
+        '--campaign-root', str(tmp_path/'campaign')])
+    with pytest.raises(SystemExit):
+        module('simulation').main()
+    assert 'descendant of --campaign-root' in capsys.readouterr().err
+    assert not evidence.exists()
 
 
 @pytest.mark.parametrize("engine", ["newton", "mujoco", "isaaclab", "gazebo"])

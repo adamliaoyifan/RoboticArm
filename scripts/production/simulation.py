@@ -194,6 +194,19 @@ def finish_lidar_evidence(folder, manifest, *, consumer='prepare', allow_priors=
         manifest['missing'].append('measured LiDAR evidence: '+str(error))
 
 
+def runtime_metrics_command(folder, launch_pid, args):
+    command = ['/usr/bin/python3', str(ROOT/'scripts/production/runtime_metrics.py'),
+               '--output', str(folder/'metrics'), '--launch-pid', str(launch_pid),
+               '--run-root', str(folder), '--disk-limit-gib',
+               str(args.case_disk_limit_gib or (32 if args.box_count > 1 else 8)),
+               '--campaign-disk-limit-gib', str(args.campaign_disk_limit_gib or 128)]
+    if args.campaign_root is not None:
+        command.extend(['--campaign-root', str(args.campaign_root)])
+    if args.boundary_resource_stop:
+        command.append('--boundary-resource-stop')
+    return command
+
+
 def runtime_metrics_ready(health, expected_libraries):
     """Alive is insufficient: prove received data and actual native loading."""
     if health.get('errors') or health.get('last_sim_ns') is None:
@@ -362,7 +375,9 @@ def main():
         help='Explicit campaign driver wall allowance; leaves per-request and readiness budgets unchanged')
     parser.add_argument('--case-disk-limit-gib',type=int,choices=range(1,129))
     parser.add_argument('--campaign-disk-limit-gib',type=int,choices=range(1,385),
-        help='Include sibling runs in the storage budget. Gazebo defaults to 128 GiB. Step engines count siblings only when set.')
+        help='Cap campaign storage. Gazebo defaults to 128 GiB. Step engines enable this cap only when set.')
+    parser.add_argument('--campaign-root', type=Path,
+        help='Count all rounds under this ancestor of --evidence. Defaults to the evidence parent.')
     parser.add_argument('--boundary-resource-stop',action='store_true')
     parser.add_argument('--min-support-ratio', type=float,
                         help='Minimum supported footprint [0.60, 1.00]. Omit to inherit the profile.')
@@ -414,6 +429,10 @@ def main():
                         help='PR10 camera, PR11 lidar or PR12 measured operation')
     parser.add_argument('--newton-arm', action='store_true', help='Expose simulated S20 ros2_control interfaces')
     args = parser.parse_args()
+    if args.campaign_root is not None:
+        args.campaign_root = args.campaign_root.resolve()
+        if args.campaign_root not in args.evidence.resolve().parents:
+            parser.error('--evidence must be a descendant of --campaign-root')
     if args.sim_pickup_truth and (args.sim_engine not in STEP_ENGINES or not args.start
             or args.newton_sensors != 'both' or args.eval_declared_size):
         parser.error('--sim-pickup-truth requires a started stepped cycle without declared-size evaluation')
@@ -438,7 +457,7 @@ def main():
                 or args.eval_declared_size):
             parser.error(f'{args.sim_engine} requires measured boxes without Kamino reference or entity checks')
         allowed = {'evidence', 'domain', 'profile_config', 'build_receipt', 'sim_engine',
-                   'case_disk_limit_gib', 'campaign_disk_limit_gib',
+                   'case_disk_limit_gib', 'campaign_disk_limit_gib', 'campaign_root',
                    'newton_sensors', 'newton_assets', 'newton_clock_steps', 'newton_dt_ms', 'newton_cycle', 'newton_arm', 'newton_reference', 'newton_entities'}
         if args.newton_sensors:
             allowed.update(ratios)
@@ -768,12 +787,7 @@ def main():
             # A passive, independently spinning observer retains full joint and
             # FJT feedback traces while this orchestration thread waits. The
             # readiness probe itself is intentionally not a second executor.
-            metrics_command=['/usr/bin/python3',str(ROOT/'scripts/production/runtime_metrics.py'),
-                '--output',str(folder/'metrics'),'--launch-pid',str(launch.pid),
-                '--run-root',str(folder),'--disk-limit-gib',
-                str(args.case_disk_limit_gib or (32 if args.box_count>1 else 8)),
-                '--campaign-disk-limit-gib',str(args.campaign_disk_limit_gib or 128)]
-            if args.boundary_resource_stop:metrics_command.append('--boundary-resource-stop')
+            metrics_command = runtime_metrics_command(folder, launch.pid, args)
             manifest['metrics_command']=metrics_command
             write()
             metrics_log=(folder/'metrics.log').open('w')

@@ -65,30 +65,47 @@ def tree_bytes(root):
 
 
 class CampaignStorage:
-    """Count closed sibling evidence once; poll only this active run.
+    """Count closed subtrees once along the path from campaign to active run.
 
-    Closed evidence is immutable. Concurrent archival may reduce its disk use;
-    retaining the original count is conservative. Real filesystem headroom is
-    still checked every poll. A new sibling means another writer has entered
-    this campaign and is rejected instead of silently undercounted.
+    In CAMPAIGN/R02/world, R01 is closed but campaign and R02 logs can grow.
+    Without an explicit root the legacy scope is just world's parent. Both
+    runners poll about every 10 seconds, so writes can overshoot the budget
+    before detection. Filesystem headroom is checked at each poll.
     """
-    def __init__(self, run_root, *, counter=tree_bytes):
-        self.run_root = Path(run_root)
+    def __init__(self, run_root, *, campaign_root=None, counter=tree_bytes):
+        self.run_root = Path(run_root).resolve()
+        self.root = self.run_root.parent if campaign_root is None else Path(campaign_root).resolve()
+        if self.root not in self.run_root.parents:
+            raise ValueError('RUN_OUTSIDE_CAMPAIGN_ROOT')
         self.counter = counter
-        self.siblings = frozenset(p.name for p in self.run_root.parent.iterdir()
-                                 if p != self.run_root and not p.is_symlink())
-        self.closed_bytes = sum(counter(self.run_root.parent/name)
-                                if (self.run_root.parent/name).is_dir()
-                                else (self.run_root.parent/name).stat().st_size
-                                for name in self.siblings)
+        self.siblings = self._siblings()
+        self.closed_bytes = 0
+        self.logs = {}
+        for path in self.siblings:
+            if path.is_dir():
+                self.closed_bytes += counter(path)
+            elif campaign_root is None:
+                self.closed_bytes += path.stat().st_size
+            else:
+                self.logs[path] = path.stat().st_size
+
+    def _siblings(self):
+        siblings = set()
+        child = self.run_root
+        while child != self.root:
+            siblings.update(p for p in child.parent.iterdir() if p != child and not p.is_symlink())
+            child = child.parent
+        return siblings
 
     def sample(self):
-        current = frozenset(p.name for p in self.run_root.parent.iterdir()
-                            if p != self.run_root and not p.is_symlink())
+        current = self._siblings()
         if current - self.siblings:
             raise ValueError('CONCURRENT_CAMPAIGN_WRITER')
+        # Keep the last count if archival removes a sibling.
+        for path in current & self.logs.keys():
+            self.logs[path] = path.stat().st_size
         used = self.counter(self.run_root)
-        return used, self.closed_bytes + used
+        return used, self.closed_bytes + sum(self.logs.values()) + used
 
 
 def storage_state(used, campaign, free, *, run_limit, campaign_limit, reserve=20*1024**3):
@@ -105,14 +122,16 @@ def storage_state(used, campaign, free, *, run_limit, campaign_limit, reserve=20
 
 
 class StepStorage:
-    """Meter one step-driven run. A campaign cap includes the run's siblings."""
+    """Meter one step-driven run and its optional campaign budget."""
 
-    def __init__(self, folder, receipt, *, case_bytes, campaign_bytes):
+    def __init__(self, folder, receipt, *, case_bytes, campaign_bytes, campaign_root=None):
         self.folder = folder
         self.receipt = receipt
-        self.campaign = CampaignStorage(folder) if campaign_bytes is not None else None
+        self.campaign = (CampaignStorage(folder, campaign_root=campaign_root)
+                         if campaign_bytes is not None else None)
         self.next_poll = 0.
         receipt.update(case_limit_bytes=case_bytes, campaign_limit_bytes=campaign_bytes,
+                       campaign_root=str(self.campaign.root) if self.campaign else None,
                        reserve_bytes=20*1024**3, samples=0)
 
     def poll(self):
@@ -148,6 +167,7 @@ def main():
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--launch-pid',required=True,type=int)
     parser.add_argument('--run-root',required=True,type=Path)
+    parser.add_argument('--campaign-root',type=Path)
     parser.add_argument('--disk-limit-gib',required=True,type=int)
     parser.add_argument('--campaign-disk-limit-gib',default=128,type=int)
     parser.add_argument('--boundary-resource-stop',action='store_true')
@@ -158,10 +178,10 @@ def main():
     from rosgraph_msgs.msg import Clock
     from control_msgs.action import FollowJointTrajectory
     import psutil
+    storage=CampaignStorage(args.run_root, campaign_root=args.campaign_root)
     rclpy.init()
     node=rclpy.create_node('operation_passive_runtime_metrics')
     writer=MetricsWriter(args.output)
-    storage=CampaignStorage(args.run_root)
     stopped=threading.Event()
     clock=[None]
     def stop(*_):stopped.set()
@@ -238,7 +258,7 @@ def main():
                     used,campaign=storage.sample()
                     free=shutil.disk_usage(args.run_root).free
                     writer.add('disk',run_bytes=used,campaign_bytes=campaign,free_bytes=free,
-                               accounting='closed_siblings_frozen_active_run_measured',
+                               campaign_root=str(storage.root), accounting='closed_siblings_frozen_active_run_measured',
                                closed_bytes=storage.closed_bytes)
                     state=storage_state(used,campaign,free,run_limit=args.disk_limit_gib*1024**3,
                                         campaign_limit=args.campaign_disk_limit_gib*1024**3)

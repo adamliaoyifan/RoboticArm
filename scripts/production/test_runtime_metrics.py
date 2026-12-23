@@ -6,8 +6,8 @@ import os
 from pathlib import Path
 import signal
 import subprocess
-import sys
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -36,6 +36,7 @@ def test_writer_limit_refuses_without_fabricating_a_record(tmp_path):
 
 
 def test_official_cli_records_original_joints_feedback_and_clocks(tmp_path,monkeypatch):
+    from simulation import runtime_metrics_command
     import rclpy
     from rclpy.context import Context
     from rclpy.qos import qos_profile_sensor_data
@@ -52,10 +53,14 @@ def test_official_cli_records_original_joints_feedback_and_clocks(tmp_path,monke
     clock_pub=node.create_publisher(Clock,'/clock',qos_profile_sensor_data)
     feedback_pub=node.create_publisher(FollowJointTrajectory.Impl.FeedbackMessage,
         '/elfin_arm_controller/follow_joint_trajectory/_action/feedback',10)
-    output=tmp_path/'metrics'
-    command=[sys.executable,str(Path(__file__).with_name('runtime_metrics.py')),
-             '--output',str(output),'--launch-pid',str(os.getpid()),
-             '--run-root',str(tmp_path),'--disk-limit-gib','8']
+    run=tmp_path/'R02/world'
+    run.mkdir(parents=True)
+    (tmp_path/'R01').mkdir()
+    (tmp_path/'R01/closed').write_bytes(b'x'*100)
+    output=run/'metrics'
+    command=runtime_metrics_command(run, os.getpid(), SimpleNamespace(
+        campaign_root=tmp_path, campaign_disk_limit_gib=21, case_disk_limit_gib=8,
+        box_count=1, boundary_resource_stop=False))
     env=dict(os.environ,ROS_DOMAIN_ID='185',ROS_LOCALHOST_ONLY='1')
     with (tmp_path/'collector.log').open('w') as log:
         process=subprocess.Popen(command,env=env,stdout=log,stderr=subprocess.STDOUT)
@@ -90,6 +95,8 @@ def test_official_cli_records_original_joints_feedback_and_clocks(tmp_path,monke
     assert result['capture_complete'] and result['counts']['joints']>5
     assert result['counts']['fjt_feedback']>5 and result['counts']['resources']>1
     rows=[json.loads(line) for line in gzip.open(output/'trace.jsonl.gz','rt')]
+    disk=next(row for row in rows if row['kind']=='disk')
+    assert disk['campaign_root']==str(tmp_path) and disk['campaign_bytes']>=disk['run_bytes']+100
     assert all(row['positions']==[24.497] and row['stamp_ns']==17_000_000_000
                for row in rows if row['kind']=='joints')
     assert all(row['effort']==[{'nonfinite_float':'nan'}] for row in rows if row['kind']=='joints')
@@ -160,7 +167,6 @@ def test_campaign_storage_does_not_revisit_closed_history(tmp_path):
 
 
 def test_step_storage_budget_reports_limits_and_stops(tmp_path, monkeypatch):
-    from types import SimpleNamespace
     from runtime_metrics import StepStorage
     monkeypatch.setattr('runtime_metrics.shutil.disk_usage', lambda p: SimpleNamespace(free=30*1024**3))
     folder = tmp_path / 'run'
@@ -182,8 +188,44 @@ def test_step_storage_budget_reports_limits_and_stops(tmp_path, monkeypatch):
         StepStorage(folder, {}, case_bytes=100, campaign_bytes=None).check()
 
 
+def test_nested_campaign_counts_each_round_and_tracks_live_logs(tmp_path, monkeypatch):
+    from runtime_metrics import CampaignStorage, StepStorage
+    monkeypatch.setattr('runtime_metrics.shutil.disk_usage', lambda p: SimpleNamespace(free=30*1024**3))
+    root = tmp_path/'campaign'
+    for index in range(1, 11):
+        run = root/f'R{index:02d}'/'world'
+        run.mkdir(parents=True)
+        (run/'steps').write_bytes(b'x'*10)
+    (root/'campaign.log').write_bytes(b'abc')
+    log = run.parent/'console.log'
+    log.write_bytes(b'12')
+    (root/'alias').symlink_to(run, target_is_directory=True)
+    assert CampaignStorage(run).sample() == (10, 12)
+    receipt = {}
+    storage = StepStorage(run, receipt, case_bytes=50, campaign_bytes=105, campaign_root=root)
+    storage.check()
+    assert receipt['campaign_root'] == str(root)
+    assert (receipt['run_bytes'], receipt['campaign_bytes']) == (10, 105)
+    log.write_bytes(b'123')
+    with pytest.raises(ValueError, match='CAMPAIGN_STORAGE_BUDGET_EXHAUSTED'):
+        storage.check()
+    assert receipt['campaign_bytes'] == 106
+    (root/'R11').mkdir()
+    with pytest.raises(ValueError, match='CONCURRENT_CAMPAIGN_WRITER'):
+        storage.check()
+
+
+def test_campaign_root_requires_resolved_strict_descendant(tmp_path):
+    from runtime_metrics import CampaignStorage
+    root = tmp_path/'campaign'
+    root.mkdir()
+    (root/'escape').symlink_to(tmp_path, target_is_directory=True)
+    for run in (root, tmp_path/'campaign2/world', root/'escape/world'):
+        with pytest.raises(ValueError, match='RUN_OUTSIDE_CAMPAIGN_ROOT'):
+            CampaignStorage(run, campaign_root=root)
+
+
 def test_step_storage_enforces_budget_during_backend_wait(tmp_path, monkeypatch):
-    from types import SimpleNamespace
     from runtime_metrics import StepStorage
     monkeypatch.setattr('runtime_metrics.shutil.disk_usage', lambda p: SimpleNamespace(free=30*1024**3))
     state = {}
