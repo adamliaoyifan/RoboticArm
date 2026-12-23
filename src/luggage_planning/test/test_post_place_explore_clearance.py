@@ -45,17 +45,53 @@ def test_proposal_encloses_uld_face_preserves_padding_and_pinned_acm():
     obstacle, = enlarged.world.collision_objects
     covered = covered_container_object(scene, 'uld')
     assert covered == obstacle and covered.operation == CollisionObject.ADD
-    assert covered.header == obj.header and covered.pose == pose and covered.mesh_poses == [mesh_pose]
+    assert covered.header == obj.header and covered.pose == pose and covered.mesh_poses[0] == mesh_pose
     assert covered.meshes[0] is not mesh and covered.pose is not obj.pose
     assert scene == deserialize_message(pinned.scene_cdr, PlanningScene)
-    assert obstacle.meshes == [mesh]
-    box, = obstacle.primitives
-    assert box.dimensions == pytest.approx([.256, .506, .006])
-    assert obstacle.primitive_poses[0].position == Point(x=.625, y=.25)
+    assert len(obstacle.meshes) == 2 and obstacle.meshes[0] == mesh and not obstacle.primitives
+    cover = obstacle.meshes[1]
+    assert len(cover.vertices) == 8 and len(cover.triangles) == 12
+    assert obstacle.mesh_poses[1] == Pose()
+    coords = [(v.x, v.y, v.z) for v in cover.vertices]
+    mins = [min(c[i] for c in coords) for i in range(3)]
+    maxs = [max(c[i] for c in coords) for i in range(3)]
+    assert [maxs[i] - mins[i] for i in range(3)] == pytest.approx([.256, .506, .006])
+    assert [(mins[i] + maxs[i]) / 2 for i in range(3)] == pytest.approx([.625, .25, 0.])
     scene.allowed_collision_matrix.default_entry_names = ['camera_link']
     scene.allowed_collision_matrix.default_entry_values = [True]
     with pytest.raises(ValueError, match='TOOL_ARM_ACM'):
         proposal_snapshot(replace(pinned, scene_cdr=serialize_message(scene)), 'uld')
+
+
+def test_multi_box_cover_packs_into_single_bvh_mesh_with_outward_normals():
+    import numpy as np
+
+    scene = PlanningScene()
+    mesh = Mesh(
+        vertices=[
+            Point(x=0., y=0., z=0.), Point(x=.2, y=0., z=0.), Point(x=0., y=.2, z=0.),
+            Point(x=1., y=1., z=1.), Point(x=1.2, y=1., z=1.), Point(x=1., y=1.2, z=1.),
+        ],
+        triangles=[
+            MeshTriangle(vertex_indices=[0, 1, 2]),
+            MeshTriangle(vertex_indices=[3, 4, 5]),
+        ],
+    )
+    obj = CollisionObject(id='uld', pose=Pose(), meshes=[mesh], mesh_poses=[Pose()])
+    obj.header.frame_id = 'world'
+    scene.world.collision_objects = [obj]
+    covered = covered_container_object(scene, 'uld')
+    assert len(covered.meshes) == 2 and len(covered.primitives) == 0
+    cover = covered.meshes[1]
+    assert len(cover.vertices) == 16 and len(cover.triangles) == 24
+    pts = np.array([[v.x, v.y, v.z] for v in cover.vertices])
+    for box_idx in range(2):
+        box_pts = pts[box_idx * 8:(box_idx + 1) * 8]
+        centre = box_pts.mean(axis=0)
+        for tri in cover.triangles[box_idx * 12:(box_idx + 1) * 12]:
+            v0, v1, v2 = pts[list(tri.vertex_indices)]
+            normal = np.cross(v1 - v0, v2 - v0)
+            assert float(np.dot(normal, (v0 + v1 + v2) / 3. - centre)) > 0.
 
 
 @pytest.mark.parametrize('count', [0, 2])

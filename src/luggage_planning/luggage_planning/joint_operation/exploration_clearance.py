@@ -47,10 +47,36 @@ def _cover(triangles):
             yield centre, size, rotation.as_quat()
 
 
+_UNIT_BOX_CORNERS = np.array((
+    (-.5, -.5, -.5), (.5, -.5, -.5), (.5, .5, -.5), (-.5, .5, -.5),
+    (-.5, -.5, .5), (.5, -.5, .5), (.5, .5, .5), (-.5, .5, .5),
+), dtype=float)
+_UNIT_BOX_TRIANGLES = (
+    (0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7),
+    (0, 1, 5), (0, 5, 4), (2, 3, 7), (2, 7, 6),
+    (0, 4, 7), (0, 7, 3), (1, 2, 6), (1, 6, 5),
+)
+
+
+def _cover_mesh(triangles):
+    """Pack all enclosing cover boxes into one Mesh so FCL uses one BVH."""
+    from geometry_msgs.msg import Point
+    from shape_msgs.msg import Mesh, MeshTriangle
+
+    vertices = []
+    faces = []
+    for centre, size, quat in _cover(triangles):
+        base = len(vertices)
+        points = Rotation.from_quat(quat).apply(_UNIT_BOX_CORNERS * size) + centre
+        vertices.extend(Point(x=x, y=y, z=z) for x, y, z in points.tolist())
+        faces.extend(MeshTriangle(vertex_indices=[base + a, base + b, base + c])
+                     for a, b, c in _UNIT_BOX_TRIANGLES)
+    return Mesh(vertices=vertices, triangles=faces)
+
+
 def covered_container_object(scene, container_id):
     """Copy the admitted ULD for a proposal. MoveIt ADD replaces the entire object."""
     from geometry_msgs.msg import Pose
-    from shape_msgs.msg import SolidPrimitive
 
     validate_tool_arm_acm(scene.allowed_collision_matrix)
     objects = [obj for obj in scene.world.collision_objects if obj.id == container_id]
@@ -58,17 +84,17 @@ def covered_container_object(scene, container_id):
         raise ValueError('EXPLORATION_ULD_REQUIRED')
     vertices, faces = _mesh_vertices(objects[0])
     obj = deepcopy(objects[0])
-    # Work in object coordinates so every primitive inherits the same pose,
-    # object ID and ACM as the original mesh. Keep the mesh itself intact.
+    # Work in object coordinates so every cover triangle inherits the same pose,
+    # object ID and ACM as the original mesh. Keep the mesh itself intact and
+    # pack all cover boxes into one Mesh so MoveIt FCL indexes them in one BVH.
     pose = _pose(obj.pose)
     local = Rotation.from_quat(pose.quaternion_xyzw).inv().apply(vertices-pose.translation)
-    for centre, size, quat in _cover(local[faces]):
-        primitive = SolidPrimitive(type=SolidPrimitive.BOX, dimensions=size.tolist())
-        box = Pose()
-        box.position.x, box.position.y, box.position.z = centre.tolist()
-        box.orientation.x, box.orientation.y, box.orientation.z, box.orientation.w = quat.tolist()
-        obj.primitives.append(primitive)
-        obj.primitive_poses.append(box)
+    cover = _cover_mesh(local[faces])
+    if cover.triangles:
+        identity = Pose()
+        identity.orientation.w = 1.
+        obj.meshes.append(cover)
+        obj.mesh_poses.append(identity)
     return obj
 
 
