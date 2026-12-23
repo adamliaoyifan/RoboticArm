@@ -4,7 +4,7 @@ Casts Embree (Open3D) rays against the exact meshes the PR09c world
 simulated: the ULD assembly, floor, pickup platform and pedestal are static
 scenes built once; robot link groups, the textured carryon and the two URDF
 box collisions move by per-state rigid ray transforms, so no scene is
-rebuilt per step. ``state`` is one parsed ``steps.jsonl`` row: ``pose`` is
+rebuilt per step. ``state`` is one parsed step record: ``pose`` is
 the carryon in container_link, ``base_fk`` are elfin_base_link-relative
 link poses. Textures follow research/newton_scene/cell_rays.py: real
 suitcase.png on the carryon, flat palette colours elsewhere. First returns
@@ -466,13 +466,12 @@ class LiveScene:
         return best
 
     def states(self, sequence):
-        """Parsed steps.jsonl rows by one-based seq."""
+        """Parsed step records by one-based seq."""
+        from luggage_newton.step_trace import iter_steps
         rows = {}
-        with (self.run / "steps.jsonl").open() as stream:
-            for line in stream:
-                row = json.loads(line)
-                if row.get("kind") == "state" and row.get("seq") in sequence:
-                    rows[row["seq"]] = row
+        for row in iter_steps(self.run):
+            if row.get("kind") == "state" and row.get("seq") in sequence:
+                rows[row["seq"]] = row
         missing = sorted(set(sequence) - rows.keys())
         if missing:
             raise ValueError(f"missing states {missing}")
@@ -484,7 +483,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assets", type=Path, help="Newton asset package root")
     parser.add_argument("--run", type=Path, required=True,
-                        help="run directory with steps.jsonl/hello.json/platform.json")
+                        help="run directory with step trace, hello.json and platform.json")
     args = parser.parse_args()
     scene = LiveScene(args.assets, run=args.run)
     state = scene.states({1})[1]

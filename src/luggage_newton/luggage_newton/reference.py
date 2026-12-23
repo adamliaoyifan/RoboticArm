@@ -7,6 +7,7 @@ import struct
 import numpy as np
 
 from .inputs import RELEASE, fixture
+from .step_trace import iter_steps
 
 
 HEADER = struct.Struct("<QQQII")
@@ -72,9 +73,8 @@ def audit(run, assets):
         raise ValueError("unverified Newton source")
     shape_count = len(info["uld"]) + 1
     steps = contacts = loaded = 0
-    with (run/"contacts.bin").open("rb") as stream, (run/"steps.jsonl").open() as records:
-        for steps, line in enumerate(records, 1):
-            state = json.loads(line)
+    with (run/"contacts.bin").open("rb") as stream:
+        for steps, state in enumerate(iter_steps(run), 1):
             if (state["world"] != hello["world"] or state["epoch"] != hello["epoch"]
                     or state["seq"] != steps or state["sim_ns"] != steps * hello["dt_ns"]):
                 raise ValueError("wrong reference session or time")

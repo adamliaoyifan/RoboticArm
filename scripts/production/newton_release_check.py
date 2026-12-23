@@ -20,6 +20,7 @@ from luggage_newton.reference import read_step
 from luggage_newton.rigid import RigidHold
 from luggage_newton.runtime_audit import check_counts
 from luggage_newton.session import Session
+from luggage_newton.step_trace import iter_steps, step_trace_files
 from luggage_newton.vacuum import FRAME, check_switch, tool
 from luggage_planning.attachment.vacuum_gate import VacuumGate
 from luggage_planning.deploy.hardware_place_planning import attachment_from_response
@@ -44,7 +45,7 @@ def check_hashes(folder):
         pin, name = line.split('  ', 1)
         require(name not in pins, 'ambiguous evidence')
         pins[name] = pin
-    files = ['manifest.json', 'hello.json', 'graph.json', 'fjt.json', 'steps.jsonl', 'contacts.bin',
+    files = ['manifest.json', 'hello.json', 'graph.json', 'fjt.json', *step_trace_files(folder), 'contacts.bin',
              'platform.json', 'pickup_platform.stl', 'runtime_counts.json', 'vacuum.jsonl']
     for name in ['manifest.json', 'teardown.json', *(f'{folder.name}/{f}' for f in files)]:
         checksum = sha256()
@@ -219,9 +220,8 @@ def phase(case, seq, first, last):
 
 def read(folder, session, spec, arrival, case, first, last, scene, fixed):
     trace, raw = [], []
-    with (folder/'steps.jsonl').open() as stream, (folder/'contacts.bin').open('rb') as contacts:
-        for seq, line in enumerate(stream, 1):
-            r = json.loads(line)
+    with (folder/'contacts.bin').open('rb') as contacts:
+        for seq, r in enumerate(iter_steps(folder), 1):
             session.check(r, 'state', seq)
             held = r['phase'] == 'HELD'
             require(r['arrival'] == arrival and r['phase'] == phase(case, seq, first, last)

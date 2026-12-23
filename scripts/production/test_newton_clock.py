@@ -15,6 +15,7 @@ from luggage_msgs.action import ExecuteJointOperationV2 as Execute
 from luggage_msgs.srv import PrepareJointOperationV2 as Prepare
 from luggage_newton.assets import APPROVED_PACKAGE
 from luggage_newton.camera import exposure
+from luggage_newton.step_trace import StepTraceWriter, iter_steps, step_trace_files
 from luggage_sim_runtime import controller_probe
 from luggage_sim_runtime.sensor_window_progress import FAILURE_SENSOR_TOPICS, SensorWindowProgress
 from luggage_sim_runtime.supervision import driver_facts
@@ -197,8 +198,15 @@ def refusal(world, reason=STOPPED):
 
 
 @pytest.mark.parametrize('reason', [SEARCH, BOUNDED, STOPPED, COLLISION, EXHAUSTED])
-def test_complete_refusal_preserves_failure_through_judge(tmp_path, reason):
+@pytest.mark.parametrize('chunked', [False, True])
+def test_complete_refusal_preserves_failure_through_judge(tmp_path, reason, chunked):
     manifest = refusal(tmp_path, reason)
+    if chunked:
+        states = list(iter_steps(tmp_path))
+        (tmp_path/'steps.jsonl').unlink()
+        with StepTraceWriter(tmp_path) as writer:
+            for state in states:
+                writer.write(state)
     first = manifest['first_failure'].copy()
     finish_run(tmp_path, manifest, 'DRIVER_COMPLETED', 1000, tmp_path/'pid')
     assert manifest['first_failure'] == first
@@ -206,6 +214,9 @@ def test_complete_refusal_preserves_failure_through_judge(tmp_path, reason):
     assert manifest['steps'] == STEPS
     write(tmp_path/'manifest.json', manifest)
     assert adjudicate(tmp_path, manifest) == 1
+    files = json.loads((tmp_path/'evidence.json').read_bytes())['files']
+    assert all(files[name] == sha256((tmp_path/name).read_bytes()).hexdigest()
+               for name in step_trace_files(tmp_path))
     row = json.loads((tmp_path/'acceptance.json').read_bytes())
     if reason == EXHAUSTED:
         assert row['first_failure']['code'] == 'POST_PLACE_COVERAGE_FAILED'
@@ -522,3 +533,48 @@ def test_post_place_requires_matching_failure_artifacts(tmp_path, reason, suffix
     finish_run(tmp_path, manifest, 'DRIVER_COMPLETED', 1000, tmp_path/'pid')
     assert manifest['capture_complete'] is manifest['replay_possible'] is False
     assert manifest['first_failure']['detail'] == reason and manifest['missing']
+
+
+def test_normal_run_rejects_lost_chunk(tmp_path):
+    manifest = dict(sensors='both', exit_code=0, teardown_exit_code=0, missing=[], residuals_after=[],
+                    operation=dict(status='DRIVER_COMPLETED'))
+    with StepTraceWriter(tmp_path) as writer:
+        writer.write(dict(seq=1))
+    (tmp_path/step_trace_files(tmp_path)[-1]).unlink()
+    finish_run(tmp_path, manifest, 'DRIVER_COMPLETED', 1000, tmp_path/'pid')
+    assert manifest['outcome'] == 'INCOMPLETE_EVIDENCE'
+    assert manifest['capture_complete'] is manifest['replay_possible'] is False
+
+
+@pytest.mark.parametrize('published,timeout', [(False, 120.), (True, 30.)])
+def test_watchdog_only_resets_on_published_steps(tmp_path, monkeypatch, published, timeout):
+    from types import SimpleNamespace
+    from luggage_sim_runtime import startup_admission
+    import newton_clock
+
+    runtime = tmp_path/'operation'
+    runtime.mkdir()
+    (runtime/'arrival.json').touch()
+    now = [0.]
+    monkeypatch.setattr(newton_clock, 'time', SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(startup_admission, 'run_after_controller_probe',
+                        lambda *args, on_ready, **kwargs: on_ready())
+
+    def driver(*args, on_poll, **kwargs):
+        with StepTraceWriter(tmp_path) as writer:
+            writer.write(dict(seq=1))
+            if published:
+                writer.flush()
+            on_poll()
+            now[0] = timeout - 1
+            writer.write(dict(seq=2))
+            on_poll()
+            now[0] = timeout
+            on_poll()
+
+    monkeypatch.setattr(newton_clock, 'run_driver', driver)
+    args = SimpleNamespace(start=True, sim_engine='mujoco', eval_declared_size=False, box_count=1)
+    with pytest.raises(TimeoutError, match='PHYSICS_PROGRESS_TIMEOUT'):
+        newton_clock.supervise_operation(None, tmp_path, args, {},
+            SimpleNamespace(startup_s=180, driver_s=300), None, dict(launch_monotonic_s=0.),
+            lambda: None, SimpleNamespace(poll=lambda: None))

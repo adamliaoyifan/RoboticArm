@@ -40,6 +40,37 @@ of zero Execute goals and vacuum requests. Inspect `first_failure` before
 The seal detects changes against the index supplied by the runner. Keep the
 original receipt and seal digest when archiving a run.
 
+## Step evidence
+
+Newton, MuJoCo and Isaac Lab write one compact JSON record per acknowledged
+step. In `steps.chunks/`, each Zstd frame holds up to 250 steps. The bridge
+also submits a partial frame on the first step after five wall seconds and
+drains the writer on exit, including collision stops. Python uses
+`zstandard` when available and otherwise calls `/usr/bin/zstd`.
+
+The watchdog follows complete entries in `steps_index.jsonl`. The writer
+syncs each frame and its rename before indexing it. `complete.json` binds
+the final index digest, counts and format version (`luggage.steps.zstd/1`).
+Keep the entire directory with the world. A missing close receipt or a
+truncated index makes the recording incomplete. The world seal covers
+the index, receipt and all frames. Newton contact records remain in
+`contacts.bin` and retain their per-step hashes.
+
+Use `luggage_newton.step_trace.iter_steps(world)` for new or legacy worlds.
+A world containing both formats is ambiguous and fails verification. To
+export verified JSONL into a fresh file outside the world, run
+
+```bash
+scripts/production/run.sh /usr/bin/python3 -c \
+  'import sys; from luggage_newton.step_trace import restore_steps_jsonl; restore_steps_jsonl(*sys.argv[1:])' \
+  "$WORLD" "$WORLD/../restored-steps.jsonl"
+```
+
+The export preserves the recorded fields and order. Compact JSON spacing
+can differ from an older capture. Sensor retention is a separate follow-up.
+Preserve `camera.jsonl`, `lidar_frames.jsonl`, and all observer `.gzblocks`
+and indexes for the full operation and terminal windows.
+
 ## Development time allowance
 
 For a started Newton, MuJoCo or Isaac Lab cycle with `--sim-pickup-truth`,

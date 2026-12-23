@@ -10,6 +10,7 @@ from .entity import Arrival
 from .inputs import checked, digest
 from .reference import LIMIT, read_step
 from .session import Session
+from .step_trace import iter_steps
 
 
 def intervals(session, events, steps):
@@ -75,7 +76,7 @@ def check_lifecycle(folder, hello, info):
             or any(deck[key] != info[key] for key in ("mass_kg", "inertia_kg_m2", "dt", "cargo", "mu"))):
         raise ValueError("wrong pickup inputs")
     session = Session(hello["world"], hello["epoch"], hello["dt_ns"])
-    trace = [json.loads(line) for line in (folder/"steps.jsonl").read_text().splitlines()]
+    trace = list(iter_steps(folder))
     events = [json.loads(line) for line in (folder/"entities.jsonl").read_text().splitlines()]
     first, spans = intervals(session, events, len(trace))
     if (folder/"pickup_removal").exists() or any("removal" in e for e in events):

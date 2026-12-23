@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from luggage_newton.reference import capture
+from luggage_newton.step_trace import StepTraceWriter, iter_steps
 from newton_cycle_physics import check_physics
 
 
@@ -746,4 +747,28 @@ def test_early_impact_requires_matching_momentum(tmp_path):
     root = tmp_path / 'world'
     manifest = _world_boxes(root, rows_for=extra_load, pose_for=_pose_stack)
     with pytest.raises(ValueError, match='NEWTON_SUPPORT: impulse'):
+        check_physics(root, manifest)
+
+
+def test_chunked_cycle_streams_identical_contact_facts(tmp_path, monkeypatch):
+    root = tmp_path / 'world'
+    manifest = _world(root)
+    legacy = root / 'steps.jsonl'
+    original = Path.read_bytes
+
+    def bounded_read(path):
+        assert path != legacy
+        return original(path)
+
+    monkeypatch.setattr(Path, 'read_bytes', bounded_read)
+    facts = check_physics(root, manifest)
+    states = list(iter_steps(root))
+    legacy.unlink()
+    with StepTraceWriter(root) as writer:
+        for state in states:
+            writer.write(state)
+    assert check_physics(root, manifest) == facts
+    with (root / 'contacts.bin').open('ab') as stream:
+        stream.write(b'!')
+    with pytest.raises(ValueError, match='incomplete contact stream'):
         check_physics(root, manifest)

@@ -105,32 +105,32 @@ def check_recording(root, manifest, mode):
             from luggage_description.operation_defaults import FrozenOperation
             FrozenOperation.restore(read(root/'operation_profile.json'), manifest['operation_config_sha256'])
     if mode not in ('production', 'declared_size'):
-        with (root/'steps.jsonl').open() as stream:
-            count = 0
-            initial = None
-            active = 0
-            for count, row in enumerate(map(json.loads, stream), 1):
-                if boxes > 1:
-                    rows = row['bodies']
-                    generation = row['arrival']['generation']
-                    require(type(generation) is int and generation % 2 == 1
-                            and 1 <= generation <= 2 * boxes - 1, 'ENVIRONMENT_GENERATION')
-                    index = generation // 2
-                    require(index in (active, active + 1) and (count > 1 or index == 0)
-                            and row['arrival']['model_name'] == f"carryon_{hello['epoch']}_{generation}",
-                            'ENVIRONMENT_ARRIVAL')
-                    require(len(rows) == boxes and all(
-                        len(body) == 13 and all(math.isfinite(x) for x in body)
-                        and abs(math.hypot(*body[3:7]) - 1) <= 1e-5 for body in rows)
-                        and rows[index] == row['pose'] + row['twist'], 'ENVIRONMENT_STATE')
-                    active = index
-                if mode == 'ready':
-                    if initial is None:
-                        initial = row['q']
-                    require(row['q'] == initial and len(initial) == 6 and row['phase'] == 'PICKUP',
-                            'READY_MOTION')
-                require(row['epoch'] == hello['epoch'] and row['seq'] == count
-                        and row['sim_ns'] == count * hello['dt_ns'], 'STEP_SEQUENCE')
+        from luggage_newton.step_trace import iter_steps
+        count = 0
+        initial = None
+        active = 0
+        for count, row in enumerate(iter_steps(root), 1):
+            if boxes > 1:
+                rows = row['bodies']
+                generation = row['arrival']['generation']
+                require(type(generation) is int and generation % 2 == 1
+                        and 1 <= generation <= 2 * boxes - 1, 'ENVIRONMENT_GENERATION')
+                index = generation // 2
+                require(index in (active, active + 1) and (count > 1 or index == 0)
+                        and row['arrival']['model_name'] == f"carryon_{hello['epoch']}_{generation}",
+                        'ENVIRONMENT_ARRIVAL')
+                require(len(rows) == boxes and all(
+                    len(body) == 13 and all(math.isfinite(x) for x in body)
+                    and abs(math.hypot(*body[3:7]) - 1) <= 1e-5 for body in rows)
+                    and rows[index] == row['pose'] + row['twist'], 'ENVIRONMENT_STATE')
+                active = index
+            if mode == 'ready':
+                if initial is None:
+                    initial = row['q']
+                require(row['q'] == initial and len(initial) == 6 and row['phase'] == 'PICKUP',
+                        'READY_MOTION')
+            require(row['epoch'] == hello['epoch'] and row['seq'] == count
+                    and row['sim_ns'] == count * hello['dt_ns'], 'STEP_SEQUENCE')
         require(active == boxes - 1, 'ENVIRONMENT_SEQUENCE_INCOMPLETE')
         require(count == manifest['steps'], 'STEP_COUNT')
 
@@ -145,12 +145,13 @@ def check_cycle(root, manifest, mode, assets, checks):
     evaluation = mode == 'declared_size'
     require((newton and evaluation) == (assets is not None), 'EVALUATION_ASSET_SCOPE')
     if newton:
+        from luggage_newton.step_trace import step_trace_files
         from newton_cycle_physics import check_physics
         with ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context('spawn')) as pool:
             physics = pool.submit(check_physics, root, manifest)
             checks['decision'] = check_decision(root, assets)
             facts = physics.result()
-        checks['physics'] = dict(evidence=['steps.jsonl', 'contacts.bin', 'vacuum.jsonl'],
+        checks['physics'] = dict(evidence=[*step_trace_files(root), 'contacts.bin', 'vacuum.jsonl'],
                                  clock_domain='simulation', facts=facts)
     else:
         checks['decision'] = check_decision(root, assets)
@@ -223,13 +224,14 @@ def evaluate(root, manifest, expected=None, assets=None):
             if cycle:
                 check_cycle(root, manifest, mode, assets, checks)
                 if mode == 'environment_pickup_truth':
+                    from luggage_newton.step_trace import step_trace_files
                     from chain_execution import check_scans, checked_paths
                     from chain_timing import checked_boxes
                     stage = 'perception'
                     checks[stage]['lidar'] = check_scans(root, manifest, read(root/'hello.json')['epoch'])
                     stage = 'execution'
                     checks[stage]["uld"] = checked_paths(root, manifest, checks["decision"])
-                    checks[stage]['evidence'].extend(['steps.jsonl','vacuum.jsonl','hello.json'])
+                    checks[stage]['evidence'].extend([*step_trace_files(root), 'vacuum.jsonl', 'hello.json'])
                     checks[stage]['boxes'] = checked_boxes(root, manifest, checks['decision'])
                     stage = 'audit'
             elif mode in ('camera', 'lidar'):

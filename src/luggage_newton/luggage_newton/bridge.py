@@ -18,6 +18,7 @@ from . import control
 from .inputs import RELEASE, digest, fixture, worker_script
 from .runtime_audit import check_counts
 from .session import Session, receive, send
+from .step_trace import StepTraceWriter
 
 
 def stream(node, channel, worker, output, session, limit, controller, scene, dispatch=None, cycle=None, sense=None, operation=None):
@@ -35,7 +36,7 @@ def stream(node, channel, worker, output, session, limit, controller, scene, dis
     node.create_service(SetBool, "~/pause", pause)
     next_step = 0.
     dt = session.identity["dt_ns"] / 1e9
-    with (output / "steps.jsonl").open("x", buffering=1) as trace:
+    with StepTraceWriter(output) as trace:
         while rclpy.ok() and session.seq < limit:
             wait = .02 if paused else max(0., next_step - time.monotonic())
             rclpy.spin_once(node, timeout_sec=wait)
@@ -52,26 +53,32 @@ def stream(node, channel, worker, output, session, limit, controller, scene, dis
             if cycle is not None:
                 target = cycle.interlock(target)
                 state = session.advance(channel, target, cycle)
-                cycle.observe(state)
-                if hasattr(cycle, 'truth_window'):
-                    state['truth_ready'] = cycle.truth_window.observe(state)
             else:
                 state = session.advance(channel, target)
             if target is not None:
                 state["target"] = target
             target = None
-            if node.count_publishers("/clock") != 1:
-                raise RuntimeError("clock ownership lost during physical step")
-            state["received_ns"] = time.monotonic_ns()
-            if scene is not None:
-                hit = scene.inspect(state)
-                state["clearance"] = hit
-                if hit["gap_m"] <= 0:
-                    (output / "collision.json").write_text(json.dumps(state, allow_nan=False))
-                    raise ValueError(f"motion collision {hit}")
+            try:
+                if cycle is not None:
+                    cycle.observe(state)
+                    if hasattr(cycle, 'truth_window'):
+                        state['truth_ready'] = cycle.truth_window.observe(state)
+                if node.count_publishers("/clock") != 1:
+                    raise RuntimeError("clock ownership lost during physical step")
+                state["received_ns"] = time.monotonic_ns()
+                if scene is not None:
+                    hit = scene.inspect(state)
+                    state["clearance"] = hit
+                    if hit["gap_m"] <= 0:
+                        (output / "collision.json").write_text(json.dumps(state, allow_nan=False))
+                        raise ValueError(f"motion collision {hit}")
+            finally:
+                # The worker has already committed this step and its contact reference.
+                if "received_ns" not in state:
+                    state["received_ns"] = time.monotonic_ns()
+                trace.write(state)
             msg = Clock()
             msg.clock.sec, msg.clock.nanosec = divmod(state["sim_ns"], 1000000000)
-            trace.write(json.dumps(state, allow_nan=False) + "\n")
             publisher.publish(msg)
             if controller is not None and state["sim_ns"] % 10000000 == 0:
                 try:

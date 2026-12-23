@@ -4,6 +4,7 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
+from luggage_newton.step_trace import iter_steps
 from resource_probe import replay, stream
 from simulation_receipt import valid_receipt, verify_seal
 
@@ -100,7 +101,7 @@ def checked_boxes(world, manifest, audit):
     events = list(stream(world/'vacuum.jsonl'))
     frames = list(stream(world/'truth_pickup.jsonl'))
     by_seq = {f['seq']: f for f in frames}
-    for step in stream(world/'steps.jsonl'):
+    for step in iter_steps(world):
         if step['seq'] in by_seq:
             frame = by_seq[step['seq']]
             if step['phase'] != 'PICKUP' or any(step[k] != frame[k] for k in ('arrival','pose','sim_ns','epoch')):
@@ -195,7 +196,7 @@ def report(folder, *, recheck=False):
         frames = list(stream(world/'truth_pickup.jsonl'))
         samples = {f['seq']:f for f in frames}
         final = None
-        for step in stream(world/'steps.jsonl'):
+        for step in iter_steps(world):
             final = step
             if step['seq'] in samples:
                 f = samples[step['seq']]

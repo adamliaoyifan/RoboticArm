@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 from luggage_newton import bridge
+from luggage_newton.step_trace import iter_steps
 
 
 def test_pickup_during_wait_does_not_start_an_early_step(monkeypatch, tmp_path):
@@ -31,7 +32,7 @@ def test_pickup_during_wait_does_not_start_an_early_step(monkeypatch, tmp_path):
     def advance(channel, target):
         ticks.append(now[0])
         session.seq += 1
-        return {"sim_ns": session.seq * session.identity["dt_ns"]}
+        return {"seq": session.seq, "sim_ns": session.seq * session.identity["dt_ns"]}
 
     session.advance = advance
     monkeypatch.setattr(bridge, "send", lambda *_: None)
@@ -43,3 +44,4 @@ def test_pickup_during_wait_does_not_start_an_early_step(monkeypatch, tmp_path):
     bridge.stream(node, channel, worker, tmp_path, session, 2, None, None, dispatch)
     assert commits == [("spawn", 1, .003)]
     assert ticks == [0., .01]
+    assert [s["received_ns"] for s in iter_steps(tmp_path)] == [0, 10_000_000]

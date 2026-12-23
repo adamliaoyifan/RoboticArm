@@ -8,6 +8,7 @@ from luggage_description.operation_defaults import FrozenOperation
 from luggage_newton.inputs import checked, fixture
 from luggage_newton.reference import read_step
 from luggage_newton.session import Session
+from luggage_newton.step_trace import iter_steps
 
 POSE_WINDOW_START_S = 5
 LOAD_WINDOW_START_S = 8
@@ -47,9 +48,8 @@ def verify_physics(root, manifest, hello, spec, floor):
     session = Session(hello['world'], hello['epoch'], hello['dt_ns'])
     poses, loads, gaps = [], [], []
     seq = 0
-    with (root/'contacts.bin').open('rb') as contacts, (root/'steps.jsonl').open() as steps:
-        for seq, line in enumerate(steps, 1):
-            row = json.loads(line)
+    with (root/'contacts.bin').open('rb') as contacts:
+        for seq, row in enumerate(iter_steps(root), 1):
             session.check(row, 'state', seq)
             raw = read_step(contacts, row, len(spec['uld']) + 1, spec['contact_max'])
             phase = 'PICKUP' if seq <= attach['seq'] else 'HELD' if seq <= release['seq'] else 'RELEASED'

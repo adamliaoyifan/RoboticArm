@@ -15,6 +15,7 @@ from simulation_verdict import mode_of
 from luggage_newton import inputs
 from luggage_newton.assets import SCHEMA, require_release, verify_recorded_release
 from luggage_newton.session import exclusive_world
+from luggage_newton.step_trace import iter_steps, step_trace_progress
 from luggage_sim_runtime.supervision import SessionBudget, failure_cause, run_driver, driver_facts
 
 
@@ -61,7 +62,6 @@ def supervise_operation(launch, folder, args, env, budget, survey, manifest, rec
         command = newton_driver_command(output, start=args.start, engine=args.sim_engine, survey=survey,
                                         eval_declared_size=args.eval_declared_size,
                                         box_count=args.box_count)
-        progress = folder/'steps.jsonl'
         last_size, last_change = 0, time.monotonic()
         ready = output/'driver/readiness.json'
         operation_deadline = startup_deadline + (budget.driver_s if args.start else 0.)
@@ -80,8 +80,10 @@ def supervise_operation(launch, folder, args, env, budget, survey, manifest, rec
                     raise TimeoutError('GRAPH_STARTUP_TIMEOUT')
             if args.start and 'ready_monotonic_s' in row and time.monotonic() >= row['ready_monotonic_s'] + budget.driver_s:
                 raise TimeoutError('DRIVER_WALL_TIMEOUT')
-            size = progress.stat().st_size if progress.exists() else 0
-            if size != last_size:
+            size = step_trace_progress(folder)
+            if size < last_size:
+                raise ValueError('PHYSICS_PROGRESS_REGRESSED')
+            if size > last_size:
                 last_size, last_change = size, time.monotonic()
             elif time.monotonic() - last_change >= (30. if size else 120.):
                 raise TimeoutError('PHYSICS_PROGRESS_TIMEOUT')
@@ -464,7 +466,7 @@ def _check_world(folder, manifest, limit, arrivals, truth):
     require(len(pickups) == len(truth), 'PICKUP_SEQUENCE')
     camera = _rows(folder/'camera.jsonl')
     count = active = 0
-    for count, row in enumerate(_rows(folder/'steps.jsonl'), 1):
+    for count, row in enumerate(iter_steps(folder), 1):
         stamp = count * dt
         index = row['arrival']['generation'] // 2
         require(row['epoch'] == epoch and row['seq'] == count and row['sim_ns'] == stamp
@@ -589,8 +591,12 @@ def finish_run(folder, manifest, complete, limit, pidfile):
             or manifest['missing'] or manifest['residuals_after'] or pidfile.exists()):
         manifest['outcome'] = 'SESSION_INCOMPLETE'
         return
-    with (folder / 'steps.jsonl').open() as stream:
-        count = sum(1 for _ in stream)
+    try:
+        count = sum(1 for _ in iter_steps(folder))
+    except (OSError, ValueError) as error:
+        manifest['missing'].append('step trace: ' + str(error))
+        manifest['outcome'] = 'INCOMPLETE_EVIDENCE'
+        return
     manifest['steps'] = count
     if manifest['sensors'] == 'both':
         valid = 0 < count <= limit and manifest.get('operation', {}).get('status') == complete

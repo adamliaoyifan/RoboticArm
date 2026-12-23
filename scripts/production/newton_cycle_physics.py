@@ -8,6 +8,7 @@ import numpy as np
 from luggage_newton.inputs import checked
 from luggage_newton.reference import LIMIT, read_step
 from luggage_newton.session import Session
+from luggage_newton.step_trace import iter_steps
 
 
 POSE_WINDOW_S = 5
@@ -87,9 +88,6 @@ def check_physics(root: Path, manifest: dict) -> dict:
     if type(declared) is not int or declared < 1 or len(cycles) != declared:
         raise ValueError('NEWTON_CYCLE_COUNT')
 
-    lines = _raw(root / 'steps.jsonl').splitlines()
-    if not lines:
-        raise ValueError('NEWTON_PHYSICS_TRACE: empty trace')
     world, epoch, dt_ns = hello['world'], session.identity['epoch'], session.identity['dt_ns']
     staged = hello.get('bodies', 1)
     if type(staged) is not int or staged != len(cycles) or staged > 6:
@@ -119,8 +117,8 @@ def check_physics(root: Path, manifest: dict) -> dict:
     except OSError:
         raise ValueError('NEWTON_MISSING_EVIDENCE: contacts.bin') from None
     with stream:
-        for seq, line in enumerate(lines, 1):
-            state = json.loads(line)
+        seq = 0
+        for seq, state in enumerate(iter_steps(root), 1):
             if (state.get('schema') != 1 or state.get('world') != world
                     or state.get('epoch') != epoch or state.get('dt_ns') != dt_ns
                     or state.get('kind') != 'state' or state.get('seq') != seq
@@ -212,6 +210,8 @@ def check_physics(root: Path, manifest: dict) -> dict:
                 if np.any((contact_rows[:, 15] < -LOADED_N)
                           & (contact_rows[:, 1] >= staged)):
                     raise ValueError('NEWTON_CONTACT_FORCE')
+        if not seq:
+            raise ValueError('NEWTON_PHYSICS_TRACE: empty trace')
         if stream.read(1) or seq != steps or stream.tell() > LIMIT:
             raise ValueError('NEWTON_PHYSICS_TRACE: incomplete contact stream')
     facts = [_settled(box['poses'], box['window'], deck, dt_ns, floors, body,

@@ -8,6 +8,7 @@ import subprocess
 
 import numpy as np
 
+from luggage_newton.step_trace import iter_steps
 from luggage_planning.joint_operation.tool_arm_acm_policy import (
     TOOL_COLLISION_LINKS, MOVING_ARM_COLLISION_LINKS)
 from luggage_planning.motion.offline_ik import Urdf
@@ -33,7 +34,7 @@ def inputs(assets, case):
     m = load(case/"manifest.json")
     require(m["outcome"] == "ARM_SESSION_COMPLETE" and m["release"] == hello["release"] == RELEASE,
             "wrong motion or release")
-    rows = [json.loads(row) for row in (case/"steps.jsonl").read_text().splitlines()]
+    rows = list(iter_steps(case))
     require(len(rows) == m["steps"] and m["dt_ms"] in (5, 10), "missing states")
     for i, row in enumerate(rows, 1):
         require(row["seq"] == i and row["sim_ns"] == i*m["dt_ms"]*1000000

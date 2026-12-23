@@ -4,6 +4,7 @@ import math
 
 import numpy as np
 
+from luggage_newton.step_trace import iter_steps
 from check_drop import floor_geometry, settlement
 from resource_probe import stream
 
@@ -136,7 +137,7 @@ def execution(world, manifest):
     _, model = model_inputs(assets)
     frames = model['frames']
     base = np.linalg.inv(frames['container_link']) @ frames['elfin_base_link']
-    return audit_states(stream(world/'steps.jsonl'), list(stream(world/'vacuum.jsonl')),
+    return audit_states(iter_steps(world), list(stream(world/'vacuum.jsonl')),
                         floor_geometry(hello), hello['epoch'], hello['dt_ns'],
                         manifest['box_count'], manifest['steps'], base)
 

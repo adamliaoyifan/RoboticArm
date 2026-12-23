@@ -133,18 +133,18 @@ def verify_sample(world, request, domain, arrival, hello):
     from luggage_perception.ros_suction_domain import domain_to_message
     from .contact_surface import ContactSurface
     from .entity import Arrival
+    from .step_trace import iter_steps
     from research.newton_scene.motion_replay import model_inputs
 
     with (world/'truth_pickup.jsonl').open() as stream:
         row, = [r for r in map(json.loads, stream) if r['domain'] == request.observation_id]
     window = PickupWindow()
-    with (world/'steps.jsonl').open() as stream:
-        for state in map(json.loads, stream):
-            ready = window.observe(state)
-            if state['seq'] == row['seq']:
-                break
-        else:
-            raise ValueError('TRUTH_STEP_MISSING')
+    for state in iter_steps(world):
+        ready = window.observe(state)
+        if state['seq'] == row['seq']:
+            break
+    else:
+        raise ValueError('TRUTH_STEP_MISSING')
     if (not ready or state['arrival'] != arrival or row['arrival'] != arrival or row['sim_ns'] != state['sim_ns']
             or row['epoch'] != hello['epoch'] or row['pose'] != state['pose']
             or (world/'camera_inputs.json').exists()):

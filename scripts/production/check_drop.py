@@ -8,6 +8,7 @@ from scipy.spatial.transform import Rotation
 
 from luggage_description.collision_policy import PENETRATION_TOLERANCE_M
 from luggage_newton.assets import CARGO_MESH, FLOOR_MESH, require_release
+from luggage_newton.step_trace import iter_steps
 from research.newton_scene.pickup_support import mesh_vertices
 from simulation_receipt import valid_receipt, verify_seal
 
@@ -63,8 +64,7 @@ def check(root):
         raise ValueError('INVALID_DROP_RUN')
     cargo, = (Path(p) for p in hello['loaded'] if p.endswith('/' + CARGO_MESH))
     require_release(cargo.parents[2], manifest['newton_assets_sha256'])
-    with (root / 'steps.jsonl').open() as stream:
-        rows = list(map(json.loads, stream))
+    rows = list(iter_steps(root))
     dt = hello['dt_ns']
     if (len(rows) != manifest['steps'] or len(rows) * dt < 1_000_000_000
             or any(r['seq'] != i or r['sim_ns'] != i * dt or r['epoch'] != hello['epoch']

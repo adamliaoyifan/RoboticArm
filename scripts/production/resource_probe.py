@@ -90,11 +90,13 @@ def stream(file):
 
 
 def world_metrics(world, rows):
+    from luggage_newton.step_trace import iter_steps, step_trace_present
     stages = {}
     sensors = {}
     steps = {}
     last = None
-    for step in stream(world/'steps.jsonl'):
+    states = iter_steps(world) if step_trace_present(world) else ()
+    for step in states:
         seq = step['seq']
         if seq != len(steps)+1:
             raise ValueError('step discontinuity')

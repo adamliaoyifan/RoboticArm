@@ -8,6 +8,7 @@ import numpy as np
 from ament_index_python.packages import get_package_share_directory
 
 from luggage_description.suction_contact_model import load_suction_contact_model
+from luggage_newton.step_trace import iter_steps
 from luggage_newton.vacuum import Arrival, ContactSurface, Vacuum, VacuumGate
 
 
@@ -29,27 +30,25 @@ def check(world, assets):
         raise WouldAttach
 
     actuator.switch = witness
-    with (world/'steps.jsonl').open() as trace:
-        for line in trace:
-            step = json.loads(line)
-            if not request_seq-3000 <= step["seq"] <= request_seq:
-                continue
-            if step['dt_ns'] != 5000000:
-                raise ValueError('expected 5 ms trace')
-            if step['phase'] != 'PICKUP' or not step['contacts'] or max(map(abs,step['dq'])) <= 1e-5:
-                continue
-            actuator.arrival = Arrival(**step['arrival'])
-            actuator.event = {}
-            actuator.state = step
-            context = vars(actuator.arrival)
-            ok, reason = actuator.attach(context)
-            if ok:
-                raise ValueError('accepted while moving')
-            actuator.state = dict(step, dq=[0.]*6)
-            try:
-                actuator.attach(context)
-            except WouldAttach:
-                return dict(rejected_moving=True,stationary_dispatch=True,dt_ns=step['dt_ns'],seq=step['seq'], dq=step['dq'], reason=reason, **actuator.event)
+    for step in iter_steps(world):
+        if not request_seq-3000 <= step["seq"] <= request_seq:
+            continue
+        if step['dt_ns'] != 5000000:
+            raise ValueError('expected 5 ms trace')
+        if step['phase'] != 'PICKUP' or not step['contacts'] or max(map(abs,step['dq'])) <= 1e-5:
+            continue
+        actuator.arrival = Arrival(**step['arrival'])
+        actuator.event = {}
+        actuator.state = step
+        context = vars(actuator.arrival)
+        ok, reason = actuator.attach(context)
+        if ok:
+            raise ValueError('accepted while moving')
+        actuator.state = dict(step, dq=[0.]*6)
+        try:
+            actuator.attach(context)
+        except WouldAttach:
+            return dict(rejected_moving=True,stationary_dispatch=True,dt_ns=step['dt_ns'],seq=step['seq'], dq=step['dq'], reason=reason, **actuator.event)
     raise ValueError('no moving sample with admissible contact')
 
 

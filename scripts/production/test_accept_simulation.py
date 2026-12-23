@@ -256,3 +256,31 @@ def test_environment_sequence_tracks_active_row_and_generation(engine, tmp_path)
                    dict(arrival=first["arrival"]), dict(arrival=dict(generation=5))]:
         with pytest.raises(ValueError, match="ENVIRONMENT_"):
             check({**second, **change})
+
+
+def test_sealed_step_chunks_require_both_world_and_chunk_digests(tmp_path):
+    from luggage_newton.assets import APPROVED_PACKAGE, SCHEMA
+    from luggage_newton.step_trace import StepTraceWriter, step_trace_files
+    from simulation_receipt import seal
+
+    manifest = dict(run_id="fixture", engine="mujoco", revision="abc", asset_schema=SCHEMA,
+                    newton_assets_sha256=APPROVED_PACKAGE, capture_complete=True, exit_code=0,
+                    teardown_exit_code=0, residuals_after=[], start_authorized=False,
+                    outcome="CLOCK_ONLY_COMPLETE", steps=251, pid=42, release="fixture",
+                    dt_ms=5, box_count=1, size_source="measured")
+    hello = dict(epoch=8, bridge=42, release="fixture", dt_ns=5000000, version="test",
+                 solver="mujoco", assets_sha256=APPROVED_PACKAGE)
+    (tmp_path/"manifest.json").write_text(json.dumps(manifest))
+    (tmp_path/"hello.json").write_text(json.dumps(hello))
+    with StepTraceWriter(tmp_path) as writer:
+        for seq in range(1, 252):
+            writer.write(dict(seq=seq, sim_ns=seq*5000000, epoch=8))
+    seal(tmp_path, manifest["run_id"])
+    assert invoke(tmp_path)["verdict"] == "PASS"
+    chunk = tmp_path/step_trace_files(tmp_path)[-1]
+    data = bytearray(chunk.read_bytes())
+    data[-1] ^= 1
+    chunk.write_bytes(data)
+    assert invoke(tmp_path)["first_failure"]["code"] == "SEALED_EVIDENCE_CHANGED"
+    seal(tmp_path, manifest["run_id"])
+    assert invoke(tmp_path)["first_failure"]["code"] == "STEP_COMPRESSED_DIGEST"

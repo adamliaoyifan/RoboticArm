@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 from pathlib import Path
 
+from luggage_newton.step_trace import iter_steps
 from chain_timing import read, report, stream
 
 
@@ -19,7 +20,7 @@ def draw(folder, out, *, recheck=False):
     world = folder / 'world'
     events = list(stream(world / 'vacuum.jsonl'))
     points = {b['arrival']['model_name']: [] for b in boxes}
-    for row in stream(world / 'steps.jsonl'):
+    for row in iter_steps(world):
         points[row['arrival']['model_name']].append((row['sim_ns'], row['pose'][2]))
     plt.rcParams.update({'font.family': 'Noto Sans CJK JP', 'axes.unicode_minus': False,
                          'text.color': '#17324b', 'axes.labelcolor': '#17324b',

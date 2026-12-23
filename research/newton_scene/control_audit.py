@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from luggage_newton.step_trace import iter_steps
+
 
 RELEASE = "ccb210944d58e02b5c21e0f40495553494888bc79d49e93bad18a9716e6d2f17"
 
@@ -30,7 +32,7 @@ def audit(folder, limits, poses):
     capture = load(folder / "fjt.json")
     samples = capture["samples"]
     events = capture["events"]
-    rows = [json.loads(line) for line in (folder / "steps.jsonl").read_text().splitlines()]
+    rows = list(iter_steps(folder))
     period = m["dt_ms"] * 1000000
     every = 10000000 // period
     require(m["teardown_exit_code"] == 0 and not m["residuals_after"], "unclean exit")
