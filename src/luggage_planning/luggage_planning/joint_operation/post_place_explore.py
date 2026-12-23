@@ -6,6 +6,7 @@ are the complete operation's existing ones; unresolved transport retains them.
 """
 import hashlib
 import json
+import math
 import time
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -33,7 +34,20 @@ def _scanner_clearance_z_container(ports, targets):
     return highest if nominal is None else max(highest, nominal)
 
 
-def carry_lidar_views(ports, targets, tool_from_camera, tool_from_lidar, tried):
+def is_distinct_scanner_pose(candidate, measured_poses, min_translation_m=.15, min_rotation_deg=15.):
+    """Each settled view must differ in position or orientation, ignoring quaternion sign."""
+    for pose in measured_poses:
+        if math.dist(candidate.translation, pose.translation) >= min_translation_m:
+            continue
+        dot = abs(np.dot(candidate.quaternion_xyzw, pose.quaternion_xyzw))
+        angle = math.degrees(2 * math.acos(min(1., dot)))
+        # Keep exact 15 degree wrist increments despite FK roundoff.
+        if angle + 1e-10 < min_rotation_deg:
+            return False
+    return True
+
+
+def carry_lidar_views(ports, targets, tool_from_camera, tool_from_lidar, tried, *, measured_poses=()):
     """Propose above-top scanner poses from the last carry, without reusing motion authority."""
     if not len(targets):
         return []
@@ -45,6 +59,8 @@ def carry_lidar_views(ports, targets, tool_from_camera, tool_from_lidar, tried):
             continue
         tool=Transform.from_matrix(ports.model.urdf.tcp(knot.positions,ports.model.path))
         lidar=tool.compose(tool_from_lidar)
+        if not is_distinct_scanner_pose(lidar, measured_poses):
+            continue
         if ports.container.inverse().compose(lidar).translation[2] <= highest:
             continue
         count=int(np.count_nonzero(projected_missing_mask_lidar(targets,ports.container,lidar)))
@@ -53,7 +69,8 @@ def carry_lidar_views(ports, targets, tool_from_camera, tool_from_lidar, tried):
     return proposals
 
 
-def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, best_count, *, current=None):
+def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, best_count, *,
+                     current=None, measured_poses=()):
     """After a failed approach, first try a short turn from the measured wrist."""
     if not len(targets) or best_count >= len(targets):
         return None
@@ -78,6 +95,8 @@ def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, b
                     continue
                 tool = Transform.from_matrix(model.urdf.tcp(q, model.path))
                 lidar = tool.compose(tool_from_lidar)
+                if not is_distinct_scanner_pose(lidar, measured_poses):
+                    continue
                 position = container_from_world.compose(lidar).translation
                 if position[2] <= highest:
                     continue
@@ -111,6 +130,45 @@ def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, b
         half_turn = -180 if knot.positions[5] > 0 else 180
         consider(index, knot.positions, (0, -90, 90, half_turn))
     return best
+
+
+def _lidar_proposals(ports, tool_from_camera, tool_from_lidar, tried, measured_poses,
+                     current_joints, max_views, *, carry_attempts, carry_executed, wrist_attempts):
+    coverage = ports.last_release_coverage
+    missing = coverage['missing_points_container']
+    args = ports, missing, tool_from_camera, tool_from_lidar, tried
+    if carry_attempts >= max_views and not carry_executed:
+        return [], []
+    carries = (carry_lidar_views(*args, measured_poses=measured_poses)
+               if carry_attempts < max_views else [])
+    if wrist_attempts >= max_views:
+        return carries, []
+
+    deficit = coverage['expected_columns'] * coverage['min_observed_ratio'] - coverage['matched_columns']
+    remaining = max_views - len(measured_poses)
+    wrists = []
+    # After a blocked approach, prefer one short turn. After a measured
+    # shortfall, let both wrist families compete even against high carry
+    # projections. Prefer the full deficit, then a share of the remainder.
+    if carry_executed or (carry_attempts == 1 and not wrist_attempts and not measured_poses):
+        origins = (current_joints, None) if carry_executed else (current_joints,)
+        thresholds = [max(0, math.ceil(deficit) - 1)]
+        if remaining > 1:
+            thresholds.append(max(0, math.ceil(deficit / remaining) - 1))
+        for current in origins:
+            for threshold in thresholds:
+                wrist = wrist_lidar_view(*args, threshold, current=current, measured_poses=measured_poses)
+                if wrist is not None:
+                    wrists.append(wrist)
+                    break
+        if wrists and not carry_executed:
+            return [], wrists
+    best_count = max((row[0] for row in carries), default=0)
+    if not wrists and best_count < deficit:
+        wrist = wrist_lidar_view(*args, best_count, measured_poses=measured_poses)
+        if wrist is not None:
+            wrists.append(wrist)
+    return carries, wrists
 
 
 def fresh_observation(ports, settled_stamp_ns, previous, *, initial=None, record):
@@ -421,7 +479,9 @@ class PostPlaceExplorer:
         if not ports.released:raise ValueError('POST_PLACE_EXPLORATION_BEFORE_RELEASE')
         camera_ready = False
         tried=set();executed=0
-        carry_attempts=0;carry_executed=False
+        measured_poses = []
+        carry_attempts = wrist_attempts = 0
+        carry_executed = False
         self._check_live()
         captured, capture_index = fresh_observation(ports, settled_stamp, initial.source,
                                                     initial=initial, record=self.record)
@@ -433,7 +493,8 @@ class PostPlaceExplorer:
             coverage=ports.last_release_coverage
             if measured_view is not None:
                 self.record('explore_view_observation.json', json.dumps(dict(view=measured_view,
-                    capture_index=capture_index, source=vars(captured.source), coverage=coverage)).encode())
+                    capture_index=capture_index, source=vars(captured.source), coverage=coverage,
+                    **{scanner_frame: vars(measured_poses[-1])})).encode())
                 measured_view = None
             self.record('explore_coverage.json',json.dumps(coverage).encode())
             receipt.update(top_accepted=accepted, settled_stamp_ns=settled_stamp,
@@ -457,6 +518,8 @@ class PostPlaceExplorer:
                     intrinsics,tool_from_camera,world_from_base=self.camera_geometry()
                     tool_from_lidar=None
                 views=[view for view in generate_interior_downward_views(self.config) if view['valid_geometry']]
+                tool_from_scanner = tool_from_lidar or tool_from_camera
+                scanner_frame = 'world_from_lidar' if tool_from_lidar else 'world_from_camera'
                 camera_ready = True
             current_joints = ports.joints().positions
             current_tool=Transform.from_matrix(ports.model.urdf.tcp(current_joints,ports.model.path))
@@ -468,56 +531,37 @@ class PostPlaceExplorer:
                 targets=coverage['missing_points_container']
                 if not len(targets):continue
                 camera=camera_aimed_at_missing(camera.translation,targets,ports.container)
+                scanner = (camera.compose(tool_from_camera.inverse()).compose(tool_from_lidar)
+                           if tool_from_lidar else camera)
+                if not is_distinct_scanner_pose(scanner, measured_poses):
+                    continue
                 if map_sources == 'lidar':
-                    world_from_lidar=camera.compose(tool_from_camera.inverse()).compose(tool_from_lidar)
-                    count=int(np.count_nonzero(projected_missing_mask_lidar(targets,ports.container,world_from_lidar)))
+                    count=int(np.count_nonzero(projected_missing_mask_lidar(targets,ports.container,scanner)))
                 elif map_sources == 'rgbd_lidar':
-                    world_from_lidar=camera.compose(tool_from_camera.inverse()).compose(tool_from_lidar)
                     mask=(projected_missing_mask_camera(targets,ports.container,camera,intrinsics)
-                          | projected_missing_mask_lidar(targets,ports.container,world_from_lidar))
+                          | projected_missing_mask_lidar(targets,ports.container,scanner))
                     count=int(np.count_nonzero(mask))
                 else:
                     count=projected_missing_columns(targets,ports.container,camera,intrinsics)
                 distance=float(np.linalg.norm(np.asarray(camera.translation)-current_camera.translation))
                 ranked.append((-count,distance,view['name'],camera))
-            # An interior camera aimed upwards can project all missing
-            # columns while the actual top is occluded. Prefer a measured
-            # approach from above, then fall back to the configured views.
-            carry_seeds={}
-            if map_sources=='lidar' and carry_attempts<self.max_views:
-                missing = coverage['missing_points_container']
-                proposals = carry_lidar_views(ports, missing, tool_from_camera, tool_from_lidar, tried)
-                best_count = max((row[0] for row in proposals), default=0)
-                deficit = coverage['expected_columns'] * coverage['min_observed_ratio'] - coverage['matched_columns']
-                # Adjacent carry knots often share the same blocked approach.
-                # Prefer closing the deficit in one local turn. A failed approach
-                # did not spend a measured view, so a partial turn may still help.
-                local = None
-                if carry_attempts == 1 and not carry_executed:
-                    local = wrist_lidar_view(
-                        ports, missing, tool_from_camera, tool_from_lidar, tried,
-                        max(0, int(np.ceil(deficit)) - 1), current=current_joints)
-                    remaining = self.max_views - executed
-                    if local is None and remaining > 1:
-                        local = wrist_lidar_view(
-                            ports, missing, tool_from_camera, tool_from_lidar, tried,
-                            max(0, int(np.ceil(deficit / remaining)) - 1), current=current_joints)
-                if local is not None:
-                    proposals = [local]
-                elif best_count < deficit:
-                    wrist = wrist_lidar_view(
-                        ports, missing, tool_from_camera, tool_from_lidar, tried, best_count)
-                    if wrist is not None:
-                        proposals.append(wrist)
-                for count,name,camera,seed in proposals:
-                    distance=float(np.linalg.norm(np.asarray(camera.translation)-current_camera.translation))
-                    carry_seeds[name]=seed
-                    ranked.append((-count,distance,name,camera))
-                # The from-above carry poses stay the sole candidates until
-                # one has executed and been measured; afterwards configured
-                # views compete on the shared projection count again.
-                if carry_seeds and not carry_executed:
-                    ranked=[row for row in ranked if row[2] in carry_seeds]
+            carry_seeds, wrist_seeds = {}, {}
+            # A wrist rescue after a blocked carry must also resume configured
+            # probes. Return to carry proposals if those probes are exhausted.
+            resume_probes = executed and not carry_executed and any(row[0] < 0 for row in ranked)
+            if map_sources == 'lidar' and not resume_probes:
+                carries, wrists = _lidar_proposals(
+                    ports, tool_from_camera, tool_from_lidar, tried, measured_poses,
+                    current_joints, self.max_views, carry_attempts=carry_attempts,
+                    carry_executed=carry_executed, wrist_attempts=wrist_attempts)
+                if not executed and (carries or wrists):
+                    # Configured probes may project an occluded top from below.
+                    ranked.clear()
+                for proposals, seeds in ((carries, carry_seeds), (wrists, wrist_seeds)):
+                    for count, name, camera, seed in proposals:
+                        seeds[name] = seed
+                        distance = math.dist(camera.translation, current_camera.translation)
+                        ranked.append((-count, distance, name, camera))
             self.record('explore_view_ranking.json',json.dumps([dict(name=row[2],
                 projected_missing_columns=-row[0],camera_distance_m=row[1],world_from_camera=row[3].__dict__)
                 for row in sorted(ranked,key=lambda row:row[:3])]).encode())
@@ -535,6 +579,9 @@ class PostPlaceExplorer:
             if name in carry_seeds:
                 carry_attempts+=1
                 seeds=(carry_seeds[name],start)
+            elif name in wrist_seeds:
+                wrist_attempts += 1
+                seeds = (wrist_seeds[name], start)
             solution=None
             for seed in seeds:
                 result=self.ik.refine(snapshot,target,seed,request_id=request_id,
@@ -566,6 +613,8 @@ class PostPlaceExplorer:
             if not self.move(leg,path.constraint_spans):continue
             executed += 1
             settled_stamp = self.settled()
+            settled_tool = Transform.from_matrix(ports.model.urdf.tcp(ports.joints().positions, ports.model.path))
+            measured_poses.append(settled_tool.compose(tool_from_scanner))
             receipt.update(executed_views=executed, settled_stamp_ns=settled_stamp)
             if name in carry_seeds:carry_executed=True
             captured, capture_index = fresh_observation(ports, settled_stamp, captured.source,

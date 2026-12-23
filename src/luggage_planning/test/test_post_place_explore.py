@@ -454,3 +454,124 @@ def test_explore_backend_faults_still_fail_closed(monkeypatch, stage, reason):
     with pytest.raises(ValueError, match=reason):
         explorer.observe(initial, 2)
     assert not checkpoints
+
+
+def test_scanner_diversity_requires_separation_from_every_measured_pose():
+    from scipy.spatial.transform import Rotation
+    from luggage_planning.joint_operation.post_place_explore import is_distinct_scanner_pose
+
+    def pose(x=0., y=0., degrees=0., sign=1):
+        q = Rotation.from_euler('z', degrees, degrees=True).as_quat()
+        return Transform((x, y, 0.), tuple(sign*q))
+
+    measured = [pose(), pose(1.)]
+    assert is_distinct_scanner_pose(pose(), [])
+    assert not is_distinct_scanner_pose(pose(.0606, degrees=3.78, sign=-1), measured)
+    assert not is_distinct_scanner_pose(pose(.0971, degrees=6.05), measured)
+    assert not is_distinct_scanner_pose(pose(1., degrees=359.), measured)
+    assert is_distinct_scanner_pose(pose(.12, .1), measured)
+    assert is_distinct_scanner_pose(pose(.15), measured)
+    assert is_distinct_scanner_pose(pose(degrees=15., sign=-1), measured)
+
+
+@pytest.mark.parametrize('local_count', [30, 6])
+def test_settled_carry_shortfall_ranks_both_wrist_families_and_distinct_carries(
+        monkeypatch, local_count):
+    import luggage_planning.joint_operation.post_place_explore as module
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    ports = explorer.ports
+    # Start exactly at the first proposal. The measured settlement differs
+    # from the commanded view and rules out knot 1, but leaves knot 2.
+    knots = [NS(positions=(z,) + (0.,)*5) for z in (.9, 1.11, 1.38)]
+    ports.plan.legs[3].knots = knots
+    measured = NS(positions=knots[0].positions, stamp_ns=1)
+    ports.joints = lambda: measured
+
+    def settle():
+        measured.positions = (1.1,) + (0.,)*5
+        return 10
+
+    def tcp(q, path):
+        pose = np.eye(4)
+        pose[2, 3] = q[0]
+        pose[:3, :3] = module.Rotation.from_euler('yz', q[4:]).as_matrix()
+        return pose
+
+    def mask(points, container, pose):
+        z = pose.translation[2]
+        if abs(pose.quaternion_xyzw[3]) < .999:
+            count = local_count if z == 1.1 else 25
+        else:
+            count = 20 if z == .9 else 12
+        return np.arange(len(points)) < count
+
+    ports.model.urdf.tcp = tcp
+    explorer.settled = settle
+    monkeypatch.setattr(module, 'generate_interior_downward_views', lambda config: [])
+    monkeypatch.setattr(module, 'projected_missing_mask_lidar', mask)
+    records = []
+    explorer.record = lambda name, data: records.append((name, json.loads(data)))
+    initial = NS(source=source(5), accepted=False, matched=275, missing=200)
+    short = NS(source=source(11), accepted=False, matched=275, missing=200)
+    done = NS(source=source(12), accepted=True, matched=300, missing=175)
+    ports.capture = snapshots(short, done)
+    assert explorer.observe(initial, 2) is done
+    assert len(checkpoints) == 2 and checkpoints[0].endswith('carry_lidar_0')
+    observed = [r for name, r in records if name == 'explore_view_observation.json']
+    assert observed[0]['world_from_lidar']['translation'] == [0., 0., 1.1]
+    _, ranking = [r for name, r in records if name == 'explore_view_ranking.json']
+    assert [r['projected_missing_columns'] for r in ranking] == sorted([12, 25, local_count], reverse=True)
+    assert [r['name'] for r in ranking if r['name'].startswith('carry')] == ['carry_lidar_2']
+    assert any(r['name'].startswith('wrist_lidar_current_') for r in ranking)
+    assert checkpoints[1] == 'post_place_explore:' + ranking[0]['name']
+
+
+def test_refused_wrist_preserves_next_carry_attempt_and_priority(monkeypatch):
+    import luggage_planning.joint_operation.post_place_explore as module
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    explorer.max_views = 2
+    explorer.ports.joints = lambda: NS(positions=(.8,) + (0.,)*5, stamp_ns=1)
+    monkeypatch.setattr(module, 'projected_missing_mask_lidar',
+                        lambda points, container, pose: np.ones(len(points), dtype=bool))
+    attempts = []
+
+    def connect(snapshot, start, goal, **kw):
+        attempts.append(kw['request_id'].split(':')[-1])
+        return NS(reason='NO_CONNECTION', success=len(attempts) == 3,
+                  positions=(start, goal), constraint_spans=())
+
+    explorer.connection.connect = connect
+    done = NS(source=source(11), accepted=True, matched=400, missing=75)
+    explorer.ports.capture = snapshots(done)
+    assert explorer.observe(NS(source=source(5), accepted=False, matched=35, missing=440), 2) is done
+    assert attempts[0] == 'carry_lidar_0' and attempts[1].startswith('wrist_lidar_current_')
+    assert attempts[2] == 'carry_lidar_1'
+    assert checkpoints == ['post_place_explore:carry_lidar_1']
+
+
+@pytest.mark.parametrize('mode,frame,x', [('rgbd', 'world_from_camera', 0.),
+                                         ('rgbd_lidar', 'world_from_lidar', .2)])
+def test_configured_probes_use_settled_sensor_frame(monkeypatch, mode, frame, x):
+    import luggage_planning.joint_operation.post_place_explore as module
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    identity = explorer.ports.container
+    explorer.map_sources = mode
+    explorer.camera_geometry = lambda: (CameraIntrinsics(100, 100, 50, 50), identity, identity)
+    explorer.lidar_geometry = lambda: (identity, Transform((.2, 0., 0.), identity.quaternion_xyzw), identity)
+    explorer.ports.joints = lambda: NS(positions=(1.5,) + (0.,)*5, stamp_ns=1)
+    monkeypatch.setattr(module, 'camera_aimed_at_missing',
+                        lambda pos, *args: Transform(pos, identity.quaternion_xyzw))
+    monkeypatch.setattr(module, 'projected_missing_mask_lidar', lambda *args: np.array([True]))
+    monkeypatch.setattr(module, 'projected_missing_mask_camera', lambda *args: np.array([True]))
+    monkeypatch.setattr(module, 'projected_missing_columns', lambda *args: 1)
+    monkeypatch.setattr(module, 'generate_interior_downward_views', lambda cfg: [
+        dict(name=name, valid_geometry=True, camera_xyz=(0., 0., z), orientation_quat=identity.quaternion_xyzw)
+        for name, z in [('first', 1.5), ('duplicate', 1.51), ('distinct', 2.)]])
+    observations = []
+    explorer.record = lambda name, data: (
+        observations.append(json.loads(data)) if name == 'explore_view_observation.json' else None)
+    done = NS(source=source(12), accepted=True, matched=300, missing=175)
+    explorer.ports.capture = snapshots(NS(source=source(11), accepted=False, matched=275, missing=200), done)
+    assert explorer.observe(NS(source=source(5), accepted=False, matched=275, missing=200), 2) is done
+    assert observations[0][frame]['translation'] == [x, 0., 1.5]
+    assert checkpoints == ['post_place_explore:first', 'post_place_explore:distinct']
