@@ -1,8 +1,10 @@
 """Behavior tests for the failed-run cause adapter against real archives."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 
 import pytest
 
@@ -20,6 +22,8 @@ DUAL27 = '12/cf3cc123*/dual27/world'
 DUAL28 = '18-floor/31786d76/dual28/world'
 DUAL01 = '12/f6950def*/dual01/world'
 C1 = '19-architecture/000b9e57/C1/world'
+MEASURED = '19-architecture/8707dada/Ccapacity/world'
+TRUTH = '../sim-mainline/w1_capacity_10r.20261223_f58c67d8/R05/world'
 
 
 def _archive(pattern):
@@ -194,17 +198,85 @@ def test_outer_clock_label_alone_does_not_prove_a_clock_fault(tmp_path):
     assert events[0]['code'] == 'CAUSE_UNKNOWN'
 
 
-def test_refusal_after_two_verified_cycles(monkeypatch):
-    import simulation_causes as causes
-    root, manifest = _archive('19-architecture/8707dada/Ccapacity/world')
-    [event] = failure_events(root, manifest)
+def _copy_refusal(root, target):
+    driver = target/'operation/driver'
+    driver.mkdir(parents=True)
+    for name in ('hello.json', 'operation.json', 'platform.json', 'vacuum.jsonl', 'lidar_frames.jsonl'):
+        shutil.copyfile(root/name, target/name)
+    for pattern in ('manifest.json', 'prepare_trace*.json', '*_prepare_*.cdr', '*_execute_*.cdr',
+                    '*_top_domain.cdr', '*_pickup_acquisition_receipt.cdr'):
+        for path in (root/'operation/driver').glob(pattern):
+            shutil.copyfile(path, driver/path.name)
+    return driver
+
+
+def test_measured_refusal_requires_prior_acquisition(tmp_path):
+    root, manifest = _archive(MEASURED)
+    assert manifest['size_source'] == 'measured'
+    driver = _copy_refusal(root, tmp_path)
+    shutil.copyfile(root/'camera.jsonl', tmp_path/'camera.jsonl')
+    shutil.copytree(root/'pickup', tmp_path/'pickup')
+    [event] = failure_events(tmp_path, manifest)
     assert event['code'] == 'NATIVE_REFUSAL'
     assert event['counts'] == dict(completed_boxes=2, execute_goals=0, vacuum_requests=0,
                                    prior_execute_goals=2, prior_vacuum_requests=4)
-    facts, counts = causes._dispatch_counts(root)
-    monkeypatch.setattr(causes, '_dispatch_counts', lambda _: (facts, counts))
-    counts['execute_goals'] += 1
-    assert failure_events(root, manifest)[0]['code'] == 'REFUSAL_DISPATCHED'
-    counts['execute_goals'] -= 1
-    facts['cycles'][-1]['pickup_identity']['expected_generation'] = 3
-    assert failure_events(root, manifest)[0]['code'] == 'REFUSAL_EVIDENCE_INCOMPLETE'
+    foreign = dict(manifest, newton_assets_sha256='0'*64)
+    assert failure_events(tmp_path, foreign)[0]['code'] == 'REFUSAL_EVIDENCE_INCOMPLETE'
+    min(driver.glob('*_pickup_acquisition_receipt.cdr')).unlink()
+    assert failure_events(tmp_path, manifest)[0]['code'] == 'REFUSAL_EVIDENCE_INCOMPLETE'
+
+
+@pytest.fixture(scope='module')
+def truth_steps(tmp_path_factory):
+    # The step reader rejects symlinks. Share one private copy of the 1.2 GiB trace.
+    root, _ = _archive(TRUTH)
+    return shutil.copyfile(root/'steps.jsonl', tmp_path_factory.mktemp('truth')/'steps.jsonl')
+
+
+@pytest.mark.parametrize('fault', [
+    None, 'missing_truth', 'corrupt_truth', 'wrong_mode', 'wrong_generation',
+    'wrong_prior_generation', 'foreign_response', 'goal', 'vacuum'])
+def test_truth_refusal_after_five_cycles(tmp_path, truth_steps, fault):
+    root, manifest = _archive(TRUTH)
+    assert manifest['size_source'] == 'simulation_truth'
+    driver = _copy_refusal(root, tmp_path)
+    (tmp_path/'steps.jsonl').hardlink_to(truth_steps)
+    truth = shutil.copyfile(root/'truth_pickup.jsonl', tmp_path/'truth_pickup.jsonl')
+    index = driver/'manifest.json'
+    facts = json.loads(index.read_bytes())
+    if fault is None:
+        [event] = failure_events(tmp_path, manifest)
+        assert event['code'] == 'NATIVE_REFUSAL'
+        assert event['counts'] == dict(completed_boxes=5, execute_goals=0, vacuum_requests=0,
+                                       prior_execute_goals=5, prior_vacuum_requests=10)
+        return
+    if fault == 'missing_truth':
+        truth.unlink()
+    elif fault == 'corrupt_truth':
+        rows = list(map(json.loads, truth.read_text().splitlines()))
+        rows[0]['pose'][0] += 1
+        truth.write_text(''.join(json.dumps(row)+'\n' for row in rows))
+    elif fault == 'wrong_mode':
+        manifest['size_source'] = 'measured'
+    elif fault in ('wrong_generation', 'wrong_prior_generation'):
+        cycle = facts['cycles'][-1 if fault == 'wrong_generation' else -2]
+        cycle['pickup_identity']['expected_generation'] -= 2
+        index.write_text(json.dumps(facts))
+    elif fault == 'foreign_response':
+        # Another SEARCH_DEADLINE, with a valid digest but a different request ID.
+        other, _ = _archive(TRUTH.replace('/R05/', '/R06/'))
+        reply = facts['cycles'][-1]['prepare_records'][-1]
+        foreign = max((other/'operation/driver').glob('*_prepare_response.cdr'))
+        shutil.copyfile(foreign, driver/reply)
+        record = next(r for r in facts['records'] if r['file'] == reply)
+        record.update(sha256=hashlib.sha256(foreign.read_bytes()).hexdigest(),
+                      bytes=foreign.stat().st_size)
+        index.write_text(json.dumps(facts))
+    elif fault == 'goal':
+        (driver/'9999_execute_goal.cdr').touch()
+    elif fault == 'vacuum':
+        with (tmp_path/'vacuum.jsonl').open('a') as stream:
+            stream.write('{"request":"unexpected"}\n')
+    [event] = failure_events(tmp_path, manifest)
+    assert event['code'] == ('REFUSAL_DISPATCHED' if fault in ('goal', 'vacuum')
+                             else 'REFUSAL_EVIDENCE_INCOMPLETE')

@@ -54,6 +54,22 @@ def test_history_is_read_only_and_reproducible(key):
             assert result['raw_outcome'] == 'CLOCK_FAILED'
 
 
+@pytest.mark.skipif(not HISTORY, reason='requires archived NEWTON_HISTORY')
+@pytest.mark.parametrize('path,prior', [
+    ('19-architecture/8707dada/Ccapacity/world', 2),
+    ('../sim-mainline/w1_capacity_10r.20261223_f58c67d8/R05/world', 5)])
+def test_manifest_and_world_identify_the_same_sealed_refusal(path, prior):
+    root = Path(HISTORY)/path
+    result = invoke(root)
+    assert invoke(root/'manifest.json') == result
+    assert result['seal_sha256'] == hashlib.sha256((root/'evidence.json').read_bytes()).hexdigest()
+    assert result['exit_code'] == 1 and result['verdict'] == 'REFUSED'
+    assert result['first_failure']['code'] == 'NATIVE_REFUSAL'
+    assert result['first_failure']['counts'] == dict(
+        completed_boxes=prior, execute_goals=0, vacuum_requests=0,
+        prior_execute_goals=prior, prior_vacuum_requests=2*prior)
+
+
 @pytest.mark.parametrize('payload', ['{}', '[]', 'invalid', '{"outcome":"FULL_CYCLE_PASS"}'])
 def test_labels_or_malformed_manifests_cannot_prove_acceptance(tmp_path, payload):
     (tmp_path/'manifest.json').write_text(payload)
