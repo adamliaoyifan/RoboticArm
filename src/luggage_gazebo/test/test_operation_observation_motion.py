@@ -4,9 +4,11 @@ from pathlib import Path
 from types import SimpleNamespace
 import pytest
 from rclpy.serialization import serialize_message,deserialize_message
-from moveit_msgs.action import MoveGroup
+from action_msgs.msg import GoalStatus
+from builtin_interfaces.msg import Duration
+from moveit_msgs.action import ExecuteTrajectory, MoveGroup
 from moveit_msgs.msg import CollisionObject,Constraints,JointConstraint,MoveItErrorCodes,RobotTrajectory
-from trajectory_msgs.msg import JointTrajectoryPoint,MultiDOFJointTrajectoryPoint
+from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint, MultiDOFJointTrajectoryPoint
 from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
 from luggage_planning.joint_operation.exploration_clearance import (
     COVER_PADDING_M, covered_container_object)
@@ -131,7 +133,9 @@ def test_expired_recording_cannot_dispatch_another_observation_candidate(covered
     assert len(covered.goals) == 1 and not covered.checked
 
 
-@pytest.mark.skipif(not os.environ.get('OBSERVATION_RETURN_REPLAY_ROOT'),reason='explicit full-model recorded candidate gate')
+@pytest.mark.skipif(
+    not os.environ.get('OBSERVATION_RETURN_REPLAY_ROOT'),
+    reason='explicit full-model recorded candidate gate (历史输入缺失 / missing_historical_input)')
 def test_recorded_full_model_rejection_then_native_valid_candidate_transport(case_archive):
     root=Path(os.environ['OBSERVATION_RETURN_REPLAY_ROOT']);rows=json.loads((root/'driver/manifest.json').read_text())['records']
     def read(prefix):
@@ -208,6 +212,105 @@ def attempts(f):
             if name == 'observation_planning_attempt.json']
 
 
+def timed_return_v2(count):
+    points = [
+        JointTrajectoryPoint(
+            positions=[.3 * i / (count - 1)] * 6, velocities=[0.] * 6, accelerations=[0.] * 6,
+            time_from_start=Duration(sec=i // 10, nanosec=(i % 10) * 100_000_000))
+        for i in range(count)]
+    path = JointTrajectory(joint_names=list(OPERATION_JOINTS), points=points)
+    trajectory = RobotTrajectory(joint_trajectory=path)
+    return deserialize_message(serialize_message(trajectory), RobotTrajectory)
+
+
+def script_return_v2(f):
+    """Use the recorded CDR for each message crossing the scripted Action port."""
+    f.goal = deserialize_message(f.raw[0], MoveGroup.Goal)
+    f.rejected = MoveGroup.Impl.GetResultService.Response(
+        status=GoalStatus.STATUS_ABORTED, result=MoveGroup.Result(
+            error_code=MoveItErrorCodes(val=MoveItErrorCodes.INVALID_MOTION_PLAN),
+            planned_trajectory=timed_return_v2(383)))
+    timed = timed_return_v2(283)
+    f.accepted = MoveGroup.Impl.GetResultService.Response(
+        status=GoalStatus.STATUS_SUCCEEDED, result=MoveGroup.Result(
+            error_code=MoveItErrorCodes(val=MoveItErrorCodes.SUCCESS),
+            planned_trajectory=timed, executed_trajectory=timed))
+    f.replies = [f.rejected, f.accepted]
+    f.remaining = []
+
+    def action(client, goal, name, remaining, *, deadline):
+        if client == f.host.move:
+            action_type = MoveGroup
+        else:
+            assert client == f.host.view_execution
+            action_type = ExecuteTrajectory
+        assert isinstance(goal, action_type.Goal)
+        f.record(name + '_goal', goal)
+        f.goals.append(deserialize_message(f.raw[-1], action_type.Goal))
+        f.deadlines.append(deadline)
+        f.remaining.append(remaining)
+        f.clock[0] += .25
+        response_type = action_type.Impl.GetResultService.Response
+        reply = f.replies.pop(0)
+        assert isinstance(reply, response_type)
+        f.record(name + '_result', reply)
+        return deserialize_message(f.raw[-1], response_type)
+
+    f.host.action = action
+    return f
+
+
+def test_return_cdr_v2_01_rejected_plan_then_timed_success(motion_case):
+    """脚本模拟的执行确认只验证传输流程。No live MoveIt, controller or physics.
+
+    Replace o_three_box_12 driver 0108/0109 with a single joint target and
+    a scripted abort. Both six-joint paths use synthetic 100 ms knots, retaining
+    the 383 rejected and 283 accepted point counts. No original scene, collision
+    replay, paired_timing01 seed 1 TOTG output or native knot check is used.
+    """
+    f = script_return_v2(motion_case)
+    original = copy.deepcopy(f.goal)
+    result = execute_observation_goal(
+        f.host, f.goal, 'observe_return', timeout=90., clock=lambda: f.clock[0])
+
+    assert f.goal == original and original.request.num_planning_attempts == 3
+    original.request.num_planning_attempts = 1
+    assert f.goals == [original, original]
+    assert f.deadlines == [90., 90.] and f.remaining == [90., 89.75]
+    assert f.records == ['original_goal'] + [
+        'observe_return_goal', 'observe_return_result', 'observation_planning_attempt.json'] * 2
+    rejection = deserialize_message(f.raw[2], MoveGroup.Impl.GetResultService.Response)
+    assert rejection == f.rejected
+    assert len(rejection.result.planned_trajectory.joint_trajectory.points) == 383
+    assert result == f.accepted
+    first, second = attempts(f)
+    assert [first['attempt'], second['attempt']] == [1, 2]
+    assert first['max_attempts'] == second['max_attempts'] == 3
+    assert [first['remaining_s'], second['remaining_s']] == [89.75, 89.5]
+    assert first['status'] == GoalStatus.STATUS_ABORTED
+    assert first['error_code'] == MoveItErrorCodes.INVALID_MOTION_PLAN
+    assert first['joint_points_executed'] == first['multi_dof_points_executed'] == 0
+    assert first['retryable_empty_invalid_plan'] and not second['retryable_empty_invalid_plan']
+    assert second['status'] == GoalStatus.STATUS_SUCCEEDED
+    assert second['error_code'] == MoveItErrorCodes.SUCCESS
+    assert second['joint_points_executed'] == 283 and second['multi_dof_points_executed'] == 0
+
+
+def test_return_cdr_v2_02_partial_invalid_plan_stops(motion_case):
+    """One executed point makes the same aborted MoveGroup result terminal."""
+    f = script_return_v2(motion_case)
+    planned = f.rejected.result.planned_trajectory.joint_trajectory
+    f.rejected.result.executed_trajectory.joint_trajectory = JointTrajectory(
+        joint_names=planned.joint_names, points=planned.points[:1])
+    with pytest.raises(RuntimeError, match='OBSERVE_MOVEIT:-2:ACTION_STATUS:6') as error:
+        execute_observation_goal(
+            f.host, f.goal, 'observe_return', timeout=90., clock=lambda: f.clock[0])
+    assert not isinstance(error.value, ObservationPlanInvalid)
+    assert f.replies == [f.accepted] and len(f.goals) == 1
+    attempt, = attempts(f)
+    assert attempt['joint_points_executed'] == 1 and not attempt['retryable_empty_invalid_plan']
+
+
 @pytest.fixture
 def covered(guarded):
     from test_startup_observation import observation_scene
@@ -225,6 +328,35 @@ def covered(guarded):
 
     f.host.uld_guard.mesh = SimpleNamespace(closest=closest)
     return f
+
+
+def test_return_cdr_v2_03_covered_retry_dispatches_only_checked_plan(covered):
+    """Separate plan-only flow with the real ULD cover and a scripted clearance port."""
+    f = script_return_v2(covered)
+    f.accepted.result.executed_trajectory = RobotTrajectory()
+    terminal = ExecuteTrajectory.Impl.GetResultService.Response(
+        status=GoalStatus.STATUS_SUCCEEDED, result=ExecuteTrajectory.Result(
+            error_code=MoveItErrorCodes(val=MoveItErrorCodes.SUCCESS)))
+    f.replies.append(terminal)
+    result = execute_observation_goal(
+        f.host, f.goal, 'observe_return', timeout=90., clock=lambda: f.clock[0],
+        admitted_scene=f.scene)
+
+    first, retry, dispatch = f.goals
+    assert first.planning_options.plan_only and retry.planning_options.plan_only
+    assert first.request == retry.request and retry.request.num_planning_attempts == 1
+    assert first.planning_options.planning_scene_diff.world.collision_objects == [
+        covered_container_object(f.scene, 'uld')]
+    assert not retry.planning_options.planning_scene_diff.world.collision_objects
+    rejected, accepted = attempts(f)
+    assert rejected['uld_cover_fallback'] == 'START_WITHIN_ULD_PADDING'
+    assert accepted['trajectory_quality']['accepted']
+    assert f.checked == [dispatch.trajectory.joint_trajectory]
+    assert dispatch.trajectory == f.accepted.result.planned_trajectory
+    assert f.records[-3:] == ['uld_path.json', 'observe_return_dispatch_goal',
+                              'observe_return_dispatch_result']
+    assert f.deadlines == [90.] * 3 and f.remaining == [90., 89.75, 89.5]
+    assert result == terminal
 
 
 @pytest.mark.parametrize('aperture', [False, True])
@@ -406,7 +538,6 @@ def test_unguarded_motion_does_not_apply_return_limits(motion_case):
 def test_checked_paths_recomputes_recorded_quality(guarded, tmp_path, monkeypatch, change):
     monkeypatch.syspath_prepend(str(Path(__file__).parents[3]/'scripts/production'))
     from chain_execution import checked_paths
-    from moveit_msgs.action import ExecuteTrajectory
 
     f = guarded
     assert invoke(f).status == 4
