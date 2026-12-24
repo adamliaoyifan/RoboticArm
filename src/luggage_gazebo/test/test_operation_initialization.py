@@ -242,7 +242,8 @@ def test_initial_wrong_owner_refused_before_stale_poll(tmp_path, monkeypatch, fi
 
 
 @pytest.mark.parametrize('refusal', ['STALE', 'SNAPSHOT_PRESSURE'])
-@pytest.mark.parametrize('replacement', ['ok', 'expired', 'rollback', 'release_error', 'pending'])
+@pytest.mark.parametrize('replacement', ['ok', 'expired', 'rollback', 'release_error', 'pending',
+                                         'missing_sources', 'missing_log_odds'])
 def test_initial_poll_preserves_discarded_lease_and_single_retry(tmp_path, monkeypatch, refusal, replacement):
     from concurrent.futures import Future
     from luggage_mapping import observer
@@ -290,7 +291,9 @@ def test_initial_poll_preserves_discarded_lease_and_single_retry(tmp_path, monke
                 x=list(range(4))*4, y=[i//4 for i in range(16)], active_count=[4]*16,
                 known_count=[4]*16, sensor_known_count=[4]*16, has_occupied=[False]*16, top_z=[0.]*16)
         assert isinstance(request, ReadCells.Request)
-        return ReadCells.Response(**common, states=bytes([1])*64, evidence_sources=bytes([1])*64,
+        return ReadCells.Response(**common, states=bytes([1])*64,
+                                  evidence_sources=b'' if replacement == 'missing_sources' else bytes([1])*64,
+                                  log_odds=[] if replacement == 'missing_log_odds' else [-1.]*64,
                                   next_cursor=64, done=True)
 
     node = NS(create_client=lambda *args: NS(call_async=release), create_subscription=lambda *args: None)

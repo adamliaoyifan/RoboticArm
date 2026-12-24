@@ -340,6 +340,11 @@ def elevation_consistency(record, volume, layer, policy):
     return mask, DiscrepancyReceipt.build(layer, mask, dict(reasons))
 
 
+def cell_page_shape_matches(page):
+    """ReadCells carries one source and one log-odds value per state, including unknowns."""
+    return len(page.states) == len(getattr(page, 'evidence_sources', ())) == len(getattr(page, 'log_odds', ()))
+
+
 def surface_page_columns(page):
     fields = ('x', 'y', 'active_count', 'known_count', 'sensor_known_count', 'has_occupied', 'top_z')
     arrays = [getattr(page, field, ()) for field in fields]
@@ -857,17 +862,12 @@ class ObserverSnapshotPort:
             admit_response(page, identity, generation, cross_layer=config.elevation_stats.enabled)
             if name == 'read_cells':
                 chunk = page.states
+                if not cell_page_shape_matches(page):
+                    raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
                 if any(v not in (0, 1, 2, 3) for v in chunk):
                     raise ValueError('OBSERVER_INVALID_CELL_STATE')
                 if evidence is not None:
-                    sources = getattr(page, 'evidence_sources', ())
-                    if (not sources and not config.elevation_stats.enabled
-                            and not config.structure_model_sha256 and not identity.get('verified_empty_sha256')):
-                        sources = (1 if s in (1,2) else 0 for s in chunk)
-                    sources = bytes(sources)
-                    if len(sources) != len(chunk):
-                        raise ValueError('OBSERVER_EVIDENCE_SOURCE_SHAPE')
-                    evidence.extend(sources)
+                    evidence.extend(page.evidence_sources)
             elif name == 'read_elevation_stats_v1':
                 if elevation is None:
                     d = config.descriptor()

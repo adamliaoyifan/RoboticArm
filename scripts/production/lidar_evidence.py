@@ -31,6 +31,13 @@ MAX_NATIVE = 2000
 MAX_WITNESSES = 64
 BROKEN_LEASE = 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'
 CAPTURE_VALIDITY = ('observed_only_capture_validity', 'entry_survey_capture_validity')
+# The driver can archive its receipt and sensor samples before the release
+# callback runs. Keep errors, stage transitions and other RPCs visible.
+RELEASE_DIAGNOSTICS = {
+    'failure_map_receipt', 'failure_depth_status', 'failure_lidar_status', 'failure_self_mask_status',
+    'failure_lidar', 'failure_optical_rays', 'failure_detection_frame', 'failure_top_domain',
+    'failure_rgb', 'failure_depth', 'failure_info', 'failure_joints', 'physics_release_report',
+}
 
 
 class EvidenceError(ValueError):
@@ -361,7 +368,8 @@ def _capture_completion(inputs, rows, config, lease, *, require_release, probes=
             require(release_pending and release_acknowledged(
                 boundary_message(inputs, rows.popleft(), ReleaseSnapshot.Response)), BROKEN_LEASE)
             release_pending = False
-        elif not require_release and release_pending and name in ('scene_request', 'current_scene_request'):
+        elif not require_release and release_pending and (
+                name in RELEASE_DIAGNOSTICS or name in ('scene_request', 'current_scene_request')):
             # Historical single-attempt Prepare could request its scene while releasing.
             rows.popleft()
         elif stage in probes:
@@ -438,8 +446,6 @@ def _replacement_capture(inputs, rows, config, handle, identity, generation):
             require(request == service.Request(**args), BROKEN_LEASE)
             page = take('observer_'+name+'_response', service.Response)
             admit_response(page, identity, generation)
-            if service is ReadCells:
-                require(len(page.states) == len(page.log_odds) == len(page.evidence_sources), BROKEN_LEASE)
             return page
 
         return ObserverSnapshotPort.read_pages(config, name, handle, count, identity, generation,
@@ -471,7 +477,7 @@ def _replacement_capture(inputs, rows, config, handle, identity, generation):
 
 
 def native_maps(inputs, rows, config, missing, *, allow_priors=False, completed=None, first_only=False):
-    from luggage_mapping.observer import (LeaseIdentity, admit_response, expired_handle,
+    from luggage_mapping.observer import (LeaseIdentity, admit_response, cell_page_shape_matches, expired_handle,
                                           lease_age_admitted, matches_configuration,
                                           surface_page_columns, validate_surface_columns)
     from uld_occ_observer.srv import (GetSnapshot, ReadCargoGeometry, ReadCells, ReadSurface,
@@ -590,8 +596,8 @@ def native_maps(inputs, rows, config, missing, *, allow_priors=False, completed=
             if service is not ReadCells:
                 continue
             count = len(response.states)
-            require(count > 0 and count <= request.limit and count == len(response.evidence_sources)
-                and count == len(response.log_odds) and response.next_cursor == request.cursor + count
+            require(0 < count <= request.limit and cell_page_shape_matches(response)
+                and response.next_cursor == request.cursor + count
                 and response.next_cursor <= total and response.done == (response.next_cursor == total),
                 'MAP_PAGE_PROGRESS_OR_COMPLETENESS')
             current['states'].extend(response.states)

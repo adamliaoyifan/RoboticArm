@@ -16,11 +16,12 @@ from geometry_msgs.msg import TransformStamped
 from luggage_msgs.srv import PrepareJointOperationV2, ValidateRouteV2
 from moveit_msgs.msg import CollisionObject, PlanningScene
 from sensor_msgs.msg import PointCloud2
+from std_msgs.msg import String
 from tf2_msgs.msg import TFMessage
 from uld_occ_observer.msg import UpdateReceipt
-from uld_occ_observer.srv import GetSnapshot, GetValidity, ReadCells
+from uld_occ_observer.srv import GetSnapshot, GetValidity, ReadCells, ReleaseSnapshot
 
-from test_lidar_evidence import capture_validity, fixture
+from test_lidar_evidence import capture_validity, fixture, invoke
 
 
 SCRIPT = Path(__file__).with_name('uld_scan_audit.py')
@@ -54,7 +55,8 @@ def _run_fixture(root, *, survey_only=False, prepare_success=True, fixture_id=Fa
                  wide_tf=False, outside_tf=False, missing_receipt=False, missing_view=False,
                  stale_arrival=False, wrong_integration=False, same_observed=False,
                  repeated_map_revision=False, later_pickup_page=False,
-                 no_integration=False, malformed_integration=False, prepare_retry=None, bad_validity=False):
+                 no_integration=False, malformed_integration=False, prepare_retry=None, bad_validity=False,
+                 diagnostic_release=None):
     fixture(root, prepare_retry or 'healthy')
     runtime = root / 'runtime/prepare'
     original = [json.loads(line) for line in (runtime / 'boundaries.jsonl').read_text().splitlines()]
@@ -179,6 +181,12 @@ def _run_fixture(root, *, survey_only=False, prepare_success=True, fixture_id=Fa
                         ('observer_read_cells_request', page_request),
                         ('observer_read_cells_response', third_page)]:
         _record(driver, records, name, value)
+    if diagnostic_release:
+        _record(driver, records, 'observer_release_request', ReleaseSnapshot.Request(handle=third_lease.handle))
+        _record(driver, records, 'failure_map_receipt', b'{"purpose":"diagnostic_only"}')
+        _record(driver, records, 'failure_lidar_status', String(data='synthetic'))
+        if diagnostic_release != 'missing':
+            _record(driver, records, 'observer_release_response', ReleaseSnapshot.Response(status=diagnostic_release))
     final = copy.deepcopy(after)
     final['coverage']['source']['map_revision'] = third_lease.identity.map_revision
     final['coverage']['unconfirmed_count'] -= 1
@@ -239,6 +247,19 @@ def _invoke(root, output):
     completed = subprocess.run([sys.executable, str(SCRIPT), '--run', str(root),
         '--output', str(output)], capture_output=True, text=True, timeout=30)
     return completed, json.loads((output / 'report.json').read_text())
+
+
+@pytest.mark.parametrize('status', ['OK', 'ERROR', 'missing'])
+def test_diagnostic_receipt_can_precede_but_never_replace_release_ack(tmp_path, status):
+    run = tmp_path / 'run'
+    _run_fixture(run, diagnostic_release=status)
+    lidar = invoke(dict(run=str(run)), tmp_path, consumer='entry-survey')
+    audit = _invoke(run, tmp_path / 'out')
+    for process, report in (lidar, audit):
+        assert process.returncode == (0 if status == 'OK' else 1)
+        assert report['verdict'] == ('PASS' if status == 'OK' else 'FAIL')
+        assert report['reasons'] == ([] if status == 'OK' else ['OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'])
+    assert len(list((tmp_path / 'out').glob('survey_*.npz'))) == (3 if status == 'OK' else 0)
 
 
 @pytest.mark.parametrize('condition,expected,reason', [

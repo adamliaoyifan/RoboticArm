@@ -87,18 +87,20 @@ def make_port(dimensions, *, damage=None):
         requests.append((request, deadline, stage))
         count = int(math.prod(b-a for a, b in zip(request.begin, request.end)))
         size = min(request.limit, count-request.cursor)
+        if damage == 'empty':size = 0
+        elif damage == 'short':size -= 1
+        elif damage == 'long':size += 1
         cells = bytes((request.cursor+i) % 4 for i in range(size))
         page = ReadCells.Response(status='OK', identity=SnapshotIdentity(**identity),
             validity=ValidityStamp(state='VALID', epoch=1, generation=2),
+            evidence_sources=bytes((0, 1, 1, 0)[s] for s in cells),
+            log_odds=[(0., -1., 1., 0.)[s] for s in cells],
             next_cursor=request.cursor+size, done=request.cursor+size == count, states=cells)
         if damage == 'identity':page.identity.map_revision += 1
         elif damage == 'generation':page.validity.generation += 1
         elif damage == 'validity':page.validity.state = 'BUILDING'
         elif damage == 'status':page.status = 'STALE'
         elif damage == 'cursor':page.next_cursor += 1
-        elif damage == 'empty':page.states = []
-        elif damage == 'short':page.states = cells[:-1];page.next_cursor -= 1
-        elif damage == 'long':page.states = cells+b'\1';page.next_cursor += 1
         elif damage == 'done':page.done = not page.done
         elif damage == 'state':page.states = b'\4'+cells[1:]
         elif damage == 'timeout':raise TimeoutError('fixture deadline')
@@ -207,7 +209,8 @@ def test_complete_capture_uses_region_and_releases_lease(tmp_path, fail_cells, c
         assert tuple(request.begin) == (0, 0, 0) and tuple(request.end) == (4, 4, 4)
         if fail_cells:raise TimeoutError('fixture cells failed')
         return ReadCells.Response(status='OK', identity=SnapshotIdentity(**ident), validity=validity,
-                                  next_cursor=64, done=True, states=states)
+                                  next_cursor=64, done=True, states=states,
+                                  evidence_sources=[1]*63+[0], log_odds=[-1.]*63+[0.])
     port.call = call
     def capture():
         return port.capture(scene_revision='scene', request_id='req', expected_epoch=1,

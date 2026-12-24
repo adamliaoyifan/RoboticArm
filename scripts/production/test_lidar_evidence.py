@@ -117,6 +117,8 @@ def retry_chain(lease, request, page, damage, config):
         messages[-2][1].handle = 'other'
     if damage == 'retry_failed_release':
         messages[-1][1].status = 'ERROR'
+    if damage == 'retry_interrupted_release':
+        messages.insert(-1, ('failure_map_receipt', b'{}'))
     if damage == 'retry_strict':
         messages.insert(-1, ('entry_survey_validity_request', GetValidity.Request()))
         messages.append(('entry_survey_validity_response', capture_validity(lease)))
@@ -155,6 +157,10 @@ def retry_chain(lease, request, page, damage, config):
         lease.validity.generation = page.validity.generation = 2
     if damage == 'retry_page_identity':
         page.identity.map_revision += 1
+    if damage == 'retry_missing_sources':
+        page.evidence_sources = b''
+    if damage == 'retry_missing_log_odds':
+        page.log_odds = []
     if damage == 'retry_splice':
         request.cursor = 3
     if damage == 'retry_twice':
@@ -210,6 +216,8 @@ def retry_chain(lease, request, page, damage, config):
         handle=old.handle if damage == 'retry_wrong_final_release' else lease.handle)))
     if damage == 'single_scene_interleaved':
         messages.append(('scene_request', b''))
+    if damage == 'retry_interrupted_final_release':
+        messages.append(('failure_map_receipt', b'{}'))
     if damage == 'retry_release_interleaved':
         messages.append(('observed_only_capture_validity_request', GetValidity.Request()))
     if damage != 'retry_missing_final_release':
@@ -251,7 +259,7 @@ def fixture(run, damage='healthy'):
     (owner/'geometry.yaml').write_text(yaml.safe_dump(dict(schema='uld_geometry_export_v1',
         descriptor_json=canonical, descriptor_sha256=hashlib.sha256(canonical.encode()).hexdigest())))
     settings = dict(resolution_m=.01, depth_z_min_m=.1, depth_z_max_m=8., clock_domain='ros')
-    if damage.startswith('retry_') and damage != 'retry_basic':
+    if damage.startswith('retry_') and damage not in ('retry_basic', 'retry_missing_sources', 'retry_missing_log_odds'):
         settings.update(lidar_ray_policy='bounded_surface', elevation_stats=dict(enabled=True))
     (owner/'observer.yaml').write_text(yaml.safe_dump(settings))
     if damage == 'healthy_structure':
@@ -428,6 +436,7 @@ def entry_fixture(run, damage='healthy'):
     kinds = {name+'_'+part.lower(): service.__module__+'.'+getattr(service, part).__name__
              for name, service in services.items() for part in ('Request', 'Response')}
     kinds['entry_survey.json'] = 'raw_bytes'
+    kinds['failure_map_receipt'] = 'raw_bytes'
     for row in map(json.loads, (directory/'boundaries.jsonl').read_text().splitlines()):
         name = row['boundary']
         if name not in kinds:
@@ -496,7 +505,8 @@ def test_prepare_prior_admission_is_explicit_and_identity_bound(tmp_path, damage
     'new_epoch', 'new_generation', 'page_identity', 'splice', 'twice', 'incomplete', 'stale', 'exact',
     'rollback', 'clock', 'bad_expiry_epoch', 'bad_expiry_generation', 'bad_expiry_cursor', 'malformed_expiry',
     'bad_expiry_state', 'bad_expiry_done', 'bad_expiry_payload',
-    'wrong_final_release', 'failed_final_release', 'missing_final_release'])
+    'wrong_final_release', 'failed_final_release', 'missing_final_release',
+    'interrupted_release', 'interrupted_final_release', 'missing_sources', 'missing_log_odds'])
 def test_invalid_replacement_cannot_mask_expiry(tmp_path, damage):
     from lidar_evidence import analyze
     run = tmp_path/'run'

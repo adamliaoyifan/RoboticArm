@@ -61,7 +61,8 @@ def reader(monkeypatch):
             return ReadCells.Response(status='INVALID_OR_EXPIRED_HANDLE')
         data = bytes([known])*request.limit
         return ReadCells.Response(**common, states=data, evidence_sources=data,
-            next_cursor=request.cursor+request.limit, done=request.cursor == 196608)
+            log_odds=[-float(known)]*request.limit, next_cursor=request.cursor+request.limit,
+            done=request.cursor == 196608)
 
     node = NS(create_client=lambda *args: NS(call_async=release), create_subscription=lambda *args: None)
     port = observer.ObserverSnapshotPort(node, configuration=config, call=call, content_reuse=True)

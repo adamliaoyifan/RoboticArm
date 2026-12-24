@@ -456,7 +456,7 @@ def test_strict_view_checks_discarded_lease_across_outer_retry(tmp_path, damage)
                 known_count=[4]*16, sensor_known_count=[4]*16, has_occupied=[False]*16, top_z=[0.]*16)
         assert isinstance(request, ReadCells.Request)
         return ReadCells.Response(**common, states=bytes([1])*64, evidence_sources=bytes([1])*64,
-                                  next_cursor=64, done=True)
+                                  log_odds=[-1.]*64, next_cursor=64, done=True)
 
     host = NS(create_client=lambda *args: NS(call_async=release), create_subscription=lambda *args: None,
               launch=dict(scene_revision='scene'), map_session=NS(validity=validity))

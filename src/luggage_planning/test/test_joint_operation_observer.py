@@ -354,7 +354,8 @@ def test_diagnostic_pages_preserve_age_without_authorizing_planning(tmp_path,sta
             return SimpleNamespace(**common,next_cursor=16,sensor_known_count=[3 if fault=='sensor_count' else 4]*16,
                 **{key:[r[key] for r in rows] for key in rows[0]})
         count=63 if fault=='short_page' else 64
-        return SimpleNamespace(**common,next_cursor=count,states=[1]*count,evidence_sources=[1]*count)
+        return SimpleNamespace(**common,next_cursor=count,states=[1]*count,evidence_sources=[1]*count,
+                               log_odds=[-1.]*count)
     port.call=call
     if fault:
         with pytest.raises(ValueError):port.capture_diagnostics(expected_epoch=1,deadline=123.)
