@@ -19,6 +19,9 @@ from luggage_planning.joint_operation.revalidation import OperationRevalidation
 from luggage_planning.planning_contract.attachment_geometry import AttachmentGeometry
 
 
+ENDPOINT_JOINT_TOLERANCE_RAD = 0.01
+
+
 @dataclass(frozen=True)
 class MeasuredJointSample:
     positions: tuple

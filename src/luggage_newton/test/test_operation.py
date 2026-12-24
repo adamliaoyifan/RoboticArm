@@ -214,7 +214,9 @@ def test_frozen_ratios_inherit_unset_profile_values(tmp_path, monkeypatch):
     (tmp_path/'operation_profile.json').write_text(json.dumps(config.receipt()))
     monkeypatch.setenv('NEWTON_CONFIG_SHA256', config.digest)
     receipt = ratio_receipt(frozen_configuration(output))
-    assert receipt['setting_sources'] == dict(min_support_ratio='profile', post_place_min_coverage_ratio='CLI')
+    from luggage_description.operation_defaults import ARM_OPERATION_PROFILE
+    assert receipt['setting_sources'] == dict(min_support_ratio=ARM_OPERATION_PROFILE,
+                                               post_place_min_coverage_ratio='CLI')
     assert replay_ratios(receipt) == OperationRatios(.6, .8)
     other = resolved_configuration(profile, output, min_support_ratio=.8)
     monkeypatch.setenv('NEWTON_CONFIG_SHA256', other.digest)

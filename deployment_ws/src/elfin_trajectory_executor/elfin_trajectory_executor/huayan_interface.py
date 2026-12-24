@@ -320,6 +320,22 @@ class _StopProbe:
     detail: str = "stop verification timed out"
 
 
+def goal_tolerances_deg():
+    """Use the installed trajectory controller's joint order and radian limits."""
+    from pathlib import Path
+    from ament_index_python.packages import get_package_share_directory
+    import yaml
+
+    path = Path(get_package_share_directory("elfin_control")) / "config/elfin_controllers.yaml"
+    params = yaml.safe_load(path.read_bytes())["elfin_arm_controller"]["ros__parameters"]
+    if tuple(params["joints"]) != profile.JOINT_NAMES:
+        raise ValueError("Controller joint order does not match S20")
+    goals = [params["constraints"][joint]["goal"] for joint in profile.JOINT_NAMES]
+    if not all(type(goal) is float and math.isfinite(goal) and goal > 0 for goal in goals):
+        raise ValueError("Positive finite controller goal tolerances required")
+    return tuple(map(math.degrees, goals))
+
+
 class HuayanInterface:
     """
     Real-hardware backend for the Elfin S20 via HuayanRobot CPSClient SDK.
@@ -387,6 +403,7 @@ class HuayanInterface:
         if type(strict_hardware) is not bool:
             raise ValueError("strict_hardware must be an explicit boolean")
         self.authorization = LegAuthorization(self) if strict_hardware else None
+        self._goal_tolerances_deg = goal_tolerances_deg() if strict_hardware else None
         if strict_hardware and backend != BACKEND_WAYPOINT:
             raise ValueError("Certified hardware requires WayPoint")
         if backend == BACKEND_SERVO_ESJ:
@@ -478,7 +495,8 @@ class HuayanInterface:
         return limits.profile_digest(
             default_velocity=self._default_vel, max_velocity=self._max_vel,
             acceleration=self._command_accel, fraction=self._controller_limit_fraction,
-            backend=self._execution_backend, strict=self.authorization is not None)
+            backend=self._execution_backend, strict=self.authorization is not None,
+            goal_tolerances_deg=self._goal_tolerances_deg)
 
     @property
     def is_ready(self) -> bool:
@@ -1061,6 +1079,7 @@ class HuayanInterface:
                     return self._fail_motion(f"HRIF_WayPoint failed (code {rc})")
                 result = self._wait_for_waypoint(
                     is_last=strict or k == len(built.commands) - 1, feedback_fn=feedback_fn,
+                    goal_tolerances=self._goal_tolerances_deg if k == len(built.commands) - 1 else None,
                     cancel_flag=cancel_flag, start=start, target=cmd.joints_deg)
                 if result != RESULT_SUCCESSFUL:
                     return result
@@ -1364,7 +1383,8 @@ class HuayanInterface:
         self._set_state(ConnectionState.ERROR)
         return False
 
-    def _wait_for_waypoint(self, is_last, feedback_fn, cancel_flag, *, start, target):
+    def _wait_for_waypoint(self, is_last, feedback_fn, cancel_flag, *, start, target,
+                           goal_tolerances=None):
         """Require measured progress and a fresh, consistent controller completion."""
         initial = max_joint_delta_deg(start, target)
         saw_busy = False
@@ -1393,6 +1413,10 @@ class HuayanInterface:
             saw_busy |= not result[0] or not state.blending_done
             if progressed and result[0] and state.blending_done:
                 if is_last and not state.moving and state.in_actual_pose:
+                    if goal_tolerances is not None and not all(
+                            abs(q - expected) <= limit
+                            for q, expected, limit in zip(actual, target, goal_tolerances, strict=True)):
+                        return self._fail_motion("CPS endpoint outside controller goal tolerance")
                     return RESULT_SUCCESSFUL
                 if not is_last and (saw_busy or remaining <= 1e-4):
                     return RESULT_SUCCESSFUL

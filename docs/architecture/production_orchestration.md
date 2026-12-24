@@ -879,6 +879,24 @@ window, not unrecorded older geometry extrema. An optional separate Gazebo
 reference process records actual poses and contact examples by execution phase;
 reference data never enter the online sensor/map/attachment interfaces.
 
+### Shared arm settings
+
+The observed Newton profile and real-cell packing launch inherit the installed
+[luggage_description arm profile](../../src/luggage_description/config/arm_operation_shared.yaml).
+An explicit profile setting overrides its base and an explicit launch argument
+overrides either. Each launch records the resolved values, per-setting sources
+and operation digest. Historical receipts are self-contained. Site geometry,
+device ownership, clock, CPS limits and motion authorization remain local.
+The hardware receipt identifies the active policies separately where real-clock
+admission still excludes the experimental C++ decision, continuous support
+and adaptive vertical selection.
+
+Newton and the ros2_control bringup use `elfin_control/config/elfin_controllers.yaml`.
+The real-cell CPS WayPoint executor also checks the final measured position
+against each joint's goal tolerance before reporting success. The motion owner
+independently checks the measured endpoint at 0.01 rad. The Gazebo controller
+file remains a historical model identity input.
+
 ### Observed C++ vertical simulation profile
 
 `observed_cpp_vertical.yaml` enables `elevation_stats_v1` with

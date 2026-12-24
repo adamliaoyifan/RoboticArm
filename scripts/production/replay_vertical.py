@@ -13,7 +13,7 @@ import time
 
 from ament_index_python.packages import get_package_prefix
 from rclpy.serialization import deserialize_message, serialize_message
-import yaml
+from luggage_description.runtime_profile import load_profile
 
 from luggage_decision_tools.core_client import CoreClient
 from luggage_decision_tools.evidence import atomic_bytes, atomic_json, sha256
@@ -103,7 +103,7 @@ def main():
     urdf, srdf = root/'robot.urdf', root/'robot.srdf'
     if sha256(urdf.read_bytes()+srdf.read_bytes()) != identity.model_sha256:
         raise ValueError('MODEL_MISMATCH')
-    runtime = yaml.safe_load(args.profile_config.read_bytes())['runtime']
+    runtime = load_profile(args.profile_config)
     if runtime.get('operation_cpp_decision') is not True:
         raise ValueError('CPP_PROFILE_REQUIRED')
     from luggage_planning.joint_operation.vertical_policy import resolve_runtime_policy

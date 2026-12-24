@@ -15,7 +15,7 @@ import threading
 import time
 
 from luggage_planning.joint_operation.execution import JointOperationExecution
-from luggage_planning.joint_operation.motion import StrictOperationMotionPort
+from luggage_planning.joint_operation.motion import ENDPOINT_JOINT_TOLERANCE_RAD, StrictOperationMotionPort
 from luggage_planning.joint_operation.map_source import map_source_to_message
 from luggage_planning.joint_operation.runtime_ports import OperationRuntimePorts
 from luggage_planning.motion.settle_criterion import SettleTracker
@@ -138,7 +138,7 @@ class JointOperationRuntime:
         self.motion=StrictOperationMotionPort(node,motion_lock=self.owner.motion_lock,
             exploration_guard=exploration_guard,
             start_tolerance_rad=self.ports.start_tolerance,
-            end_tolerance_rad=float(param('operation_endpoint_joint_tolerance_rad',.01)),
+            end_tolerance_rad=float(param('operation_endpoint_joint_tolerance_rad', ENDPOINT_JOINT_TOLERANCE_RAD)),
             max_joint_age_ns=int(param('operation_joint_max_age_ns',1_000_000_000)),recorder=self.record)
         self.watchdog = self.ports.watchdog = self.motion.watchdog
         self.ports.hardware = self.motion.hardware

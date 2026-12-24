@@ -81,7 +81,7 @@ def freeze(source, scene_config):
         reference[leg["name"]] = [
             {name: urdf.tcp(knot["positions"], path).tolist() for name, path in paths.items()}
             for knot in leg["knots"]]
-    config = Path(get_package_share_directory("elfin_control")) / "config/elfin_controllers_sim.yaml"
+    config = Path(get_package_share_directory("elfin_control")) / "config/elfin_controllers.yaml"
     control = yaml.safe_load(config.read_text())["elfin_arm_controller"]["ros__parameters"]
     return dict(**result, urdf_xml=xml, urdf_sha256=sha256(xml.encode()).hexdigest(),
                 legs=plan["legs"], reference_fk=reference, link_bounds=list(bounds(urdf)),

@@ -1,6 +1,6 @@
 """Strict shared launch resolution and immutable v2 process contracts.
 
-No ROS dependency. A resolved profile is intent, not proof of running peers.
+Only package:// references need the ament index. A resolved profile is intent, not proof of running peers.
 Consumer admission is implemented separately in runtime_readiness.
 """
 from copy import deepcopy
@@ -51,9 +51,30 @@ def flatten_profile(data):
     return result
 
 
+class Profile(dict):
+    """Flat launch settings with the origin of inherited leaves."""
+
+    def __init__(self):
+        super().__init__()
+        self.sources = {}
+
+
+def _profile_path(reference, directory):
+    if not reference.startswith("package://"):
+        return (directory / reference).resolve()
+    from ament_index_python.packages import PackageNotFoundError, get_package_share_directory
+    package, _, relative = reference[len("package://"):].partition("/")
+    if not package or not relative or Path(relative).is_absolute() or ".." in Path(relative).parts:
+        reject("INVALID_PROFILE_BASE", "extends", "package-relative file", reference)
+    try:
+        share = get_package_share_directory(package)
+    except PackageNotFoundError:
+        reject("MISSING_PROFILE", "extends", "installed package", reference)
+    return (Path(share) / relative).resolve()
+
+
 def load_profile(path):
-    if not path:
-        return {}
+    """Resolve one base per file, from oldest ancestor to most specific profile."""
     import yaml
 
     class UniqueKeys(yaml.SafeLoader):
@@ -66,9 +87,29 @@ def load_profile(path):
                 seen.add(key)
             return super().construct_mapping(node, deep)
 
-    with open(path, encoding="utf-8") as stream:
-        value = yaml.load(stream, Loader=UniqueKeys)
-    return flatten_profile({} if value is None else value)
+    result = Profile()
+
+    def visit(reference, directory, ancestors, source):
+        if not isinstance(reference, str) or not reference.strip():
+            reject("INVALID_PROFILE_BASE", "extends", "nonempty path", reference)
+        file = _profile_path(reference, directory)
+        if file in ancestors:
+            reject("CYCLIC_PROFILE", "extends", "acyclic inheritance", str(file))
+        if not file.is_file():
+            reject("MISSING_PROFILE", "profile", "existing file", str(file))
+        with file.open(encoding="utf-8") as stream:
+            data = yaml.load(stream, Loader=UniqueKeys)
+        if isinstance(data, dict) and "extends" in data:
+            parent = data.pop("extends")
+            visit(parent, file.parent, ancestors | {file}, parent)
+        settings = flatten_profile({} if data is None else data)
+        result.update(settings)
+        result.sources.update(dict.fromkeys(settings, source))
+
+    if path:
+        origin = str(path) if str(path).startswith("package://") else "profile"
+        visit(str(path), Path.cwd(), set(), origin)
+    return result
 
 
 def resolve_profile(defaults, profile, overrides):

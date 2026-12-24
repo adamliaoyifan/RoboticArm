@@ -34,9 +34,13 @@ def arguments():
     parser.add_argument('--stationary-tolerance-rad', required=True, type=float)
     parser.add_argument('--max-age-ms', required=True, type=int)
     parser.add_argument('--prepare-budget-s', required=True, type=float)
-    parser.add_argument('--candidate-limit', default=8, type=int)
+    parser.add_argument('--candidate-limit', type=int, help='Defaults to the packing launch candidate limit')
     parser.add_argument('--service-timeout-s', default=10., type=float)
     args = parser.parse_args()
+    if args.candidate_limit is None:
+        launch = json.loads((args.run_dir / 'launch.json').read_bytes())
+        # Historical launch receipts predate the shared operation profile.
+        args.candidate_limit = int(launch.get('resolved', {}).get('operation_candidate_limit', 8))
     if (not args.operator_id.strip() or not 0 < args.stationary_window_ms <= args.max_age_ms
             or not math.isfinite(args.stationary_tolerance_rad) or args.stationary_tolerance_rad < 0
             or not 1 <= args.candidate_limit <= 32

@@ -1,4 +1,4 @@
-"""Production launch settings shared by the simulation adapters. No ROS imports."""
+"""Production launch settings for simulation and real-cell packing. No ROS imports."""
 from collections.abc import Mapping
 import json
 import math
@@ -11,6 +11,7 @@ from .operation_ratios import MIN_SUPPORT_RATIO, POST_PLACE_MIN_COVERAGE_RATIO, 
 from .runtime_profile import PROFILE_SENTINEL, canonical_hash, launch_text, resolve_profile
 
 
+ARM_OPERATION_PROFILE = "package://luggage_description/config/arm_operation_shared.yaml"
 _ELEVATION_DEFAULTS = {
     "operation_elevation_stats_enabled": "false",
     "operation_elevation_history_scans": "16",
@@ -246,6 +247,22 @@ def operation_elevation_stats(config):
                 max_age_ms=age, consistency_band_m=band)
 
 
+def operation_observer_options(config, backend, sources):
+    """Keep local, remote and simulated map readers on the same ray and elevation policy."""
+    local_surface = str(config.get('operation_lidar_local_surface', 'false')).lower()
+    if local_surface not in ('true', 'false') or (
+            local_surface == 'true' and (backend != 'observer' or sources != 'lidar')):
+        raise ValueError('LOCAL_SURFACE_REQUIRES_LIDAR_OBSERVER')
+    ray_policy = config.get('operation_lidar_ray_policy', 'recorded')
+    if ray_policy not in ('recorded', 'bounded_surface'):
+        raise ValueError('INVALID_LIDAR_RAY_POLICY')
+    if ray_policy == 'bounded_surface' and (backend != 'observer' or sources != 'lidar'):
+        raise ValueError('BOUNDED_SURFACE_REQUIRES_LIDAR_OBSERVER')
+    return dict(elevation_stats=operation_elevation_stats(config),
+                lidar_local_surface=local_surface == 'true',
+                lidar_ray_policy=None if ray_policy == 'recorded' else ray_policy)
+
+
 def support_thresholds_from_json(policy, text):
     """Check the flat launch contract without importing the packing or ROS stack."""
     if policy not in (NATIVE_SUPPORT, CONTINUOUS_SUPPORT):
@@ -290,11 +307,7 @@ def resolve_operation(share, profile, overrides):
             if origin == 'CLI' and value == PROFILE_SENTINEL:
                 continue
             resolved[key] = _setting(key, value, defaults[key])
-            sources[key] = origin
-    if resolved['operation_lidar_ray_policy'] not in ('recorded', 'bounded_surface'):
-        raise ValueError('INVALID_LIDAR_RAY_POLICY')
-    if resolved['operation_lidar_ray_policy'] == 'bounded_surface' and (
-            resolved['occupancy_backend'] != 'observer' or resolved['operation_o_sources'] != 'lidar'):
-        raise ValueError('BOUNDED_SURFACE_REQUIRES_LIDAR_OBSERVER')
+            sources[key] = getattr(settings, 'sources', {}).get(key, origin)
+    operation_observer_options(resolved, resolved['occupancy_backend'], resolved['operation_o_sources'])
     operation_support(resolved)
     return FrozenOperation(resolved, sources)

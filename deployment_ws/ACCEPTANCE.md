@@ -88,7 +88,7 @@ export ROS_DOMAIN_ID=7
 ```
 
 - 规划主机默认连接 `192.168.0.10:10003`，目标采样率 50 Hz。可用 `--robot-ip`、`--robot-port`、`--rate-hz` 覆盖。实际频率以 `/elfin/cps_rate` 为准。规划记录在 `~/robotarm_bags/plan_时间戳/launch.json`，也可用 `--run-dir` 指向新目录。
-- 默认场景为 [现场标定](../src/luggage_description/config/scene_tf_site_20261210.yaml)，顶板 2.117 m。默认 [观测配置](../src/uld_occ_observer/config/observer.yaml) 使用 10 mm 栅格。自定义时分机启动，分别传 `--scene 文件 --observer 文件`，核对两端同类文件摘要。地图有效配置见规划目录中的 `map_owner`。
+- 默认场景为 [现场标定](../src/luggage_description/config/scene_tf_site_20261210.yaml)，顶板 2.117 m。规划主机与 Orin 都在[观测配置](../src/uld_occ_observer/config/observer.yaml)上应用[共享机械臂配置](../src/luggage_description/config/arm_operation_shared.yaml)，装箱时使用 20 mm 栅格。自定义时分机启动，分别传 `--scene 文件 --observer 文件`，核对两端同类文件摘要。地图有效配置见规划目录中的 `map_owner`。
 - 规划主机提供 TF、MoveIt 静态场景、原生验证服务和 `/joint_operation/prepare`。当前实机预览采用 `canonical`、外部 OCC、模拟真空和禁用轨迹执行的 MoveIt。该模式不读取历史 Atlas，仿真专用的自适应 C++ 搜索仍未开放给实机。
 
 ## 检查与预览

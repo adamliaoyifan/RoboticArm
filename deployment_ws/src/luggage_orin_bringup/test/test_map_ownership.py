@@ -50,6 +50,8 @@ def test_installed_hardware_packing_owner_and_reader(tmp_path, monkeypatch, loca
         hardware, planning_pipeline='joint_operation', frame_runtime='false',
         operation_run_dir=str(tmp_path / 'run'), plan_only='true',
         start_d555='false', start_perception='false', map_owner=location)
+    for setting in hardware._profile_defaults(context):
+        setting.execute(context)
     hardware._pipeline_gate(context)
     nodes = hardware._frame_nodes(context)
     assert sum(n['name'] == 'uld_occ_observer' for n in nodes) == (location == 'local')
@@ -57,7 +59,8 @@ def test_installed_hardware_packing_owner_and_reader(tmp_path, monkeypatch, loca
     if location == 'external':
         orin = installed_launch('luggage_orin_bringup', 'orin_mapping')
         monkeypatch.setattr(orin, 'Node', lambda **kwargs: kwargs)
-        nodes.extend(orin._map_nodes(launch_context(orin)))
+        nodes.extend(orin._map_nodes(launch_context(
+            orin, scene_tf_config=context.launch_configurations['scene_tf_config'])))
     names = [n['name'] for n in nodes]
     assert names.count('uld_occ_observer') == names.count('observer_self_mask') == 1
     assert 'observer_depth' not in names

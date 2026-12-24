@@ -28,9 +28,9 @@ elfin_arm_controller:
     constraints:
       stopped_velocity_tolerance: 0.05
       goal_time: 0.5
-      elfin_joint1: {trajectory: 0.1, goal: 0.02}
-      elfin_joint2: {trajectory: 0.1, goal: 0.02}
-      elfin_joint3: {trajectory: 0.1, goal: 0.02}
-      elfin_joint4: {trajectory: 0.1, goal: 0.02}
-      elfin_joint5: {trajectory: 0.1, goal: 0.02}
-      elfin_joint6: {trajectory: 0.1, goal: 0.02}
+      elfin_joint1: {trajectory: 0.1, goal: 0.008}
+      elfin_joint2: {trajectory: 0.1, goal: 0.008}
+      elfin_joint3: {trajectory: 0.1, goal: 0.008}
+      elfin_joint4: {trajectory: 0.1, goal: 0.008}
+      elfin_joint5: {trajectory: 0.1, goal: 0.008}
+      elfin_joint6: {trajectory: 0.1, goal: 0.008}

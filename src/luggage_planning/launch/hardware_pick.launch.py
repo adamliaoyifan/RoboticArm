@@ -57,6 +57,39 @@ def _ranker_overrides(context):
     return [SetLaunchConfiguration(key, value) for key, value in overrides.items()]
 
 
+def _resolve_hardware_profile(context, defaults, profile, overrides):
+    """Keep isolated pick independent. Packing inherits the installed arm settings."""
+    from luggage_description.operation_defaults import (
+        ARM_OPERATION_PROFILE, FrozenOperation, resolve_operation)
+    from luggage_description.runtime_profile import PROFILE_SENTINEL, load_profile, resolve_profile
+
+    pipeline = overrides['planning_pipeline']
+    if pipeline == PROFILE_SENTINEL:
+        pipeline = profile.get('planning_pipeline', defaults['planning_pipeline'])
+    if pipeline != 'joint_operation':
+        return resolve_profile(defaults, profile, overrides)
+
+    arm = load_profile(ARM_OPERATION_PROFILE)
+    if arm.get('planning_pipeline') != pipeline:
+        raise ValueError('hardware packing requires joint_operation')
+    keys = arm.keys() | {'operation_run_dir', 'operation_settled_geometry_calibration_file',
+                         'operation_position_ranker', 'operation_policy_weights'}
+    resolved = resolve_profile({**defaults, **arm}, profile, overrides)
+    if resolved['map_owner'] == 'external' and resolved['occupancy_backend'] != 'observer':
+        raise ValueError('External O cannot be combined with G')
+    # The packing include pins the joint route. Inherit its value from the
+    # checked base instead of attributing the launcher's pin to the operator.
+    for name in (keys & profile.keys()) - {'planning_pipeline'}:
+        arm[name] = profile[name]
+        arm.sources[name] = profile.sources[name]
+    cli = {key: overrides[key] for key in (keys & overrides.keys()) - {'planning_pipeline'}}
+    config = resolve_operation(get_package_share_directory('luggage_description'), arm, cli)
+    context._operation_config = FrozenOperation(
+        {key: config[key] for key in keys}, {key: config.sources[key] for key in keys})
+    resolved.update(context._operation_config)
+    return resolved
+
+
 def _profile_defaults(context):
     # Resolve after CLI/profile merging so the pipeline owns the defaults.
     from luggage_description.deploy_manifest import profile_files
@@ -195,6 +228,7 @@ def _frame_nodes(context, *args, **kwargs):
         with open(os.path.join(get_package_share_directory('elfin_moveit_config'),'config','kinematics.yaml')) as stream:
             kinematics = dict(robot_description_kinematics=yaml.safe_load(stream))
         return packing_nodes(scene=scene,robot_xml=xml,semantic_xml=_semantic_srdf()['robot_description_semantic'],
+            operation_config=getattr(context, '_operation_config', None),
             atlas_config=LaunchConfiguration('atlas_runtime_config', default='').perform(context),
             manifest_path=LaunchConfiguration('deploy_manifest', default='').perform(context),
             kinematics=kinematics,run_dir=LaunchConfiguration('operation_run_dir').perform(context),
@@ -202,14 +236,6 @@ def _frame_nodes(context, *args, **kwargs):
                 or os.path.join(get_package_share_directory('uld_occ_observer'),'config','observer.yaml')),
             vacuum_backend='stub' if _plan_only(context) else 'hardware',
             external_map=_external_map(context),
-            resolution_override=LaunchConfiguration('cargo_map_resolution_m', default='').perform(context),
-            pipeline_mode=LaunchConfiguration('operation_pipeline_mode',default='reference').perform(context),
-            placement_policy=LaunchConfiguration('operation_placement_policy',default='legacy').perform(context),
-            position_ranker=LaunchConfiguration('operation_position_ranker', default='native').perform(context),
-            policy_weights=LaunchConfiguration('operation_policy_weights', default='').perform(context),
-            search_mode=LaunchConfiguration('operation_search_mode',default='legacy').perform(context),
-            settled_geometry_policy_file=LaunchConfiguration('operation_settled_geometry_policy_file',default='').perform(context),
-            settled_geometry_calibration_file=LaunchConfiguration('operation_settled_geometry_calibration_file',default='').perform(context),
             collision_margin_m=float(LaunchConfiguration('collision_margin_m').perform(context)),
             vertical_collision_margin_m=float(LaunchConfiguration('vertical_collision_margin_m').perform(context)))
     remote_evidence = (
@@ -429,9 +455,14 @@ def _move_group(context, *args, **kwargs):
         return []
     if not _bool_text(LaunchConfiguration("use_moveit").perform(context)):
         return []
+    from luggage_planning.deploy import production_nodes
+    scene = LaunchConfiguration("scene_tf_config").perform(context)
+    robot_description = _robot_description(scene)
     try:
-        from moveit_configs_utils import MoveItConfigsBuilder
-    except ImportError:
+        moveit_config = production_nodes.moveit_config(robot_description)
+    except ModuleNotFoundError as error:
+        if error.name != "moveit_configs_utils":
+            raise
         return [
             LogInfo(msg=(
                 "[hardware_pick] MoveIt is not installed. Skipping move_group. "
@@ -441,18 +472,6 @@ def _move_group(context, *args, **kwargs):
                 "ros-humble-moveit-kinematics ros-humble-moveit-simple-controller-manager"
             ))
         ]
-    scene = LaunchConfiguration("scene_tf_config").perform(context)
-    robot_description = _robot_description(scene)
-    moveit_config = (
-        MoveItConfigsBuilder("S20", package_name="elfin_moveit_config")
-        .trajectory_execution(
-            file_path="config/moveit_controllers.yaml",
-            moveit_manage_controllers=False,
-        )
-        .planning_pipelines(pipelines=["ompl"])
-        .to_moveit_configs()
-    )
-    moveit_config.robot_description = robot_description
     params = dict(moveit_config.to_dict())
     moveit_env = {}
     if _external_preview(context):
@@ -480,6 +499,8 @@ def _move_group(context, *args, **kwargs):
         ompl.pop("request_adapters", None)
         ompl.update(overlay)
         params["ompl"] = ompl
+    if _joint_pipeline(context):
+        production_nodes.configure_packing_ompl(params["ompl"])
     return [
         Node(
             package="moveit_ros_move_group",
@@ -793,5 +814,5 @@ def _launch_description():
 
 def generate_launch_description():
     from luggage_description.launch_profile import with_profile
-    profiled = with_profile(_launch_description())
+    profiled = with_profile(_launch_description(), resolver=_resolve_hardware_profile)
     return LaunchDescription([OpaqueFunction(function=_ranker_overrides), *profiled.entities])

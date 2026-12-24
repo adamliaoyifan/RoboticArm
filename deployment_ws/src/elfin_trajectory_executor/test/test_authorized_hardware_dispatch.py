@@ -136,3 +136,25 @@ def test_hardware_stop_is_correlated_across_fjt_binding(leg, when):
     assert not reply.succeeded and not cps.waypoint_args
     assert iface.last_stop.stop_confirmed and iface.last_stop.goal_id == reply.goal_id
     assert cps.calls.count('HRIF_GrpStop') == 1
+
+
+@pytest.mark.parametrize('error_rad, accepted', [(.0079, True), (.0081, False), (.015, False)])
+def test_controller_in_pose_still_requires_measured_endpoint(leg, monkeypatch, error_rad, accepted):
+    iface, cps, trajectory, req = leg
+    waypoint = cps.HRIF_WayPoint
+
+    def offset_endpoint(*args):
+        result = waypoint(*args)
+        if len(cps.waypoint_args) == len(trajectory.points):
+            cps.positions[5] += math.degrees(error_rad)
+        return result
+
+    monkeypatch.setattr(cps, 'HRIF_WayPoint', offset_endpoint)
+    # Ensure measured progress on joint 2 even with the final joint 6 error.
+    trajectory.points[-1].positions[1] = math.radians(2.)
+    req.trajectory_digest = trajectory_digest(trajectory)
+    assert iface.authorization.handle(req, Auth.Response()).accepted
+    assert iface.authorization.reserve(trajectory)
+    assert (execute(iface, trajectory) == RESULT_SUCCESSFUL) is accepted
+    assert len(cps.waypoint_args) == len(trajectory.points)
+    assert cps.stopped is (not accepted)

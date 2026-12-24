@@ -18,29 +18,16 @@ import yaml
 from luggage_description.runtime_identity import scene_revision_from_path
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from luggage_description.container_geometry import descriptor_from_scene_config
-from luggage_description.operation_defaults import operation_elevation_stats, operation_support
+from luggage_description.operation_defaults import operation_observer_options, operation_support
 from luggage_mapping.configuration import owner_configuration
 from luggage_packing.continuous_support import support_settings
 from luggage_sim_runtime.operation_map_launch import selected_map_backend, selected_map_nodes
 from luggage_planning.deploy import production_nodes
+from luggage_planning.deploy.operation_parameters import (
+    connection_selection, motion_parameters, operation_evidence_lifetime_s,
+    operation_path_cache_directory, operation_search_parameters, prepare_parameters,
+)
 from luggage_planning.joint_operation.atlas_activation import require_atlas_disabled
-
-
-def operation_search_parameters(config):
-    """Validate mode/subset at launch, before creating a simulation run."""
-    from luggage_planning.joint_operation.search_configuration import SearchConfiguration
-    orientations=config.get('operation_search_allowed_orientations','wdh,dwh')
-    if isinstance(orientations,str): orientations=tuple(value.strip() for value in orientations.split(','))
-    selection=SearchConfiguration(str(config.get('operation_search_mode','legacy')),
-        tuple(orientations),int(config.get('operation_search_session_max_bytes',1024*1024*1024)),
-        pipeline_mode=str(config.get('operation_pipeline_mode', 'reference')),
-        placement_policy=str(config.get('operation_placement_policy', 'legacy')))
-    if config.get('operation_post_place_completion_policy', 'top_fresh') != 'top_fresh':
-        raise ValueError('POST_PLACE_TOP_FRESH_REQUIRED')
-    return dict(search_mode=selection.mode,pipeline_mode=selection.pipeline_mode,placement_policy=selection.placement_policy,
-        search_allowed_orientations=[value.value for value in selection.allowed_orientation_ids],
-        search_session_max_bytes=selection.session_max_bytes)
-
 
 
 def operation_vertical_policy(config):
@@ -49,37 +36,12 @@ def operation_vertical_policy(config):
     return resolve_runtime_policy(config)
 
 
-def operation_path_cache_directory(config):
-    """Select proposal storage once; run-local mode cannot inherit another run."""
-    scope=str(config.get('operation_path_cache_scope','shared'))
-    if scope=='shared':return str(Path.home()/'.ros'/'luggage_successful_paths')
-    if scope=='disabled':return ''
-    if scope!='run_local':raise ValueError('UNKNOWN_OPERATION_PATH_CACHE_SCOPE')
-    folder=Path(config['operation_run_dir'])
-    if not folder.is_absolute():raise ValueError('ABSOLUTE_RUN_LOCAL_PATH_CACHE_REQUIRED')
-    return str(folder/'successful_paths')
-
-
 def server_render_engine(config):
     """Explicit simulator sensor backend; never a map or collision-policy knob."""
     engine = str(config.get('server_render_engine', 'ogre2'))
     if engine not in ('ogre', 'ogre2'):
         raise ValueError('UNSUPPORTED_SIMULATION_RENDER_ENGINE')
     return engine
-
-
-def operation_evidence_lifetime_s(config):
-    """Retain the same acquisition for the composed, bounded operation window.
-
-    This is storage lifetime, not physical freshness or timestamp renewal.
-    Identity/model changes still revoke the owner's frozen evidence.
-    """
-    from luggage_planning.joint_operation.preparation_profile import execution_observation_age_limit_ns
-    preparation = float(config['operation_prepare_budget_s'])
-    execution = float(config.get('operation_execution_budget_s', 600.))
-    if not math.isfinite(execution) or execution <= 0:
-        raise ValueError('FINITE_OPERATION_EXECUTION_BUDGET_REQUIRED')
-    return execution_observation_age_limit_ns(preparation) / 1e9 + execution
 
 
 def operation_perception_parameters(config):
@@ -119,7 +81,6 @@ def check_operation_atlas(config):
 
 
 def validate_operation_selection(config):
-    from luggage_sim_runtime.operation_connection_launch import connection_selection
     connection_selection(config)
     pipeline = config['planning_pipeline']
     if pipeline != 'joint_operation':
@@ -171,21 +132,10 @@ def operation_owner(config, folder, lidar_floor_range_error_m):
     backend = selected_map_backend(config)
     sources = operation_o_sources(config)
     scene = config['scene_tf_config']
-    local_surface = str(config.get('operation_lidar_local_surface', 'false')).lower()
-    if local_surface not in ('true', 'false') or (
-            local_surface == 'true' and (backend != 'observer' or sources != 'lidar')):
-        raise ValueError('LOCAL_SURFACE_REQUIRES_LIDAR_OBSERVER')
-    ray_policy = config.get('operation_lidar_ray_policy', 'recorded')
-    if ray_policy not in ('recorded', 'bounded_surface'):
-        raise ValueError('INVALID_LIDAR_RAY_POLICY')
-    if ray_policy == 'bounded_surface' and (backend != 'observer' or sources != 'lidar'):
-        raise ValueError('BOUNDED_SURFACE_REQUIRES_LIDAR_OBSERVER')
     return owner_configuration(backend=backend, scene=scene,
         structure_model=_simulation_structure(scene) if backend == 'observer' else None,
-        elevation_stats=operation_elevation_stats(config),
+        **operation_observer_options(config, backend, sources),
         lidar_floor_range_error_m=lidar_floor_range_error_m,
-        lidar_local_surface=local_surface == 'true',
-        lidar_ray_policy=None if ray_policy == 'recorded' else ray_policy,
         resolution_override=config['cargo_map_resolution_m'],
         observer_config=str(Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'),
         artifact_root=folder/'map_owner')
@@ -226,7 +176,6 @@ def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False
     phase_parameters=phase_geometry_parameters(operation_search_parameters(config)['search_mode'],
         str(config.get('operation_settled_geometry_policy_file','')),
         str(config.get('operation_settled_geometry_calibration_file','')))
-    from luggage_sim_runtime.operation_connection_launch import connection_selection
     connection_config=connection_selection(config)
     sources=operation_o_sources(config)
     backend=selected_map_backend(config)
@@ -288,22 +237,9 @@ def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False
         common, folder=folder, binding=binding, overlays=[atlas_parameters], options=dict(
             **({'attachment_geometry_config': config['attachment_geometry_config']}
                if config.get('attachment_geometry_config') else {}),
-            min_support_ratio=ratios.min_support_ratio,
-            operation_ratios_sha256=ratios.digest,
             eval_placement_inset_m=float(config.get('eval_placement_inset_m', 0.)),
             simulation_cpp_decision=str(config.get('operation_cpp_decision','false')).lower()=='true',
-            trajectory_postprocess_backend=str(config.get('trajectory_postprocess_backend','off')),
-            **operation_search_parameters(config),
-            **connection_config.prepare_parameters,
-            connection_guide_repair_enabled=str(config.get('operation_connection_guide_repair_enabled','true')).lower()=='true',
-            connection_max_edge_s=float(config.get('operation_connection_max_edge_s',2.)),
-            placement_batch_size=int(config.get('operation_placement_batch_size',4)),
-            max_native_candidates=int(config.get('operation_max_native_candidates',16)),
-            max_branch_attempts=int(config.get('operation_max_branch_attempts',3)),
-            max_branch_attempts_per_candidate=int(config.get('operation_max_branch_attempts_per_candidate',2)),
-            max_contact_proposals_per_direction=int(config.get('operation_max_contact_proposals_per_direction',2)),
-            issued_plan_lifetime_s=operation_evidence_lifetime_s(config),
-            max_preparation_budget_s=float(config['operation_prepare_budget_s']),
+            **prepare_parameters(config, connection_config),
             **policy_consumption))))
     (folder/'robot.urdf').write_text(robot_xml)
     (folder/'robot.srdf').write_text(semantic_xml)
@@ -320,6 +256,7 @@ def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False
         manifest['position_ranking'] = binding
     if hasattr(config, 'digest'):
         manifest['operation_config_sha256'] = config.digest
+        manifest['config_digest'] = config.digest
         manifest['setting_sources'] = dict(config.sources)
     manifest['operation_ratios_sha256'] = ratios.digest
     manifest['operation_atlas'] = dict(atlas_preflight,parameters=atlas_parameters)
@@ -350,15 +287,6 @@ def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False
             digest=vertical_policy.digest, **vertical_policy.as_dict())
     (folder/'launch.json').write_text(json.dumps(manifest, indent=2)+'\n')
     runtime = dict(common, **production_nodes.execution_parameters(folder),
-        min_support_ratio=ratios.min_support_ratio,
-        operation_o_sources=sources,
-        operation_lidar_frame=config.get('operation_lidar_frame','livox_frame'),
-        max_preparation_budget_s=float(config['operation_prepare_budget_s']),
-        operation_max_budget_s=float(config.get('operation_execution_budget_s',600.)),
-        operation_source_refresh_attempts=int(config.get('operation_source_refresh_attempts',2)),
-        operation_post_place_views=int(config.get('operation_post_place_views',0)),
-        operation_post_place_completion_policy=str(config.get('operation_post_place_completion_policy','top_fresh')),
-        observation_postprocess_backend=str(config.get('observation_postprocess_backend','off')),
-        release_observation_min_ratio=ratios.post_place_min_coverage_ratio,
+        **motion_parameters(config, sources),
         **policy_consumption)
     return nodes, runtime
