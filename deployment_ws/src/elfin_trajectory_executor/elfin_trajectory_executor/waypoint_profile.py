@@ -77,13 +77,16 @@ class ControllerLimits:
             raise ValueError("invalid S20 position bounds")
         object.__setattr__(self, "joint_limits_deg", bounds)
 
-    def profile_digest(self, *, default_velocity, max_velocity, acceleration, fraction, backend, strict=False):
+    def profile_digest(self, *, default_velocity, max_velocity, acceleration, fraction, backend,
+                       strict=False, goal_tolerances_deg=None):
         identity = ("S20/v1", JOINT_LIMITS_RAD, S20_MAX_VELOCITY_DEG,
                     DEFAULT_COMMAND_ACCEL_DEG, VEL_ACCEL_MARGIN_DEG, self.version,
                     self.joint_limits_deg, self.vel_deg, self.acc_deg, default_velocity,
                     max_velocity, acceleration, fraction, backend)
         if strict:
             identity += ("all-knots/v1", 0., 0., "fixed-command-limits")
+        if goal_tolerances_deg is not None:
+            identity += ("goal-deg", goal_tolerances_deg)
         return hashlib.sha256(json.dumps(identity, allow_nan=False).encode()).hexdigest()
 
 

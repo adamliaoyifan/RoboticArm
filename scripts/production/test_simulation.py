@@ -14,6 +14,66 @@ def module(name):
     return result
 
 
+def test_staged_profile_survives_relocation_and_parent_changes(tmp_path):
+    from luggage_description.operation_defaults import resolve_operation
+    from luggage_description.runtime_profile import load_profile
+
+    settings = tmp_path / 'settings'
+    settings.mkdir()
+    (settings / 'base.yaml').write_text('runtime: {gui: false, operation_candidate_limit: 8}\n')
+    child = settings / 'child.yaml'
+    child.write_text('extends: base.yaml\noperation_candidate_limit: 11\n')
+    leaf = tmp_path / 'leaf.yaml'
+    leaf.write_text('extends: settings/child.yaml\noperation_post_place_views: 0\n')
+    expected = load_profile(leaf)
+    original = resolve_operation('/share', expected, {'gui': True})
+    evidence = tmp_path / 'evidence'
+    evidence.mkdir()
+    staged = module('simulation').freeze_launch_profile(leaf, evidence)
+    leaf.write_text('operation_post_place_views: 3\n')
+    child.write_text('operation_candidate_limit: 32\n')
+    settings.rename(tmp_path / 'moved')
+    staged = staged.rename(tmp_path / 'relocated.yaml')
+    frozen = load_profile(staged)
+    assert frozen == expected
+    assert frozen.sources == expected.sources
+    assert 'extends:' not in staged.read_text()
+    config = resolve_operation('/share', frozen, {'gui': True})
+    assert config.digest == original.digest
+    assert config['operation_candidate_limit'] == '11'
+    assert config['operation_post_place_views'] == '0'
+    assert config['gui'] == 'true'
+
+
+def test_staged_package_profile_preserves_operation_digest(tmp_path, monkeypatch):
+    from luggage_description.operation_defaults import ARM_OPERATION_PROFILE, resolve_operation
+    from luggage_description.runtime_profile import load_profile
+
+    source = Path(__file__).with_name('config') / 'observed_cpp_vertical.yaml'
+    original = resolve_operation('/share', load_profile(source), {})
+    assert original.sources['operation_search_mode'] == ARM_OPERATION_PROFILE
+    staged = module('simulation').freeze_launch_profile(source, tmp_path)
+    monkeypatch.setenv('AMENT_PREFIX_PATH', str(tmp_path))
+    frozen = resolve_operation('/share', load_profile(staged), {})
+    assert dict(frozen) == dict(original)
+    assert frozen.sources == original.sources
+    assert frozen.digest == original.digest
+
+
+def test_staged_checkout_base_keeps_hardware_identity(tmp_path):
+    from luggage_description.hardware_operation import resolve_hardware_arm
+    from luggage_description.runtime_profile import load_profile
+
+    base = Path(__file__).resolve().parents[2] / 'src/luggage_description/config/arm_operation_shared.yaml'
+    site = tmp_path / 'site.yaml'
+    site.write_text(f'extends: {base}\noperation_candidate_limit: 11\n')
+    original = resolve_hardware_arm('/share', load_profile(site), {})
+    staged = module('simulation').freeze_launch_profile(site, tmp_path)
+    frozen = resolve_hardware_arm('/share', load_profile(staged), {})
+    assert frozen['operation_search_mode'] == 'legacy'
+    assert frozen.digest == original.digest
+
+
 def test_readiness_never_forwards_motion_or_cycle_flags():
     runner=module('simulation')
     command=runner.client_command('/run','/evidence',three_box=True,prepick_replans=2)

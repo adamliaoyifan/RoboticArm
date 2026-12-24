@@ -86,7 +86,7 @@ def _stage_structure(config, base, model, descriptor, resolution):
 
 def owner_configuration(*, backend, scene, resolution_override='',
                         observer_config='', artifact_root=None, structure_model=None,
-                        lidar_local_surface=False,
+                        lidar_local_surface=None,
                         lidar_ray_policy=None, lidar_floor_range_error_m=None, elevation_stats=None):
     if elevation_stats is not None:
         if backend != 'observer':
@@ -111,8 +111,11 @@ def owner_configuration(*, backend, scene, resolution_override='',
         descriptor_sha256=hashlib.sha256(canonical.encode()).hexdigest()), sort_keys=True).encode()
     configuration = yaml.safe_load(Path(observer_config).read_bytes())
     configuration['resolution_m'] = resolution
-    if lidar_local_surface:
-        configuration['lidar_local_surface'] = True
+    # None inherits the input. Keep an implicit false absent to preserve stock digests.
+    if lidar_local_surface is False and 'lidar_local_surface' not in configuration:
+        lidar_local_surface = None
+    if lidar_local_surface is not None:
+        configuration['lidar_local_surface'] = lidar_local_surface
     if lidar_ray_policy is not None:
         configuration['lidar_ray_policy'] = lidar_ray_policy
     if lidar_floor_range_error_m is not None:

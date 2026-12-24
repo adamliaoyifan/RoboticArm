@@ -13,6 +13,7 @@ import yaml
 
 
 def evaluate(profile, *, observation_sources=None, map_initialization, start):
+    from luggage_description.runtime_profile import load_profile
     from luggage_sim_runtime.operation_launch import operation_o_sources
     if type(start) is not bool:
         raise ValueError('START_FLAG_MUST_BE_BOOLEAN')
@@ -28,7 +29,7 @@ def evaluate(profile, *, observation_sources=None, map_initialization, start):
         raise ValueError('INVALID_PROFILE_YAML') from error
     if not isinstance(document, dict) or not isinstance(document.get('runtime', {}), dict):
         raise ValueError('INVALID_PROFILE_RUNTIME')
-    runtime = dict(document.get('runtime', {}))
+    runtime = load_profile(path)
     if observation_sources is not None:
         runtime['operation_o_sources'] = observation_sources
     selected = operation_o_sources(runtime)

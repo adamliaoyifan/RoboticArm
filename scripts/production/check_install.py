@@ -128,6 +128,12 @@ MODULES = (
     'luggage_planning.joint_operation.runtime_ports',
     'luggage_planning.joint_operation.observer',
     'luggage_description.cargo_grid_parameters',
+    'luggage_description.operation_defaults',
+    'luggage_description.hardware_operation',
+    'luggage_description.operation_timing',
+    'luggage_description.runtime_profile',
+    'luggage_description.launch_profile',
+    'luggage_planning.deploy.operation_parameters',
     'luggage_packing.placement_solver',
     'luggage_packing.placement_query',
     'luggage_packing.selected_pose_admission',
@@ -386,6 +392,8 @@ def main():
             ('luggage_planning', 'data/reachability_atlas_deploy_update_gazebo/s20_container_collision_aware.npz'),
             ('luggage_planning', 'data/reachability_atlas_deploy_update_gazebo/s20_container_collision_aware.yaml'),
             ('luggage_description', 'config/scene_tf_deploy_update.yaml'),
+            ('luggage_description', 'config/arm_operation_shared.yaml'),
+            ('elfin_control', 'config/elfin_controllers.yaml'),
             ('uld_occ_observer', 'config/observer.yaml'),
         ):
             installed = Path(get_package_share_directory(package))/relative

@@ -1,8 +1,9 @@
-"""Production launch settings shared by the simulation adapters. No ROS imports."""
+"""Production launch settings for simulation and real-cell packing. No ROS imports."""
 from collections.abc import Mapping
 import json
 import math
 import os
+from pathlib import Path
 import re
 import sys
 from types import MappingProxyType
@@ -11,6 +12,7 @@ from .operation_ratios import MIN_SUPPORT_RATIO, POST_PLACE_MIN_COVERAGE_RATIO, 
 from .runtime_profile import PROFILE_SENTINEL, canonical_hash, launch_text, resolve_profile
 
 
+ARM_OPERATION_PROFILE = "package://luggage_description/config/arm_operation_shared.yaml"
 _ELEVATION_DEFAULTS = {
     "operation_elevation_stats_enabled": "false",
     "operation_elevation_history_scans": "16",
@@ -246,6 +248,38 @@ def operation_elevation_stats(config):
                 max_age_ms=age, consistency_band_m=band)
 
 
+def operation_observer_options(config, backend, sources, *, observer_config=None):
+    """Keep local, remote and simulated map readers on the same ray and elevation policy."""
+    local_surface = str(config.get('operation_lidar_local_surface', 'false')).lower()
+    if local_surface not in ('true', 'false') or (
+            local_surface == 'true' and (backend != 'observer' or sources != 'lidar')):
+        raise ValueError('LOCAL_SURFACE_REQUIRES_LIDAR_OBSERVER')
+    ray_policy = config.get('operation_lidar_ray_policy', 'recorded')
+    if ray_policy not in ('recorded', 'bounded_surface'):
+        raise ValueError('INVALID_LIDAR_RAY_POLICY')
+    if ray_policy == 'bounded_surface' and (backend != 'observer' or sources != 'lidar'):
+        raise ValueError('BOUNDED_SURFACE_REQUIRES_LIDAR_OBSERVER')
+    elevation = operation_elevation_stats(config)
+    if backend != 'observer':
+        ray_policy = None
+    else:
+        # None tells the owner to retain its input. Omit implicit defaults only
+        # when the YAML already provides them, keeping stock digests stable.
+        if elevation is None:
+            elevation = dict(enabled=False)
+        if observer_config and (not elevation['enabled'] or ray_policy == 'recorded'):
+            import yaml
+            base = yaml.safe_load(Path(observer_config).read_bytes())
+            existing = base.get('elevation_stats', {})
+            if not elevation['enabled'] and isinstance(existing, dict) and not existing.get('enabled'):
+                elevation = None
+            if ray_policy == 'recorded' and 'lidar_ray_policy' not in base:
+                ray_policy = None
+    return dict(elevation_stats=elevation,
+                lidar_local_surface=local_surface == 'true',
+                lidar_ray_policy=ray_policy)
+
+
 def support_thresholds_from_json(policy, text):
     """Check the flat launch contract without importing the packing or ROS stack."""
     if policy not in (NATIVE_SUPPORT, CONTINUOUS_SUPPORT):
@@ -281,7 +315,8 @@ def operation_support(config):
     return elevation, policy, thresholds
 
 
-def resolve_operation(share, profile, overrides):
+def resolve_operation_settings(share, profile, overrides):
+    """Resolve typed settings before checking the active support policy."""
     defaults = operation_defaults(share)
     resolved = resolve_profile(defaults, profile, overrides)
     sources = dict.fromkeys(defaults, 'default')
@@ -290,11 +325,12 @@ def resolve_operation(share, profile, overrides):
             if origin == 'CLI' and value == PROFILE_SENTINEL:
                 continue
             resolved[key] = _setting(key, value, defaults[key])
-            sources[key] = origin
-    if resolved['operation_lidar_ray_policy'] not in ('recorded', 'bounded_surface'):
-        raise ValueError('INVALID_LIDAR_RAY_POLICY')
-    if resolved['operation_lidar_ray_policy'] == 'bounded_surface' and (
-            resolved['occupancy_backend'] != 'observer' or resolved['operation_o_sources'] != 'lidar'):
-        raise ValueError('BOUNDED_SURFACE_REQUIRES_LIDAR_OBSERVER')
-    operation_support(resolved)
+            sources[key] = getattr(settings, 'sources', {}).get(key, origin)
+    operation_observer_options(resolved, resolved['occupancy_backend'], resolved['operation_o_sources'])
     return FrozenOperation(resolved, sources)
+
+
+def resolve_operation(share, profile, overrides):
+    config = resolve_operation_settings(share, profile, overrides)
+    operation_support(config)
+    return config

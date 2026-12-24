@@ -9,6 +9,7 @@ from .assets import RELEASE, verified_manifest
 
 
 BUNDLE = "_bundle"
+CONTROLLER_CONFIG = "config/elfin_controllers.yaml"
 
 SCENE = ("settle", "entry_backend", "drop_newton", "shape_roles", "swept_contacts", "edge_ccd",
          "continuity", "carryon", "pickup_support", "candidate_inputs", "body_balance",
@@ -119,7 +120,7 @@ def installed_control(root):
     paths = (str(module.relative_to(root / "install")), "luggage_newton/lib/luggage_newton/newton_manager",
              "luggage_newton/lib/libnewton_arm.so",
              "luggage_newton/share/luggage_newton/plugin.xml",
-             "elfin_control/share/elfin_control/config/elfin_controllers_sim.yaml")
+             f"elfin_control/share/elfin_control/{CONTROLLER_CONFIG}")
     return {name: digest(root / "install" / name) for name in paths}
 
 

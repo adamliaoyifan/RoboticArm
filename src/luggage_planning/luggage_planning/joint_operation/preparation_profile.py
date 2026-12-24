@@ -8,6 +8,10 @@ from dataclasses import dataclass
 import math
 import time
 
+from luggage_description.operation_timing import (
+    execution_observation_age_limit_ns, validate_preparation_budget,
+)
+
 
 DEFAULT_MAX_PREPARATION_BUDGET_S = 300.
 CPP_PREPARE_LIMIT_S = 10.
@@ -21,9 +25,7 @@ class PreparationBudget:
     max_budget_s: float = DEFAULT_MAX_PREPARATION_BUDGET_S
 
     def __post_init__(self):
-        if (isinstance(self.max_budget_s, bool) or not math.isfinite(self.max_budget_s)
-                or self.max_budget_s <= 0):
-            raise ValueError('FINITE_POSITIVE_PREPARATION_WATCHDOG_REQUIRED')
+        validate_preparation_budget(self.max_budget_s)
 
     def admits(self, requested_s):
         return (not isinstance(requested_s, bool) and math.isfinite(requested_s)
@@ -39,17 +41,6 @@ class PreparationBudget:
         """
         scale = max(1., self.max_budget_s / DEFAULT_MAX_PREPARATION_BUDGET_S)
         return math.ceil(DEFAULT_PREPARATION_EVIDENCE_BYTES * scale)
-
-
-def execution_observation_age_limit_ns(max_preparation_budget_s):
-    """Initial physical-observation window plus the admitted planning budget.
-
-    This bounds a NEW action; its owner must still retain the exact original
-    observation. Replay tombstones use this same original-acquisition bound.
-    """
-    from luggage_planning.planning_contract.attachment import ATTACHMENT_MAX_AGE_NS
-    budget = PreparationBudget(max_preparation_budget_s)
-    return ATTACHMENT_MAX_AGE_NS + math.ceil(budget.max_budget_s * 1e9)
 
 
 class StageTimings:

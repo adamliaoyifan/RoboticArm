@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 import yaml
 
-from .inputs import RELEASE, checked, digest
+from .inputs import CONTROLLER_CONFIG, RELEASE, checked, digest
 
 STATE = struct.Struct("=qq12d")
 TARGET = struct.Struct("=qq6d")
@@ -61,7 +61,7 @@ def description(assets):
 
 @contextmanager
 def manager(assets, output):
-    config = Path(get_package_share_directory("elfin_control")) / "config/elfin_controllers_sim.yaml"
+    config = Path(get_package_share_directory("elfin_control")) / CONTROLLER_CONFIG
     original = yaml.safe_load(config.read_bytes())
     params = original["controller_manager"]["ros__parameters"]
     params.update(robot_description=description(assets), use_sim_time=True)

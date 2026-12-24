@@ -9,22 +9,55 @@ import json
 from pathlib import Path
 
 from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterValue
 from scipy.spatial.transform import Rotation
 
+from luggage_description.hardware_operation import HARDWARE_CLOCK_RESTRICTIONS
+from luggage_description.operation_defaults import FrozenOperation, operation_observer_options
+from luggage_description.operation_ratios import OperationRatios
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from luggage_description.runtime_identity import scene_revision_from_path
 from luggage_mapping.configuration import owner_configuration
 from luggage_mapping.composition import map_observer_nodes
+from luggage_planning.deploy import production_nodes
+from luggage_planning.deploy.operation_parameters import (
+    connection_selection, motion_parameters, operation_path_cache_directory, prepare_parameters)
+from luggage_planning.joint_operation.atlas_activation import require_atlas_disabled
 from luggage_planning.deploy.ranker_launch import launch_ranker, ranker_binding
 
 
 def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
                   observer_config, vacuum_backend, collision_margin_m, vertical_collision_margin_m,
-                  search_mode='legacy',pipeline_mode='reference',placement_policy='legacy',settled_geometry_policy_file='',settled_geometry_calibration_file='',
+                  operation_config=None, search_mode='legacy', pipeline_mode='reference', placement_policy='legacy',
+                  settled_geometry_policy_file='', settled_geometry_calibration_file='',
                   map_sources='lidar', lidar_topic='/livox/lidar', lidar_frame='livox_frame',
                   require_settled=False, deskew_enabled=True, self_mask_padding_m=None,
                   external_map=False, resolution_override='', atlas_config='', manifest_path='', position_ranker='native', policy_weights=''):
+    # Low-level callers may supply an explicit diagnostic configuration.
+    # Production passes the frozen operation from the hardware launch resolver.
+    prepare, motion, observer, frontend = {}, {}, {}, {}
+    connection = None
+    if operation_config is not None:
+        arm = FrozenOperation({**operation_config, **HARDWARE_CLOCK_RESTRICTIONS},
+            {**operation_config.sources, **dict.fromkeys(HARDWARE_CLOCK_RESTRICTIONS, 'hardware_clock')})
+        require_atlas_disabled(arm['operation_atlas_mode'])
+        if arm['occupancy_backend'] != 'observer':
+            raise ValueError('joint_operation hardware owns O')
+        map_sources = arm['operation_o_sources']
+        resolution_override = arm['cargo_map_resolution_m']
+        search_mode = arm['operation_search_mode']
+        pipeline_mode = arm['operation_pipeline_mode']
+        placement_policy = arm['operation_placement_policy']
+        settled_geometry_policy_file = arm['operation_settled_geometry_policy_file']
+        settled_geometry_calibration_file = arm['operation_settled_geometry_calibration_file']
+        position_ranker = arm['operation_position_ranker']
+        policy_weights = arm['operation_policy_weights']
+        selection = connection_selection(arm)
+        connection = selection.native_parameters
+        prepare = prepare_parameters(arm, selection)
+        motion = motion_parameters(arm, map_sources)
+        observer = operation_observer_options(arm, arm['occupancy_backend'], map_sources,
+                                              observer_config=observer_config)
+        frontend = dict(payload_mask_padding_m=float(arm['operation_payload_mask_padding_m']))
     if map_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('UNSUPPORTED_MAP_SOURCES')
     if self_mask_padding_m is None:
@@ -59,7 +92,7 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
             raise ValueError('HARDWARE_SCENE_CHANGED')
     folder.mkdir(parents=True)
     owner = owner_configuration(backend='observer',scene=scene,observer_config=observer_config,
-        artifact_root=folder/'map_owner', resolution_override=resolution_override)
+        artifact_root=folder/'map_owner', resolution_override=resolution_override, **observer)
     common = dict(use_sim_time=False,frame_runtime=False,frame_scene_revision=revision,
         search_mode=search_mode,pipeline_mode=pipeline_mode,placement_policy=placement_policy,**phase_parameters,
         robot_description=robot_xml,robot_description_semantic=semantic_xml,scene_tf_config=scene,
@@ -82,6 +115,20 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         startup_authorizes_motion=False,initialization='external_explicit_event',
         collision_policy=dict(collision_margin_m=collision_margin_m,vertical_collision_margin_m=vertical_collision_margin_m),
         independent_pick_services=False,legacy_interfaces=False)
+    if operation_config is not None:
+        common.update(successful_path_cache_directory=operation_path_cache_directory(arm),
+                      support_policy=arm['operation_support_policy'],
+                      vertical_policy_file=arm['operation_vertical_policy_file'])
+        prepare.update(simulation_cpp_decision=arm['operation_cpp_decision'] == 'true')
+        receipt.update(resolved=dict(operation_config), setting_sources=dict(operation_config.sources),
+                       operation_config_sha256=operation_config.digest,
+                       hardware_defaults={key: arm[key] for key in arm if arm.sources[key] == 'hardware_default'},
+                       hardware_clock_restrictions=HARDWARE_CLOCK_RESTRICTIONS,
+                       issued_plan_lifetime_s=prepare['issued_plan_lifetime_s'],
+                       effective_operation=arm.receipt(), config_digest=arm.digest,
+                       operation_ratios_sha256=OperationRatios.from_config(arm).digest,
+                       elevation_stats=observer['elevation_stats'] or {'enabled': False},
+                       support_policy=dict(policy=arm['operation_support_policy'], thresholds=None))
     if binding:
         receipt['position_ranking'] = binding
     (folder/'launch.json').write_text(json.dumps(receipt,indent=2)+'\n')
@@ -89,21 +136,15 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         use_sim_time=False, sources=map_sources, robot_description=robot_xml,
         robot_description_semantic=semantic_xml, lidar_input_topic=lidar_topic,
         lidar_frame=lidar_frame, require_settled=require_settled,
-        deskew_enabled=deskew_enabled, self_mask_padding_m=self_mask_padding_m)
+        deskew_enabled=deskew_enabled, self_mask_padding_m=self_mask_padding_m, **frontend)
     nodes = [*[Node(**kwargs) for kwargs in map_nodes],
         Node(package='luggage_planning',executable='scene_manager_node.py',name='scene_manager',
             output='screen',parameters=[common,dict(world_frame='world',pickup_object_id='pickup_box',auto_sync=True)]),
         Node(package='luggage_planning',executable='vacuum_controller_node.py',name='vacuum_controller',
             output='screen',parameters=[common,dict(backend=vacuum_backend,observer_payload_mask_barrier=True)]),
-        Node(package='luggage_planning',executable='motion_planner_node.py',name='motion_planner',output='screen',
-            parameters=[common,kinematics,dict(enable_joint_operation=True,
-                operation_state_file=str(folder/'operation_state.json'),operation_evidence_dir=str(folder/'execution'))]),
-        Node(package='luggage_planning',executable='joint_operation_prepare_node.py',name='joint_operation_prepare',
-            output='screen',parameters=[common,kinematics,dict(evidence_dir=str(folder/'prepare'),
-                **{key: ParameterValue(value, value_type=str) for key, value in binding.items()})])]
-    for executable,name in (('grasp_local_check_node','grasp_local_check'),
-                            ('snapshot_joint_path_node','snapshot_joint_path'),
-                            ('validate_route_node','validate_route_v2')):
-        nodes.append(Node(package='luggage_planning',executable=executable,name=name,output='screen',
-            parameters=[common,kinematics]))
+        Node(**production_nodes.motion_planner(common, kinematics,
+            dict(production_nodes.execution_parameters(folder), **motion))),
+        Node(**production_nodes.prepare(common, kinematics, folder=folder, binding=binding, options=prepare))]
+    nodes.extend(Node(**spec) for spec in production_nodes.native_checks(common, kinematics, connection=connection))
+    nodes.append(Node(**production_nodes.validate_route(common, kinematics)))
     return nodes

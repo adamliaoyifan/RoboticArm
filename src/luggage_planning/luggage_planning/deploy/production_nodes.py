@@ -74,6 +74,17 @@ def moveit_config(robot_description):
     return config
 
 
+def configure_packing_ompl(ompl):
+    """Apply the same edge checks and time parameterization after distro overlays."""
+    # The entry survey can graze the rim between OMPL validity samples.
+    # Check shorter edges here as well as the independent measured-step guard.
+    # TOTG runs after OMPL checks the path. Its default 0.1 rad corner
+    # rounding and 100 ms resampling can cut across the rim on survey moves.
+    ompl.update(path_tolerance=.001, resample_dt=.01, min_angle_change=.0001)
+    arm = ompl['elfin_arm']
+    arm['longest_valid_segment_fraction'] = min(arm['longest_valid_segment_fraction'], .0002)
+
+
 def move_group(parameters, semantic, *, use_sim_time, allow_trajectory_execution):
     return dict(package='moveit_ros_move_group', executable='move_group', name='move_group',
                 output='screen', parameters=[

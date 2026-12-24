@@ -59,14 +59,7 @@ def _motion_nodes(config, runtime):
     robot = {'robot_description': runtime['robot_description']}
     semantic = {'robot_description_semantic': runtime['robot_description_semantic']}
     moveit = production_nodes.moveit_config(robot)
-    # The entry survey can graze the rim between OMPL validity samples.
-    # Check shorter edges here as well as the independent measured-step guard.
-    ompl = moveit.planning_pipelines['ompl']
-    # TOTG runs after OMPL checks the path. Its default 0.1 rad corner
-    # rounding and 100 ms resampling can cut across the rim on survey moves.
-    ompl.update(path_tolerance=.001, resample_dt=.01, min_angle_change=.0001)
-    arm = ompl['elfin_arm']
-    arm['longest_valid_segment_fraction'] = min(arm['longest_valid_segment_fraction'], .0002)
+    production_nodes.configure_packing_ompl(moveit.planning_pipelines['ompl'])
     frame = {'frame_scene_revision': runtime['frame_scene_revision']}
     scene, motion = production_nodes.simulation_motion_nodes(config, frame, runtime)
     # Only the simulation motion owner loads the verified execution mesh.

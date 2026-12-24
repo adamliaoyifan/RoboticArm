@@ -88,7 +88,7 @@ export ROS_DOMAIN_ID=7
 ```
 
 - 规划主机默认连接 `192.168.0.10:10003`，目标采样率 50 Hz。可用 `--robot-ip`、`--robot-port`、`--rate-hz` 覆盖。实际频率以 `/elfin/cps_rate` 为准。规划记录在 `~/robotarm_bags/plan_时间戳/launch.json`，也可用 `--run-dir` 指向新目录。
-- 默认场景为 [现场标定](../src/luggage_description/config/scene_tf_site_20261210.yaml)，顶板 2.117 m。默认 [观测配置](../src/uld_occ_observer/config/observer.yaml) 使用 10 mm 栅格。自定义时分机启动，分别传 `--scene 文件 --observer 文件`，核对两端同类文件摘要。地图有效配置见规划目录中的 `map_owner`。
+- 默认场景为 [现场标定](../src/luggage_description/config/scene_tf_site_20261210.yaml)，顶板 2.117 m。规划主机与 Orin 都在[观测配置](../src/uld_occ_observer/config/observer.yaml)上应用[共享机械臂配置](../src/luggage_description/config/arm_operation_shared.yaml)，装箱时使用 20 mm 栅格。自定义时分机启动，分别传 `--scene 文件 --observer 文件`，核对两端同类文件摘要。地图有效配置见规划目录中的 `map_owner`。
 - 规划主机提供 TF、MoveIt 静态场景、原生验证服务和 `/joint_operation/prepare`。当前实机预览采用 `canonical`、外部 OCC、模拟真空和禁用轨迹执行的 MoveIt。该模式不读取历史 Atlas，仿真专用的自适应 C++ 搜索仍未开放给实机。
 
 ## 检查与预览
@@ -129,7 +129,8 @@ ROS_DOMAIN_ID=7 ./deployment_ws/scripts/perception_web.sh
 - 彩色图右下角可关闭场景小窗。小窗显示当前三维视角，并非按相机像素配准。选择「RGB + 舱口投影」时使用彩色相机内参和图像时间戳对应的 TF 绘制几何轮廓，不进行遮挡推断。缺少 TF 时等待，不用静态姿态推算现场投影。
 - 彩色图可切换原图与 YOLO 叠加图。深度伪彩范围 0 到 4 m。彩色点云以时间差不超过 5 ms 的对齐深度和 RGB 结合彩色内参反投影，每 5 个像素抽样。顶部频率是本机订阅接收频率。浏览器按较低频率刷新。
 - Mid-360 默认显示原始扫描。切换到 ULD 内部后按扫描时间查询 TF，优先使用自遮挡过滤点云，否则明确标记原始裁剪。按舱内尺寸和倒角裁剪。缺少 TF 时不显示裁剪结果。拖动旋转，滚轮缩放，双击复位。
-- 建图就绪后点击「读取 OCC 快照」。按需分页读取同一快照的占据体素中心和相对舱底的保守高程，点云最多显示 16000 点。黑色表示没有占据高度，不能由此推断为空闲。默认手动读取，也可勾选「OCC 每 6 秒刷新」。暂停或隐藏页面时停止自动读取。显示的滞后是获取快照时距最后融合帧的时间，超过 2 秒标记「过期 · 仅预览」。规划端独立检查新鲜度。自定义场景时传入与建图一致的 `--scene 文件 --observer 文件`。默认使用现场配置和 10 mm 栅格。
+- 查看器默认使用现场场景和[共享机械臂配置](../src/luggage_description/config/arm_operation_shared.yaml)中的 20 mm（2 cm）栅格。建图使用现场配置文件时，传入相同的 `--profile-config 文件`。若启动建图时另行覆盖了分辨率，用 `--observer 文件` 读取地图所有者生成的有效 `observer.yaml`，或用 `--cargo-map-resolution-m` 指定实际分辨率（单位 m）。不要将原始观测配置传给 `--observer`，否则快照的栅格数量可能不匹配。自定义场景时也要传入与建图一致的 `--scene 文件`。
+- 建图就绪后点击「读取 OCC 快照」。按需分页读取同一快照的占据体素中心和相对舱底的保守高程，点云最多显示 16000 点。黑色表示没有占据高度，不能由此推断为空闲。默认手动读取，也可勾选「OCC 每 6 秒刷新」。暂停或隐藏页面时停止自动读取。显示的滞后是获取快照时距最后融合帧的时间，超过 2 秒标记「过期 · 仅预览」。规划端独立检查新鲜度。
 - 暂停或隐藏页面会停止预览轮询，ROS 订阅仍在。正式测量性能前退出查看器，避免额外订阅和快照开销。
 
 离线测试在加载 Humble 和仓库安装环境后运行 `python3 -m unittest discover -s deployment_ws/scripts/perception_web -p 'test_*.py'`。

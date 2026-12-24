@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Mapping, Optional, Sequence, Tuple
 
+from luggage_description.operation_timing import ATTACHMENT_MAX_AGE_NS
 from luggage_planning.planning_contract._base import (
     ContractViolation,
     digest_of,
@@ -53,7 +54,6 @@ UNLOADED_ATTACHMENT_DIGEST = digest_of("st09-attachment", "unloaded", 2)
 #: Frozen attachment policy values (mirrored in resolved_planning_contract.json;
 #: a C0 test asserts the two stay identical).
 TF_SYNC_MAX_SKEW_NS = 0
-ATTACHMENT_MAX_AGE_NS = 60_000_000_000  # 60 s for one box; n boxes use n times this
 GRASP_TOLERANCE_M = 0.01
 GRASP_TOLERANCE_RAD = 0.10
 MEASURED_POSE_AGREEMENT_M = 1e-6

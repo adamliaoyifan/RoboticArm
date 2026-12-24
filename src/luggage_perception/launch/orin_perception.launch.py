@@ -20,11 +20,16 @@ from launch.actions import (
     IncludeLaunchDescription,
     LogInfo,
     OpaqueFunction,
+    SetLaunchConfiguration,
 )
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+
+from luggage_description.hardware_operation import resolve_hardware_arm
+from luggage_description.operation_timing import operation_evidence_lifetime_s
+from luggage_description.runtime_profile import PROFILE_SENTINEL, load_profile
 
 
 DDS_LIB = "/home/hku_reconova/librealsense_dds/lib"
@@ -150,6 +155,17 @@ def _d555_nodes(context, *args, **kwargs):
     ]
 
 
+def _retention(context):
+    # Mapping already froze the site settings. The perception-only entry can
+    # also run independently of the map owner and the planning installation.
+    arm = getattr(context, '_operation_config', None)
+    if arm is None:
+        values = context.launch_configurations
+        arm = resolve_hardware_arm(get_package_share_directory('luggage_description'),
+                                   load_profile(values['profile_config']), values)
+    return [SetLaunchConfiguration('frozen_suction_lifetime_s', str(operation_evidence_lifetime_s(arm)))]
+
+
 def generate_launch_description():
     repo = _repo_root()
     perc_share = get_package_share_directory("luggage_perception")
@@ -166,6 +182,9 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
+            DeclareLaunchArgument("profile_config", default_value=""),
+            DeclareLaunchArgument("operation_prepare_budget_s", default_value=PROFILE_SENTINEL),
+            DeclareLaunchArgument("operation_execution_budget_s", default_value=PROFILE_SENTINEL),
             DeclareLaunchArgument("pickup_in_process", default_value="false"),
             DeclareLaunchArgument("hardware_pickup", default_value="true", choices=["true", "false"]),
             DeclareLaunchArgument("publish_suction_top_domain", default_value="true"),
@@ -220,6 +239,7 @@ def generate_launch_description():
                 "[orin_perception] Humble D555+YOLO+Livox. No CPS, no "
                 "move_group, no scene_hardware. ROS_DOMAIN_ID=7."
             )),
+            OpaqueFunction(function=_retention),
             OpaqueFunction(function=_d555_nodes),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(mid360_launch),
@@ -235,6 +255,7 @@ def generate_launch_description():
                 PythonLaunchDescriptionSource(os.path.join(perc_share, "launch", "pick_observe.launch.py")),
                 launch_arguments={
                     "use_sim_time": "false",
+                    "frozen_suction_lifetime_s": LaunchConfiguration("frozen_suction_lifetime_s", default=""),
                     **{name: LaunchConfiguration(name) for name in (
                         "hardware_pickup", "scene_tf_config", "preprocessor_config", "pickup_mode",
                         "pickup_in_process", "pickup_compatibility_outputs", "pickup_evidence_dir", "semantic_device",
