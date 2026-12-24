@@ -7,6 +7,7 @@ import pytest
 
 from luggage_mapping.source import OperationMapSource
 from luggage_planning.joint_operation import post_place_explore as explore
+from test_capture_retry import reader
 
 
 @pytest.fixture
@@ -25,7 +26,7 @@ def stalled(monkeypatch):
             return NS(observed_revision=after+1, record=lambda: dict(revision=after+1))
         return None
 
-    def capture(*, deadline):
+    def capture(*, deadline, retry_lost_handle):
         assert deadline <= state.ports.deadline
         state.captures.append(state.now)
         return NS(source=state.stale if state.now < state.acquisition else state.fresh)
@@ -56,6 +57,39 @@ def test_paused_sensor_and_equal_release_are_bounded(stalled):
     with pytest.raises(ValueError, match='FRESH_OBSERVATION_UNAVAILABLE'):
         stalled.run()
     assert stalled.captures == pytest.approx([6., 12., 18.])
+
+
+@pytest.mark.parametrize('lost', ['1', '2', '3'])
+def test_expired_page_spends_one_of_three_leases(stalled, reader, monkeypatch, lost):
+    from luggage_mapping.observer import ObservationPageHandleLost
+    from luggage_planning.joint_operation import runtime_ports
+
+    # Keep the real runtime capture and paginated O reader. No MoveIt scene
+    # is needed to test the per-view acquisition budget.
+    reader.lost_handles = {lost}
+    reader.port.wait_for_integration = stalled.ports.map_port.wait_for_integration
+    ports = runtime_ports.OperationRuntimePorts.__new__(runtime_ports.OperationRuntimePorts)
+    ports.original_source = replace(stalled.stale, map_revision=7, observed_revision=9,
+        last_integrated_stamp_ns=12_000_000_000, geometry_hash=reader.port.config.descriptor()['geometry_hash'])
+    ports.revision = 'scene'
+    ports.plan = NS(identity=NS(request_id='capture'))
+    ports.map_port, ports.map_backend, ports.released = reader.port, 'observer', True
+    ports.deadline, ports.cancelled, ports.release_stamp_ns = 1., lambda: False, 12_000_000_000
+    ports.model, ports.container, ports.cargo_authority = NS(model_sha256='model'), None, None
+    ports.pipeline, ports.private_scenes = NS(reuse=False), NS(hits=0)
+    ports.margin = ports.vertical_margin = 0.
+    ports.scene = lambda **kw: None
+    ports.record = lambda *args: None
+    monkeypatch.setattr(runtime_ports, 'build_private_snapshot', lambda *args, **kw: None)
+    monkeypatch.setattr(runtime_ports.OperationMapRefresh, 'admits', lambda *args: True)
+    initial = ports.capture(retry_lost_handle=True)
+    error = ObservationPageHandleLost if lost == '3' else ValueError
+    reason = 'INVALID_OR_EXPIRED_HANDLE' if lost == '3' else 'FRESH_OBSERVATION_UNAVAILABLE'
+    with pytest.raises(error, match=reason):
+        explore.fresh_observation(ports, stalled.settled, initial.source,
+                                  initial=initial, record=ports.record)
+    assert len(reader.gets) == 3
+    assert [handle for event, handle in reader.events if event == 'release'] == ['1', '2', '3']
 
 
 @pytest.mark.parametrize('during', ['wait', 'capture', 'deadline'])

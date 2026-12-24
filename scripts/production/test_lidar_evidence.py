@@ -47,11 +47,71 @@ CASES = {
     'cell_declared_provenance': ('FAIL', 'OBSERVED_ONLY_PROVENANCE_MISMATCH'),
     'missing_page': ('not_evaluated', 'MAP_PAGES_INCOMPLETE'),
     'wrong_page_identity': ('FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
+    'retry_recovered': ('PASS', None),
+    'retry_unrecovered': ('FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
     'raw_hash': ('FAIL', 'BOUNDARY_RAW_HASH_OR_SIZE_MISMATCH'),
     'native_identity': ('FAIL', 'NATIVE_IDENTITY_MISMATCH'),
     'no_scan': ('not_evaluated', 'NO_RAW_SAMPLES'),
     'outside_scope': ('not_evaluated', 'NO_RAW_SAMPLES'),
 }
+
+
+def retry_chain(lease, request, page, damage):
+    """Three discarded pages, expiry on page four, then an independent read."""
+    from uld_occ_observer.srv import GetSnapshot, GetValidity, ReadCells, ReleaseSnapshot
+
+    query = GetSnapshot.Request(expected_epoch=lease.identity.epoch, max_age_ms=1000)
+    old = copy.deepcopy(lease)
+    old.handle = 'expired'
+    old.identity.map_revision -= 1
+    messages = [('observer_get_snapshot_request', query), ('observer_get_snapshot_response', old)]
+    for cursor in range(4):
+        prefix = copy.deepcopy(request)
+        prefix.handle, prefix.limit, prefix.cursor = old.handle, 1, cursor
+        response = ReadCells.Response(status='INVALID_OR_EXPIRED_HANDLE')
+        if cursor < 3:
+            response = ReadCells.Response(status='OK', identity=old.identity, validity=old.validity,
+                states=bytes([2]), log_odds=[1.], evidence_sources=bytes([1]), next_cursor=cursor+1)
+        messages.extend([('observer_read_cells_request', prefix), ('observer_read_cells_response', response)])
+    messages.extend([
+        ('observer_release_request', ReleaseSnapshot.Request(handle=old.handle)),
+        ('observer_release_response', ReleaseSnapshot.Response(status='OK'))])
+    if damage == 'retry_unrecovered':
+        return messages
+    if damage == 'retry_wrong_release':
+        messages[-2][1].handle = 'other'
+    if damage == 'retry_failed_release':
+        messages[-1][1].status = 'ERROR'
+    if damage == 'retry_strict':
+        messages.insert(-1, ('entry_survey_validity_request', GetValidity.Request()))
+        messages.append(('entry_survey_validity_response', GetValidity.Response(
+            state='VALID', epoch=lease.identity.epoch, generation=lease.validity.generation)))
+    if damage == 'retry_diagnostic':
+        messages.append(('entry_survey.json', b'{"stage":"failed"}'))
+    if damage == 'retry_changed_policy':
+        query = copy.deepcopy(query)
+        query.allow_stale = True
+    if damage == 'retry_same_handle':
+        lease.handle = request.handle = old.handle
+    if damage == 'retry_stale':
+        lease.stale = True
+    if damage == 'retry_exact':
+        query.exact_revision = True
+    if damage == 'retry_new_epoch':
+        lease.identity.epoch = page.identity.epoch = page.validity.epoch = 2
+    if damage == 'retry_new_generation':
+        lease.validity.generation = page.validity.generation = 2
+    if damage == 'retry_page_identity':
+        page.identity.map_revision += 1
+    if damage == 'retry_splice':
+        request.cursor = 3
+    if damage == 'retry_twice':
+        page = ReadCells.Response(status='INVALID_OR_EXPIRED_HANDLE')
+    messages.extend([('observer_get_snapshot_request', query), ('observer_get_snapshot_response', lease),
+                     ('observer_read_cells_request', request)])
+    if damage != 'retry_incomplete':
+        messages.append(('observer_read_cells_response', page))
+    return messages
 
 
 def fixture(run, damage='healthy'):
@@ -173,6 +233,8 @@ def fixture(run, damage='healthy'):
     messages = [('observer_get_snapshot_response', lease), ('observer_read_cells_request', request)]
     if damage != 'missing_page':
         messages.append(('observer_read_cells_response', page))
+    if damage.startswith('retry_'):
+        messages = retry_chain(lease, request, page, damage)
     native_raw = serialize_message(native)
     messages.append(('local_request', native_raw))
     terminal_case = damage.startswith('native_terminal_') or damage in (
@@ -236,7 +298,13 @@ def entry_fixture(run, damage='healthy'):
     driver = Path(run)/'driver'
     driver.mkdir()
     records = []
-    kinds = {'observer_get_snapshot_response': 'uld_occ_observer.srv._get_snapshot.GetSnapshot_Response',
+    kinds = {'observer_get_snapshot_request': 'uld_occ_observer.srv._get_snapshot.GetSnapshot_Request',
+             'observer_get_snapshot_response': 'uld_occ_observer.srv._get_snapshot.GetSnapshot_Response',
+             'observer_release_request': 'uld_occ_observer.srv._release_snapshot.ReleaseSnapshot_Request',
+             'observer_release_response': 'uld_occ_observer.srv._release_snapshot.ReleaseSnapshot_Response',
+             'entry_survey_validity_request': 'uld_occ_observer.srv._get_validity.GetValidity_Request',
+             'entry_survey_validity_response': 'uld_occ_observer.srv._get_validity.GetValidity_Response',
+             'entry_survey.json': 'raw_bytes',
              'observer_read_cells_request': 'uld_occ_observer.srv._read_cells.ReadCells_Request',
              'observer_read_cells_response': 'uld_occ_observer.srv._read_cells.ReadCells_Response'}
     for row in map(json.loads, (directory/'boundaries.jsonl').read_text().splitlines()):
@@ -256,6 +324,9 @@ def entry_fixture(run, damage='healthy'):
 
 
 @pytest.mark.parametrize('damage,reason', [('healthy', None), ('healthy_prior', None),
+    ('retry_recovered', None), ('retry_strict', None),
+    ('retry_unrecovered', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
+    ('retry_diagnostic', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
     ('healthy_structure', None), ('missing_structure', 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH'),
     ('missing_authority', 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH'),
     ('cell_declared_provenance', 'PRIOR_CELL_AUTHORITY_OR_STATE_MISMATCH'),
@@ -298,6 +369,38 @@ def test_prepare_prior_admission_is_explicit_and_identity_bound(tmp_path, damage
     else:
         assert report['maps'][0]['evidence_source_counts']['verified_free'] == 1
         assert report['lidar_join']['samples'] == 1
+
+
+@pytest.mark.parametrize('damage', ['wrong_release', 'failed_release', 'changed_policy', 'same_handle',
+    'new_epoch', 'new_generation', 'page_identity', 'splice', 'twice', 'incomplete', 'stale', 'exact'])
+def test_invalid_replacement_cannot_mask_expiry(tmp_path, damage):
+    from lidar_evidence import analyze
+    run = tmp_path/'run'
+    entry_fixture(run, 'retry_'+damage)
+    report = analyze(run, consumer='entry-survey')
+    assert report['verdict'] == 'FAIL'
+    assert report['reasons'] == ['OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH']
+
+
+def test_scan_export_excludes_expired_prefix(tmp_path):
+    import numpy as np
+    import lidar_evidence as evidence
+    import uld_scan_audit
+
+    run = tmp_path/'run'
+    fixture(run, 'retry_recovered')
+    inputs = evidence.Inputs(run)
+    rows = evidence.boundary_records(inputs, [])
+    config = evidence.map_configuration(inputs, [])
+    maps, missing = uld_scan_audit._map_arrays(inputs, rows, config, tmp_path, 'prepare')
+    assert not missing and len(maps) == 1
+    receipt, = maps
+    assert receipt['recovered_read'] == dict(expired_handle='expired', discarded_pages=3,
+                                             replacement_handle='synthetic-lease')
+    assert receipt['pages'] == 1 and receipt['page_files'] == ['15.cdr.gz']
+    with np.load(tmp_path/receipt['array']) as exported:
+        assert exported['states'].size == np.prod(config.dimensions_xyz)
+        assert 2 not in exported['states']
 
 
 @pytest.mark.parametrize('authority,accepted', [('', False), ('c'*64, True)])

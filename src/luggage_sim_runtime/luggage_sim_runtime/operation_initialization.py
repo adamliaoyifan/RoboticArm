@@ -29,10 +29,19 @@ class InitializationContext:
     verification: VerifiedEmptyRegion | None = None
 
 
+def _check_configuration(host, identity):
+    config = host.map_port.config
+    if (identity.geometry_hash != config.descriptor()['geometry_hash']
+            or identity.config_digest != config.config_digest or identity.clock_domain != 'ros'):
+        raise RuntimeError('OBSERVED_ONLY_CONFIGURATION_MISMATCH')
+
+
 def _observed_capture(host, validity, *, deadline=None, startup=None, check_live=None):
     deadline = min(time.monotonic()+10., deadline) if deadline is not None else time.monotonic()+10.
     if startup is not None:
         startup.check_validity(host, validity)
+    else:
+        _check_configuration(host, validity)
 
     def check_budget():
         if check_live is not None:
@@ -66,6 +75,8 @@ def _observed_capture(host, validity, *, deadline=None, startup=None, check_live
         startup.check_validity(host, current)
     if current.state != 'VALID':
         raise RuntimeError('INSUFFICIENT_OBSERVATION:OWNER_NO_LONGER_VALID')
+    if startup is None:
+        _check_configuration(host, current)
     if current.epoch != validity.epoch or str(current.epoch) != snapshot.source.epoch:
         raise RuntimeError('OBSERVED_ONLY_EPOCH_CHANGED')
     if current.generation != validity.generation or current.generation != snapshot.source.validity_generation:
@@ -139,12 +150,9 @@ class ObservedStartup:
         self.pickup = None
 
     def check_validity(self, host, identity):
-        config = host.map_port.config
         if str(identity.epoch) != str(self.epoch):
             raise RuntimeError('OBSERVED_ONLY_EPOCH_CHANGED')
-        if (identity.geometry_hash != config.descriptor()['geometry_hash']
-                or identity.config_digest != config.config_digest or identity.clock_domain != 'ros'):
-            raise RuntimeError('OBSERVED_ONLY_SOURCE_CHANGED')
+        _check_configuration(host, identity)
 
     def _check_source(self, host, source, previous):
         self.check_validity(host, source)

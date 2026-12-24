@@ -144,6 +144,7 @@ class ReleaseObserver:
         self.route = ports.node.create_client(ValidateRouteV2, '/validate_route_v2')
         observer = ObserverConfiguration.load(spec['observer_geometry']['path'], spec['observer_config']['path'])
         self.map = ObserverSnapshotPort(ports.node, configuration=observer, call=ports._call,
+                                        wait_for_release=ports.executor.spin_until_future_complete,
                                         canonical_geometry=True)
 
     def _scene(self, deadline):

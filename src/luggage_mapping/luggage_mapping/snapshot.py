@@ -3,7 +3,7 @@
 A snapshot is read-only evidence, never motion permission. Partial cell blocks
 remain in regions.py and cannot masquerade as a complete volume here.
 """
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 import json
 from typing import Protocol
 
@@ -30,6 +30,8 @@ class MapSnapshot:
     source: OperationMapSource
     surface: ConfirmedSurface
     volume: MapVolume
+    # Transport cost belongs to the reader's budget, outside map identity.
+    lease_attempts: int = field(default=1, compare=False)
 
 
 class SnapshotPort(Protocol):

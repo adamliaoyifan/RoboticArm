@@ -23,6 +23,7 @@ struct FreespaceRequest {
   double box_length_m{}, box_width_m{}, box_height_m{};
   int yaw_mode{};  // 0 = yaw 0, 1 = yaw 90, 2 = both
   std::size_t cursor{}, limit{};
+  void validate(const Snapshot& snapshot) const;
 };
 
 struct PlacementCandidate {

@@ -133,8 +133,15 @@ CellSample Snapshot::cell(CellIndex index) const {
   return result;
 }
 
-CellPage Snapshot::read_cells(CellIndex begin, CellIndex end, std::size_t cursor,
-                              std::size_t limit) const {
+void Snapshot::validate_column_page(std::size_t cursor, std::size_t limit, bool use_elevation) const {
+  if (use_elevation && elevation().empty()) throw Error("ELEVATION_STATS_DISABLED");
+  const auto shape = domain_->shape();
+  const auto size = use_elevation ? elevation().size() : static_cast<std::size_t>(shape.x) * shape.y;
+  if (!limit || limit > 65536 || cursor > size) throw Error("INVALID_SURFACE_PAGE");
+}
+
+std::size_t Snapshot::validate_cell_page(CellIndex begin, CellIndex end, std::size_t cursor,
+                                         std::size_t limit) const {
   const auto shape = domain_->shape();
   if (begin.x < 0 || begin.y < 0 || begin.z < 0 || end.x > shape.x ||
       end.y > shape.y || end.z > shape.z || begin.x >= end.x ||
@@ -143,6 +150,13 @@ CellPage Snapshot::read_cells(CellIndex begin, CellIndex end, std::size_t cursor
   const std::size_t dx = end.x-begin.x, dy = end.y-begin.y, dz = end.z-begin.z;
   const std::size_t total = dx*dy*dz;
   if (cursor > total) throw Error("INVALID_CURSOR");
+  return total;
+}
+
+CellPage Snapshot::read_cells(CellIndex begin, CellIndex end, std::size_t cursor,
+                              std::size_t limit) const {
+  const auto total = validate_cell_page(begin, end, cursor, limit);
+  const std::size_t dx = end.x-begin.x, dy = end.y-begin.y;
   interface_trace_event("roi_begin", "", "", "query");
   CellPage result;
   const auto stop = cursor + std::min(limit, total-cursor);

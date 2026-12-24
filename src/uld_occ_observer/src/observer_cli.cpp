@@ -86,16 +86,25 @@ int main(int argc, char** argv) {
           response["identity"] = identity_to_yaml(lease.identity);
           response["age_ns"] = lease.age_ns; response["stale"] = lease.stale;
         } else if (operation == "cells" || operation == "surface") {
-          const auto snapshot = repository.get(command["handle"].as<std::string>(last_handle));
+          const auto handle = command["handle"].as<std::string>(last_handle);
+          std::shared_ptr<const Snapshot> snapshot;
+          if (operation == "cells") {
+            const auto begin = index(command["begin"]), end = index(command["end"]);
+            const auto cursor = command["cursor"].as<std::size_t>(0);
+            const auto limit = command["limit"].as<std::size_t>(4096);
+            snapshot = repository.get(handle, [&](const Snapshot& view) {
+              view.validate_cell_page(begin, end, cursor, limit);
+            });
+            response["data"] = cells_to_yaml(snapshot->read_cells(begin, end, cursor, limit));
+          } else {
+            snapshot = repository.get(handle);
+            response["data"] = surface_to_yaml(*snapshot->surface());
+          }
           response["identity"] = identity_to_yaml(snapshot->identity());
-          if (operation == "cells") response["data"] = cells_to_yaml(snapshot->read_cells(
-              index(command["begin"]),index(command["end"]),command["cursor"].as<std::size_t>(0),command["limit"].as<std::size_t>(4096)));
-          else response["data"] = surface_to_yaml(*snapshot->surface());
         } else if (operation == "freespace") {
           // Full-volume known-free candidate query through the same core the
           // ROS service uses. Pages follow the deterministic enumeration, so
           // a manifest can walk the whole feasible list with cursor/limit.
-          const auto snapshot = repository.get(command["handle"].as<std::string>(last_handle));
           FreespaceRequest request;
           const auto box = command["box"].as<std::vector<double>>();
           if (box.size() != 3) throw Error("INVALID_BOX");
@@ -105,6 +114,8 @@ int main(int argc, char** argv) {
           request.yaw_mode = command["yaw_mode"].as<int>(2);
           request.cursor = command["cursor"].as<std::size_t>(0);
           request.limit = command["limit"].as<std::size_t>(4096);
+          const auto snapshot = repository.get(command["handle"].as<std::string>(last_handle),
+              [&](const Snapshot& view) { request.validate(view); });
           const auto page = query_freespace(*snapshot, request);
           response["identity"] = identity_to_yaml(snapshot->identity());
           response["next_cursor"] = page.next_cursor;

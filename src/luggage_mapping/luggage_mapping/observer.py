@@ -5,7 +5,8 @@ detects an accidental pairing with another observer. No G confirmation flags
 are invented. All RPCs use the caller's one deadline and single-flight port.
 """
 from collections import Counter
-from dataclasses import asdict, dataclass
+from concurrent.futures import Future
+from dataclasses import asdict, dataclass, replace
 from contextlib import contextmanager
 import hashlib
 import importlib.util
@@ -392,7 +393,8 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
 
 class ObserverSnapshotPort:
     def __init__(self, node, *, configuration, call, prefix='/uld_occ_observer', max_age_ms=1000,
-                 recorder=None, static_environment=False, canonical_geometry=False, content_reuse=False):
+                 recorder=None, static_environment=False, canonical_geometry=False, content_reuse=False,
+                 wait_for_release=None):
         from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReadCells, ReleaseSnapshot
         if type(max_age_ms) is not int or max_age_ms < 0 or type(configuration) is not ObserverConfiguration:
             raise ValueError('EXPLICIT_OBSERVER_CONFIGURATION_AND_AGE_REQUIRED')
@@ -423,6 +425,7 @@ class ObserverSnapshotPort:
         self.clients = {name:node.create_client(service,prefix.rstrip('/')+'/'+name)
                         for name,service in self.services.items()}
         self._pending_releases, self._release_lock = [], threading.Lock()
+        self._wait_for_release = wait_for_release
         self._capture_fault = None
         from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, HistoryPolicy
         from uld_occ_observer.msg import UpdateReceipt
@@ -454,14 +457,25 @@ class ObserverSnapshotPort:
                 except Exception as error:
                     self._capture_fault = error
                     raise
-                self._pending_releases.append(future)
-                if self.recorder:
-                    def record_result(completed):
-                        try:
-                            if completed.exception() is None:
-                                self.recorder('observer_release_response',completed.result())
-                        except Exception as error:self._capture_fault = error
-                    future.add_done_callback(record_result)
+                # rclpy may queue the recorder after the wire future is done.
+                # Publish completion only after both acknowledgement and recording.
+                recorded = Future()
+                self._pending_releases.append(recorded)
+
+                def record_result(completed):
+                    try:
+                        response = completed.result()
+                    except Exception as error:
+                        recorded.set_exception(error)
+                        return
+                    try:
+                        if self.recorder:
+                            self.recorder('observer_release_response', response)
+                    except Exception as error:
+                        self._capture_fault = error
+                    recorded.set_result(response)
+
+                future.add_done_callback(record_result)
 
     @staticmethod
     def _released(future):
@@ -480,9 +494,14 @@ class ObserverSnapshotPort:
             pending = tuple(self._pending_releases)
         for future in pending:
             if not future.done():
-                completed = threading.Event()
-                future.add_done_callback(lambda _future, event=completed: event.set())
-                completed.wait(max(0., deadline-time.monotonic()))
+                wait = getattr(self, '_wait_for_release', None)
+                if wait is not None:
+                    # Only callers owning their executor may spin it here.
+                    wait(future, timeout_sec=max(0., deadline-time.monotonic()))
+                else:
+                    completed = threading.Event()
+                    future.add_done_callback(lambda _future, event=completed: event.set())
+                    completed.wait(max(0., deadline-time.monotonic()))
             if not self._released(future):
                 raise RuntimeError('OBSERVER_RELEASE_BACKEND_BUSY')
         if self._capture_fault is not None:
@@ -602,9 +621,10 @@ class ObserverSnapshotPort:
         self._await_releases(deadline)
         for attempt in range(2):
             try:
-                return self._capture_lease(scene_revision=scene_revision, request_id=request_id,
+                snapshot = self._capture_lease(scene_revision=scene_revision, request_id=request_id,
                     expected_epoch=expected_epoch, expected_revision=expected_revision,
                     deadline=deadline, require_latest=require_latest)
+                return replace(snapshot, lease_attempts=2) if attempt else snapshot
             except ObservationPageHandleLost:
                 if not retry_lost_handle or not can_retry_handle_loss(
                         attempt=attempt, expected_revision=expected_revision, deadline=deadline):

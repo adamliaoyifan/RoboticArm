@@ -118,6 +118,35 @@ void test_sliding_lease(const ObserverConfiguration& cfg) {
   expect(expired(active), "hard lifetime overrides the last renewal");
   check_nodes(0);
 
+  for (auto set : {&SnapshotRepository::set_ttl_for_test,
+                   &SnapshotRepository::set_max_lifetime_for_test}) {
+    try { (repo.*set)(-1ms); expect(false, "negative lease duration refused"); }
+    catch (const Error&) {}
+  }
+  for (auto duration : {std::chrono::milliseconds::max(),
+                        std::chrono::duration_cast<std::chrono::milliseconds>(Clock::duration::max())}) {
+    repo.set_max_lifetime_for_test(duration);
+    repo.set_ttl_for_test(duration);
+    const auto huge = repo.acquire(100, 0);
+    expect(!expired(huge) && !expired(huge), "acquisition and renewal saturate without wrapping");
+    repo.release(huge.handle);
+  }
+
+  repo.set_ttl_for_test(100ms);
+  const auto malformed = repo.acquire(100, 0);
+  repo.set_ttl_for_test(1h);
+  const auto refused = [&](const auto& validate, const char* reason) {
+    try { repo.get(malformed.handle, validate); expect(false, "invalid page refused"); }
+    catch (const Error& error) { expect(std::string(error.what()) == reason, "page refusal status"); }
+  };
+  refused([](const Snapshot& s) { s.validate_cell_page({0,0,0}, {0,1,1}, 0, 1); }, "INVALID_ROI_OR_PAGE");
+  refused([](const Snapshot& s) { s.validate_cell_page({0,0,0}, {1,1,1}, 2, 1); }, "INVALID_CURSOR");
+  refused([](const Snapshot& s) { s.validate_column_page(0, 0); }, "INVALID_SURFACE_PAGE");
+  refused([](const Snapshot& s) { s.validate_column_page(SIZE_MAX, 1); }, "INVALID_SURFACE_PAGE");
+  refused([](const Snapshot& s) { s.validate_column_page(0, 1, true); }, "ELEVATION_STATS_DISABLED");
+  std::this_thread::sleep_for(110ms);
+  expect(expired(malformed), "rejected pages cannot extend an idle handle");
+
   repo.set_max_lifetime_for_test(0ms);
   expect(expired(repo.acquire(100, 0)), "hard lifetime also caps the initial TTL");
   repo.set_max_lifetime_for_test(SnapshotRepository::kDefaultMaxLifetime);

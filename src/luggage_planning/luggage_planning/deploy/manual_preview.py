@@ -84,6 +84,7 @@ class PreviewPorts:
             raise ValueError('PLAN_ONLY_CANONICAL_HARDWARE_ENTRY_REQUIRED')
         self.config = ObserverConfiguration.load(owner['geometry_file'], owner['config_file'])
         self.port = ObserverSnapshotPort(node, configuration=self.config, call=self.call,
+            wait_for_release=executor.spin_until_future_complete,
             max_age_ms=args.max_age_ms, canonical_geometry=True, static_environment=False)
         self.joints, self.receipts, self.domains = deque(maxlen=4096), deque(maxlen=1024), deque(maxlen=8)
         node.create_subscription(JointState, '/joint_states', self.joints.append, 100)

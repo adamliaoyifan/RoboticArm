@@ -29,6 +29,7 @@ MAX_BOUNDARIES = 20000
 MAX_MAPS = 64
 MAX_NATIVE = 2000
 MAX_WITNESSES = 64
+BROKEN_LEASE = 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'
 
 
 class EvidenceError(ValueError):
@@ -205,24 +206,31 @@ def entry_survey_records(inputs, missing):
     records = driver.get('records')
     require(isinstance(records, list), 'ENTRY_SURVEY_RECORDS_REQUIRED')
     rows = []
-    kinds = {'observer_get_snapshot_response': 'GetSnapshot_Response',
+    kinds = {'observer_get_snapshot_request': 'GetSnapshot_Request',
+             'observer_get_snapshot_response': 'GetSnapshot_Response',
+             'observer_release_request': 'ReleaseSnapshot_Request',
+             'observer_release_response': 'ReleaseSnapshot_Response',
+             'entry_survey_validity_request': 'GetValidity_Request',
+             'entry_survey_validity_response': 'GetValidity_Response',
              'observer_read_cells_request': 'ReadCells_Request',
              'observer_read_cells_response': 'ReadCells_Response'}
     for record in records:
         require(isinstance(record, dict) and isinstance(record.get('file'), str),
                 'ENTRY_SURVEY_RECORD_INVALID')
-        match = re.fullmatch(r'\d+_(observer_(?:get_snapshot|read_cells)_(?:request|response))\.cdr',
-                             Path(record['file']).name)
-        if match is None or match[1] not in kinds:
+        match = re.fullmatch(r'\d+_(.+)\.cdr', Path(record['file']).name)
+        name = match[1] if match else 'unknown'
+        if name not in kinds:
+            # Preserve stage boundaries. A later failure diagnostic can read
+            # a complete volume but cannot repair an earlier survey capture.
+            rows.append(dict(boundary=name))
             continue
-        name = match[1]
         require(record.get('ros_type', '').startswith('uld_occ_observer.srv.')
                 and record['ros_type'].endswith('.'+kinds[name]), 'ENTRY_SURVEY_RECORD_TYPE_MISMATCH')
         path = inputs.path(record['file'], inputs.run/'driver')
         rows.append(dict(boundary=name, file=str(path), bytes=record['bytes'],
                          sha256=record['sha256'], stored_sha256=record['sha256']))
-        require(len(rows) <= MAX_BOUNDARIES, 'BOUNDARY_COUNT_LIMIT')
-    if not rows:
+    require(len(rows) <= MAX_BOUNDARIES, 'BOUNDARY_COUNT_LIMIT')
+    if not any(row['boundary'] in kinds for row in rows):
         missing.append('NO_ENTRY_SURVEY_MAP_BOUNDARIES')
     return rows
 
@@ -329,17 +337,81 @@ def volume_metrics(states, sources, dimensions, *, allow_priors=False,
             rule='active and state != free; consecutive Z only'))
 
 
-def native_maps(inputs, rows, config, missing, *, allow_priors=False):
+def _replacement_lease(inputs, rows, handle, leases):
+    """Only an immediate restart of the same acquisition can retire an expiry."""
+    from uld_occ_observer.srv import GetSnapshot, GetValidity, ReleaseSnapshot
+    from luggage_mapping.observer import admit_response, identity_record, lease_age_admitted
+
+    previous, generation, query = leases[handle]
+
+    def take(name, kind):
+        row = next(rows, None)
+        require(row and row['boundary'] == name, BROKEN_LEASE)
+        return boundary_message(inputs, row, kind)
+
+    require(take('observer_release_request', ReleaseSnapshot.Request).handle == handle, BROKEN_LEASE)
+    # Strict survey rechecks validity before its second read. The release
+    # acknowledgement may arrive before, during or after that one RPC.
+    checks = ('entry_survey_validity_request', 'entry_survey_validity_response')
+    released, validity = False, []
+    for row in rows:
+        name = row['boundary']
+        if name == 'observer_get_snapshot_request':
+            break
+        if name == 'observer_release_response':
+            require(not released and boundary_message(inputs, row, ReleaseSnapshot.Response).status == 'OK',
+                    BROKEN_LEASE)
+            released = True
+        else:
+            require(len(validity) < len(checks) and name == checks[len(validity)], BROKEN_LEASE)
+            validity.append(row)
+    else:
+        raise EvidenceError(BROKEN_LEASE)
+    if validity:
+        require(len(validity) == len(checks), BROKEN_LEASE)
+        boundary_message(inputs, validity[0], GetValidity.Request)
+        stamp = boundary_message(inputs, validity[1], GetValidity.Response)
+        require(stamp.state == 'VALID' and stamp.epoch == previous['epoch']
+                and stamp.generation == generation, BROKEN_LEASE)
+    require(released and query is not None and not query.exact_revision
+            and query.expected_epoch == previous['epoch']
+            and query == boundary_message(inputs, row, GetSnapshot.Request), BROKEN_LEASE)
+    lease = take('observer_get_snapshot_response', GetSnapshot.Response)
+    identity = identity_record(lease.identity)
+    admit_response(lease, identity, generation)
+    advancing = ('map_revision', 'observed_revision', 'last_integrated_stamp_ns')
+    require(lease.handle and lease.handle not in leases and observed(identity)
+            and lease_age_admitted(lease, query.max_age_ms, static_environment=query.allow_stale)
+            and all(identity[k] >= v if k in advancing else identity[k] == v
+                    for k, v in previous.items()), BROKEN_LEASE)
+    leases[lease.handle] = identity, generation, query
+    return lease.handle
+
+
+def native_maps(inputs, rows, config, missing, *, allow_priors=False, completed=None):
     from luggage_mapping.observer import identity_record, admit_response
     from uld_occ_observer.srv import GetSnapshot, ReadCells
     maps, leases, pending, current = [], {}, None, None
     if config is None:
         return maps
     descriptor = config.descriptor()
+    rows = iter(rows)
+    query = recovery = None
+    abandoned = set()
     for row in rows:
         name = row['boundary']
-        if name == 'observer_get_snapshot_response':
+        if recovery is not None:
+            require(name in ('read_cargo_geometry_request', 'read_cargo_geometry_response',
+                             'observer_read_surface_request', 'observer_read_surface_response',
+                             'observer_read_cells_request', 'observer_read_cells_response'), BROKEN_LEASE)
+        if name in ('observer_get_snapshot_request', 'observer_get_snapshot_response'):
+            require(pending is None, 'UNPAIRED_MAP_REQUEST')
+            require(current is None, BROKEN_LEASE)
+        if name == 'observer_get_snapshot_request':
+            query = boundary_message(inputs, row, GetSnapshot.Request)
+        elif name == 'observer_get_snapshot_response':
             message = boundary_message(inputs, row, GetSnapshot.Response)
+            lease_query, query = query, None
             if message.status != 'OK':
                 continue
             identity = identity_record(message.identity)
@@ -347,23 +419,38 @@ def native_maps(inputs, rows, config, missing, *, allow_priors=False):
             require(observed(identity), 'MAP_NOT_OBSERVED_ONLY')
             require(identity['geometry_hash'] == descriptor['geometry_hash'] and
                     identity['config_digest'] == config.config_digest, 'MAP_CONFIGURATION_IDENTITY_MISMATCH')
-            leases[message.handle] = (identity, message.validity.generation)
+            require(message.handle and message.handle not in abandoned, BROKEN_LEASE)
+            leases[message.handle] = (identity, message.validity.generation, lease_query)
         elif name == 'observer_read_cells_request':
             require(pending is None, 'UNPAIRED_MAP_REQUEST')
             request = boundary_message(inputs, row, ReadCells.Request)
+            require(request.handle not in abandoned, BROKEN_LEASE)
+            if recovery is not None:
+                require(request.handle == recovery['replacement_handle']
+                        and (current is not None or request.cursor == 0), BROKEN_LEASE)
             require(request.handle in leases, 'MAP_LEASE_MISSING')
             require(list(request.begin) == [0, 0, 0] and tuple(request.end) == config.dimensions_xyz,
                     'MAP_REGION_NOT_FULL_DOMAIN')
+            require(0 < request.limit <= 65536, 'MAP_PAGE_PROGRESS_OR_COMPLETENESS')
             if request.cursor == 0:
                 require(current is None, 'MAP_PAGES_INCOMPLETE')
-                current = dict(handle=request.handle, states=bytearray(), sources=bytearray(), pages=0)
+                current = dict(handle=request.handle, states=bytearray(), sources=bytearray(), files=[])
             require(current is not None and current['handle'] == request.handle and
                     request.cursor == len(current['states']), 'MAP_CURSOR_MISMATCH')
             pending = request
         elif name == 'observer_read_cells_response':
             require(pending is not None and current is not None, 'UNPAIRED_MAP_RESPONSE')
             response = boundary_message(inputs, row, ReadCells.Response)
-            identity, generation = leases[pending.handle]
+            identity, generation, _ = leases[pending.handle]
+            if response.status == 'INVALID_OR_EXPIRED_HANDLE':
+                require(recovery is None and not response.done and not response.states
+                        and not response.evidence_sources and not response.log_odds, BROKEN_LEASE)
+                handle = pending.handle
+                recovery = dict(expired_handle=handle, discarded_pages=len(current['files']))
+                current = pending = None
+                abandoned.add(handle)
+                recovery['replacement_handle'] = _replacement_lease(inputs, rows, handle, leases)
+                continue
             admit_response(response, identity, generation)
             count = len(response.states)
             total = math.prod(config.dimensions_xyz)
@@ -373,18 +460,24 @@ def native_maps(inputs, rows, config, missing, *, allow_priors=False):
                 'MAP_PAGE_PROGRESS_OR_COMPLETENESS')
             current['states'].extend(response.states)
             current['sources'].extend(response.evidence_sources)
-            current['pages'] += 1
+            current['files'].append(Path(row['file']).name)
             if response.done:
                 metrics = volume_metrics(current['states'], current['sources'], config.dimensions_xyz,
                     allow_priors=allow_priors, structure_model_sha256=config.structure_model_sha256,
                     verified_empty_sha256=identity.get('verified_empty_sha256', ''))
                 require(metrics['cells']['free'] + metrics['cells']['occupied'] > 0, 'NO_USABLE_OBSERVED_MAP_CELLS')
                 maps.append(dict(identity=identity, validity_generation=generation,
-                    pages=current['pages'], states_sha256=hashlib.sha256(current['states']).hexdigest(),
+                    pages=len(current['files']), states_sha256=hashlib.sha256(current['states']).hexdigest(),
                     evidence_sources_sha256=hashlib.sha256(current['sources']).hexdigest(), **metrics))
                 require(len(maps) <= MAX_MAPS, 'MAP_SAMPLE_LIMIT')
+                if recovery is not None:
+                    maps[-1]['recovered_read'] = recovery
+                    recovery = None
+                if completed is not None:
+                    completed.append((bytes(current['states']), bytes(current['sources']), current['files']))
                 current = None
             pending = None
+    require(recovery is None, BROKEN_LEASE)
     if pending is not None or current is not None:
         missing.append('MAP_PAGES_INCOMPLETE')
     if not maps:

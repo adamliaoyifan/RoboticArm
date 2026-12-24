@@ -3,6 +3,7 @@
 #include "uld_occ_observer/resource_usage.hpp"
 #include <chrono>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -69,7 +70,10 @@ class SnapshotRepository {
   std::optional<SnapshotLease> try_acquire(std::int64_t now_ns, std::int64_t max_age_ns,
       bool allow_stale = false, std::uint64_t expected_epoch = 0,
       std::optional<std::uint64_t> expected_revision = std::nullopt);
-  std::shared_ptr<const Snapshot> get(const std::string& handle);
+  // Admission runs under the directory lock before renewal. Only inspect
+  // immutable metadata here, never walk a page or acquire the store lock.
+  std::shared_ptr<const Snapshot> get(const std::string& handle,
+      const std::function<void(const Snapshot&)>& admit = {});
   void release(const std::string& handle);
   ResourceUsage usage();
   InflightResponse begin_response(std::uint64_t bytes);

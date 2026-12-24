@@ -135,12 +135,20 @@ class DomainPrefix {
 };
 }  // namespace
 
+void FreespaceRequest::validate(const Snapshot& snapshot) const {
+  if (yaw_mode < 0 || yaw_mode > 2) throw Error("INVALID_YAW_MODE");
+  if (limit == 0 || limit > 65536) throw Error("INVALID_PAGE_LIMIT");
+  const auto resolution = snapshot.domain()->resolution();
+  cells_for(box_height_m, resolution);
+  cells_for(box_length_m, resolution);
+  cells_for(box_width_m, resolution);
+}
+
 FreespacePage query_freespace(const Snapshot& snapshot, const FreespaceRequest& request,
                               const PlacementPolicy& policy) {
   const int yaw_modes[3][2] = {{0, -1}, {90, -1}, {0, 90}};
   const int yaw_count[3] = {1, 1, 2};
-  if (request.yaw_mode < 0 || request.yaw_mode > 2) throw Error("INVALID_YAW_MODE");
-  if (request.limit == 0 || request.limit > 65536) throw Error("INVALID_PAGE_LIMIT");
+  request.validate(snapshot);
   const auto& domain = *snapshot.domain();
   const double resolution = domain.resolution();
   const auto shape = domain.shape();

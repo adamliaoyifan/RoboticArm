@@ -65,6 +65,7 @@ def reader(monkeypatch):
 
     node = NS(create_client=lambda *args: NS(call_async=release), create_subscription=lambda *args: None)
     port = observer.ObserverSnapshotPort(node, configuration=config, call=call, content_reuse=True)
+    log.port = port
     log.capture = lambda revision=None, **kw: port.capture(scene_revision='scene', request_id='capture',
         expected_epoch='1', expected_revision=revision, deadline=1., require_latest=False, **kw)
     return log
@@ -113,6 +114,74 @@ def test_unacknowledged_release_blocks_reacquisition(reader):
     with pytest.raises(RuntimeError, match='OBSERVER_RELEASE_BACKEND_BUSY'):
         reader.capture()
     assert len(reader.gets) == 1 and reader.events[-1] == ('release', '1')
+
+
+@pytest.fixture
+def single_thread(reader):
+    import rclpy
+    from rclpy.executors import SingleThreadedExecutor
+    context = rclpy.context.Context()
+    rclpy.init(context=context, args=[])
+    executor = SingleThreadedExecutor(context=context)
+    reader.port._wait_for_release = executor.spin_until_future_complete
+    try:
+        yield executor
+    finally:
+        executor.shutdown()
+        context.shutdown()
+
+
+def test_caller_spins_release_and_recording_before_reacquiring(reader, single_thread):
+    import rclpy
+    node = rclpy.create_node('capture_retry_test', context=single_thread.context)
+    single_thread.add_node(node)
+
+    def release(request, response):
+        reader.events.append(('release', request.handle))
+        response.status = 'OK'
+        return response
+
+    try:
+        node.create_service(ReleaseSnapshot, '~/release', release)
+        client = node.create_client(ReleaseSnapshot, '~/release')
+        assert client.wait_for_service(timeout_sec=3.)
+        reader.port.clients['release_snapshot'] = client
+        reader.port.recorder = lambda name, value: reader.events.append((name, value))
+        reader.capture()
+        reader.port._await_releases(1.)
+    finally:
+        node.destroy_node()
+    names = [name for name, _ in reader.events]
+    assert names == ['get', 'cargo', 'surface', 'observer_release_request',
+                     'release', 'observer_release_response'] * 2
+
+
+def test_done_wire_future_cannot_hide_queued_recording_fault(reader, single_thread):
+    from rclpy.task import Future as RosFuture
+    wire = RosFuture(executor=single_thread)
+    wire.set_result(ReleaseSnapshot.Response(status='OK'))
+    reader.port.clients['release_snapshot'].call_async = lambda request: wire
+
+    def record(name, value):
+        if name == 'observer_release_response':
+            assert wire.done()
+            raise OSError('delayed recording failed')
+
+    reader.port.recorder = record
+    with pytest.raises(RuntimeError, match='OBSERVER_RELEASE_CAPTURE_FAILED') as raised:
+        reader.capture()
+    assert isinstance(raised.value.__cause__, OSError)
+    assert len(reader.gets) == 1
+
+
+def test_release_wait_uses_remaining_deadline(reader):
+    reader.loss_time = .75
+    reader.port.clients['release_snapshot'].call_async = lambda request: Future()
+    waits = []
+    reader.port._wait_for_release = lambda future, timeout_sec: waits.append(timeout_sec)
+    with pytest.raises(RuntimeError, match='OBSERVER_RELEASE_BACKEND_BUSY'):
+        reader.capture()
+    assert waits == [.25] and len(reader.gets) == 1
 
 
 @pytest.mark.parametrize('status, error', [

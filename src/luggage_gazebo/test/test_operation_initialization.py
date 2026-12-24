@@ -10,14 +10,16 @@ from luggage_sim_runtime.operation_initialization import begin_initialization, f
 
 def host(*, state='BUILDING', declaration='', backend='observer', policy='observed-only'):
     events=[]
-    validity=NS(state=state, epoch=1, generation=2, observed_revision=0, last_integrated_stamp_ns=0)
+    validity=NS(state=state, epoch=1, generation=2, observed_revision=0, last_integrated_stamp_ns=0,
+                config_digest='a'*64, geometry_hash='hull', clock_domain='ros')
+    config=NS(config_digest='a'*64, descriptor=lambda: dict(geometry_hash='hull'))
     def capture(**kwargs):
         events.append(('capture',kwargs))
         return NS(source=NS(initialization_id=declaration, epoch='1', validity_generation=2))
     result=NS(args=NS(map_initialization=policy), map_backend=backend,
         folder=Path('/evidence/run'), launch=dict(scene_revision='scene',
             resolved=dict(operation_prepare_budget_s=30.)),
-        stage=lambda name,fn:fn(),map_port=NS(capture=capture),
+        stage=lambda name,fn:fn(),map_port=NS(capture=capture, config=config),
         map_session=NS(validity=lambda **kwargs:validity,
             initialize_empty=lambda *args:events.append(('initialize',args))))
     return result,validity,events
@@ -219,6 +221,21 @@ def test_initial_qualification_waits_only_within_original_deadline(tmp_path, mon
             begin_initialization(probe, deadline=deadline)
         assert probe.wall == pytest.approx(deadline)
     assert 1 < len(attempts) <= 8 and all(b > a for a, b in zip(attempts, attempts[1:]))
+
+
+@pytest.mark.parametrize('field', ['geometry_hash', 'config_digest', 'clock_domain'])
+def test_initial_wrong_owner_refused_before_stale_poll(tmp_path, monkeypatch, field):
+    probe, validity, events = startup_probe(tmp_path, monkeypatch)
+    setattr(validity, field, 'wrong')
+
+    def stale(**kwargs):
+        events.append(('capture', kwargs))
+        raise ObservationSnapshotStale()
+
+    probe.map_port.capture = stale
+    with pytest.raises(RuntimeError, match='OBSERVED_ONLY_CONFIGURATION_MISMATCH'):
+        begin_initialization(probe, deadline=.4)
+    assert probe.wall == 0. and events == []
 
 
 def test_initial_identity_error_is_never_retried(tmp_path, monkeypatch):

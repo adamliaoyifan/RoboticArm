@@ -38,34 +38,17 @@ def _driver_rows(inputs):
 
 
 def _map_arrays(inputs, rows, config, output, label):
-    """Return native receipts and exported states. native_maps checks every page."""
-    from uld_occ_observer.srv import ReadCells
-
-    missing = []
-    receipts = evidence.native_maps(inputs, rows, config, missing, allow_priors=True)
-    states, sources, page_count = bytearray(), bytearray(), 0
-    completed = []
-    files = []
-    for row in rows:
-        if row['boundary'] != 'observer_read_cells_response':
-            continue
-        page = evidence.boundary_message(inputs, row, ReadCells.Response)
-        states.extend(page.states)
-        sources.extend(page.evidence_sources)
-        files.append(Path(row['file']).name)
-        page_count += 1
-        if not page.done:
-            continue
-        completed.append((bytes(states), bytes(sources), page_count, files))
-        states, sources, page_count, files = bytearray(), bytearray(), 0, []
+    """Export only the complete chains admitted by the native page reader."""
+    missing, completed = [], []
+    receipts = evidence.native_maps(inputs, rows, config, missing, allow_priors=True, completed=completed)
     if missing:
         return [], missing
     evidence.require(len(completed) == len(receipts), 'MAP_EXPORT_COUNT_MISMATCH')
     exported = []
-    for index, (receipt, (raw, provenance, pages, page_files)) in enumerate(zip(receipts, completed)):
+    for index, (receipt, (raw, provenance, page_files)) in enumerate(zip(receipts, completed)):
         evidence.require(hashlib.sha256(raw).hexdigest() == receipt['states_sha256'] and
                          hashlib.sha256(provenance).hexdigest() == receipt['evidence_sources_sha256'] and
-                         pages == receipt['pages'], 'MAP_EXPORT_HASH_MISMATCH')
+                         len(page_files) == receipt['pages'], 'MAP_EXPORT_HASH_MISMATCH')
         nx, ny, nz = config.dimensions_xyz
         name = f'{label}_{index:02d}.npz'
         native = np.frombuffer(raw, dtype=np.uint8).reshape(nz, ny, nx)
@@ -292,10 +275,11 @@ def _prepare(inputs, driver, config, output):
     last_page = next((i for i, row in enumerate(first)
                       if row['boundary'] == 'observer_read_cells_response' and
                       evidence.boundary_message(inputs, row, ReadCells.Response).done), None)
+    maps, missing = _map_arrays(inputs, first if last_page is None else first[:last_page + 1],
+                                config, output, 'prepare')
     if last_page is None:
         return dict(status='not_evaluated', reasons=['NO_COMPLETE_FIRST_PREPARE_MAP'],
                     request_id=request.request_id), first
-    maps, missing = _map_arrays(inputs, first[:last_page + 1], config, output, 'prepare')
     if missing or len(maps) != 1:
         return dict(status='not_evaluated', reasons=missing or ['NO_SINGLE_FIRST_PREPARE_MAP'],
                     request_id=request.request_id), first
