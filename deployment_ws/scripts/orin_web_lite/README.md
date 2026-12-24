@@ -6,7 +6,7 @@
 ./deployment_ws/scripts/web_lite.sh
 ```
 
-可用 `--port` 更换端口。非默认场景要传与建图一致的 `--scene` 和 `--observer` 文件。默认使用现场场景 `scene_tf_site_20261210.yaml` 和 `observer.yaml`。用 Ctrl+C 退出。装有本地会话管理脚本时，同样登记为 web，`acceptance.sh stop web` 会停止本仓库当前域的所有登记网页。
+可用 `--port` 更换端口。默认使用现场场景和共享机械臂配置中的栅格分辨率。建图使用现场配置时传入相同的 `--profile-config`。可用 `--scene` 指定场景，用 `--observer` 读取地图所有者生成的有效 `observer.yaml`，或用 `--cargo-map-resolution-m` 指定与建图一致的分辨率。用 Ctrl+C 退出。装有本地会话管理脚本时，同样登记为 web，`acceptance.sh stop web` 会停止本仓库当前域的所有登记网页。
 
 ## 单画面三维视图
 

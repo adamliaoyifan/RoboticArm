@@ -17,12 +17,12 @@ from std_msgs.msg import String
 import yaml
 
 from luggage_description.container_geometry import descriptor_from_scene_config
+from luggage_description.hardware_operation import add_hardware_map_arguments, hardware_map_inputs
 from luggage_msgs.msg import YoloDetections
 from uld_occ_observer.msg import UpdateReceipt
 from previews import SOURCES, SurfaceReader, camera_jpeg, lidar_xyz, take_frame
 
 HERE = Path(__file__).resolve().parent
-SRC = HERE.parents[2] / 'src'
 TOPICS = {
     'joints': (JointState, '/joint_states'),
     'yolo': (YoloDetections, '/luggage/semantic/yolo_detections'),
@@ -153,10 +153,10 @@ async def serve(args):
     from perception_web.scene import Scene, ordered_angles
     from live_scene import LiveScene
 
-    config = yaml.safe_load(args.scene.read_text())
+    scene, resolution = hardware_map_inputs(args)
+    config = yaml.safe_load(scene.read_text())
     geometry = descriptor_from_scene_config(config)
-    model = Scene(args.scene, config)
-    resolution = yaml.safe_load(args.observer.read_text())['resolution_m']
+    model = Scene(scene, config)
     node = rclpy.create_node('orin_web_lite', enable_rosout=False, start_parameter_services=False)
     dashboard = Dashboard(node, SurfaceReader(node, geometry, resolution))
     app = web.Application()
@@ -191,8 +191,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8789)
-    parser.add_argument('--scene', type=Path, default=SRC/'luggage_description/config/scene_tf_site_20261210.yaml')
-    parser.add_argument('--observer', type=Path, default=SRC/'uld_occ_observer/config/observer.yaml')
+    add_hardware_map_arguments(parser)
     options = parser.parse_args()
     cv2.setNumThreads(1)
     rclpy.init(args=[])

@@ -298,7 +298,8 @@ def operation_support(config):
     return elevation, policy, thresholds
 
 
-def resolve_operation(share, profile, overrides):
+def resolve_operation_settings(share, profile, overrides):
+    """Resolve typed settings before checking the active support policy."""
     defaults = operation_defaults(share)
     resolved = resolve_profile(defaults, profile, overrides)
     sources = dict.fromkeys(defaults, 'default')
@@ -309,5 +310,10 @@ def resolve_operation(share, profile, overrides):
             resolved[key] = _setting(key, value, defaults[key])
             sources[key] = getattr(settings, 'sources', {}).get(key, origin)
     operation_observer_options(resolved, resolved['occupancy_backend'], resolved['operation_o_sources'])
-    operation_support(resolved)
     return FrozenOperation(resolved, sources)
+
+
+def resolve_operation(share, profile, overrides):
+    config = resolve_operation_settings(share, profile, overrides)
+    operation_support(config)
+    return config

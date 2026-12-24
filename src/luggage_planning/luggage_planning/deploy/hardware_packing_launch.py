@@ -11,7 +11,8 @@ from pathlib import Path
 from launch_ros.actions import Node
 from scipy.spatial.transform import Rotation
 
-from luggage_description.operation_defaults import FrozenOperation, NATIVE_SUPPORT, operation_observer_options
+from luggage_description.hardware_operation import HARDWARE_CLOCK_RESTRICTIONS
+from luggage_description.operation_defaults import FrozenOperation, operation_observer_options
 from luggage_description.operation_ratios import OperationRatios
 from luggage_description.scene_tf_config_utils import load_scene_tf_config, world_transform
 from luggage_description.runtime_identity import scene_revision_from_path
@@ -22,11 +23,6 @@ from luggage_planning.deploy.operation_parameters import (
     connection_selection, motion_parameters, operation_path_cache_directory, prepare_parameters)
 from luggage_planning.joint_operation.atlas_activation import require_atlas_disabled
 from luggage_planning.deploy.ranker_launch import launch_ranker, ranker_binding
-
-
-# Prepare and Execute reject these three capabilities on a real clock.
-HARDWARE_CLOCK_RESTRICTIONS = dict(operation_cpp_decision='false',
-    operation_support_policy=NATIVE_SUPPORT, operation_vertical_policy_file='')
 
 
 def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
@@ -125,7 +121,9 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         prepare.update(simulation_cpp_decision=arm['operation_cpp_decision'] == 'true')
         receipt.update(resolved=dict(operation_config), setting_sources=dict(operation_config.sources),
                        operation_config_sha256=operation_config.digest,
+                       hardware_defaults={key: arm[key] for key in arm if arm.sources[key] == 'hardware_default'},
                        hardware_clock_restrictions=HARDWARE_CLOCK_RESTRICTIONS,
+                       issued_plan_lifetime_s=prepare['issued_plan_lifetime_s'],
                        effective_operation=arm.receipt(), config_digest=arm.digest,
                        operation_ratios_sha256=OperationRatios.from_config(arm).digest,
                        elevation_stats=observer['elevation_stats'] or {'enabled': False},

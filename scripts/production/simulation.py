@@ -75,6 +75,24 @@ def stop(process,timeout=15.,*,signal_group=True):
             process.wait(timeout=5.)
 
 
+def freeze_launch_profile(source, folder):
+    """Resolve bases at their original location before staging the launch input."""
+    import yaml
+    from luggage_description.runtime_profile import load_profile
+
+    raw = source.read_bytes()
+    try:
+        document = yaml.safe_load(raw)
+        if isinstance(document, dict) and 'extends' in document:
+            raw = yaml.safe_dump(dict(load_profile(source)), sort_keys=True).encode()
+    except yaml.YAMLError as error:
+        raise ValueError('INVALID_PROFILE_YAML') from error
+    # Keep existing flat inputs byte-identical for archived workload comparisons.
+    staged = folder / 'input_profile.yaml'
+    staged.write_bytes(raw)
+    return staged
+
+
 def freeze_pickup_recovery_config(source, folder):
     """Validate explicit policy once; driver consumes the exact archived bytes."""
     from luggage_planning.joint_operation.pickup_recovery import PickupRecoverySettings
@@ -596,8 +614,7 @@ def main():
     try:
         source_profile = (args.profile_config.resolve() if args.profile_config else
             Path(get_package_share_directory('luggage_gazebo'))/'config/joint_operation.profile.yaml')
-        profile = folder/'input_profile.yaml'
-        profile.write_bytes(source_profile.read_bytes())
+        profile = freeze_launch_profile(source_profile, folder)
         manifest['profile_source'] = str(source_profile)
         manifest['profile_sha256'] = hashlib.sha256(profile.read_bytes()).hexdigest()
         from luggage_description.operation_defaults import resolve_operation

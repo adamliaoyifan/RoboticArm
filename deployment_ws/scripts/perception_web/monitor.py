@@ -16,12 +16,12 @@ from tf2_ros import Buffer, TransformListener, TransformException
 import yaml
 
 from luggage_description.container_geometry import descriptor_from_scene_config
+from luggage_description.hardware_operation import add_hardware_map_arguments, hardware_map_inputs
 from luggage_msgs.msg import YoloDetections
 from snapshot import read_map
 from scene import Scene, ordered_angles, project_opening
 from views import colored_depth, heat, inside, pack, pixels, xyz
 
-ROOT = Path(__file__).resolve().parents[3]
 CAM = '/camera/d555/'
 TOPICS = {
     'joints': (JointState, '/joint_states'),
@@ -206,12 +206,13 @@ class Monitor:
 
 
 async def serve(args):
-    geometry = descriptor_from_scene_config(yaml.safe_load(args.scene.read_text()))
-    resolution = yaml.safe_load(args.observer.read_text())['resolution_m']
+    scene, resolution = hardware_map_inputs(args)
+    config = yaml.safe_load(scene.read_text())
+    geometry = descriptor_from_scene_config(config)
     node = rclpy.create_node('perception_web')
     monitor = Monitor(node, geometry, resolution)
     try:
-        monitor.scene = Scene(args.scene, yaml.safe_load(args.scene.read_text()))
+        monitor.scene = Scene(scene, config)
     except Exception:
         import traceback
         traceback.print_exc()
@@ -252,8 +253,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8787)
-    parser.add_argument('--scene', type=Path, default=ROOT/'src/luggage_description/config/scene_tf_site_20261210.yaml')
-    parser.add_argument('--observer', type=Path, default=ROOT/'src/uld_occ_observer/config/observer.yaml')
+    add_hardware_map_arguments(parser)
     rclpy.init(args=[])
     try:
         asyncio.run(serve(parser.parse_args()))

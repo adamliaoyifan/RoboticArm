@@ -14,6 +14,31 @@ def module(name):
     return result
 
 
+def test_staged_profile_survives_relocation_and_parent_changes(tmp_path):
+    from luggage_description.operation_defaults import resolve_operation
+    from luggage_description.runtime_profile import load_profile
+
+    settings = tmp_path / 'settings'
+    settings.mkdir()
+    (settings / 'base.yaml').write_text('runtime: {gui: false, operation_candidate_limit: 8}\n')
+    child = settings / 'child.yaml'
+    child.write_text('extends: base.yaml\noperation_candidate_limit: 11\n')
+    leaf = tmp_path / 'leaf.yaml'
+    leaf.write_text('extends: settings/child.yaml\noperation_post_place_views: 0\n')
+    expected = load_profile(leaf)
+    evidence = tmp_path / 'evidence'
+    evidence.mkdir()
+    staged = module('simulation').freeze_launch_profile(leaf, evidence)
+    child.write_text('operation_candidate_limit: 32\n')
+    settings.rename(tmp_path / 'moved')
+    assert load_profile(staged) == expected
+    assert 'extends:' not in staged.read_text()
+    config = resolve_operation('/share', load_profile(staged), {'gui': True})
+    assert config['operation_candidate_limit'] == '11'
+    assert config['operation_post_place_views'] == '0'
+    assert config['gui'] == 'true'
+
+
 def test_readiness_never_forwards_motion_or_cycle_flags():
     runner=module('simulation')
     command=runner.client_command('/run','/evidence',three_box=True,prepick_replans=2)

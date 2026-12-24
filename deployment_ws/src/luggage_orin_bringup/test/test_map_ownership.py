@@ -40,16 +40,25 @@ def launch_context(module, **values):
     return context
 
 
-@pytest.mark.parametrize('location', ['local', 'external'])
-def test_installed_hardware_packing_owner_and_reader(tmp_path, monkeypatch, location):
+@pytest.mark.parametrize('location,history', [('local', 256), ('external', 256), ('external', 64)])
+def test_installed_hardware_packing_owner_and_reader(tmp_path, monkeypatch, location, history):
+    from luggage_description.operation_defaults import ARM_OPERATION_PROFILE
+    from luggage_mapping.observer import ObserverConfiguration
     from luggage_planning.deploy import hardware_packing_launch
+
+    options = {}
+    if history == 64:
+        site = tmp_path / 'site.yaml'
+        site.write_text(f'extends: {ARM_OPERATION_PROFILE}\nmap_owner: external\n'
+                        'operation_elevation_history_scans: 64\noperation_payload_mask_padding_m: 0.061\n')
+        options['profile_config'] = str(site)
     monkeypatch.setenv('ROS_HOME', str(tmp_path))
     monkeypatch.setattr(hardware_packing_launch, 'Node', lambda **kwargs: kwargs)
     hardware = installed_launch('luggage_planning', 'hardware_pick')
     context = launch_context(
         hardware, planning_pipeline='joint_operation', frame_runtime='false',
         operation_run_dir=str(tmp_path / 'run'), plan_only='true',
-        start_d555='false', start_perception='false', map_owner=location)
+        start_d555='false', start_perception='false', map_owner=location, **options)
     for setting in hardware._profile_defaults(context):
         setting.execute(context)
     hardware._pipeline_gate(context)
@@ -59,8 +68,7 @@ def test_installed_hardware_packing_owner_and_reader(tmp_path, monkeypatch, loca
     if location == 'external':
         orin = installed_launch('luggage_orin_bringup', 'orin_mapping')
         monkeypatch.setattr(orin, 'Node', lambda **kwargs: kwargs)
-        nodes.extend(orin._map_nodes(launch_context(
-            orin, scene_tf_config=context.launch_configurations['scene_tf_config'])))
+        nodes.extend(orin._map_nodes(launch_context(orin, **options)))
     names = [n['name'] for n in nodes]
     assert names.count('uld_occ_observer') == names.count('observer_self_mask') == 1
     assert 'observer_depth' not in names
@@ -78,6 +86,11 @@ def test_installed_hardware_packing_owner_and_reader(tmp_path, monkeypatch, loca
     assert frontend['deskew_enabled'] and frontend['require_payload_mask_barrier']
     for field in ('robot_description', 'robot_description_semantic'):
         assert frontend[field] == reader[field]
+    observed = ObserverConfiguration.load(owner['geometry_file'], owner['config_file'])
+    expected = ObserverConfiguration.load(reader['observer_geometry_file'], reader['observer_config_file'])
+    assert observed.config_digest == expected.config_digest
+    assert observed.elevation_stats.history_scans == history
+    assert frontend['payload_mask_padding_m'] == (.061 if history == 64 else .04)
     for field in ('geometry_file', 'config_file'):
         assert Path(owner[field]).read_bytes() == Path(reader['observer_' + field]).read_bytes()
     receipt = json.loads((tmp_path / 'run/launch.json').read_text())

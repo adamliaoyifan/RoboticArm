@@ -57,6 +57,8 @@ class Profile(dict):
     def __init__(self):
         super().__init__()
         self.sources = {}
+        # Compare actual files without putting machine-specific paths in receipts.
+        self.source_files = {}
 
 
 def _profile_path(reference, directory):
@@ -105,6 +107,7 @@ def load_profile(path):
         settings = flatten_profile({} if data is None else data)
         result.update(settings)
         result.sources.update(dict.fromkeys(settings, source))
+        result.source_files.update(dict.fromkeys(settings, file))
 
     if path:
         origin = str(path) if str(path).startswith("package://") else "profile"

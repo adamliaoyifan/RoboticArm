@@ -129,6 +129,8 @@ MODULES = (
     'luggage_planning.joint_operation.observer',
     'luggage_description.cargo_grid_parameters',
     'luggage_description.operation_defaults',
+    'luggage_description.hardware_operation',
+    'luggage_description.operation_timing',
     'luggage_description.runtime_profile',
     'luggage_description.launch_profile',
     'luggage_planning.deploy.operation_parameters',

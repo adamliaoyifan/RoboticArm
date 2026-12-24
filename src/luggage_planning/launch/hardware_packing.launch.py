@@ -10,12 +10,13 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from luggage_description.runtime_profile import PROFILE_SENTINEL
+from luggage_description.operation_defaults import ARM_OPERATION_PROFILE
+from luggage_description.runtime_profile import PROFILE_SENTINEL, load_profile
 
 
 def generate_launch_description():
     path = Path(get_package_share_directory('luggage_planning'))/'launch/hardware_pick.launch.py'
-    return LaunchDescription([
+    arguments = [
         DeclareLaunchArgument('operation_run_dir',description='Fresh absolute evidence directory; no startup motion'),
         DeclareLaunchArgument('profile_config', default_value='',
                               description='Optional site overrides for the installed arm_operation_shared.yaml.'),
@@ -35,23 +36,14 @@ def generate_launch_description():
                               choices=[PROFILE_SENTINEL, 'legacy', 'priority']),
         DeclareLaunchArgument('operation_pipeline_mode', default_value=PROFILE_SENTINEL,
                               choices=[PROFILE_SENTINEL, 'reference', 'deduplicated', 'prefetched']),
-        DeclareLaunchArgument('operation_search_mode', default_value=PROFILE_SENTINEL),
-        DeclareLaunchArgument('operation_settled_geometry_policy_file', default_value=PROFILE_SENTINEL),
         DeclareLaunchArgument('operation_settled_geometry_calibration_file', default_value=PROFILE_SENTINEL),
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path)),launch_arguments={
-            'planning_pipeline':'joint_operation','frame_runtime':'false',
-            'profile_config':LaunchConfiguration('profile_config'),
-            'scene_tf_config':LaunchConfiguration('scene_tf_config'),
-            'deploy_asset_manifest':LaunchConfiguration('deploy_asset_manifest'),
-            'plan_only':LaunchConfiguration('plan_only'),
-            'map_owner':LaunchConfiguration('map_owner'),
-            'operation_run_dir':LaunchConfiguration('operation_run_dir'),
-            'operation_position_ranker':LaunchConfiguration('operation_position_ranker'),
-            'operation_policy_weights':LaunchConfiguration('operation_policy_weights'),
-            'operation_pipeline_mode':LaunchConfiguration('operation_pipeline_mode'),
-            'operation_placement_policy':LaunchConfiguration('operation_placement_policy'),
-            'operation_search_mode':LaunchConfiguration('operation_search_mode'),
-            'operation_settled_geometry_policy_file':LaunchConfiguration('operation_settled_geometry_policy_file'),
-            'operation_settled_geometry_calibration_file':LaunchConfiguration('operation_settled_geometry_calibration_file'),
-        }.items()),
+    ]
+    declared = {item.name for item in arguments}
+    arm_keys = load_profile(ARM_OPERATION_PROFILE).keys() - declared - {'planning_pipeline'}
+    arguments.extend(DeclareLaunchArgument(key, default_value=PROFILE_SENTINEL) for key in sorted(arm_keys))
+    forwarded = {item.name: LaunchConfiguration(item.name) for item in arguments}
+    forwarded.update(planning_pipeline='joint_operation', frame_runtime='false')
+    return LaunchDescription([
+        *arguments,
+        IncludeLaunchDescription(PythonLaunchDescriptionSource(str(path)), launch_arguments=forwarded.items()),
     ])

@@ -52,6 +52,8 @@ def _nodes(context, base_pp, semantic):
                      estimate_retry_count=_value("estimate_retry_count", int),
                      estimate_retry_period_sec=_value("estimate_retry_period_sec", float),
                      crop_to_workspace=False)
+    if LaunchConfiguration("frozen_suction_lifetime_s").perform(context):
+        detection["frozen_suction_lifetime_s"] = _value("frozen_suction_lifetime_s", float)
     if local:
         args = []
         if IfCondition(LaunchConfiguration("pickup_compatibility_outputs")).evaluate(context):
@@ -96,6 +98,7 @@ def generate_launch_description():
         DeclareLaunchArgument('semantic_device', default_value='cuda'),
         DeclareLaunchArgument('pickup_in_process', default_value='false'),
         DeclareLaunchArgument('publish_suction_top_domain', default_value='false'),
+        DeclareLaunchArgument('frozen_suction_lifetime_s', default_value=''),
         DeclareLaunchArgument('pickup_compatibility_outputs', default_value='false'),
         DeclareLaunchArgument('pickup_evidence_dir', default_value=''),
         DeclareLaunchArgument('pickup_mode', default_value='continuous',

@@ -890,6 +890,15 @@ device ownership, clock, CPS limits and motion authorization remain local.
 The hardware receipt identifies the active policies separately where real-clock
 admission still excludes the experimental C++ decision, continuous support
 and adaptive vertical selection.
+Hardware defaults to `legacy` search until canonical activation is qualified.
+Only an explicit site or CLI selection enables canonical search. The inherited
+`builtin_1cm` policy applies only to canonical search without a calibration.
+Explicit spatial sources must be compatible with the selected mode and exclusive.
+
+The planning host and Orin use the same site profile for map settings and
+operation budgets. Perception retains frozen bindings for the issued plan
+lifetime, including the preparation and execution budgets. Acquisition
+timestamps and freshness checks remain unchanged.
 
 Newton and the ros2_control bringup use `elfin_control/config/elfin_controllers.yaml`.
 The real-cell CPS WayPoint executor also checks the final measured position

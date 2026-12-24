@@ -59,9 +59,9 @@ def _ranker_overrides(context):
 
 def _resolve_hardware_profile(context, defaults, profile, overrides):
     """Keep isolated pick independent. Packing inherits the installed arm settings."""
-    from luggage_description.operation_defaults import (
-        ARM_OPERATION_PROFILE, FrozenOperation, resolve_operation)
-    from luggage_description.runtime_profile import PROFILE_SENTINEL, load_profile, resolve_profile
+    from luggage_description.hardware_operation import resolve_hardware_arm
+    from luggage_description.operation_timing import operation_evidence_lifetime_s
+    from luggage_description.runtime_profile import PROFILE_SENTINEL, resolve_profile
 
     pipeline = overrides['planning_pipeline']
     if pipeline == PROFILE_SENTINEL:
@@ -69,24 +69,13 @@ def _resolve_hardware_profile(context, defaults, profile, overrides):
     if pipeline != 'joint_operation':
         return resolve_profile(defaults, profile, overrides)
 
-    arm = load_profile(ARM_OPERATION_PROFILE)
-    if arm.get('planning_pipeline') != pipeline:
-        raise ValueError('hardware packing requires joint_operation')
-    keys = arm.keys() | {'operation_run_dir', 'operation_settled_geometry_calibration_file',
-                         'operation_position_ranker', 'operation_policy_weights'}
-    resolved = resolve_profile({**defaults, **arm}, profile, overrides)
+    resolved = resolve_profile(defaults, profile, overrides)
     if resolved['map_owner'] == 'external' and resolved['occupancy_backend'] != 'observer':
         raise ValueError('External O cannot be combined with G')
-    # The packing include pins the joint route. Inherit its value from the
-    # checked base instead of attributing the launcher's pin to the operator.
-    for name in (keys & profile.keys()) - {'planning_pipeline'}:
-        arm[name] = profile[name]
-        arm.sources[name] = profile.sources[name]
-    cli = {key: overrides[key] for key in (keys & overrides.keys()) - {'planning_pipeline'}}
-    config = resolve_operation(get_package_share_directory('luggage_description'), arm, cli)
-    context._operation_config = FrozenOperation(
-        {key: config[key] for key in keys}, {key: config.sources[key] for key in keys})
-    resolved.update(context._operation_config)
+    config = resolve_hardware_arm(get_package_share_directory('luggage_description'), profile, overrides)
+    context._operation_config = config
+    resolved.update(config)
+    resolved['frozen_suction_lifetime_s'] = operation_evidence_lifetime_s(config)
     return resolved
 
 
@@ -141,6 +130,11 @@ def _pipeline_gate(context, *args, **kwargs):
     # release again when constructing the Prepare node's parameters and receipt.
     from luggage_planning.deploy.ranker_launch import launch_ranker
     launch_ranker(context.launch_configurations)
+    from luggage_planning.joint_operation.spatial_error_policy import phase_geometry_parameters
+    values = context.launch_configurations
+    phase_geometry_parameters(values.get('operation_search_mode', 'legacy'),
+                              values.get('operation_settled_geometry_policy_file', ''),
+                              values.get('operation_settled_geometry_calibration_file', ''))
     folder = Path(LaunchConfiguration('operation_run_dir',default='').perform(context))
     if not folder.is_absolute() or folder.exists():
         raise ValueError('operation_run_dir must be absolute and fresh')
@@ -522,8 +516,16 @@ def _move_group(context, *args, **kwargs):
 
 
 def _launch_description():
+    from luggage_description.operation_defaults import ARM_OPERATION_PROFILE, operation_defaults
+    from luggage_description.runtime_profile import load_profile
+
     desc_share = get_package_share_directory("luggage_description")
     perc_share = get_package_share_directory("luggage_perception")
+    # with_profile wraps every leading declaration with PROFILE_SENTINEL.
+    # Keep the isolated pick defaults separate from the packing profile.
+    arm_defaults = operation_defaults(desc_share)
+    arm_keys = load_profile(ARM_OPERATION_PROFILE).keys() - {
+        'planning_pipeline', 'occupancy_backend', 'cargo_map_resolution_m'}
     # Resolve only when an enabled include is visited. Launch introspection and
     # plan-only/externally-owned hardware paths do not require this optional
     # package; enabled execution still requires the real installed executor.
@@ -576,12 +578,9 @@ def _launch_description():
             ),
             DeclareLaunchArgument('planning_pipeline',default_value='isolated_pick'),
             DeclareLaunchArgument('operation_run_dir',default_value=''),
-            DeclareLaunchArgument('operation_placement_policy',default_value='legacy',choices=['legacy','priority']),
-        DeclareLaunchArgument('operation_pipeline_mode',default_value='reference',choices=['reference','deduplicated','prefetched']),
-            DeclareLaunchArgument('operation_search_mode',default_value='legacy'),
+            *[DeclareLaunchArgument(key, default_value=arm_defaults[key]) for key in sorted(arm_keys)],
             DeclareLaunchArgument('operation_position_ranker', default_value='native'),
             DeclareLaunchArgument('operation_policy_weights', default_value=''),
-            DeclareLaunchArgument('operation_settled_geometry_policy_file',default_value=''),
             DeclareLaunchArgument('operation_settled_geometry_calibration_file',default_value=''),
             DeclareLaunchArgument('collision_margin_m',default_value='0'),
             DeclareLaunchArgument('vertical_collision_margin_m',default_value='0'),
@@ -774,6 +773,7 @@ def _launch_description():
                     "use_sim_time": "false",
                     "hardware_pickup": "true",
                     "cloud_max_age_sec": "30.0",
+                    "frozen_suction_lifetime_s": LaunchConfiguration("frozen_suction_lifetime_s", default=""),
                     "estimate_retry_count": "6",
                     "estimate_retry_period_sec": "2.0",
                     "top_surface_mode": "dynamic",

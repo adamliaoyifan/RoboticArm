@@ -1,8 +1,8 @@
 """Translate resolved arm settings into native, Prepare and Execute parameters."""
-import math
 from pathlib import Path
 
 from luggage_description.operation_ratios import OperationRatios
+from luggage_description.operation_timing import operation_evidence_lifetime_s
 from luggage_planning.joint_operation.connection_configuration import ConnectionConfiguration
 
 
@@ -62,20 +62,6 @@ def operation_path_cache_directory(config):
     return str(folder / 'successful_paths')
 
 
-def operation_evidence_lifetime_s(config):
-    """Retain the same acquisition for the composed, bounded operation window.
-
-    This is storage lifetime, not physical freshness or timestamp renewal.
-    Identity/model changes still revoke the owner's frozen evidence.
-    """
-    from luggage_planning.joint_operation.preparation_profile import execution_observation_age_limit_ns
-    preparation = float(config['operation_prepare_budget_s'])
-    execution = float(config.get('operation_execution_budget_s', 600.))
-    if not math.isfinite(execution) or execution <= 0:
-        raise ValueError('FINITE_OPERATION_EXECUTION_BUDGET_REQUIRED')
-    return execution_observation_age_limit_ns(preparation) / 1e9 + execution
-
-
 def prepare_parameters(config, connection_config):
     ratios = OperationRatios.from_config(config)
     return dict(
@@ -86,6 +72,7 @@ def prepare_parameters(config, connection_config):
         **connection_config.prepare_parameters,
         connection_guide_repair_enabled=_boolean(config.get('operation_connection_guide_repair_enabled', True)),
         connection_max_edge_s=float(config.get('operation_connection_max_edge_s', 2.)),
+        geometric_slot_limit=int(config.get('operation_candidate_limit', 256)),
         placement_batch_size=int(config.get('operation_placement_batch_size', 4)),
         max_native_candidates=int(config.get('operation_max_native_candidates', 16)),
         max_branch_attempts=int(config.get('operation_max_branch_attempts', 3)),
