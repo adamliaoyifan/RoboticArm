@@ -72,6 +72,7 @@ def generate_launch_description():
         DeclareLaunchArgument('observer_config_file', default_value=''),
         DeclareLaunchArgument('cargo_map_resolution_m', default_value=PROFILE_SENTINEL),
         DeclareLaunchArgument('operation_elevation_stats_enabled', default_value=PROFILE_SENTINEL),
+        DeclareLaunchArgument('operation_lidar_local_surface', default_value=PROFILE_SENTINEL),
         DeclareLaunchArgument('operation_lidar_ray_policy', default_value=PROFILE_SENTINEL),
         DeclareLaunchArgument('operation_prepare_budget_s', default_value=PROFILE_SENTINEL),
         DeclareLaunchArgument('operation_execution_budget_s', default_value=PROFILE_SENTINEL),
