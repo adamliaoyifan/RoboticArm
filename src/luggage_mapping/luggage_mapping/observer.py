@@ -213,7 +213,14 @@ def elevation_consistency(record, volume, layer, policy):
     nx, ny, nz = volume.dimensions_xyz
     floor = volume.origin_container[2]
     resolution = volume.resolution_m
+    stride = nx * ny
+    band = policy.consistency_band_m
     watermark = volume.source.last_integrated_stamp_ns
+
+    def sensor_occupied(index):
+        return (volume.active[index] and volume.states[index] == 2
+                and volume.evidence_sources[index] == 1)
+
     mask = list(layer['valid'])
     reasons = Counter()
     for i, valid in enumerate(mask):
@@ -222,18 +229,24 @@ def elevation_consistency(record, volume, layer, policy):
         age = watermark - layer['last_stamp_ns'][i]
         mean = layer['mean_z_container'][i]
         cell = min(nz-1, math.floor((mean-floor)/resolution))
-        index = cell*nx*ny + i
+        index = cell*stride + i
         top = record['surface_z_container'][i % nx][i // nx]
         if age < 0 or age > policy.max_age_ms * 1_000_000:
             reason = 'STALE'
-        elif not volume.active[index] or volume.states[index] == 0:
-            reason = 'UNKNOWN'
-        elif volume.states[index] == 1:
-            reason = 'FREE'
-        elif volume.evidence_sources[index] != 1:
-            reason = 'NON_SENSOR'
-        elif (top is None or mean < top-resolution-policy.consistency_band_m
-              or mean > top+policy.consistency_band_m):
+        # The continuous mean can cross a voxel face while the sensor hit
+        # remains on the other side. Only that face's neighbour can back it.
+        elif not (sensor_occupied(index)
+                  or (cell > 0 and mean <= floor + cell*resolution + band
+                      and sensor_occupied(index - stride))
+                  or (cell + 1 < nz and mean >= floor + (cell+1)*resolution - band
+                      and sensor_occupied(index + stride))):
+            if not volume.active[index] or volume.states[index] == 0:
+                reason = 'UNKNOWN'
+            elif volume.states[index] == 1:
+                reason = 'FREE'
+            else:
+                reason = 'NON_SENSOR'
+        elif top is None or mean < top-resolution-band or mean > top+band:
             reason = 'OUTSIDE_BAND'
         else:
             continue

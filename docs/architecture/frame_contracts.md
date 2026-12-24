@@ -607,6 +607,7 @@ scene; world and base do not coincide in this cell. `0.53` is container-frame ON
 | Newton wrist sensor replay | sensor rays in the named optical frame, LiDAR origins and grid heights container ABSOLUTE, RGB-D surfaces and support in WORLD | joint-stamped FK and scene transforms set the optical poses. Dimensions remain lengths. | frozen scene floor .. ceiling for ULD observations |
 | Newton fork sensor reference | container ABSOLUTE synthetic XYZ return, LiDAR origin and observer grid bounds | frozen C2 hull, XYZ indices from lower corner and floor, distances and cell sizes in metres | active scene floor .. ceiling |
 | ReadElevationStatsV1 / `elevation_stats_v1` | container_link ABSOLUTE, metres | `mean_z_container` is the continuous endpoint estimate. `var_z_m2` is population variance in m². Flat columns use y × nx + x on the leased XYZ grid. | inclusive active floor .. ceiling, including the invalid floor placeholder |
+| Post-place LiDAR view ranking | container ABSOLUTE for incidence and nominal top clearance, elfin_base_link for probe generation | Transform the nominal top to the base frame before comparing it to the probe camera Z. Aperture height and scanner offset are lengths. | geometry-valid probes above the nominal target |
 
 **NAMING RULE (user ruling 2026-11-10)**: a coordinate/bound field
 carries a frame qualifier (`floor_z_container`, `ceiling_z_container` —

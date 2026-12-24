@@ -4,6 +4,7 @@ from dataclasses import asdict, replace
 import hashlib
 from pathlib import Path
 import struct
+from types import SimpleNamespace
 
 from ament_index_python.packages import get_package_share_directory
 import pytest
@@ -11,7 +12,9 @@ import yaml
 
 from luggage_description.container_geometry import cuboid_from_inner_size
 from luggage_mapping.configuration import ElevationConfig, owner_configuration
-from luggage_mapping.observer import ObserverConfiguration, assemble_snapshot, normalize_identity
+from luggage_mapping.observer import (
+    ObserverConfiguration, assemble_snapshot, elevation_consistency, normalize_identity,
+)
 from luggage_mapping.snapshot import require_surface_volume_binding
 from luggage_mapping.surface import ConfirmedSurfaceStore, freeze
 
@@ -101,6 +104,60 @@ def test_discrepancies_stay_local_and_keep_raw_evidence_and_collision_content(in
     assert result.surface.record_json == control.surface.record_json
 
 
+@pytest.mark.parametrize('mean,hit,top,accepted', [
+    (1.2701, 36, 1.27, True), (1.28, 36, 1.27, True),
+    (1.2699, 37, 1.29, True), (1.26, 37, 1.29, True),
+    (1.2801, 36, 1.27, False), (1.2599, 37, 1.29, False),
+    (1.271, 36, 1.33, False), (1.271, 36, None, False),
+])
+def test_twenty_mm_seam_requires_adjacent_sensor_hit_and_consistent_top(mean, hit, top, accepted):
+    states, sources = bytearray(38), bytearray(38)
+    states[36:38], sources[36:38] = (2, 2), (5, 5)
+    sources[hit] = 1
+    volume = SimpleNamespace(dimensions_xyz=(1, 1, 38), origin_container=(0., 0., .53),
+        resolution_m=.02, source=SimpleNamespace(last_integrated_stamp_ns=100),
+        states=states, active=[True]*38, evidence_sources=sources)
+    layer = dict(valid=[True], last_stamp_ns=[100], mean_z_container=[mean], evidence_digest='a'*64)
+    record = dict(surface_z_container=[[top]])
+    policy = ElevationConfig(enabled=True)
+    assert elevation_consistency(record, volume, layer, policy)[0] == [accepted]
+    volume.active[hit] = False
+    assert elevation_consistency(record, volume, layer, policy)[0] == [False]
+
+
+def test_seam_receipt_binds_only_sensor_backed_recovery(inputs):
+    from luggage_description.payload_geometry.phase_geometry import PhaseGeometry, PlacedGeometry
+
+    q = (0., 0., 0., 1.)
+    geometry = PhaseGeometry('box', 'measurement', 'placed_retained', 3, (.2, .1, .1),
+        (.2, .1, .1), (0., 0., 0.), q, 'b'*64, (), previous_digest='c'*64)
+    placed = PlacedGeometry(geometry, 'container_link', (-.05, -.05, .68), q)
+    inputs.update(cargo_geometry_json=(placed.state_json(),), cargo_sensor_free_indices=(6, 7))
+    inputs['states'][6:8] = [2, 2]
+    inputs['evidence_sources'][6:8] = [5, 5]
+    # Below the seam are a sensor hit, free, unknown, a stale estimate,
+    # a hit with a higher occupied top, and structure.
+    layer = inputs['elevation_stats_v1']
+    layer['mean_z_container'] = [.631]*6
+    layer['evidence_digest'] = hashlib.sha256(b''.join(
+        struct.pack('<dqfI', .631, t, 0., 1) for t in layer['last_stamp_ns'])).hexdigest()
+    snapshot = assemble_snapshot(**inputs)
+    require_surface_volume_binding(snapshot.surface, snapshot.volume)
+    metadata = snapshot.surface.confirmation()
+    assert join(snapshot.surface, metadata)
+    assert metadata['elevation_stats_v1']['support_valid'] == [True] + [False]*5
+    assert metadata['elevation_evidence_digest'] == layer['evidence_digest']
+    assert snapshot.volume.states == bytes(inputs['states'])
+    assert snapshot.volume.evidence_sources == bytes(inputs['evidence_sources'])
+    receipt = metadata['discrepancy_receipt']
+    assert receipt['checked_count'] == 6 and receipt['invalid_count'] == 5
+    assert receipt['reason_counts'] == dict(NON_SENSOR=1, FREE=2, STALE=1, OUTSIDE_BAND=1)
+    assert receipt == assemble_snapshot(**inputs).surface.confirmation()['discrepancy_receipt']
+    receipt['digest'] = '0'*64
+    with pytest.raises(ValueError, match='CROSS_LAYER_REVISION_MISMATCH'):
+        join(snapshot.surface, metadata)
+
+
 @pytest.mark.parametrize('field', ['epoch', 'map_revision', 'observed_revision',
     'last_integrated_stamp_ns', 'geometry_hash', 'config_digest', 'clock_domain',
     'validity_generation', 'evidence_digest', 'mean_z_container', 'valid', 'frame_id',
@@ -161,7 +218,6 @@ def test_changed_support_mask_cannot_outlive_receipt(inputs):
 
 @pytest.mark.parametrize('fault', [None, 'generation', 'observed_revision', 'digest', 'length'])
 def test_paged_elevation_cannot_mix_leases(monkeypatch, inputs, fault):
-    from types import SimpleNamespace
     import luggage_mapping.observer as observer
     from uld_occ_observer.srv import ReadElevationStatsV1
 

@@ -139,8 +139,9 @@ def test_lidar_revisit_requires_above_top_visible_untried_pose(monkeypatch):
                         lambda points, container, pose: [pose.translation[2] < 1.3])
     views = explore.carry_lidar_views(ports, [(0., 0., 1.)], identity, identity, {'carry_lidar_3'})
     assert len(views) == 1
-    count, name, camera, seed = views[0]
-    assert (count, name, camera.translation[2], seed) == (1, 'carry_lidar_2', 1.1, knots[2].positions)
+    view = views[0]
+    assert (view.count, view.name, view.camera.translation[2], view.seed) == (
+        1, 'carry_lidar_2', 1.1, knots[2].positions)
     assert not explore.carry_lidar_views(ports, [], identity, identity, set())
 
 
@@ -289,10 +290,17 @@ def test_wrist_view_uses_actual_lidar_cone_and_rejects_limits_and_repeats():
                plan=NS(legs=[None]*3 + [NS(knots=[NS(positions=(0.,)*6)])]))
     def propose(tried=(), z=0.):
         return module.wrist_lidar_view(ports, [(1.,0.,z)], identity, identity, tried, 0)
-    count, name, _, seed = propose()
-    assert count == 1 and seed[4] == pytest.approx(np.pi/4)
-    assert propose({name}) is None
+    view = propose()
+    assert view.count == 1 and view.seed[4] == pytest.approx(np.pi/4)
+    assert propose({view.name}) is None
     assert propose(z=1.) is None
+    # A different turn from the same wrist cannot take a second attempt,
+    # even when there are no interior probes left.
+    def current(tried):
+        return module.wrist_lidar_view(ports, [(1., 0., 0.)], identity, identity, tried, 0,
+                                       current=(0.,)*6)
+    assert current(set()) is not None
+    assert current({'wrist_lidar_current_0_-15'}) is None
     limits[module.OPERATION_JOINTS[4]]['upper'] = .5
     assert propose() is None
 
@@ -472,6 +480,84 @@ def test_scanner_diversity_requires_separation_from_every_measured_pose():
     assert is_distinct_scanner_pose(pose(.12, .1), measured)
     assert is_distinct_scanner_pose(pose(.15), measured)
     assert is_distinct_scanner_pose(pose(degrees=15., sign=-1), measured)
+
+
+@pytest.mark.parametrize('wrist_x,roll_limit,second_view', [
+    (2., .6, 'interior_probe'),
+    (0., .6, 'wrist_lidar_current_0_-15'),
+    (0., 3.2, 'wrist_lidar_0_0_-90'),
+])
+def test_full_cone_wrist_cannot_starve_interior_probe(monkeypatch, wrist_x, roll_limit, second_view):
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    ports = explorer.ports
+    current = NS(positions=(0.,)*6, stamp_ns=1)
+    ports.joints = lambda: current
+    ports.plan.legs[3].knots = [current]
+    # The wider roll limit also admits competing carry-seeded wrist turns.
+    ports.model.urdf.joints[module.OPERATION_JOINTS[4]] = dict(lower=-.6, upper=.6)
+    ports.model.urdf.joints[module.OPERATION_JOINTS[5]] = dict(lower=-roll_limit, upper=roll_limit)
+
+    def tcp(q, path):
+        pose = np.eye(4)
+        pose[:3, :3] = module.Rotation.from_euler('z', q[-1]).as_matrix()
+        pose[:3, 3] = (wrist_x, 0., 1.)
+        return pose
+
+    ports.model.urdf.tcp = tcp
+    monkeypatch.setattr(module, 'projected_missing_mask_lidar',
+                        lambda points, *args: np.ones(len(points), dtype=bool))
+    rankings = []
+    explorer.record = lambda name, data: (
+        rankings.append(json.loads(data)) if name == 'explore_view_ranking.json' else None)
+    ports.capture = snapshots(NS(source=source(11), accepted=False, matched=150, missing=325),
+                              NS(source=source(12), accepted=False, matched=159, missing=316),
+                              NS(source=source(13), accepted=True, matched=300, missing=175))
+    explorer.observe(NS(source=source(5), accepted=False, matched=35, missing=440), 2)
+    assert checkpoints[:2] == ['post_place_explore:carry_lidar_0', 'post_place_explore:' + second_view]
+    assert len(checkpoints) == 3 and 'post_place_explore:interior_probe' in checkpoints
+    wrist = next(row for row in rankings[1] if row['name'].startswith('wrist_lidar_current_'))
+    assert wrist['camera_distance_m'] == 0.
+    assert wrist['projected_missing_columns'] == rankings[1][0]['projected_missing_columns'] == 325
+    assert wrist['score'] == pytest.approx(325 * .5 / np.hypot(wrist_x, .5))
+    if wrist_x == 0.:
+        assert all(row['name'].startswith('interior_') for row in rankings[2])
+
+
+def test_lidar_incidence_uses_only_visible_columns_in_container_frame():
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    container = Transform((-1., 2., .53), (0., 0., 1., 0.))
+    horizontal = tuple(module.Rotation.from_euler('y', np.pi/2).as_quat())
+    scanner = container.compose(Transform((0., 0., 2.), horizontal))
+    # The third point is outside the cone. The second is shallow but can
+    # still contribute when the observer has no steeper history.
+    targets = [(0., 0., 1.), (0., 3., 1.), (-3., 0., 1.)]
+    count, score = module._lidar_projection(targets, container, scanner, 1.)
+    assert count == 2 and score == pytest.approx(1. + 1./np.sqrt(10.))
+    assert module._lidar_projection(targets, container, scanner, 2.) == (0, 0.)
+
+
+def test_high_top_rechecks_raised_interior_geometry_with_scanner_offset(monkeypatch):
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    identity = Transform((0., 0., 0.), (0., 0., 0., 1.))
+    base = Transform((0., 0., .86), identity.quaternion_xyzw)
+    lidar = Transform((0., 0., -.1), identity.quaternion_xyzw)
+    ports = NS(container=identity, last_release_coverage=dict(
+        missing_points_container=[(0., 0., 1.27)], nominal_missing_max_z_container=1.30))
+    heights = []
+
+    def probes(config, camera_z=.52):
+        heights.append(camera_z)
+        return [dict(camera_xyz=(0., 0., camera_z), valid_geometry=valid) for valid in (True, False)]
+
+    monkeypatch.setattr(module, 'generate_interior_downward_views', probes)
+    monkeypatch.setattr(module, 'container_opening_dimensions', lambda config: (1., 1.4))
+    views = module._interior_views({}, ports, base, identity, lidar)
+    assert heights == pytest.approx([.52, .87])
+    assert len(views) == 1 and views[0]['camera_xyz'][2] == pytest.approx(.87)
 
 
 @pytest.mark.parametrize('local_count', [30, 6])
