@@ -169,7 +169,7 @@ def test_transient_loss_before_release_is_latched_between_polls(fault):
     bits = (1, 1, 1) if fault == "both_high" else PUMPING
     io.samples.update(io.source, io.sequence, io.stamp(), fault != "invalid", bits)
     io.sleep(0.01)
-    ok, reason = backend.follow_step(None, None)
+    ok, reason = backend.supervise()
     assert not ok
     if fault == "seal_loss":
         assert "VACUUM_SEAL_LOST" in reason
@@ -185,7 +185,7 @@ def test_rejected_release_is_not_lost_transport():
     io.do0 = io._di0 = 0
     for _ in range(5):
         io.sleep(0.02)
-    assert not backend.follow_step(None, None)[0]
+    assert not backend.supervise()[0]
     assert backend.is_attached()
 
 

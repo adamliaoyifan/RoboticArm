@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from frame_migration_st09_extract import extract_acceptance_variable
 from frame_migration_st09_extract import main as extract_main
-from luggage_gazebo.integration_acceptance import (
+from luggage_sim_runtime.integration_acceptance import (
     COMMIT_STAGES,
     EVENT_ORDER,
     FROZEN_HASHES,

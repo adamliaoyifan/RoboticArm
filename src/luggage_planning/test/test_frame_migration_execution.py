@@ -512,9 +512,10 @@ class TestNegatives(unittest.TestCase):
 
 
 class TestProvenance(unittest.TestCase):
-    def test_gt_does_not_change_planning_pose(self):
-        from luggage_planning.attachment.attachment_frame_contracts import admit_attachment
-        from luggage_planning.attachment.vacuum_backend import SimVacuumBackend
+    def test_planning_and_release_use_the_frozen_measured_relation(self):
+        from luggage_planning.attachment.attachment_frame_contracts import (
+            admit_attachment, admit_release,
+        )
         box = _pose((1, 2, 3), (0, 0, 0, 1), "box_center", "box_axis_pi", "world", "acquisition")
         tool = _pose((1, 2, 3.16), (0, 0, 0, 1), "suction_contact_frame",
                      "tool_quaternion", "world", "acquisition")
@@ -529,35 +530,26 @@ class TestProvenance(unittest.TestCase):
             request_id="req", scene_revision=SCENE, frame_id="world",
             reference="box_center", time_basis="acquisition")
         attachment = admit_attachment(tool, box, measured, None, 3, 3, "box", context)
-        from luggage_planning.planning_contract.attachment_geometry import freeze_geometry
-        from luggage_planning.planning_contract.payload_envelope import EnvelopeLimits
-        attachment['conservative_geometry'] = freeze_geometry(
-            WDH, attachment['t_tool_box_translation'], attachment['t_tool_box_quaternion'],
-            EnvelopeLimits(0., (0., 0., 0.), (0., 0.), 0.))
-        physical = dict(attachment)
-        physical["t_tool_box_translation"] = [9, 9, 9]
-        scene = SimpleNamespace(calls=[])
-
-        def attach_pickup_box(*args, **kwargs):
-            scene.calls.append(args)
-            return True, "ok"
-
-        scene.attach_pickup_box = attach_pickup_box
-        backend = SimVacuumBackend(SimpleNamespace(set_model_pose=lambda *a: (True, "")), scene)
-        ok, _message = backend.attach({
-            "attach_record": attachment, "physical_relation": physical,
-            "model_name": "box",
-        })
-        self.assertTrue(ok)
-        for observed, expected in zip(scene.calls[0][1], (1., 2., 3.)):
-            self.assertAlmostEqual(observed, expected, places=9)
-        before = backend.planning_box_pose((1, 2, 3.16), (0, 0, 0, 1))
-        physical["t_tool_box_translation"] = [4, 4, 4]
-        after = backend.planning_box_pose((1, 2, 3.16), (0, 0, 0, 1))
-        self.assertEqual(before, after)
         with self.assertRaises(BoundaryContractError) as caught:
             admit_attachment(tool, box, measured, None, 4, 3, "box", context)
         self.assertEqual(caught.exception.code, "GRASP_BINDING_MISMATCH")
+
+        from luggage_planning.planning_contract.attachment_geometry import freeze_geometry
+        from luggage_planning.planning_contract.payload_envelope import EnvelopeLimits
+        geometry = freeze_geometry(
+            attachment['size_wdh'], attachment['t_tool_box_translation'], attachment['t_tool_box_quaternion'],
+            EnvelopeLimits(0., (0., 0., 0.), (0., 0.), 0.))
+        measured["position"][:] = [9, 9, 9]
+        position, _ = geometry.conservative_pose_at_box(
+            attachment["box_pose"]["position"], attachment["box_pose"]["quaternion_xyzw"])
+        for observed, expected in zip(position, (1., 2., 3.)):
+            self.assertAlmostEqual(observed, expected, places=9)
+        released = admit_release(
+            attachment, dict(tool, position=[4., 5., 6.16], request_id="release"),
+            request_id="release", scene_revision=SCENE, box_id="box",
+            generation=3, expected_generation=3)
+        for observed, expected in zip(released["box_position"], (4., 5., 6.)):
+            self.assertAlmostEqual(observed, expected, places=9)
 
 
 if __name__ == "__main__":

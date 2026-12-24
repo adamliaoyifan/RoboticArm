@@ -59,11 +59,17 @@ def test_node_entry_starts_shared_timer_with_default_interval(monkeypatch, filen
     monkeypatch.setattr(module, node_class, lambda: node)
     monkeypatch.setattr(module.rclpy, 'init', lambda **kwargs: None)
     monkeypatch.setattr(module.rclpy, 'shutdown', lambda: None)
+    monkeypatch.setattr(module.rclpy, 'try_shutdown', lambda: None)
     monkeypatch.setattr(module.rclpy, 'spin', lambda node: None)
-    monkeypatch.setattr(module.rclpy, 'ok', lambda: True)
+    running = iter([True, False])
+    monkeypatch.setattr(module.rclpy, 'ok', lambda: next(running))
+    events = []
     if hasattr(module, 'MultiThreadedExecutor'):
         monkeypatch.setattr(module, 'MultiThreadedExecutor', lambda **kwargs:
-            NS(add_node=lambda node: None, remove_node=lambda node: None, spin=lambda: None))
+            NS(add_node=events.append, spin_once=lambda timeout_sec: events.append('spin'),
+               shutdown=lambda: events.append('shutdown')))
     module.main()
     assert waits == [10.0]
     assert node._trim_stop is stop
+    if node_class == 'SemanticPointFilterNode':
+        assert events == [node, 'spin', 'shutdown']

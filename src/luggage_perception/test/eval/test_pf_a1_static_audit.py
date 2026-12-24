@@ -49,8 +49,13 @@ class TestPFA1StaticAudit(unittest.TestCase):
             "src/luggage_planning/scripts/waypoint_generator_node.py",
             ONLINE_GEOMETRY_NODES)
 
-    def test_vacuum_interface_is_classified_sim_backend(self):
+    def test_vacuum_controller_rejects_privileged_box_access(self):
+        self.assertIn("src/luggage_planning/scripts/vacuum_controller_node.py",
+                      ONLINE_GEOMETRY_NODES)
+
+    def test_simulated_pickup_service_provides_the_physical_box(self):
         backend = self.report["sim_backend"]
+        self.assertEqual(backend["file"], "src/luggage_newton/luggage_newton/pickup.py")
         self.assertEqual(backend["class"], "sim_backend_only")
         self.assertTrue(backend["getcurrentbox_lines"])
 

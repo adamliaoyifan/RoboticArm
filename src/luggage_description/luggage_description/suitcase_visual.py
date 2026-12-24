@@ -1,15 +1,8 @@
-"""Suitcase visuals for Gazebo.
+"""Build and verify sized suitcase visuals and collision shells.
 
-Unit-AABB sources live in ``luggage_gazebo/models/suitcase_loafbrr`` and
-``suitcase_vintage`` (lying Z-up, 1x1x1, centered). Pickup never spawns those
-two: Fortress ogre2 caches GPU meshes by URI, so sharing one STL with SDF
-``<scale>`` makes later boxes render at the first scale.
-
-Pickup mesh assets have unique pre-scaled models for each visual and size tier.
-Collision is ``meshes/suitcase_shell.stl``: the scaled visual STL after soft
-straps are removed. Visual is a copy of the family DAE with the same vertex
-scale, ``Z_UP``, and a diffuse texture pointing at the copied ``suitcase.png``.
-Spawn references those per-model URIs at scale 1 1 1.
+The two unit meshes in luggage_description/models supply every tier.
+Each output carries its own scaled DAE, diffuse texture and collision STL
+with the soft straps removed.
 """
 
 from __future__ import division
@@ -22,7 +15,6 @@ import re
 import shutil
 import struct
 
-# Gazebo model:// names (folders under luggage_gazebo/models).
 VISUAL_LOAFBRR = "suitcase_loafbrr"
 VISUAL_VINTAGE = "suitcase_vintage"
 VISUAL_IDS = (VISUAL_LOAFBRR, VISUAL_VINTAGE)
@@ -37,10 +29,6 @@ DEFAULT_MODEL_VISUAL = {
     "suitcase_large": VISUAL_LOAFBRR,
 }
 
-# Gazebo Fortress ogre2 crashes on runtime OBJ import (GUI + camera render
-# threads both CreateMesh → HardwareBuffer already locked). Collision stays
-# the STL. Visual is the COLLADA mesh; the sized copy embeds the PNG so
-# SDF material does not have to repaint it.
 MESH_FILE = "meshes/suitcase.stl"
 SHELL_MESH_FILE = "meshes/suitcase_shell.stl"
 VISUAL_MESH_FILE = "meshes/suitcase.dae"

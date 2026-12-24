@@ -112,12 +112,12 @@ class FullArmScene:
             gazebo_pedestal_spawn_pose,gazebo_pickup_platform_spawn_pose)
         scene=self.assets['scene'];repo=self.assets['repo']
         model=scene['gazebo']['container_model']
-        path=repo/f'src/luggage_gazebo/models/{model}/meshes/container_collision_physics.stl'
+        path=repo/f'src/luggage_description/meshes/{model}/container_collision_physics.stl'
         self.model_hashes[str(path)]=sha256(path)
         self.add_world('uld_mesh',trimesh.load_mesh(path,process=False),self.world_container)
         for name,spawn in (('robot_pedestal',gazebo_pedestal_spawn_pose(scene)),
                            ('pickup_platform',gazebo_pickup_platform_spawn_pose(scene))):
-            path=repo/f'src/luggage_gazebo/models/{name}/model.sdf'
+            path=repo/f'src/luggage_description/models/{name}/model.sdf'
             self.model_hashes[str(path)]=sha256(path)
             from luggage_description.configured_scene_models import configured_model
             root=configured_model(path,scene,name)

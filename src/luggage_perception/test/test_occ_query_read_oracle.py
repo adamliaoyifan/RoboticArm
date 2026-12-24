@@ -1,11 +1,14 @@
 """Independent replay must detect corrupted typed answers and unsafe refusals."""
 
 from copy import deepcopy
+from dataclasses import fields, make_dataclass, replace
 
 import pytest
 from geometry_msgs.msg import Point
 from luggage_msgs import srv
 from luggage_description.container_geometry import contains_point
+from luggage_perception.cargo_empty_initialization import EmptyDeclaration
+from luggage_perception.occupancy_map_store import MapUpdate, UpdateKind
 
 from occ_query_read_oracle import QueryReadOracle
 from test_cargo_map_query_service import boundary, invoke, request
@@ -134,9 +137,79 @@ def test_private_primary_fact_is_bound_by_independent_hash(sample, field):
         oracle.verify("summary", req, response)
 
 
-def test_named_overlap_geometry_and_binding_are_in_the_hash(sample):
-    from luggage_perception.occupancy_map_store import MapUpdate, UpdateKind
+@pytest.mark.parametrize("field", ["initialization_id", "declared_by", "initialization_stamp_ns"])
+def test_declared_empty_provenance_is_bound_by_independent_hash(monkeypatch, field):
+    store, _, service = boundary()
+    declaration = EmptyDeclaration(
+        producer="grid_g",
+        expected_epoch=store.epoch,
+        config_digest=store.lifecycle.record.config_digest,
+        declared_by="operator:test",
+    )
+    update = MapUpdate(
+        "empty-test", UpdateKind.INITIALIZE_EMPTY,
+        geometry_hash=store.mapper.geometry_hash, initialization=declaration,
+    )
+    assert store.apply_update(update).accepted
+    req = request(srv.GetCargoMapSummaryV2)
+    response = invoke(service.summary, srv.GetCargoMapSummaryV2, req)
+    QueryReadOracle(store.mapper, store, {}, contains_point).verify("summary", req, response)
 
+    snapshot = store.snapshot()
+    assert getattr(snapshot, field)
+    altered = replace(snapshot, **{field: 0 if field == "initialization_stamp_ns" else ""})
+    monkeypatch.setattr(store, "snapshot", lambda: altered)
+    with pytest.raises(AssertionError, match="VOXEL_DIGEST"):
+        QueryReadOracle(store.mapper, store, {}, contains_point).verify("summary", req, response)
+
+
+def snapshot_without(snapshot, *omitted):
+    names = [f.name for f in fields(snapshot) if f.name not in omitted]
+    frozen = make_dataclass("FrozenSnapshot", names, frozen=True)
+    return frozen(*(getattr(snapshot, name) for name in names))
+
+
+def test_partial_initialization_layout_is_rejected(sample, monkeypatch):
+    store, _, oracle = sample
+    req, response = answer(sample, "summary")
+    partial = snapshot_without(store.snapshot(), "declared_by")
+    monkeypatch.setattr(store, "snapshot", lambda: partial)
+    with pytest.raises(AssertionError, match="INCOMPLETE_INITIALIZATION_PROVENANCE"):
+        oracle.verify("summary", req, response)
+
+
+# Same sample produced by 51363c98fcee (schema 1) and 32c071fa490f (pre-declaration schema 2).
+@pytest.mark.parametrize(
+    "schema,digest",
+    [
+        (1, "3d45fc94929717b7e5dc03604c993d5b0c798e41ecfd73424451e2e307c65caf"),
+        (2, "5839967fabc6459d280c20408d964122228022308432b1dd5edeae2a1a31bf88"),
+    ],
+    ids=["schema-1", "schema-2"],
+)
+def test_frozen_replay_rejects_digest_substitution(sample, monkeypatch, schema, digest):
+    store, _, current = sample
+    req, response = answer(sample, "summary")
+    identity = response.meta.identity
+    current_digest = identity.voxel_digest
+    identity.index_schema_version = schema
+    identity.voxel_digest = digest
+    reason = "UNSUPPORTED_INDEX_SCHEMA" if schema == 1 else "VOXEL_DIGEST"
+    with pytest.raises(AssertionError, match=reason):
+        current.verify("summary", req, response)
+
+    frozen = snapshot_without(
+        store.snapshot(), "initialization_id", "declared_by", "initialization_stamp_ns"
+    )
+    monkeypatch.setattr(store, "snapshot", lambda: frozen)
+    replay = QueryReadOracle(store.mapper, store, {}, contains_point)
+    replay.verify("summary", req, response)
+    identity.voxel_digest = current_digest
+    with pytest.raises(AssertionError, match="VOXEL_DIGEST"):
+        replay.verify("summary", req, response)
+
+
+def test_named_overlap_geometry_and_binding_are_in_the_hash(sample):
     store, service, _ = sample
     geometry = {}
     for name, x in [("first", -0.04), ("second", 0.04)]:

@@ -19,7 +19,8 @@ from test_cargo_operation_source import case, observe, qualified_request, srv
 
 
 def test_actual_summary_qualifies_source_and_reset_refuses(tmp_path):
-    folder = Path(os.environ['G_SNAPSHOT_NATIVE_EVIDENCE']); folder.mkdir(parents=True, exist_ok=False)
+    folder = Path(os.environ.get('G_SNAPSHOT_NATIVE_EVIDENCE', tmp_path / 'snapshot'))
+    folder.mkdir(parents=True, exist_ok=False)
     f = case(); observe(f)
     context = Context(); rclpy.init(context=context)
     owner = Node('g_source_owner', context=context)

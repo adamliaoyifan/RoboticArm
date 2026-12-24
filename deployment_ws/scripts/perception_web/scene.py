@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from luggage_description import scene_tf_config_utils as scene
+from luggage_description.scene_mesh_utils import container_visual_mesh_path
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -108,7 +109,7 @@ class Scene:
             self.add('pedestal', box(np.array(pedestal['size'])),
                      pose(*scene.pedestal_in_world(config)) @ center)
         uld = scene.gazebo_container_model(config)
-        path_stl = ROOT/'src/luggage_gazebo/models'/uld/'meshes/container_visual.stl'
+        path_stl = Path(container_visual_mesh_path(config))
         self.add('container_link', stl(path_stl, 1., .009), np.eye(4))
         relative, rpy = scene.container_in_base_link(config)
         self.meta = dict(parts=self.parts, names=self.names, model=uld, config=path.name,

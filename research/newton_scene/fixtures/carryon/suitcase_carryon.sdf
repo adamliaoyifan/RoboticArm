@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <!-- Carry-on: 55 x 40 x 25 cm, 8 kg. Loafbrr mesh. -->
+  <model name="suitcase_carryon">
+    <link name="suitcase_link">
+      <inertial>
+        <mass>8.0000</mass>
+        <inertia>
+          <ixx>0.148333</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.243333</iyy><iyz>0</iyz>
+          <izz>0.308333</izz>
+        </inertia>
+      </inertial>
+      <visual name="body_visual">
+        <geometry>
+          <mesh>
+            <uri>model://suitcase_loafbrr_small/meshes/suitcase.dae</uri>
+            <scale>1 1 1</scale>
+          </mesh>
+        </geometry>
+      </visual>
+      <collision name="body_collision">
+        <geometry>
+          <mesh>
+            <uri>model://suitcase_loafbrr_small/meshes/suitcase.dae</uri>
+            <scale>1 1 1</scale>
+          </mesh>
+        </geometry>
+        <surface>
+          <friction><ode><mu>0.6</mu><mu2>0.6</mu2></ode></friction>
+        </surface>
+      </collision>
+    </link>
+  </model>
+</sdf>

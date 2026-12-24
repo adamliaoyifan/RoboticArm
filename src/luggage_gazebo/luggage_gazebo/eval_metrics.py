@@ -43,10 +43,6 @@ OBSERVE_LOOP_PHASES = (
     "clear_box",
 )
 
-# Must match semantic_segmenter.LABEL_CARGO. Kept numeric so this module
-# stays numpy/stdlib (no ROS, no perception import).
-_LABEL_CARGO = 2
-
 # Catalog width steps are 0.10–0.15 m. 8 cm rejects the wrong size class
 # (n20 leftover mesh) without treating a few-cm silhouette vs this spawn's
 # catalog AABB as a spawn failure.
@@ -83,84 +79,6 @@ def cargo_generation_ready(stats, expected_generation):
     if n_points < 0:
         n_points = 0
     return gen == expected and n_points > 0
-
-
-def yolo_boxes_ready(seg_stats, expected_generation, expected_id=None,
-                     min_stamp=None):
-    """True when post-mask-filter YOLO published a cargo box for this spawn.
-
-    *raw_cargo* is after self-body / row-band drop and before temporal hold,
-    so a held box from the previous suitcase cannot unblock the wait.
-    *min_stamp* rejects stats whose image stamp is older than spawn.
-    """
-    if not isinstance(seg_stats, dict):
-        return False
-    try:
-        gen = int(seg_stats.get("generation") or 0)
-        expected = int(expected_generation)
-    except (TypeError, ValueError):
-        return False
-    if gen != expected:
-        return False
-    if expected_id is not None:
-        got_id = str(seg_stats.get("instance_id") or "")
-        if got_id != str(expected_id):
-            return False
-    if min_stamp is not None:
-        try:
-            stamp = float(seg_stats.get("stamp"))
-        except (TypeError, ValueError):
-            return False
-        if stamp + 1e-9 < float(min_stamp):
-            return False
-    if bool(seg_stats.get("raw_cargo")):
-        return True
-    n_cargo = 0
-    for det in seg_stats.get("detections") or []:
-        if not isinstance(det, dict) or det.get("held"):
-            continue
-        try:
-            label = int(det.get("label", -1))
-        except (TypeError, ValueError):
-            continue
-        if label == _LABEL_CARGO:
-            n_cargo += 1
-    return n_cargo > 0
-
-
-def first_yolo_ready(records, expected_generation, expected_id=None,
-                     min_stamp=None):
-    """Return the first stats dict in *records* that satisfies the YOLO gate.
-
-    Callers pass newest-first so a matching sample in the ring wins over a
-    stale latest latch appended at the end.
-    """
-    for stats in records or ():
-        if yolo_boxes_ready(
-                stats, expected_generation, expected_id=expected_id,
-                min_stamp=min_stamp):
-            return stats
-    return None
-
-
-def depth_to_camera_xyz(depth_m, fx, fy, cx, cy, max_depth=2.5, stride=2):
-    """Unproject a depth image to optical-frame XYZ (Nx3)."""
-    depth = np.asarray(depth_m, dtype=np.float64)
-    if depth.ndim != 2 or fx <= 1e-9 or fy <= 1e-9:
-        return np.zeros((0, 3), dtype=np.float64)
-    step = max(1, int(stride))
-    z = depth[::step, ::step]
-    h, w = z.shape
-    vs = np.arange(0, depth.shape[0], step, dtype=np.float64)[:h]
-    us = np.arange(0, depth.shape[1], step, dtype=np.float64)[:w]
-    uu, vv = np.meshgrid(us, vs)
-    valid = np.isfinite(z) & (z > 0.05) & (z < float(max_depth))
-    if not np.any(valid):
-        return np.zeros((0, 3), dtype=np.float64)
-    zz = z[valid]
-    xx = (uu[valid] - float(cx)) * zz / float(fx)
-    yy = (vv[valid] - float(cy)) * zz / float(fy)
-    return np.column_stack((xx, yy, zz))
 
 
 def transform_camera_xyz_to_world(points_cam, rotation, translation):

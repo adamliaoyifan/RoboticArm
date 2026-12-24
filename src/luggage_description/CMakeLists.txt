@@ -17,7 +17,7 @@ install(TARGETS _luggage_box_overlap LIBRARY DESTINATION "${python_dir}")
 install(DIRECTORY include/ DESTINATION include)
 ament_export_include_directories(include)
 
-install(DIRECTORY config urdf
+install(DIRECTORY config urdf meshes models
   DESTINATION share/${PROJECT_NAME}
   PATTERN "backups" EXCLUDE
 )
@@ -26,22 +26,6 @@ install(DIRECTORY launch
   DESTINATION share/${PROJECT_NAME}
   PATTERN "*.launch" EXCLUDE
 )
-
-# EEF / suction STLs live in luggage_gazebo/models. Install a copy so RViz can
-# resolve them from luggage_description without building the Gazebo stack.
-set(_gz_models "${CMAKE_CURRENT_SOURCE_DIR}/../luggage_gazebo/models")
-if(EXISTS "${_gz_models}/arm_realsense/arm_realsense_v1.3.stl")
-  install(DIRECTORY "${_gz_models}/arm_realsense"
-    DESTINATION share/${PROJECT_NAME}/meshes)
-endif()
-if(EXISTS "${_gz_models}/suction_panel/collision")
-  install(DIRECTORY "${_gz_models}/suction_panel/collision/"
-    DESTINATION share/${PROJECT_NAME}/meshes/suction_panel)
-endif()
-if(EXISTS "${_gz_models}/airport_container_real/meshes/container_visual.stl")
-  install(DIRECTORY "${_gz_models}/airport_container_real/meshes/"
-    DESTINATION share/${PROJECT_NAME}/meshes/airport_container_real)
-endif()
 
 install(PROGRAMS
   scripts/container_tf_publisher

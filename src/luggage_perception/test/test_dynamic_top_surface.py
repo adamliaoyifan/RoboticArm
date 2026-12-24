@@ -627,8 +627,6 @@ DETECTOR_NODE = os.path.join(
     MODULE_DIR, os.pardir, "scripts", "luggage_detector_node.py")
 HARDWARE_LAUNCH = os.path.join(
     SRC_ROOT, "luggage_planning", "launch", "hardware_pick.launch.py")
-SIM_LAUNCH = os.path.join(
-    SRC_ROOT, "luggage_gazebo", "launch", "sim_world.launch.py")
 
 
 class TestArchitectureIsolation(unittest.TestCase):
@@ -668,11 +666,10 @@ class TestSceneIndependenceStructure(unittest.TestCase):
                       "crop without an explicit center must fail closed")
 
     def test_sim_launch_unchanged_defaults(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("sim_defaults", SIM_LAUNCH)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        defaults = module._default_launch_values()
+        from ament_index_python.packages import get_package_share_directory
+        from luggage_description.operation_defaults import operation_defaults
+
+        defaults = operation_defaults(get_package_share_directory("luggage_description"))
         self.assertEqual(defaults["top_surface_mode"], "legacy")
         self.assertFalse(defaults.get("crop_to_workspace", False))
 

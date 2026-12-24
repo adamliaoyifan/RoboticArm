@@ -57,7 +57,8 @@ def base_world(scene):
     root = ET.parse(share / 'worlds/airport_loading.sdf').getroot()
     world = root.find('world')
     container = gazebo_container_model(scene)
-    model = ET.parse(share / 'models' / container / 'model.sdf').find('model')
+    models = Path(get_package_share_directory('luggage_description')) / 'models'
+    model = ET.parse(models / container / 'model.sdf').find('model')
     if model.get('name') != container or model.findtext('static') != 'true':
         raise ValueError('PRELOAD_CONTAINER_MISMATCH')
     ET.SubElement(model, 'pose').text = _numbers([*translation, *rpy])

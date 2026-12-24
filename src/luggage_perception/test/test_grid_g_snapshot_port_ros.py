@@ -19,8 +19,9 @@ from luggage_perception.occupancy_map_store import MapUpdate, UpdateKind
 from test_cargo_operation_source import case, observe, EPOCH
 
 
-def test_actual_g_port_capture_refresh_and_reset_refusal():
-    folder = Path(os.environ['G_PORT_NATIVE_EVIDENCE']); folder.mkdir(parents=True, exist_ok=False)
+def test_actual_g_port_capture_refresh_and_reset_refusal(tmp_path):
+    folder = Path(os.environ.get('G_PORT_NATIVE_EVIDENCE', tmp_path / 'port'))
+    folder.mkdir(parents=True, exist_ok=False)
     context = Context(); rclpy.init(context=context)
     owner = Node('g_port_owner', context=context)
     reader = Node('g_port_reader', context=context)

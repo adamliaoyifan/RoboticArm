@@ -17,7 +17,7 @@ import unittest
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _PKG_ROOT = os.path.normpath(os.path.join(_HERE, ".."))  # src/luggage_gazebo
-_MODELS = os.path.join(_PKG_ROOT, "models")
+_MODELS = os.path.join(_PKG_ROOT, "..", "luggage_description", "models")
 
 _spec = importlib.util.spec_from_file_location(
     "pickup_box_spawner_node",
@@ -190,22 +190,6 @@ class TestCacheTierSeparation(unittest.TestCase):
             self.assertIs(
                 node._observable_reference(
                     (0.80, 0.50, 0.32), "suitcase_loafbrr"), large)
-
-    def test_unknown_visual_rejected_independently_of_tier(self):
-        """Finding 2: unknown visual ids must be rejected before path
-        normalization (no silent loafbrr fallback), even with a valid
-        catalog tier."""
-        from luggage_description.suitcase_visual import (
-            MeshReferenceError, resolve_observable_reference)
-        with self.assertRaises(MeshReferenceError) as ctx:
-            resolve_observable_reference(
-                _MODELS, (0.55, 0.40, 0.25), "unknown_visual")
-        self.assertIn("unknown visual id", str(ctx.exception))
-        self.assertNotIn("unknown size tier", str(ctx.exception))
-        with self.assertRaises(MeshReferenceError) as ctx2:
-            resolve_observable_reference(
-                _MODELS, (0.61, 0.44, 0.27), "suitcase_loafbrr")
-        self.assertIn("unknown size tier", str(ctx2.exception))
 
 
 if __name__ == "__main__":

@@ -12,10 +12,10 @@ from research.newton_scene import carryon, settle
 
 @pytest.fixture
 def inputs(tmp_path, monkeypatch):
-    frozen = Path(os.environ.get('E', carryon.ROOT / 'docs/status/evidence/newton-migration/01'))
-    for name in ('suitcase_carryon', 'suitcase_loafbrr_small'):
-        path = Path('src/luggage_gazebo/models') / name
-        shutil.copytree(carryon.ROOT / path, tmp_path / path)
+    source = Path(__file__).resolve().parents[2]
+    frozen = Path(os.environ.get('E', source / 'docs/status/evidence/newton-migration/01'))
+    for path in (carryon.SDF_DIR, carryon.MODELS / 'suitcase_loafbrr_small'):
+        shutil.copytree(source / path, tmp_path / path)
     monkeypatch.setattr(carryon, 'ROOT', tmp_path)
     assets = tmp_path / '01'
     (assets / 'cargo').mkdir(parents=True)
@@ -56,7 +56,7 @@ def test_no_other_exports_required(inputs):
     ('suitcase_carryon', 'meshes/', 'other/', 'uri'),
 ])
 def test_sdf_change(inputs, name, old, new, error):
-    path = carryon.ROOT / 'src/luggage_gazebo/models' / name / 'model.sdf'
+    path = carryon.ROOT / carryon.SDF_DIR / f'{name}.sdf'
     path.write_text(path.read_text().replace(old, new, 1))
     with pytest.raises(ValueError, match=error):
         carryon.build(inputs)
@@ -65,7 +65,7 @@ def test_sdf_change(inputs, name, old, new, error):
 @pytest.mark.parametrize('suffix', ['png', 'dae', 'stl'])
 def test_replaced_bytes(inputs, suffix):
     path = (inputs / 'cargo/suitcase_carryon.stl' if suffix == 'stl' else
-            carryon.ROOT / f'src/luggage_gazebo/models/suitcase_loafbrr_small/meshes/suitcase.{suffix}')
+            carryon.ROOT / carryon.MODELS / carryon.DAE.with_suffix(f'.{suffix}'))
     path.write_bytes(path.read_bytes() + b'changed')
     with pytest.raises(ValueError, match=suffix):
         carryon.build(inputs)

@@ -21,8 +21,7 @@ from luggage_description.suitcase_visual import (
 )
 
 _PKG_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-GAZEBO_MODELS = os.path.normpath(os.path.join(
-    _PKG_ROOT, "..", "luggage_gazebo", "models"))
+MODELS_ROOT = os.path.join(_PKG_ROOT, "models")
 
 SIZED = [
     ("suitcase_loafbrr", "small", (0.55, 0.40, 0.25)),
@@ -67,7 +66,7 @@ class TestFailClosed(unittest.TestCase):
     def test_unknown_tier_raises(self):
         with self.assertRaises(MeshReferenceError) as ctx:
             resolve_observable_reference(
-                GAZEBO_MODELS, (0.61, 0.44, 0.27), "suitcase_loafbrr")
+                MODELS_ROOT, (0.61, 0.44, 0.27), "suitcase_loafbrr")
         self.assertIn("unknown size tier", str(ctx.exception))
 
     def test_missing_asset_raises(self):
@@ -129,7 +128,7 @@ class TestPinnedReferences(unittest.TestCase):
 
     def test_all_six_assets_resolve_to_pinned_values(self):
         for visual, tier, size in SIZED:
-            ref = resolve_observable_reference(GAZEBO_MODELS, size, visual)
+            ref = resolve_observable_reference(MODELS_ROOT, size, visual)
             w, d, h = PINNED[(visual, tier)]
             self.assertAlmostEqual(ref["width"], w, places=3,
                                    msg=(visual, tier, "width"))
@@ -140,7 +139,7 @@ class TestPinnedReferences(unittest.TestCase):
 
     def test_reference_identity_fields(self):
         ref = resolve_observable_reference(
-            GAZEBO_MODELS, (0.55, 0.40, 0.25), "suitcase_loafbrr")
+            MODELS_ROOT, (0.55, 0.40, 0.25), "suitcase_loafbrr")
         self.assertEqual(ref["version"], OBSERVABLE_REFERENCE_VERSION)
         self.assertIn("top_band_frac=0.25", ref["version"])
         self.assertIn("z_bin=0.001", ref["version"])
@@ -149,21 +148,21 @@ class TestPinnedReferences(unittest.TestCase):
 
     def test_sha256_is_deterministic_and_content_addressed(self):
         a = stl_sha256(os.path.join(
-            GAZEBO_MODELS, "suitcase_loafbrr_small", "meshes",
+            MODELS_ROOT, "suitcase_loafbrr_small", "meshes",
             "suitcase.stl"))
         b = stl_sha256(os.path.join(
-            GAZEBO_MODELS, "suitcase_loafbrr_small", "meshes",
+            MODELS_ROOT, "suitcase_loafbrr_small", "meshes",
             "suitcase.stl"))
         self.assertEqual(a, b)
         c = stl_sha256(os.path.join(
-            GAZEBO_MODELS, "suitcase_vintage_small", "meshes",
+            MODELS_ROOT, "suitcase_vintage_small", "meshes",
             "suitcase.stl"))
         self.assertNotEqual(a, c)
 
     def test_resolution_is_deterministic(self):
         for visual, _tier, size in SIZED:
-            r1 = resolve_observable_reference(GAZEBO_MODELS, size, visual)
-            r2 = resolve_observable_reference(GAZEBO_MODELS, size, visual)
+            r1 = resolve_observable_reference(MODELS_ROOT, size, visual)
+            r2 = resolve_observable_reference(MODELS_ROOT, size, visual)
             self.assertEqual(r1, r2)
 
     def test_version_string_is_pinned(self):

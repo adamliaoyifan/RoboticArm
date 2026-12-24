@@ -13,8 +13,7 @@ for:
 2. Placement-point computation inputs defined as fixtures (container hull
    geometry comes from `scene_tf` config, not runtime GT);
 3. GT generation (the spawner itself, `/luggage/perception/size_eval/*`);
-4. Sim physics backends (vacuum contact gate, retention, gz kinematic
-   follow) — these simulate physical truth;
+4. Simulated physics for vacuum contact, retention and release.
 5. Eval fixtures (place-only perfect descriptors, catalog sizes, and the
    opt-in declared-size fixture described below);
 6. Visualization (`scene_viz` GT wireframe).
@@ -51,9 +50,9 @@ accessor that returns GT off the topic.
    onto a newer instance.
 4. `sync` rejects `height_valid=false` (catalog priors never enter
    collision geometry — `DetectedLuggage` geometry contract).
-5. Physics-vs-planning split inside the vacuum controller: the pulled GT
-   record feeds the contact gate/retention/follow offset; the MoveIt
-   scene geometry comes from the measured record. The two never mix.
+5. The hardware vacuum controller and the plan-only stub may never read
+   `GetCurrentBox`. The simulation service in `luggage_newton/pickup.py` owns
+   that interface. The MoveIt scene uses measured geometry in either mode.
 
 ## Declared-size fixture (exception 5, established 2026-12-05)
 

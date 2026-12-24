@@ -18,17 +18,7 @@ namespace {
 std::string read(const std::string& path) {std::ifstream f(path);std::stringstream s;s<<f.rdbuf();return s.str();}
 moveit::core::RobotModelPtr model() {
   static auto m=[] {
-    auto xml=read(LIDAR_TEST_URDF);
-    // These installed description assets live in luggage_gazebo in the source tree.
-    for(const auto& paths:std::vector<std::pair<std::string,std::string>>{
-        {"/luggage_description/meshes/suction_panel/","/luggage_gazebo/models/suction_panel/collision/"},
-        {"/luggage_description/meshes/arm_realsense/","/luggage_gazebo/models/arm_realsense/"}}) {
-      size_t pos=0;
-      while((pos=xml.find(paths.first,pos))!=std::string::npos) {
-        xml.replace(pos,paths.first.size(),paths.second);pos+=paths.second.size();
-      }
-    }
-    const auto u=urdf::parseURDF(xml);
+    const auto u=urdf::parseURDF(read(LIDAR_TEST_URDF));
     if(!u) throw std::runtime_error("test URDF unavailable");
     auto s=std::make_shared<srdf::Model>();
     if(!s->initString(*u,read(LIDAR_TEST_SRDF))) throw std::runtime_error("test SRDF unavailable");

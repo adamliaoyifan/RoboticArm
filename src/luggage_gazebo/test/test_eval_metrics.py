@@ -12,7 +12,7 @@ from luggage_gazebo.eval_metrics import (
     points_aabb, raised_object_measure, raised_object_size,
     spawn_visual_matches_gt, summarize,
     tracker_epoch_matches, tracker_wait_fail_code, trial_from_dict,
-    trial_to_dict, yolo_boxes_ready,
+    trial_to_dict,
 )
 
 
@@ -151,37 +151,6 @@ class TestObserveLoop(unittest.TestCase):
             {"generation": 3, "last_cargo_n_points": 80}, 3))
         self.assertTrue(cargo_generation_ready(
             {"generation": 5, "n_points": 12}, 5))
-
-    def test_yolo_boxes_ready_requires_post_filter_cargo(self):
-        self.assertFalse(yolo_boxes_ready(None, 4))
-        self.assertFalse(yolo_boxes_ready({}, 4))
-        # Previous trial's held box must not count.
-        self.assertFalse(yolo_boxes_ready({
-            "generation": 4, "instance_id": "box_new", "stamp": 10.0,
-            "raw_cargo": False,
-            "detections": [{"label": 2, "held": True, "bbox": [1, 1, 8, 8]}],
-        }, 4, expected_id="box_new", min_stamp=9.0))
-        self.assertFalse(yolo_boxes_ready({
-            "generation": 3, "instance_id": "box_new", "stamp": 10.0,
-            "raw_cargo": True,
-        }, 4, expected_id="box_new", min_stamp=9.0))
-        self.assertFalse(yolo_boxes_ready({
-            "generation": 4, "instance_id": "", "stamp": 10.0,
-            "raw_cargo": True,
-        }, 4, expected_id="box_new", min_stamp=9.0))
-        self.assertFalse(yolo_boxes_ready({
-            "generation": 4, "instance_id": "box_new", "stamp": 8.0,
-            "raw_cargo": True,
-        }, 4, expected_id="box_new", min_stamp=9.0))
-        self.assertTrue(yolo_boxes_ready({
-            "generation": 4, "instance_id": "box_new", "stamp": 10.0,
-            "raw_cargo": True,
-        }, 4, expected_id="box_new", min_stamp=9.0))
-        self.assertTrue(yolo_boxes_ready({
-            "generation": 4, "instance_id": "box_new", "stamp": 10.0,
-            "raw_cargo": False,
-            "detections": [{"label": 2, "held": False, "bbox": [2, 2, 9, 9]}],
-        }, 4, expected_id="box_new", min_stamp=9.0))
 
     def test_spawn_to_detect_latency_summary(self):
         records = [
@@ -343,16 +312,6 @@ class TestSpawnVisualMatch(unittest.TestCase):
 
     def test_visual_tol_catches_catalog_step(self):
         self.assertGreater(0.10, DEFAULT_VISUAL_TOL_XY - 1e-9)
-
-    def test_depth_unproject_optical_z(self):
-        import numpy as np
-        from luggage_gazebo.eval_metrics import depth_to_camera_xyz
-        depth = np.full((10, 10), 1.0, dtype=np.float64)
-        depth[0, 0] = 0.0
-        pts = depth_to_camera_xyz(depth, fx=100.0, fy=100.0, cx=5.0, cy=5.0,
-                                  stride=1)
-        self.assertGreater(len(pts), 50)
-        self.assertTrue(np.allclose(pts[:, 2], 1.0))
 
     def test_tracker_epoch_matches(self):
         self.assertFalse(tracker_epoch_matches(None, 4))

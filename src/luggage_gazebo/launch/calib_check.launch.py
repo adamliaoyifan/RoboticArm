@@ -40,9 +40,8 @@ def _resource_path() -> str:
     entries = []
     for pkg in ("elfin_description", "luggage_gazebo", "luggage_description"):
         entries.append(os.path.join(get_package_prefix(pkg), "share"))
-    entries.append(
-        os.path.join(get_package_share_directory("luggage_gazebo"), "models")
-    )
+    for package in ("luggage_gazebo", "luggage_description"):
+        entries.append(os.path.join(get_package_share_directory(package), "models"))
     return ":".join(entries)
 
 
@@ -157,7 +156,7 @@ def _launch_setup(context):
         arguments=[
             "-world", WORLD_NAME,
             "-file", os.path.join(
-                get_package_share_directory("luggage_gazebo"),
+                get_package_share_directory("luggage_description"),
                 "models", "robot_pedestal", "model.sdf"),
             "-name", "robot_pedestal",
             "-x", "%.6f" % float(pedestal["x"]),

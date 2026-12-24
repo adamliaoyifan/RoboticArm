@@ -47,8 +47,7 @@ from luggage_description.box_catalog_utils import (
 )
 
 PKG_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-GAZEBO_MODELS = os.path.normpath(os.path.join(
-    PKG_ROOT, "..", "luggage_gazebo", "models"))
+MODELS_ROOT = os.path.join(PKG_ROOT, "models")
 
 
 class TestVisualSelection(unittest.TestCase):
@@ -160,7 +159,7 @@ class TestLyingSpawnPose(unittest.TestCase):
 class TestUnitMeshesOnDisk(unittest.TestCase):
     def test_mesh_files_exist(self):
         for visual in (VISUAL_LOAFBRR, VISUAL_VINTAGE):
-            path = os.path.join(GAZEBO_MODELS, visual, "meshes", "suitcase.stl")
+            path = os.path.join(MODELS_ROOT, visual, "meshes", "suitcase.stl")
             self.assertTrue(os.path.isfile(path), path)
 
     def test_unit_aabb_is_centered_and_scales_to_catalog(self):
@@ -169,7 +168,7 @@ class TestUnitMeshesOnDisk(unittest.TestCase):
 
         size = np.array([0.55, 0.40, 0.25])
         for visual in (VISUAL_LOAFBRR, VISUAL_VINTAGE):
-            path = os.path.join(GAZEBO_MODELS, visual, "meshes", "suitcase.stl")
+            path = os.path.join(MODELS_ROOT, visual, "meshes", "suitcase.stl")
             mesh = trimesh.load(path, force="mesh", skip_materials=True)
             extents = mesh.extents
             center = (mesh.bounds[0] + mesh.bounds[1]) * 0.5
@@ -225,7 +224,7 @@ class TestWriteScaledStl(unittest.TestCase):
 
     def test_real_mesh_aabb_matches_spawn_size(self):
         size = [0.77, 0.41, 0.26]
-        src = source_stl_path(VISUAL_LOAFBRR, GAZEBO_MODELS)
+        src = source_stl_path(VISUAL_LOAFBRR, MODELS_ROOT)
         dest = os.path.join(tempfile.mkdtemp(), "scaled.stl")
         write_scaled_stl(src, dest, size)
         mins, maxs = _stl_aabb(dest)
@@ -248,7 +247,7 @@ class TestPickupVisualSdf(unittest.TestCase):
         dest_dir = tempfile.mkdtemp()
         xml = pickup_visual_sdf(
             "pickup_box_eval", [0.55, 0.40, 0.25], 8.0, VISUAL_LOAFBRR,
-            visual_kind="mesh", models_root=GAZEBO_MODELS, scaled_dir=dest_dir)
+            visual_kind="mesh", models_root=MODELS_ROOT, scaled_dir=dest_dir)
         root = ET.fromstring(xml)
         vis_uri = root.find(".//visual/geometry/mesh/uri").text
         col_uri = root.find(".//collision/geometry/mesh/uri").text
@@ -285,8 +284,8 @@ class TestSizedPickupAssets(unittest.TestCase):
         for visual in (VISUAL_LOAFBRR, VISUAL_VINTAGE):
             for tier, size, _mass, _cid in SIZE_TIERS + INCH_SIZE_TIERS:
                 name = sized_model_name(visual, tier)
-                stl = sized_stl_path(visual, tier, GAZEBO_MODELS)
-                sdf_path = os.path.join(GAZEBO_MODELS, name, "model.sdf")
+                stl = sized_stl_path(visual, tier, MODELS_ROOT)
+                sdf_path = os.path.join(MODELS_ROOT, name, "model.sdf")
                 self.assertTrue(os.path.isfile(stl), stl)
                 self.assertTrue(os.path.isfile(sdf_path), sdf_path)
                 mins, maxs = _stl_aabb(stl)
@@ -306,7 +305,7 @@ class TestSizedPickupAssets(unittest.TestCase):
                 self.assertEqual(col_scale, [1.0, 1.0, 1.0])
                 self.assertIsNone(root.find(".//visual/material"))
                 self.assertIsNone(root.find(".//collision/geometry/box"))
-                mesh_dir = os.path.join(GAZEBO_MODELS, name, "meshes")
+                mesh_dir = os.path.join(MODELS_ROOT, name, "meshes")
                 for asset in (
                         "suitcase.dae", "suitcase.png", "material.mtl",
                         "suitcase.obj", "suitcase.stl"):
@@ -324,7 +323,7 @@ class TestSizedPickupAssets(unittest.TestCase):
 
     def test_top_footprint_uses_lid_band_not_full_aabb(self):
         """Vintage GT is the lid XY, not the handle/body vertex AABB."""
-        stl = sized_stl_path(VISUAL_VINTAGE, "large", GAZEBO_MODELS)
+        stl = sized_stl_path(VISUAL_VINTAGE, "large", MODELS_ROOT)
         measure = mesh_top_footprint(stl)
         mins, maxs = _stl_aabb(stl)
         aabb = [maxs[i] - mins[i] for i in range(3)]
@@ -333,7 +332,7 @@ class TestSizedPickupAssets(unittest.TestCase):
         self.assertAlmostEqual(measure[2], aabb[2], places=5)
 
     def test_vintage_large_gt_is_lid_band(self):
-        stl = sized_stl_path(VISUAL_VINTAGE, "large", GAZEBO_MODELS)
+        stl = sized_stl_path(VISUAL_VINTAGE, "large", MODELS_ROOT)
         measure = mesh_top_footprint(stl)
         # Full AABB is 0.80 x 0.50; the lid band is ~0.61 x 0.43.
         self.assertAlmostEqual(measure[0], 0.61, places=2)
@@ -342,21 +341,21 @@ class TestSizedPickupAssets(unittest.TestCase):
 
     def test_top_footprint_scales_linearly(self):
         small = mesh_top_footprint(
-            sized_stl_path(VISUAL_VINTAGE, "small", GAZEBO_MODELS),
+            sized_stl_path(VISUAL_VINTAGE, "small", MODELS_ROOT),
             z_band_frac=0.01, z_band_min=0.0)
         large = mesh_top_footprint(
-            sized_stl_path(VISUAL_VINTAGE, "large", GAZEBO_MODELS),
+            sized_stl_path(VISUAL_VINTAGE, "large", MODELS_ROOT),
             z_band_frac=0.01, z_band_min=0.0)
         self.assertAlmostEqual(large[0] / small[0], 0.80 / 0.55, places=2)
         self.assertAlmostEqual(large[1] / small[1], 0.50 / 0.40, places=2)
 
     def test_manifest_measure_size_matches_stl(self):
-        manifest = load_sized_suitcases_manifest(GAZEBO_MODELS)
+        manifest = load_sized_suitcases_manifest(MODELS_ROOT)
         # G3 wave3: the manifest covers every registered tier
         # (catalog + inch, both visual families) via the pipeline.
         self.assertEqual(len(manifest), 2 * len(SIZE_TIERS + INCH_SIZE_TIERS))
         rec = manifest[sized_model_name(VISUAL_LOAFBRR, "small")]
-        stl = sized_stl_path(VISUAL_LOAFBRR, "small", GAZEBO_MODELS)
+        stl = sized_stl_path(VISUAL_LOAFBRR, "small", MODELS_ROOT)
         measure = mesh_top_footprint(stl)
         for axis in range(3):
             self.assertAlmostEqual(
@@ -376,9 +375,9 @@ class TestSizedPickupAssets(unittest.TestCase):
         wanted = ("inch28", "inch30", "inch32")
         by_tier = {item[0]: item[1] for item in INCH_SIZE_TIERS}
         for tier in wanted:
-            stl = sized_stl_path(VISUAL_LOAFBRR, tier, GAZEBO_MODELS)
+            stl = sized_stl_path(VISUAL_LOAFBRR, tier, MODELS_ROOT)
             sdf_path = os.path.join(
-                GAZEBO_MODELS, sized_model_name(VISUAL_LOAFBRR, tier),
+                MODELS_ROOT, sized_model_name(VISUAL_LOAFBRR, tier),
                 "model.sdf")
             self.assertTrue(os.path.isfile(stl), stl)
             self.assertTrue(os.path.isfile(sdf_path), sdf_path)
@@ -419,7 +418,7 @@ class TestMeshObservableReference(unittest.TestCase):
             for tier, size in (("small", (0.55, 0.40, 0.25)),
                                ("medium", (0.70, 0.45, 0.28)),
                                ("large", (0.80, 0.50, 0.32))):
-                stl = sized_stl_path(visual, tier, GAZEBO_MODELS)
+                stl = sized_stl_path(visual, tier, MODELS_ROOT)
                 w, d, lid_off, h = mesh_observable_reference(stl)
                 # Observable extent never exceeds the catalog AABB...
                 self.assertLessEqual(w + 1e-6, size[0], (visual, tier))
@@ -433,7 +432,7 @@ class TestMeshObservableReference(unittest.TestCase):
                 self.assertLessEqual(h, size[2] + 1e-6)
 
     def test_reference_is_deterministic(self):
-        stl = sized_stl_path(VISUAL_LOAFBRR, "medium", GAZEBO_MODELS)
+        stl = sized_stl_path(VISUAL_LOAFBRR, "medium", MODELS_ROOT)
         self.assertEqual(mesh_observable_reference(stl),
                          mesh_observable_reference(stl))
 
@@ -506,7 +505,7 @@ class TestSoftStrapCollision(unittest.TestCase):
             "large": (28.3, 4.8),
         }
         for tier, size, _mass, _catalog in SIZE_TIERS:
-            path = sized_stl_path(VISUAL_LOAFBRR, tier, GAZEBO_MODELS)
+            path = sized_stl_path(VISUAL_LOAFBRR, tier, MODELS_ROOT)
             bounds, offset = collision_bounds_without_soft_straps(path)
             cut_x = (size[0] - bounds[0]) * 1000.0
             cut_y = (size[1] - bounds[1]) * 1000.0
@@ -518,7 +517,7 @@ class TestSoftStrapCollision(unittest.TestCase):
             self.assertAlmostEqual(offset[2], 0.0, places=6)
 
     def test_vintage_large_has_no_thin_strap(self):
-        path = sized_stl_path(VISUAL_VINTAGE, "large", GAZEBO_MODELS)
+        path = sized_stl_path(VISUAL_VINTAGE, "large", MODELS_ROOT)
         bounds, offset = collision_bounds_without_soft_straps(path)
         self.assertAlmostEqual(bounds[0], 0.8, places=4)
         self.assertAlmostEqual(bounds[1], 0.5, places=4)
@@ -527,7 +526,7 @@ class TestSoftStrapCollision(unittest.TestCase):
 
     def test_spawn_collision_mesh_matches_the_shell(self):
         size = (0.80, 0.50, 0.32)
-        src = sized_stl_path(VISUAL_LOAFBRR, "large", GAZEBO_MODELS)
+        src = sized_stl_path(VISUAL_LOAFBRR, "large", MODELS_ROOT)
         bounds, _offset = collision_bounds_without_soft_straps(src)
         with tempfile.TemporaryDirectory() as folder:
             dest = os.path.join(folder, "shell.stl")
@@ -551,7 +550,7 @@ class TestSoftStrapCollision(unittest.TestCase):
             uri = "file://%s" % dest
             sdf = pickup_visual_sdf(
                 "pickup_box_large", size, 23.0, VISUAL_LOAFBRR,
-                models_root=GAZEBO_MODELS, collision_kind="mesh",
+                models_root=MODELS_ROOT, collision_kind="mesh",
                 collision_mesh_uri=uri)
         root = ET.fromstring(sdf)
         body = root.find("model/link/collision[@name='body_collision']")

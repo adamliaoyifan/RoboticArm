@@ -57,7 +57,13 @@ class SceneTests(unittest.TestCase):
                     self.assertEqual(model.findtext('link/gravity'),'true')
                     self.assertIsNotNone(model.find('link/collision/geometry/box'))
                 self.assertIsNotNone(world.find("model[@name='upper_layer_payload']"))
-            self.assertIsNotNone(ET.parse(output/'standalone.sdf').find("world/model[@name='airport_container_real']"))
+            container = ET.parse(output/'standalone.sdf').find("world/model[@name='airport_container_real']")
+            self.assertIsNotNone(container)
+            meshes = ROOT / 'src/luggage_description/meshes/airport_container_real'
+            for kind, filename in [('visual', 'container_visual.stl'),
+                                   ('collision', 'container_collision_physics.stl')]:
+                mesh = Path(container.findtext(f'link/{kind}/geometry/mesh/uri'))
+                self.assertTrue(mesh.samefile(meshes / filename))
             self.assertIsNone(ET.parse(output/'overlay.sdf').find("world/model[@name='airport_container_real']"))
             with self.assertRaises(ValueError):
                 write_scene(ROOT,output)

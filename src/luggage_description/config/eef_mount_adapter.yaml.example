@@ -11,7 +11,7 @@ mount:
     - -0.01424906
     - 3.13751341
 mesh:
-  file: package://luggage_gazebo/models/arm_realsense/arm_realsense_v1.3.stl
+  file: package://luggage_description/meshes/arm_realsense/arm_realsense_v1.3.stl
   scale:
   - 0.001
   - 0.001

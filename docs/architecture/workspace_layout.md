@@ -34,6 +34,16 @@ native replay executables and simulator library paths use the same new prefix.
 The source algorithms, ROS interfaces, planner parameters and constraints are
 unchanged by this layout migration.
 
+## Scene resources
+
+`luggage_description` owns the installed and source assets at the same relative
+paths. ULD visuals and collision geometry live under `meshes/<container_model>/`.
+The sensor adapter and suction panel use `meshes/arm_realsense/` and
+`meshes/suction_panel/`. RViz, the Orin viewer and planning resolve those files
+from the description package. Offline geometry checks can also read them from
+the source tree. Sized suitcase assets, their licenses and the size manifest
+live in `models/` alongside the platform and pedestal geometry fixtures.
+
 ## Existing workspaces and frozen runs
 
 `build-production`, `install-production`, `log-production`,

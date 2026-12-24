@@ -5,8 +5,6 @@ from pathlib import Path
 
 import numpy as np
 
-from luggage_gazebo.depth_dropout_fixture import DepthDropoutConfig
-
 
 def validate_fixture_options(*, enabled, start, capture_suction_inputs):
     if enabled and not (start and capture_suction_inputs):
@@ -18,6 +16,7 @@ def configure_fixture(env, folder, source):
     env.pop('ELFIN_SIM_DEPTH_DROPOUT_EVIDENCE', None)
     if source is None:
         return None
+    from luggage_gazebo.depth_dropout_fixture import DepthDropoutConfig
     raw = Path(source).read_bytes()
     config = DepthDropoutConfig.from_record(json.loads(raw))
     frozen = Path(folder)/'input_depth_dropout.json'

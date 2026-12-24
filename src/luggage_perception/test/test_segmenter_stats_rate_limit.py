@@ -13,7 +13,7 @@ import json
 import os
 import unittest
 
-from luggage_gazebo.eval_metrics import yolo_boxes_ready
+from luggage_perception.segmenter_readiness import yolo_boxes_ready
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _NODE = os.path.normpath(os.path.join(

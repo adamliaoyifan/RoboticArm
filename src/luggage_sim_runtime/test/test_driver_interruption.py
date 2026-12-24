@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from luggage_sim_runtime.supervision import run_driver
+from test_pickup_protocol import mujoco_pickup_call
 
 
 def offline_driver(mode, folder):
@@ -25,18 +26,22 @@ def offline_driver(mode, folder):
     class OfflineDriver(driver.OperationSimDriver):
         def __init__(self, args):
             self.args = args
+            self.pickup_protocol = driver.JOINT_PROTOCOLS[args.sim_engine]
             self.folder = folder
             self._record_lock = threading.RLock()
             self.stages, self.records, self.completed_boxes = [], [], []
             self.sensor_diagnostics, self.images = {}, {}
-            self.domain = self.joint = self.spawn = None
+            self.domain = self.joint = None
+            self.spawn = 'spawn'
             self.failure_capture = SimpleNamespace(trigger=lambda: None, dropped=0)
 
         def readiness(self):
             pass
 
-        def call(self, *args):
-            return SimpleNamespace(success=mode != 'spawn_refusal')
+        def call(self, client, request, *args):
+            if mode == 'spawn_refusal':
+                return self.pickup_protocol.spawn.Response(success=False)
+            return mujoco_pickup_call(self.current_arrival_index, client, request)
 
         def plan(self, **kwargs):
             if mode == 'execute':
@@ -90,7 +95,7 @@ def offline_driver(mode, folder):
     driver.rclpy.try_shutdown = lambda: None
     driver.MultiThreadedExecutor = lambda **kw: SimpleNamespace(
         add_node=lambda node: None, spin=lambda: None, shutdown=lambda: None)
-    sys.argv = [str(path), '--run-dir', str(folder), '--evidence', str(folder),
+    sys.argv = [str(path), '--sim-engine', 'mujoco', '--run-dir', str(folder), '--evidence', str(folder),
                 '--start', '--entry-survey-config', 'offline', '--failure-hold-s', '1']
     if mode == 'execute':
         sys.argv.append('--safe-skip')

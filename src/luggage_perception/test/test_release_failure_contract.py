@@ -94,14 +94,15 @@ class TestReleaseFailureContract(unittest.TestCase):
         (confirmable) and blocks the confirmation headline."""
         store = _store()
         self.assertTrue(store.snapshot().occupancy_confirmed)
+        release_ns = clock.now
         result = _release_fact(store)
         self.assertTrue(result.accepted, result.details)
         snap = store.snapshot()
         self.assertFalse(snap.occupancy_confirmed)
         self.assertEqual(snap.pending_changes,
                          (("box_released", 1),))
-        self.assertEqual(snap.pending_details[0],
-                         (1, "box_released", clock.now - 1, True, "box-A"))
+        self.assertEqual(snap.pending_details,
+                         ((1, "box_released", release_ns, True, "box-A"),))
 
     def test_anchored_commit_confirms_and_clears_release_fact(self):
         """Anchor = measured-occupancy evidence: an accepted anchored

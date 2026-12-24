@@ -32,7 +32,7 @@ def test_window(run, planning_mm):
     root, report = model_inputs(ASSETS)
     geometry = dict(surfaces(root, report))
     assert len(geometry['uld']) == 3*130260
-    file = Path(__file__).parents[2]/'luggage_gazebo/models/airport_container_real/meshes/container_collision.stl'
+    file = Path(__file__).parents[2]/'luggage_description/meshes/airport_container_real/container_collision.stl'
     v = np.ndarray((8000, 3, 3), dtype='<f4', buffer=file.read_bytes(), offset=96,
                    strides=(50, 12, 4)).reshape(-1, 3)
     t = np.asarray(report['frames']['container_link'])

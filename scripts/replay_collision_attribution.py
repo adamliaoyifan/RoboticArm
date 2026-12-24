@@ -26,7 +26,7 @@ import sys
 import numpy as np
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-for _p in ("src", "src/luggage_description", "src/luggage_gazebo"):
+for _p in ("src", "src/luggage_description"):
     sys.path.insert(0, os.path.join(REPO, _p))
 
 import trimesh  # noqa: E402  (STL loading only; no rtree/fcl needed)
@@ -396,7 +396,7 @@ def main():
     for obj in scene["world_objects"]:
         if obj["type"] == "mesh":
             path = _resolve_package_path(
-                "package://luggage_gazebo/models/%s/meshes/"
+                "package://luggage_description/meshes/%s/"
                 "container_collision.stl" % obj["id"])
             container = MeshProximity(
                 trimesh.load(path), translate=(1.5, 0.0, 0.0))

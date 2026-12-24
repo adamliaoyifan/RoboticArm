@@ -46,13 +46,13 @@
   <exec_depend>rclcpp</exec_depend>
   <exec_depend>moveit_core</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
-  <exec_depend>ros_gz_interfaces</exec_depend>
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>std_srvs</exec_depend>
   <exec_depend>shape_msgs</exec_depend>
   <depend>trajectory_msgs</depend>
   <exec_depend>visualization_msgs</exec_depend>
 
+  <test_depend>elfin_mvp_bringup</test_depend>
   <test_depend>python3-pytest</test_depend>
 
   <export>

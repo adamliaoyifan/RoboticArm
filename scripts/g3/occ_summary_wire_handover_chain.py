@@ -268,7 +268,7 @@ def child_env(install, extra_ld):
         os.path.dirname(os.path.abspath(__file__)), '..', '..'))
     dist = [os.path.join(install, pkg, 'local', 'lib', 'python3.10',
                          'dist-packages')
-            for pkg in ('luggage_msgs', 'luggage_perception',
+            for pkg in ('luggage_msgs', 'luggage_perception', 'luggage_mapping',
                         'luggage_description', 'luggage_planning')]
     keep = [p for p in env.get('PYTHONPATH', '').split(os.pathsep)
             if p and os.path.normpath(p) != repo

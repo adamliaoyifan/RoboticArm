@@ -11,7 +11,8 @@ import numpy as np
 import trimesh
 
 ROOT = Path(__file__).resolve().parents[2]
-MODELS = Path('src/luggage_gazebo/models')
+MODELS = Path('src/luggage_description/models')
+SDF_DIR = Path('research/newton_scene/fixtures/carryon')
 SDF = {
     'suitcase_carryon': 'f009bb3324f8af74325924cfc96237de845409a80f3d4c583cb50b1553026a84',
     'suitcase_loafbrr_small': 'fafab57407551bc6590618e7404b61a957d37dde448d0940beece7b0cbb607da',
@@ -51,7 +52,7 @@ def inventory(root, relative, expected):
 
 
 def read_sdf(name):
-    path = MODELS / name / 'model.sdf'
+    path = SDF_DIR / f'{name}.sdf'
     model = ElementTree.parse(ROOT / path).find('model')
     link = model.find('link')
     if model.get('name') != name or link.get('name') != 'suitcase_link':

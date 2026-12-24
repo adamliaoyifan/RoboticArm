@@ -19,11 +19,10 @@ import sys
 import time
 
 REPO = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO / "src" / "luggage_gazebo"))
 sys.path.insert(0, str(REPO / "src" / "luggage_sim_runtime"))
 sys.path.insert(0, str(REPO / "scripts"))
 
-from luggage_gazebo.rehearsal_evidence import (  # noqa: E402
+from luggage_sim_runtime.rehearsal_evidence import (  # noqa: E402
     RUN_BUDGET_BYTES, TOTAL_BUDGET_BYTES, budget_allows,
 )
 from luggage_sim_runtime.startup_probe import (  # noqa: E402

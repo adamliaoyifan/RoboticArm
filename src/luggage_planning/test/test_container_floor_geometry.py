@@ -12,8 +12,8 @@ from luggage_planning.geometry.container_floor_geometry import analyze_floor_sur
 class TestContainerFloorGeometry(unittest.TestCase):
     def test_real_container_has_slab_top_near_053(self):
         mesh = os.path.normpath(os.path.join(
-            PKG_ROOT, "..", "luggage_gazebo", "models",
-            "airport_container_real", "meshes", "container_collision.stl"))
+            PKG_ROOT, "..", "luggage_description", "meshes",
+            "airport_container_real", "container_collision.stl"))
         result = analyze_floor_surfaces(mesh)
         floor = result["floor_candidate"]
         self.assertIsNotNone(floor)

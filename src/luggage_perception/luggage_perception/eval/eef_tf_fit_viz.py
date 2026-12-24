@@ -70,13 +70,6 @@ def _pkg_share(package):
         return src
 
 
-def _first_existing(paths):
-    for path in paths:
-        if path and os.path.isfile(path):
-            return path
-    return None
-
-
 def read_binary_stl(path, max_faces=0):
     """Return (vertices, faces) from a binary STL. Faces are (N, 3) indices."""
     with open(path, "rb") as handle:
@@ -342,16 +335,8 @@ def load_visuals(poses, arm_max_faces=1400):
             "vertices": pts, "faces": faces, "color": color,
         })
 
-    desc_share = os.path.join(
-        _ws_root(), "install", "luggage_description", "share",
-        "luggage_description", "meshes", "suction_panel")
-    try:
-        from ament_index_python.packages import get_package_share_directory
-        desc_share = os.path.join(
-            get_package_share_directory("luggage_description"),
-            "meshes", "suction_panel")
-    except Exception:
-        pass
+    meshes = os.path.join(_pkg_share("luggage_description"), "meshes")
+    desc_share = os.path.join(meshes, "suction_panel")
     T_panel = poses.get(PANEL_FRAME)
     vis = T_xyz_rpy(SP_VISUAL_XYZ, (0.0, 0.0, 0.0))
     if T_panel is not None:
@@ -369,16 +354,8 @@ def load_visuals(poses, arm_max_faces=1400):
             })
 
     T_adp = poses.get(MOUNTER_FRAME)
-    adp_path = _first_existing([
-        os.path.join(_pkg_share("luggage_gazebo"), "models", "arm_realsense",
-                     "arm_realsense_v1.3.stl"),
-        os.path.join(_ws_root(), "src", "luggage_gazebo", "models",
-                     "arm_realsense", "arm_realsense_v1.3.stl"),
-        os.path.join(_ws_root(), "install", "luggage_description", "share",
-                     "luggage_description", "meshes", "arm_realsense",
-                     "arm_realsense_v1.3.stl"),
-    ])
-    if T_adp is not None and adp_path:
+    adp_path = os.path.join(meshes, "arm_realsense", "arm_realsense_v1.3.stl")
+    if T_adp is not None and os.path.isfile(adp_path):
         verts, faces = read_binary_stl(adp_path)
         pts, faces = transform_mesh(T_adp, verts, faces, scale=0.001)
         items.append({

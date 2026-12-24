@@ -20,20 +20,15 @@ ONLINE_GEOMETRY_NODES = (
     "src/luggage_perception/scripts/cargo_volume_mapper_node.py",
     "src/luggage_planning/scripts/waypoint_generator_node.py",
     "src/luggage_packing/scripts/placement_planner_node.py",
-)
-
-# Sim attach backend: privileged box pose/size is expected here, not in
-# the height estimator. Classified separately; does not fail PF-A1 height.
-SIM_BACKEND_NODES = (
     "src/luggage_planning/scripts/vacuum_controller_node.py",
 )
 
+SIM_BACKEND_NODES = (
+    "src/luggage_newton/luggage_newton/pickup.py",
+)
+
 EVAL_PROVIDERS = (
-    "src/luggage_gazebo/scripts/pickup_box_spawner_node.py",
     "scripts/platform_free_height_gate4_eval.py",
-    "src/luggage_gazebo/scripts/pack_eval_driver.py",
-    "src/luggage_gazebo/scripts/place_smoke_driver.py",
-    "src/luggage_gazebo/scripts/pick_retreat_eval_driver.py",
     "src/luggage_perception/luggage_perception/eval/gate4_scoring.py",
     "src/luggage_perception/luggage_perception/eval/detection_gate_sampling.py",
     "src/luggage_perception/luggage_perception/eval/detection_accuracy.py",
@@ -111,8 +106,8 @@ def audit_tree(root):
             "getcurrentbox_lines": gc_lines,
         })
 
-    vacuum_text = _read(root, SIM_BACKEND_NODES[0])
-    vacuum_gc = _online_getcurrentbox_lines(vacuum_text)
+    pickup_text = _read(root, SIM_BACKEND_NODES[0])
+    pickup_gc = _online_getcurrentbox_lines(pickup_text)
 
     eval_hits = []
     for rel in EVAL_PROVIDERS:
@@ -124,18 +119,18 @@ def audit_tree(root):
             "getcurrentbox_lines": _online_getcurrentbox_lines(text),
         })
 
-    inventory = _inventory_table(vacuum_gc)
+    inventory = _inventory_table()
 
     height_pass = not blockers
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "scope": "direct GetCurrentBox imports/references only; not runtime data-flow certification",
         "height_geometry_pass": height_pass,
         "blockers": blockers,
         "online_geometry_nodes": findings,
         "sim_backend": {
             "file": SIM_BACKEND_NODES[0],
-            "getcurrentbox_lines": vacuum_gc,
+            "getcurrentbox_lines": pickup_gc,
             "class": CLASS_SIM_BACKEND,
             "hardware_provider": (
                 "hardware DO0/DO1 + DI0; no simulated pose/size/mass provider"),
@@ -145,13 +140,13 @@ def audit_tree(root):
     }
 
 
-def _inventory_table(vacuum_gc_lines):
+def _inventory_table():
     """Source-to-consumer table required by PF-A1."""
     return [
         {
             "input": "/luggage/preprocessed/camera/color+depth images",
             "class": CLASS_SENSOR,
-            "sim_provider": "Gazebo rgbd_camera via ros_gz_bridge + preprocessor",
+            "sim_provider": "simulated RGB-D camera + preprocessor",
             "hardware_provider": "D435 (or equivalent) driver + preprocessor",
             "consumers": "semantic_segmenter, semantic_point_filter, luggage_detector",
             "feeds_online_geometry": True,
@@ -160,7 +155,7 @@ def _inventory_table(vacuum_gc_lines):
         {
             "input": "/joint_states",
             "class": CLASS_SENSOR,
-            "sim_provider": "gz_ros2_control / observe_pose_hold",
+            "sim_provider": "ros2_control joint state broadcaster",
             "hardware_provider": "elfin hardware joint state",
             "consumers": "sensor_preprocessor motion gate",
             "feeds_online_geometry": False,
@@ -191,7 +186,7 @@ def _inventory_table(vacuum_gc_lines):
         {
             "input": "platform_z node parameter",
             "class": CLASS_CONFIG,
-            "sim_provider": "omitted in sim_world.launch (support_mode=auto)",
+            "sim_provider": "automatic support detection",
             "hardware_provider": "optional measured prior; configured mode only",
             "consumers": "PlatformFreeDetector compose_box_geometry",
             "feeds_online_geometry": False,
@@ -200,7 +195,7 @@ def _inventory_table(vacuum_gc_lines):
         {
             "input": "/luggage/current_box id+generation",
             "class": CLASS_TASK,
-            "sim_provider": "pickup_box_spawner_node",
+            "sim_provider": "PickupServices",
             "hardware_provider": (
                 "omit topic (generation=0) or orchestrator JSON without pose"),
             "consumers": "detector, semantic_segmenter, semantic_point_filter",
@@ -208,47 +203,32 @@ def _inventory_table(vacuum_gc_lines):
             "privileged": False,
         },
         {
-            "input": "GetCurrentBox physical pose/size/mass",
+            "input": "GetCurrentBox physical pose, size and mass",
             "class": CLASS_PRIVILEGED,
-            "sim_provider": "pickup_box_spawner_node service, simulation physics only",
-            "hardware_provider": "none (must not be required)",
-            "consumers": (
-                "vacuum_controller VacuumGate/SimVacuumBackend only; "
-                "MoveIt attachment uses measured geometry"),
+            "sim_provider": "PickupServices.get",
+            "hardware_provider": "none",
+            "consumers": "physics and offline evaluation",
             "feeds_online_geometry": False,
             "privileged": True,
-            "severity": "hardware_attach_followup",
-            "getcurrentbox_lines": vacuum_gc_lines,
         },
         {
-            "input": "GetCurrentBox / spawned model pose",
+            "input": "/luggage/perception/size_eval/spawned",
             "class": CLASS_EVAL,
-            "sim_provider": "pickup_box_spawner_node service + gz spawn",
-            "hardware_provider": "n/a (eval-only)",
-            "consumers": "gate4_eval, pack/place/pick_retreat eval drivers",
+            "sim_provider": "PickupServices.apply with eval_surface",
+            "hardware_provider": "none",
+            "consumers": "declared-size evaluation fixture",
             "feeds_online_geometry": False,
             "privileged": True,
-            "getcurrentbox_in_vacuum": vacuum_gc_lines,
         },
         {
             "input": "box catalog sizes",
             "class": CLASS_CONFIG,
             "sim_provider": "box catalog YAML",
             "hardware_provider": "same catalog as deployment prior",
-            "consumers": "pickup_box_spawner_node spawn only",
+            "consumers": "offline workload generation",
             "feeds_online_geometry": False,
             "privileged": False,
             "note": "catalog WDH must not enter DetectLuggage or ComputePlacement",
-        },
-        {
-            "input": "Gazebo /world/*/set_pose",
-            "class": CLASS_SIM_BACKEND,
-            "sim_provider": "ros_gz_interfaces SetEntityPose",
-            "hardware_provider": "none; hardware uses IO confirmation",
-            "consumers": "vacuum_controller SimVacuumBackend",
-            "feeds_online_geometry": False,
-            "privileged": True,
-            "severity": "sim_physics_follow",
         },
     ]
 

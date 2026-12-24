@@ -4,12 +4,7 @@ install (review round 4, 2026-10-29): writer process -> FULL -> DELTA
 field verification and the v1-rejection -> forced-FULL recovery in
 the SAME run. Raw evidence is kept under the output dir.
 
-Environment: run with the worktree's message library first on
-LD_LIBRARY_PATH (the V2 srv typesupport postdates the shared
-workspace install):
-
-  LD_LIBRARY_PATH=<repo>/install/luggage_msgs/lib:$LD_LIBRARY_PATH \
-  pytest src/luggage_perception/test/test_summary_wire_handover_chain.py
+Run inside the installed ROS overlay for the build under test.
 """
 
 import importlib.util
@@ -18,12 +13,12 @@ import os
 import random
 import sys
 
+from ament_index_python.packages import get_package_prefix
+
 _HERE = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.dirname(os.path.abspath(__file__)))))
 _REPO = os.path.normpath(_HERE)
-for _rel in ('install/luggage_msgs/local/lib/python3.10/dist-packages',
-             'src/luggage_description',
-             'src/luggage_perception'):
+for _rel in ('src/luggage_description', 'src/luggage_perception'):
     _path = os.path.join(_REPO, _rel)
     if _path not in sys.path:
         sys.path.insert(0, _path)
@@ -44,7 +39,7 @@ def test_handover_single_real_chain_fixed_install(tmp_path):
     head, the named v1 rejection, the forced-FULL anchored recovery,
     the typed comparison again after recovery, and head identity ==
     writer's latest on-disk manifest."""
-    install = os.path.join(_REPO, 'install')
+    install = os.path.dirname(get_package_prefix('luggage_perception'))
     out = str(tmp_path / 'handover_chain')
     verdict = CHAIN.run_chain(
         install, out, source_repo=_REPO,

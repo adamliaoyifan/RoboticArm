@@ -241,15 +241,12 @@ def _resource_path() -> str:
     libsdformat rewrites URDF ``package://<pkg>/...`` mesh URIs into
     ``model://<pkg>/...`` during URDF->SDF conversion, so each package's
     ``install/<pkg>/share`` directory must be on the resource path for both
-    the arm meshes (elfin_description, luggage_gazebo) and the scene models.
-    Pre-scaled suitcase models live under luggage_gazebo/models.
+    the arm meshes and the scene models.
     """
     entries = []
     for pkg in ("elfin_description", "luggage_gazebo", "luggage_description"):
         entries.append(os.path.join(get_package_prefix(pkg), "share"))
-    entries.append(
-        os.path.join(get_package_share_directory("luggage_gazebo"), "models")
-    )
+    entries.append(os.path.join(get_package_share_directory("luggage_description"), "models"))
     return ":".join(entries)
 
 
@@ -352,7 +349,6 @@ def _create_node(model_name: str, sdf_path: str, spawn: dict, *, sdf_xml=None):
 def _scene_model_actions(scene_tf_config: str, *, container_in_world=False):
     """Spawn pedestal / pickup platform / container from scene_tf.yaml."""
     config = load_scene_tf_config(scene_tf_config)
-    gz_share = get_package_share_directory("luggage_gazebo")
     spawns = []
     if pedestal_enabled(config):
         spawns.append(("robot_pedestal", gazebo_pedestal_spawn_pose(config)))
@@ -362,7 +358,7 @@ def _scene_model_actions(scene_tf_config: str, *, container_in_world=False):
         spawns.append((gazebo_container_model(config), gazebo_container_spawn_pose(config)))
     actions = []
     for model, spawn in spawns:
-        sdf_path = os.path.join(gz_share, "models", model, "model.sdf")
+        sdf_path = os.path.join(get_package_share_directory("luggage_description"), "models", model, "model.sdf")
         sdf_xml = None
         if model in ("pickup_platform", "robot_pedestal"):
             fixture = (pickup_platform_config(config) if model == "pickup_platform"

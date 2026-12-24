@@ -8,10 +8,7 @@ import pytest
 from luggage_planning.attachment.vacuum_backend import (
     HardwareVacuumBackend,
     VacuumSamples,
-    SimVacuumBackend,
     StubVacuumBackend,
-    relative_offset,
-    compose_pose,
 )
 from luggage_planning.attachment.vacuum_gate import (
     VACUUM_NOT_IN_CONTACT,
@@ -83,158 +80,6 @@ class TestVacuumGate(unittest.TestCase):
         self.assertEqual(result.reason, VACUUM_RETENTION_MARGIN)
 
 
-class FakeGzClient(object):
-    def __init__(self):
-        self.poses = []
-
-    def set_model_pose(self, model, xyz, quat):
-        self.poses.append((model, tuple(xyz), tuple(quat)))
-        return True, ""
-
-
-class FakeScene(object):
-    def __init__(self, fail_attach=False, fail_detach=False):
-        self.attached = None
-        self.detached = None
-        self.fail_attach = fail_attach
-        self.fail_detach = fail_detach
-
-    def attach_pickup_box(self, model, xyz, quat, size, link):
-        if self.fail_attach:
-            return False, "scene down"
-        self.attached = (model, tuple(xyz), tuple(quat), tuple(size), link)
-        return True, "ok"
-
-    def detach_and_remove(self, model):
-        if self.fail_detach:
-            return False, "scene down"
-        self.detached = model
-        return True, "ok"
-
-
-class TestSimBackend(unittest.TestCase):
-
-    def _context(self):
-        # GT fields feed the kinematic follow offset; scene_box_size is the
-        # perception-measured MoveIt geometry (privilege boundary).
-        return {
-            "model_name": "pickup_box_0001",
-            "panel_xyz": PANEL_XYZ, "panel_quat": PANEL_QUAT,
-            "box_xyz": BOX_XYZ, "box_quat": BOX_QUAT,
-            "box_size": BOX_SIZE,
-            "scene_box_size": [0.66, 0.41, 0.27],
-        }
-
-    def test_attach_uses_measured_scene_geometry(self):
-        gz, scene = FakeGzClient(), FakeScene()
-        backend = SimVacuumBackend(gz, scene)
-        ok, message = backend.attach(self._context())
-        self.assertTrue(ok)
-        self.assertEqual(message, "attached pickup_box_0001 (follow 30.0 Hz)")
-        # The MoveIt box is the MEASURED size, not the GT spawn size.
-        self.assertEqual(scene.attached[3], (0.66, 0.41, 0.27))
-
-    def test_attach_without_measured_geometry_fails(self):
-        gz, scene = FakeGzClient(), FakeScene()
-        backend = SimVacuumBackend(gz, scene)
-        context = self._context()
-        del context["scene_box_size"]
-        ok, message = backend.attach(context)
-        self.assertFalse(ok)
-        self.assertIn("VACUUM_BACKEND_ERROR", message)
-        self.assertFalse(backend.is_attached())
-        self.assertIsNone(scene.attached)
-
-    def test_attach_detach_roundtrip(self):
-        gz, scene = FakeGzClient(), FakeScene()
-        backend = SimVacuumBackend(gz, scene)
-        ok, _ = backend.attach(self._context())
-        self.assertTrue(ok)
-        self.assertTrue(backend.is_attached())
-        self.assertEqual(scene.attached[0], "pickup_box_0001")
-
-        ok, _ = backend.detach({})
-        self.assertTrue(ok)
-        self.assertFalse(backend.is_attached())
-        self.assertEqual(scene.detached, "pickup_box_0001")
-
-    def test_follow_moves_box_with_panel(self):
-        gz, scene = FakeGzClient(), FakeScene()
-        backend = SimVacuumBackend(gz, scene)
-        backend.attach(self._context())
-        # Panel lifts 0.35 m: the box must move by the same world offset.
-        ok, msg = backend.follow_step(
-            (PANEL_XYZ[0], PANEL_XYZ[1], PANEL_XYZ[2] + 0.35), PANEL_QUAT)
-        self.assertTrue(ok, msg)
-        model, xyz, _ = gz.poses[-1]
-        self.assertEqual(model, "pickup_box_0001")
-        self.assertAlmostEqual(xyz[2], BOX_XYZ[2] + 0.35, places=6)
-        self.assertAlmostEqual(xyz[0], BOX_XYZ[0], places=6)
-
-    def test_follow_without_attach_is_noop(self):
-        gz, scene = FakeGzClient(), FakeScene()
-        backend = SimVacuumBackend(gz, scene)
-        backend.follow_step(PANEL_XYZ, PANEL_QUAT)
-        self.assertEqual(gz.poses, [])
-
-    def test_rigid_physics_attachment_never_teleports_the_loaded_box(self):
-        gz, scene = FakeGzClient(), FakeScene()
-        backend = SimVacuumBackend(gz, scene, rigid_physics_attachment=True)
-        ok, message = backend.attach(self._context())
-        self.assertTrue(ok, message)
-        ok, message = backend.follow_step((0., 0., 2.), PANEL_QUAT)
-        self.assertTrue(ok, message)
-        self.assertEqual(gz.poses, [])
-
-    def test_scene_failure_aborts_attach(self):
-        gz, scene = FakeGzClient(), FakeScene(fail_attach=True)
-        backend = SimVacuumBackend(gz, scene)
-        ok, message = backend.attach(self._context())
-        self.assertFalse(ok)
-        self.assertIn("VACUUM_BACKEND_ERROR", message)
-        self.assertFalse(backend.is_attached())
-
-    def test_detach_unlocks_follow_before_scene(self):
-        gz, scene = FakeGzClient(), FakeScene()
-        backend = SimVacuumBackend(gz, scene)
-        self.assertTrue(backend.attach(self._context())[0])
-        seen = []
-
-        def observing_detach(model):
-            seen.append(backend.is_attached())
-            n_before = len(gz.poses)
-            ok, _ = backend.follow_step(
-                (PANEL_XYZ[0] + 1.0, PANEL_XYZ[1], PANEL_XYZ[2]), PANEL_QUAT)
-            seen.append((ok, len(gz.poses) - n_before))
-            return FakeScene.detach_and_remove(scene, model)
-
-        scene.detach_and_remove = observing_detach
-        ok, _ = backend.detach({})
-        self.assertTrue(ok)
-        self.assertFalse(backend.is_attached())
-        self.assertEqual(seen[0], False)
-        self.assertEqual(seen[1], (True, 0))
-
-    def test_detach_scene_failure_still_unlocks_follow(self):
-        gz, scene = FakeGzClient(), FakeScene(fail_detach=True)
-        backend = SimVacuumBackend(gz, scene)
-        self.assertTrue(backend.attach(self._context())[0])
-        n_before = len(gz.poses)
-        ok, message = backend.detach({})
-        self.assertFalse(ok)
-        self.assertIn("VACUUM_BACKEND_ERROR", message)
-        self.assertFalse(backend.is_attached())
-        backend.follow_step(
-            (PANEL_XYZ[0] + 1.0, PANEL_XYZ[1], PANEL_XYZ[2]), PANEL_QUAT)
-        self.assertEqual(len(gz.poses), n_before)
-
-    def test_offset_roundtrip_identity(self):
-        offset = relative_offset(PANEL_XYZ, PANEL_QUAT, BOX_XYZ, BOX_QUAT)
-        xyz, quat = compose_pose(PANEL_XYZ, PANEL_QUAT, offset[0], offset[1])
-        for got, want in zip(xyz, BOX_XYZ):
-            self.assertAlmostEqual(got, want, places=6)
-
-
 class TestStubBackend(unittest.TestCase):
 
     def test_state_only(self):
@@ -242,7 +87,7 @@ class TestStubBackend(unittest.TestCase):
         self.assertFalse(backend.is_attached())
         backend.attach({})
         self.assertTrue(backend.is_attached())
-        ok, _ = backend.follow_step(PANEL_XYZ, PANEL_QUAT)
+        ok, _ = backend.supervise()
         self.assertTrue(ok)
         backend.detach({})
         self.assertFalse(backend.is_attached())
@@ -580,25 +425,3 @@ class TestPlanningSceneMessages(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def test_sim_detach_physically_releases_same_generation_after_unlock_and_scene():
-    backend=SimVacuumBackend(FakeGzClient(),FakeScene())
-    assert backend.attach(TestSimBackend()._context())[0]
-    backend._physical_relation={'generation':9}
-    calls=[]
-    def release(model,generation):
-        assert not backend.is_attached() and backend._scene.detached==model
-        calls.append((model,generation));return True,'dynamic'
-    backend._physical_release_provider=release
-    assert backend.detach({})[0]
-    assert backend.detach({})[0] and calls==[('pickup_box_0001',9)]
-
-
-def test_failed_physical_handover_cannot_be_approved_by_duplicate_detach():
-    backend=SimVacuumBackend(FakeGzClient(),FakeScene(),
-        physical_release_provider=lambda *a:(False,'ambiguous create'))
-    assert backend.attach(TestSimBackend()._context())[0]
-    backend._physical_relation={'generation':9}
-    assert not backend.detach({})[0]
-    assert not backend.detach({})[0]

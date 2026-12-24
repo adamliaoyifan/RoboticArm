@@ -7,8 +7,28 @@ integrates views after setup, so every named setup box remains in the ledger.
 
 import hashlib
 import json
+from dataclasses import fields
 
 import numpy as np
+
+
+def _snapshot_provenance(snapshot, schema):
+    provenance = (
+        snapshot.acquisition_stamp_ns,
+        snapshot.map_source,
+        snapshot.cargo_observed,
+        snapshot.change_token,
+        snapshot.pending_details,
+        snapshot.last_settle,
+        snapshot.ledger_details,
+    )
+    initialization = ("initialization_id", "declared_by", "initialization_stamp_ns")
+    snapshot_fields = {f.name for f in fields(snapshot)}
+    if snapshot_fields.isdisjoint(initialization):
+        return provenance
+    assert snapshot_fields.issuperset(initialization), "INCOMPLETE_INITIALIZATION_PROVENANCE"
+    assert schema == 2, "UNSUPPORTED_INDEX_SCHEMA"
+    return provenance + tuple(getattr(snapshot, name) for name in initialization)
 
 
 def primary_voxel_digest(mapper, store, geometry, schema):
@@ -102,19 +122,6 @@ def primary_voxel_digest(mapper, store, geometry, schema):
     )
     root.update(compact_json(bindings))
     root.update(compact_json(sorted(geometry)))
-    snapshot = store.snapshot()
-    root.update(
-        compact_json(
-            (
-                snapshot.acquisition_stamp_ns,
-                snapshot.map_source,
-                snapshot.cargo_observed,
-                snapshot.change_token,
-                snapshot.pending_details,
-                snapshot.last_settle,
-                snapshot.ledger_details,
-            ),
-            sort_keys=True,
-        )
-    )
+    provenance = _snapshot_provenance(store.snapshot(), schema)
+    root.update(compact_json(provenance, sort_keys=True))
     return root.hexdigest()

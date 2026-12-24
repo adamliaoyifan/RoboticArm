@@ -10,6 +10,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
+from luggage_perception.depth_deprojection import depth_to_camera_xyz
 from luggage_perception.cargo_view_integration import (
     integrate_view_with_report,
     planning_snapshot_from_surface,
@@ -104,7 +105,6 @@ class TestSavedAimViewReplay(object):
             self.surface_aim = json.load(fh)
 
     def test_deproject_masked_depth_to_a_box_sized_cloud(self):
-        from luggage_gazebo.eval_metrics import depth_to_camera_xyz
         depth_m = self.depth.astype(np.float64) / 1000.0
         cloud = depth_to_camera_xyz(
             depth_m, self.fx, self.fy, self.cx, self.cy,
@@ -138,7 +138,6 @@ class TestSavedAimViewReplay(object):
         the pre-aim revision-1 snapshot state (30 free cells came FROM this
         view; here we feed the pre-aim map and check the view integrates
         without touching unknown cells outside its testimony)."""
-        from luggage_gazebo.eval_metrics import depth_to_camera_xyz
         pre = dict(self.surface_aim)
         pre["map_revision"] = 1
         # rewind the free row to unknown (it was created by this view)

@@ -11,7 +11,7 @@ class ConfiguredModels(unittest.TestCase):
     def test_size_and_height_follow_config_with_material_and_source_unchanged(self):
         repo=Path(__file__).resolve().parents[3]
         for name,key in [('robot_pedestal','pedestal'),('pickup_platform','pickup_platform')]:
-            path=repo/f'src/luggage_gazebo/models/{name}/model.sdf';before=path.read_bytes()
+            path=repo/f'src/luggage_description/models/{name}/model.sdf';before=path.read_bytes()
             for size in ((.74,.5,.86),(.8,.9,.7)):
                 scene={key:dict(size=size)}
                 model=configured_model(path,scene,name)
@@ -29,7 +29,7 @@ class ConfiguredModels(unittest.TestCase):
 
     def test_invalid_config_does_not_fall_back_to_source_geometry(self):
         repo=Path(__file__).resolve().parents[3]
-        path=repo/'src/luggage_gazebo/models/robot_pedestal/model.sdf'
+        path=repo/'src/luggage_description/models/robot_pedestal/model.sdf'
         for size in [(0,.5,.86),(.74,float('nan'),.86),(.74,.5)]:
             with self.assertRaises(ValueError):configured_model(path,{'pedestal':{'size':size}},'robot_pedestal')
 

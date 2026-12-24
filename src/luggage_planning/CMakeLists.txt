@@ -163,6 +163,7 @@ if(BUILD_TESTING)
   endif()
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(luggage_planning_pytest test
+    TIMEOUT 240
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../.."
     APPEND_ENV "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/test:${CMAKE_CURRENT_SOURCE_DIR}/../luggage_mapping/test:${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/production"
   )

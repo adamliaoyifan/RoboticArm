@@ -27,14 +27,7 @@ def source_mesh(repo, uri):
     if not uri.startswith('package://'):
         raise ValueError(f'only source package meshes supported: {uri}')
     package, relative = uri[len('package://'):].split('/', 1)
-    if package == 'luggage_description' and relative.startswith('meshes/'):
-        rest = relative[len('meshes/'):]
-        if rest.startswith('suction_panel/'):
-            path = repo/'src/luggage_gazebo/models/suction_panel/collision'/rest.split('/', 1)[1]
-        else:
-            path = repo/'src/luggage_gazebo/models'/rest
-    else:
-        path = repo/'src'/package/relative
+    path = repo/'src'/package/relative
     if not path.is_file():
         raise FileNotFoundError(path)
     return path

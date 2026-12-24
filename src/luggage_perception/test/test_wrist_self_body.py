@@ -71,10 +71,9 @@ class TestPanelMaskFromCad(unittest.TestCase):
         mesh = os.path.join(
             os.path.dirname(os.path.dirname(os.path.dirname(
                 os.path.abspath(__file__)))),
-            "luggage_gazebo", "models", "suction_panel", "collision",
+            "luggage_description", "meshes", "suction_panel",
             "p04.stl")
-        if not os.path.isfile(mesh):
-            self.skipTest("p04.stl not in workspace")
+        self.assertTrue(os.path.isfile(mesh), mesh)
         t_opt = optical_from_panel_matrix(
             adapter_xyz=(0.0168, -0.0156, 0.0702),
             adapter_rpy=(1.57707939, -0.00003948, -3.13530959),

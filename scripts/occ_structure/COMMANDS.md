@@ -1,6 +1,29 @@
 # OCC structure oracle commands
 
-Run from the implementation worktree. Do not point `PYTHONPATH` at the main workspace or another install.
+## Current regression
+
+`test_occ_structure_oracle.py` unpacks the committed `occ-structure-5feb1513.tar.xz`
+fixture in a temporary directory. Its manifest pins the 283 source blobs used
+to regenerate 30 groups and 647 steps from the pre-retirement commit
+`5feb1513faf71e2be573cebf44943ffdd178c0a5`. The original November recording
+was unavailable. The generated reference includes the initialization metadata
+and snapshot identities in use at this commit.
+
+The M8 input uses `make_cloud` from `test_fusion_vectorization_oracle.py` with
+500 cloud points at seed 42 and 200 ray points at seed 99. Yaw is 0.3 radians.
+The scalar and vectorized grids differ at indices 0, 11866 and 19573.
+Set `OCC_YAW_EVIDENCE` to replay an external input against the same expected
+grid bytes. Run the regression from the repository root.
+
+```bash
+source scripts/setup/env.sh
+/usr/bin/python3 -m pytest -q src/luggage_perception/test/test_occ_structure_oracle.py
+```
+
+## November 2026 archival workflow
+
+Run from the historical implementation checkout with its original evidence.
+Keep other checkouts and installs off `PYTHONPATH`.
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 \

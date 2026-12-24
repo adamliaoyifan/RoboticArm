@@ -100,7 +100,7 @@ class SceneVizNode(Node):
         super().__init__("scene_viz")
         self.declare_parameter("scene_tf_config", "")
         self.declare_parameter("world_frame", "world")
-        self.declare_parameter("container_mesh_package", "luggage_gazebo")
+        self.declare_parameter("container_mesh_package", "luggage_description")
         self.declare_parameter("republish_period_sec", 2.0)
 
         path = str(self.get_parameter("scene_tf_config").value)
@@ -167,7 +167,7 @@ class SceneVizNode(Node):
         marker.scale.x = marker.scale.y = marker.scale.z = 1.0
         marker.color = ColorRGBA(r=0.35, g=0.45, b=0.55, a=0.45)
         marker.mesh_resource = (
-            "package://%s/models/%s/meshes/container_visual.stl"
+            "package://%s/meshes/%s/container_visual.stl"
             % (self._mesh_pkg, model))
         marker.mesh_use_embedded_materials = False
         return [marker]

@@ -19,10 +19,10 @@ import time
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src" / "luggage_gazebo"))
+sys.path.insert(0, str(ROOT / "src" / "luggage_sim_runtime"))
 
 try:
-    from luggage_gazebo.rehearsal_evidence import (  # noqa: E402
+    from luggage_sim_runtime.rehearsal_evidence import (  # noqa: E402
         median_degradation, throughput_degradation, topic_counts_match,
     )
 except Exception:  # pragma: no cover - bag replay requires the built package
@@ -105,7 +105,7 @@ def main(argv=None):
     if not args.bag:
         raise SystemExit("--bag or --trajectory required")
     if median_degradation is None:
-        raise SystemExit("bag replay requires luggage_gazebo rehearsal_evidence")
+        raise SystemExit("bag replay requires luggage_sim_runtime rehearsal_evidence")
     if args.domain == 7:
         raise SystemExit("refusing to evaluate a replay on domain 7")
     if args.repeats < 3:

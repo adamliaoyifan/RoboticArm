@@ -9,7 +9,7 @@ from luggage_description.scene_tf_config_utils import pickup_platform_top_in_wor
 from luggage_gazebo.platform_model import platform_sdf
 
 
-TEMPLATE = Path(__file__).parents[1] / "models/pickup_platform/model.sdf"
+TEMPLATE = Path(__file__).parents[2] / "luggage_description/models/pickup_platform/model.sdf"
 
 
 @pytest.mark.parametrize("size", [(1., 1., .86), (.8, 1.2, .66)])
@@ -45,7 +45,7 @@ def test_launch_sends_configured_geometry_to_create(monkeypatch):
     config["pickup_platform"]["size"] = [1., 1., .86]
     config["pedestal"]["size"] = [.62, .48, .93]
     monkeypatch.setattr(launch, "load_scene_tf_config", lambda _: config)
-    monkeypatch.setattr(launch, "get_package_share_directory", lambda _: str(package))
+    monkeypatch.setattr(launch, "get_package_share_directory", lambda name: str(package.parent / name))
     monkeypatch.setattr(launch, "Node", lambda **kwargs: kwargs)
     actions = launch._scene_model_actions("scene.yaml")
     platform = next(action for action in actions

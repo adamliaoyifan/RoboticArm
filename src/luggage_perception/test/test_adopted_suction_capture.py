@@ -43,9 +43,12 @@ def adopted(case_archive):
     spec.loader.exec_module(detector)
     capture = SuctionInputCapture(case_archive.directory/'inputs')
     warnings = []
-    node = SimpleNamespace(_suction_input_capture=capture, _warn_throttled=warnings.append,
-        _stamp_age_sec=lambda stamp:0., _cloud_max_age=1., _use_semantic=False,
-        _acquisition_unsettled=lambda stamp:False)
+    node = detector.LuggageDetector.__new__(detector.LuggageDetector)
+    node._suction_input_capture = capture
+    node._warn_throttled = warnings.append
+    node._stamp_age_sec = lambda stamp: 0.
+    node._cloud_max_age = 1.
+    node._acquisition_unsettled = lambda stamp: False
     current = SimpleNamespace(context=None)
     store = FrozenSuctionObservations(max_records=8, max_bytes=8*1024**2,
                                     lifetime_s=10., clock=lambda:0.)
@@ -85,6 +88,8 @@ def test_read_checks_preserve_slots_for_exact_adopted_acquisitions(adopted):
     f = adopted
     request, context, depth, labels = f.stage(12_079_000_000)
     assert context.domain.box_id != context.domain.instance_id
+    f.node._use_semantic = f.node._box_epoch_seen = True
+    f.node._box_id, f.node._box_generation = context.domain.instance_id, context.domain.generation
     initial = f.retain(request)
     assert initial.retained
     binding = binding_from_message(initial.binding)
@@ -95,8 +100,9 @@ def test_read_checks_preserve_slots_for_exact_adopted_acquisitions(adopted):
         _, incidental, _, _ = f.stage(stamp)
         box = object()
         frame = SimpleNamespace(header=SimpleNamespace(stamp=SimpleNamespace(sec=12,nanosec=stamp%10**9)),
+            instance_id=incidental.domain.instance_id, generation=incidental.domain.generation,
             pca_valid=True,pca_reason='ok',pca_confidence=.9,box=box)
-        result, confidence = f.detector.LuggageDetector._frame_to_detect(f.node, frame)
+        result, confidence = f.node._frame_to_detect(frame)
         assert result is box and confidence == .9
         assert f.retain(check).retained
     assert f.store.lookup(binding) is quality

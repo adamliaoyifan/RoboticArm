@@ -1,24 +1,11 @@
 #!/usr/bin/env python3
-"""Vacuum controller node: the one VacuumCommand contract for sim + hardware.
+"""Measured vacuum commands for hardware and a state-only stub.
 
-Hardware uses /vacuum/command_v2 with the planning host's scene and
-arrival identity. The legacy command is available only off hardware.
-
-Backend selection
-  sim      -> kinematic follow in gz + PlanningScene attach
-  stub     -> state only
-  hardware -> box DO0/DO1 via the CPS executor; DI0 is sealed
-
-Publishes /vacuum/state (luggage_msgs/VacuumState, transient-local).
-Hardware attach does not use Gazebo current_box or VacuumGate; DI0 is
-the hold signal (measured ~6.3 s to rise).
+Only an explicit hardware backend owns DO0/DO1 and monitors DI0. Plan-only
+pickup uses the same scene and arrival checks with the stub.
 """
 
-from __future__ import division
-
 import json
-import math
-import os
 import threading
 import time
 
@@ -33,102 +20,18 @@ from std_msgs.msg import String
 from std_srvs.srv import SetBool
 
 from luggage_msgs.msg import VacuumIoV2, VacuumState
-from luggage_msgs.srv import GetCurrentBox, VacuumCommand, VacuumCommandV2
+from luggage_msgs.srv import VacuumCommand, VacuumCommandV2
 
-from luggage_planning.pick.current_box_payload import (
-    identity_from_current_box_payload,
-    measured_from_current_box_payload,
-)
+from luggage_planning.pick.current_box_payload import identity_from_current_box_payload
 from luggage_planning.attachment.vacuum_backend import (
     EMPTY,
     HardwareVacuumBackend,
     VacuumPhase,
     VacuumSamples,
-    SimVacuumBackend,
     StubVacuumBackend,
 )
-from luggage_planning.attachment.vacuum_gate import VacuumGate
 
 WORLD = "world"
-
-
-def _pose_to_lists(pose):
-    return ([pose.position.x, pose.position.y, pose.position.z],
-            [pose.orientation.x, pose.orientation.y,
-             pose.orientation.z, pose.orientation.w])
-
-
-class GzSetPoseClient(object):
-    """Adapts the bridged /world/<w>/set_pose service to the backend's
-    minimal gz_client interface."""
-
-    def __init__(self, node, group, world):
-        from ros_gz_interfaces.msg import Entity
-        from ros_gz_interfaces.srv import SetEntityPose
-        self._Entity = Entity
-        self._SetEntityPose = SetEntityPose
-        self._client = node.create_client(
-            SetEntityPose, "/world/%s/set_pose" % world,
-            callback_group=group)
-        self._ready = False
-        self._probed = False
-
-    def set_model_pose(self, model_name, xyz, quat, timeout_sec=0.05):
-        if not self._ready:
-            # First probe gets a real budget. A stack with no gz (the
-            # I-suite mock) must not block the 30 Hz follow timer for
-            # another 5 s every tick: that starves /vacuum/state
-            # republishing and the selector's vacuum freshness window
-            # then reads STALE on a perfectly healthy latch.
-            budget = 5.0 if not self._probed else 0.0
-            if not self._client.wait_for_service(timeout_sec=budget):
-                self._probed = True
-                return False, "set_pose service unavailable"
-            self._ready = True
-        elif not self._client.service_is_ready():
-            return False, "set_pose service unavailable"
-        event = threading.Event()
-        request = self._SetEntityPose.Request()
-        request.entity.name = model_name
-        request.entity.type = self._Entity.MODEL
-        request.pose.position.x = float(xyz[0])
-        request.pose.position.y = float(xyz[1])
-        request.pose.position.z = float(xyz[2])
-        request.pose.orientation.x = float(quat[0])
-        request.pose.orientation.y = float(quat[1])
-        request.pose.orientation.z = float(quat[2])
-        request.pose.orientation.w = float(quat[3])
-        future = self._client.call_async(request)
-        future.add_done_callback(lambda _f: event.set())
-        if not event.wait(float(timeout_sec)):
-            return False, "set_pose timeout"
-        response = future.result()
-        if response is None or not response.success:
-            return False, "set_pose rejected"
-        return True, ""
-
-
-class _CarryFilterClient(object):
-    """Ask the spawner to respawn the carried box with the p04 mask excluded."""
-
-    def __init__(self, node, group):
-        self._client = node.create_client(
-            SetBool, "/pickup_box_spawner/set_p04_carry_filter",
-            callback_group=group)
-
-    def __call__(self, enabled):
-        if not self._client.wait_for_service(timeout_sec=5.0):
-            return False, "set_p04_carry_filter unavailable"
-        event = threading.Event()
-        future = self._client.call_async(SetBool.Request(data=bool(enabled)))
-        future.add_done_callback(lambda _f: event.set())
-        if not event.wait(timeout=15.0):
-            return False, "set_p04_carry_filter timeout"
-        response = future.result()
-        if response is None or not response.success:
-            message = "" if response is None else response.message
-            return False, message or "set_p04_carry_filter rejected"
-        return True, response.message
 
 
 class ExecutorVacuumIo:
@@ -179,80 +82,43 @@ class VacuumControllerNode(Node):
         super().__init__("vacuum_controller")
         group = ReentrantCallbackGroup()
 
-        self.declare_parameter("backend", "sim")  # sim | stub | hardware
+        backend_name = self.declare_parameter("backend", "stub").value
+        if backend_name not in ("stub", "hardware"):
+            raise ValueError(f"Unsupported vacuum backend {backend_name!r}. Expected stub or hardware.")
+
         from luggage_planning.attachment.attachment_geometry_policy import load_attachment_geometry_policy
         geometry_path = self.declare_parameter('attachment_geometry_config', '').value
         self._geometry_policy = load_attachment_geometry_policy(geometry_path)
-        self.declare_parameter("world", "airport_loading")
         self.declare_parameter("panel_frame", "suction_contact_frame")
         self.declare_parameter("follow_rate_hz", 30.0)
-        self.declare_parameter("physical_release_on_detach", False)
-        self.declare_parameter('rigid_physics_attachment', False)
         self.declare_parameter("do0_service", "/elfin/vacuum/set_do0")
         self.declare_parameter("do1_service", "/elfin/vacuum/set_do1")
         self.declare_parameter("seal_timeout_sec", 8.0)
         self.declare_parameter("seal_poll_sec", 0.01)
         self.declare_parameter("release_timeout_sec", 1.0)
         self.declare_parameter("blowoff_hold_sec", 0.1)
-        # Gate parameters (defaults mirror the ROS 1 simulator).
-        self.declare_parameter("pressure_kpa", 70.0)
-        self.declare_parameter("effective_area_m2", 0.012)
-        self.declare_parameter("seal_efficiency", 0.80)
-        self.declare_parameter("friction_coefficient", 0.60)
-        self.declare_parameter("minimum_retention_margin", 2.0)
-        self.declare_parameter("max_suction_tilt_deg", 5.0)
-        self.declare_parameter("contact_margin", 0.05)
-        self.declare_parameter("contact_xy_margin", 0.05)
-        # Spawn AABB vs visible lid: attach often sits ~1 cm into the cube.
-        self.declare_parameter("contact_gap_min", -0.02)
 
         self._panel_frame = str(self.get_parameter("panel_frame").value)
-        self._gate = VacuumGate(
-            pressure_kpa=float(self.get_parameter("pressure_kpa").value),
-            effective_area_m2=float(
-                self.get_parameter("effective_area_m2").value),
-            seal_efficiency=float(
-                self.get_parameter("seal_efficiency").value),
-            friction_coefficient=float(
-                self.get_parameter("friction_coefficient").value),
-            minimum_retention_margin=float(
-                self.get_parameter("minimum_retention_margin").value),
-            max_suction_tilt_deg=float(
-                self.get_parameter("max_suction_tilt_deg").value),
-            contact_margin=float(
-                self.get_parameter("contact_margin").value),
-            contact_xy_margin=float(
-                self.get_parameter("contact_xy_margin").value),
-            contact_gap_min=float(
-                self.get_parameter("contact_gap_min").value))
-
         self._tf_buffer = tf2_ros.Buffer()
         # Humble TransformListener(spin_thread=True) add_node()s this node.
-        # A sidecar keeps /tf off the command/follow executor.
+        # A sidecar keeps /tf off the command executor.
         # use_global_arguments=False: launch -r __node:=... must not rename
         # this sidecar, or ros2 node list reports a duplicate name.
         self._tf_node = Node(
             "vacuum_controller_tf", use_global_arguments=False)
         self._tf_listener = tf2_ros.TransformListener(
             self._tf_buffer, self._tf_node, spin_thread=True)
-        self._follow_lock = threading.Lock()
-        self._follow_skipped = 0
 
-        backend_name = str(self.get_parameter("backend").value)
         self._scene_path = self.declare_parameter("scene_tf_config", "").value
         self._scene_revision = self.declare_parameter("frame_scene_revision", "").value
         self._hardware_pickup = self.declare_parameter("hardware_pickup", False).value or backend_name == "hardware"
         self._identity = ("", 0)
-        self._measured = None
         if not self._hardware_pickup:
             box_qos = QoSProfile(
                 depth=1, reliability=ReliabilityPolicy.RELIABLE,
                 durability=DurabilityPolicy.TRANSIENT_LOCAL)
             self.create_subscription(
                 String, "/luggage/current_box", self._on_current_box, box_qos,
-                callback_group=group)
-            self._get_box_cli = self.create_client(
-                GetCurrentBox, "/pickup_box_spawner/get_current_box",
                 callback_group=group)
 
         state_qos = QoSProfile(
@@ -263,9 +129,7 @@ class VacuumControllerNode(Node):
         self._diag_pub = self.create_publisher(
             String, "/vacuum/events_json", state_qos)
 
-        if backend_name == "stub":
-            self._backend = StubVacuumBackend()
-        elif backend_name == "hardware":
+        if backend_name == "hardware":
             self._transaction = threading.RLock()
             self._pending_mask = None
             self._physical_fault = ""
@@ -285,25 +149,10 @@ class VacuumControllerNode(Node):
                 blowoff_hold_sec=float(
                     self.get_parameter("blowoff_hold_sec").value))
         else:
-            from luggage_planning.motion.planning_scene_client import PlanningSceneClient
-            from luggage_planning.attachment.sim_physical_release import SimPhysicalReleaseClient
-            scene = PlanningSceneClient(self, callback_group=group)
-            gz_client = GzSetPoseClient(
-                self, group, str(self.get_parameter("world").value))
-            carry_filter = _CarryFilterClient(self, group)
-            self._backend = SimVacuumBackend(
-                gz_client, scene,
-                follow_rate_hz=float(
-                    self.get_parameter("follow_rate_hz").value),
-                carry_filter=carry_filter,
-                rigid_physics_attachment=self.get_parameter('rigid_physics_attachment').value,
-                physical_relation_provider=self._resolve_physical_attachment,
-                physical_release_provider=(SimPhysicalReleaseClient(self,group,self._follow_lock)
-                    if self.get_parameter("physical_release_on_detach").value else None))
+            self._backend = StubVacuumBackend()
 
         self._vacuum_on = False
         self._last_fail_reason = ""
-        self._last_gate = None
 
         if self.declare_parameter('enable_legacy_interfaces', False).value and not self._hardware_pickup:
             self.create_service(
@@ -317,8 +166,7 @@ class VacuumControllerNode(Node):
             from luggage_planning.attachment.observer_payload_mask import ObserverPayloadMaskBarrier
             self._observer_payload_mask = ObserverPayloadMaskBarrier(self, group, self._panel_frame)
             if backend_name == "hardware":
-                # The sim barrier assumes unloaded startup. Only initialize
-                # its NONE state after actual idle outputs and low DI0.
+                # Initialize NONE only after confirming idle outputs and low DI0.
                 self._observer_payload_mask.timer.cancel()
         # ST09 F21: identity heartbeat + peer readiness. Attachment effects
         # are admitted per request; refusal preserves backend state (a
@@ -334,9 +182,8 @@ class VacuumControllerNode(Node):
             self._frame_runtime = node_runtime_from_params(
                 self,
                 resolved_config={
-                    "backend": str(self.get_parameter("backend").value or ""),
-                    "panel_frame": str(
-                        self.get_parameter("panel_frame").value or ""),
+                    "backend": backend_name,
+                    "panel_frame": self._panel_frame,
                 },
                 modules=[(_sys.modules["__main__"], "module", "application")],
                 package_names=["luggage_planning"])
@@ -346,9 +193,9 @@ class VacuumControllerNode(Node):
             self._scene_revision = self._bound_scene()
             self._hardware_epoch = subscribe_epoch(self, self._scene_revision)
 
-        follow_period = 1.0 / max(1.0, float(
+        state_period = 1.0 / max(1.0, float(
             self.get_parameter("follow_rate_hz").value))
-        self.create_timer(follow_period, self._follow_tick,
+        self.create_timer(state_period, self._state_tick,
                           callback_group=group)
 
         self.get_logger().info(
@@ -359,85 +206,16 @@ class VacuumControllerNode(Node):
 
     def _on_current_box(self, msg):
         try:
-            data = json.loads(msg.data)
+            self._identity = identity_from_current_box_payload(json.loads(msg.data))
         except ValueError:
             return
-        self._identity = identity_from_current_box_payload(data)
-        self._measured = measured_from_current_box_payload(data)
-        if self._identity[0]:
-            if self._measured is not None:
-                self.get_logger().info(
-                    "current_box id=%s measured=%.3fx%.3fx%.3f gen=%d"
-                    % (self._identity[0], self._measured["width"],
-                       self._measured["depth"], self._measured["height"],
-                       self._identity[1]))
-            else:
-                self.get_logger().info(
-                    "current_box id=%s gen=%d (no measured geometry yet)"
-                    % (self._identity[0], self._identity[1]))
-        else:
-            self.get_logger().info("current_box cleared")
 
-    def _resolve_physical_attachment(self, model, generation, tool):
-        from luggage_planning.attachment.sim_physical_attachment import freeze_physical_relation
-        # This provider is installed only on the sim actuator backend. The
-        # response, scene attachment and prior continue to use measured data.
-        relation = freeze_physical_relation(
-            model, generation, tool,
-            read_identity=lambda: (str(self._identity[0]), int(self._identity[1])))
-        trace = os.environ.get('ELFIN_PHYSICAL_ATTACHMENT_TRACE', '').strip()
-        if trace:
-            with open(trace, 'a') as handle:
-                handle.write(json.dumps(dict(wall=time.time(), monotonic=time.monotonic(),
-                    tool_pose=tool, physical_relation=relation))+'\n')
-        return relation
-
-    def _pull_gt_box(self, timeout=5.0):
-        """Pull the GT spawn record for the CURRENT instance epoch.
-
-        Sim-physics context only (gate contact, retention mass, gz follow).
-        The MoveIt attach geometry comes from the topic's measured record.
-        Returns None unless the pulled generation matches the latched
-        identity, so a spawn swap between topic and pull cannot mix epochs.
-        """
-        if not self._get_box_cli.wait_for_service(timeout_sec=timeout):
-            return None
-        event = threading.Event()
-        future = self._get_box_cli.call_async(GetCurrentBox.Request())
-        future.add_done_callback(lambda _f: event.set())
-        if not event.wait(timeout):
-            return None
-        resp = future.result()
-        if resp is None or not resp.success:
-            return None
-        if int(resp.generation) != int(self._identity[1]):
-            return None
-        box = resp.box
-        position = box.pose.position
-        orientation = box.pose.orientation
-        return {
-            "model_name": str(resp.model_name or ""),
-            "mass_kg": float(resp.mass_kg or 0.0),
-            "size": [float(box.width), float(box.depth), float(box.height)],
-            "xyz": [float(position.x), float(position.y), float(position.z)],
-            "quat": [float(orientation.x), float(orientation.y),
-                     float(orientation.z), float(orientation.w)],
-            "generation": int(resp.generation),
-        }
-
-    def _panel_pose(self):
+    def _panel_transform(self, stamp):
         try:
-            stamp = rclpy.time.Time()
-            transform = self._tf_buffer.lookup_transform(
-                WORLD, self._panel_frame, stamp)
+            return self._tf_buffer.lookup_transform(WORLD, self._panel_frame, stamp)
         except (tf2_ros.LookupException, tf2_ros.ConnectivityException,
                 tf2_ros.ExtrapolationException):
             return None
-        t = transform.transform
-        return ([t.translation.x, t.translation.y, t.translation.z],
-                [t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w])
-
-    # ------------------------------------------------------------------
 
     def _bound_scene(self):
         from luggage_description.runtime_identity import scene_revision_from_path
@@ -450,7 +228,7 @@ class VacuumControllerNode(Node):
         else:
             revision = measured or self._scene_revision
             if not revision:
-                # Legacy simulation launches without an explicit scene.
+                # Standalone stub without an explicit scene.
                 from luggage_description.scene_tf_config_utils import resolve_scene_tf_config_path
                 revision = scene_revision_from_path(resolve_scene_tf_config_path(None))
         if not revision or any(value and value != revision for value in (measured, self._scene_revision)):
@@ -458,20 +236,14 @@ class VacuumControllerNode(Node):
         return revision
 
     def _handle_command_v2(self, request, response):
-        return self._actuate(self._command_v2, request, response)
-
-    def _handle_command(self, request, response):
-        return self._actuate(self._legacy_command, request, response)
-
-    def _actuate(self, callback, request, response):
         if not isinstance(self._backend, HardwareVacuumBackend):
-            return callback(request, response)
+            return self._command_v2(request, response)
         if not self._transaction.acquire(blocking=False):
             response.success = False
             response.message = "VACUUM_TRANSACTION_BUSY"
             return response
         try:
-            return callback(request, response)
+            return self._command_v2(request, response)
         finally:
             self._transaction.release()
 
@@ -518,12 +290,9 @@ class VacuumControllerNode(Node):
             # Enable and disable both use the live TCP (stamp_ns is None).
             # Attach must freeze contact, not the detection-stamp observe
             # pose. Neither path reads the physics ground truth.
-            try:
-                stamp = rclpy.time.Time() if stamp_ns is None else rclpy.time.Time(nanoseconds=int(stamp_ns))
-                transform = self._tf_buffer.lookup_transform(
-                    WORLD, self._panel_frame, stamp)
-            except (tf2_ros.LookupException, tf2_ros.ConnectivityException,
-                    tf2_ros.ExtrapolationException):
+            stamp = rclpy.time.Time() if stamp_ns is None else rclpy.time.Time(nanoseconds=int(stamp_ns))
+            transform = self._panel_transform(stamp)
+            if transform is None:
                 return None
             translation = transform.transform.translation
             rotation = transform.transform.rotation
@@ -599,8 +368,7 @@ class VacuumControllerNode(Node):
                 # unresolved and report failure so execution holds; never detach.
                 response.success = False
                 response.message = 'OBSERVER_PAYLOAD_CONFIRMATION_REFUSED_HOLD_STATE'
-        # v1 publishes /vacuum/state before returning. The pick driver treats
-        # that latched state as the attach proof, so the v2 path must too.
+        # Publish the latched attach proof before returning to the pick driver.
         if physical_effect_succeeded:
             self._vacuum_on = bool(request.enable)
         qualified = response.success and (not hardware or not request.enable
@@ -614,7 +382,7 @@ class VacuumControllerNode(Node):
 
     def _confirm_hardware_effect(self, request, response):
         # TCP lookup and mask RPC can outlive the evidence used at actuation.
-        ok, reason = self._backend.follow_step(None, None)
+        ok, reason = self._backend.supervise()
         if not ok:
             if response.success:
                 response.success = response.has_measured_attachment = False
@@ -637,7 +405,7 @@ class VacuumControllerNode(Node):
             response.success = False
             response.message = "OBSERVER_PAYLOAD_CONFIRMATION_REFUSED_HOLD_STATE"
             return
-        ok, reason = self._backend.follow_step(None, None)
+        ok, reason = self._backend.supervise()
         if not ok:
             # An observer RPC can block well beyond the IO freshness window.
             self._supervise_hardware()
@@ -650,15 +418,12 @@ class VacuumControllerNode(Node):
         self._pending_mask = None
         return True
 
-    def _legacy_command(self, request, response):
-        enable = bool(request.enable)
-        if isinstance(self._backend, HardwareVacuumBackend) and self._observer_payload_mask:
+    def _handle_command(self, request, response):
+        if self._hardware_pickup:
             response.success = False
             response.message = "VACUUM_MEASURED_COMMAND_REQUIRED"
             return response
-        if getattr(self, "_frame_runtime", None) is not None:
-            # v1 attachment cannot bypass profile admission; a refusal
-            # leaves backend state (and any carried box) untouched.
+        if self._frame_runtime is not None:
             from luggage_description.frame_contracts import ContractError
             try:
                 self._frame_runtime.authorize_legacy_effect()
@@ -666,148 +431,34 @@ class VacuumControllerNode(Node):
                 response.success = False
                 response.message = "%s: %s" % (error.code, error.field)
                 return response
-        if not enable:
-            ok, message = self._backend.detach({})
-            if ok or not isinstance(self._backend, HardwareVacuumBackend):
-                self._vacuum_on = False
-            self._last_fail_reason = "" if ok else message
-            self._publish_state()
-            self._publish_event("detach", ok, message)
-            response.success = ok
-            response.message = message
-            return response
-
-        if isinstance(self._backend, HardwareVacuumBackend):
-            ok, message = self._backend.attach({})
-            self._vacuum_on = self._backend.is_attached()
-            self._last_fail_reason = "" if ok else message
-            self._publish_state()
-            self._publish_event("attach", ok, message)
-            response.success = ok
-            response.message = message
-            return response
-
-        panel = self._panel_pose()
-        if panel is None:
+        if request.enable:
             response.success = False
-            response.message = "VACUUM_BACKEND_ERROR: panel TF unavailable"
-            self._last_fail_reason = response.message
-            self._publish_state()
-            return response
-
-        # Planning artifacts consume the MEASURED geometry only. Refuse to
-        # attach without it: falling back to the GT spawn size would put
-        # privileged geometry into the MoveIt planning scene.
-        measured = self._measured
-        if measured is None:
-            response.success = False
-            response.message = (
-                "ATTACH_REFUSED: no measured geometry synced "
-                "(call /pickup_box_spawner/sync_detected_pickup_box first)")
-            self._last_fail_reason = response.message
-            self._publish_state()
-            self._publish_event("attach", False, response.message)
-            return response
-
-        # Sim-physics context (contact gate, retention, gz follow) may use
-        # the GT spawn record, pulled for the current instance epoch.
-        gt = self._pull_gt_box()
-        if gt is None:
-            response.success = False
-            response.message = (
-                "VACUUM_BACKEND_ERROR: GT pull unavailable for generation %d"
-                % self._identity[1])
-            self._last_fail_reason = response.message
-            self._publish_state()
-            self._publish_event("attach", False, response.message)
-            return response
-
-        size = list(gt["size"])
-        mass_kg = gt["mass_kg"]
-        radius = 0.5 * math.sqrt(sum(float(v) ** 2 for v in size))
-
-        gate = self._gate.evaluate(
-            panel[0], panel[1], gt["xyz"], size, mass_kg, radius)
-        self._last_gate = gate
-        if not gate.ok:
+            response.message = "VACUUM_MEASURED_COMMAND_REQUIRED"
+        else:
+            response.success, response.message = self._backend.detach({})
             self._vacuum_on = False
-            self._last_fail_reason = gate.reason
-            self._publish_state()
-            self._publish_event("attach_gate", False, gate.reason)
-            response.success = False
-            response.message = gate.reason
-            return response
-
-        context = {
-            "model_name": gt["model_name"],
-            "panel_xyz": panel[0], "panel_quat": panel[1],
-            "box_xyz": gt["xyz"], "box_quat": gt["quat"],
-            # MoveIt attach geometry: perception-measured, not GT.
-            "scene_box_size": [
-                measured["width"], measured["depth"], measured["height"]],
-        }
-        ok, message = self._backend.attach(context)
-        self._vacuum_on = ok
-        self._last_fail_reason = "" if ok else message
+        self._last_fail_reason = "" if response.success else response.message
         self._publish_state()
-        attach_note = "%s; scene=%.3fx%.3fx%.3f@gen%d(measured)" % (
-            message, measured["width"], measured["depth"],
-            measured["height"], measured["generation"])
-        self._publish_event("attach", ok, attach_note)
-        response.success = ok
-        response.message = message
+        self._publish_event("attach" if request.enable else "detach", response.success, response.message)
         return response
 
-    # ------------------------------------------------------------------
-
-    def _follow_tick(self):
-        if isinstance(self._backend, HardwareVacuumBackend):
-            if not self._transaction.acquire(blocking=False):
+    def _state_tick(self):
+        if not isinstance(self._backend, HardwareVacuumBackend):
+            if self._backend.is_attached() and self._panel_transform(rclpy.time.Time()) is None:
                 return
-            try:
-                self._supervise_hardware()
-            finally:
-                self._transaction.release()
-            return
-        if not self._backend.is_attached():
             self._publish_state()
             return
-        if not self._follow_lock.acquire(blocking=False):
-            self._follow_skipped += 1
-            self._publish_event("follow_skip", True, "busy")
+        if not self._transaction.acquire(blocking=False):
             return
         try:
-            panel = self._panel_pose()
-            if panel is None:
-                return
-            ok, message = self._backend.follow_step(panel[0], panel[1])
-            if not ok:
-                # [follow grace, r7 lesson] ONE missed 50 ms set_pose
-                # tick (transport transient under load) was latched as
-                # fail_reason and the carrying gate read it as payload
-                # loss — with attached=true and the box following
-                # normally the whole time. A transport blip is not a
-                # seal loss: only N CONSECUTIVE failures publish a
-                # reason, and a success clears it. Detach/attach-gate
-                # reasons are untouched.
-                self._follow_fail_streak = getattr(
-                    self, "_follow_fail_streak", 0) + 1
-                self._follow_fail_msg = str(message)
-                if self._follow_fail_streak >= 3:
-                    self._last_fail_reason = self._follow_fail_msg
-            else:
-                self._follow_fail_streak = 0
-                if getattr(self, "_last_fail_reason", "") == getattr(
-                        self, "_follow_fail_msg", None):
-                    self._last_fail_reason = ""
-            self._publish_state()
+            self._supervise_hardware()
         finally:
-            self._follow_lock.release()
+            self._transaction.release()
 
     def _supervise_hardware(self):
         backend = self._backend
         was_attached = backend.is_attached()
-        ok, message = backend.follow_step(None, None)
+        ok, message = backend.supervise()
         if ok and was_attached and not backend.is_attached():
             self._last_fail_reason = ""
             self._publish_event("release_reconciled", True, message)
@@ -847,10 +498,6 @@ class VacuumControllerNode(Node):
                 return
             if reading.bits is not None:
                 state.vacuum_on = bool(reading.bits[1])
-        if self._last_gate is not None:
-            state.contact_distance = float(self._last_gate.contact_distance)
-            state.retention_margin = float(self._last_gate.retention_margin)
-            state.tilt_deg = float(self._last_gate.tilt_deg)
         self._state_pub.publish(state)
 
     def _publish_event(self, event, ok, message):
@@ -858,12 +505,8 @@ class VacuumControllerNode(Node):
             "event": event,
             "ok": bool(ok),
             "message": message,
-            "follow_skipped": int(self._follow_skipped),
+            "follow_skipped": 0,
         }
-        if self._last_gate is not None:
-            record["contact_distance"] = self._last_gate.contact_distance
-            record["retention_margin"] = self._last_gate.retention_margin
-            record["tilt_deg"] = self._last_gate.tilt_deg
         if isinstance(self._backend, HardwareVacuumBackend):
             reading = self._backend.samples.read()
             record.update(phase=self._backend.state.value, physical=reading.physical,

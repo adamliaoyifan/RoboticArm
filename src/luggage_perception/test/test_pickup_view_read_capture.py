@@ -2,6 +2,7 @@
 import copy
 from dataclasses import asdict
 import json
+import logging
 from types import SimpleNamespace
 
 import numpy as np
@@ -157,7 +158,7 @@ def test_invalid_bound_read_never_selects(camera_case,damage,monkeypatch):
 
 
 @pytest.mark.parametrize('failure',['missing','evicted','io','callback','disabled'])
-def test_capture_failure_does_not_change_successful_view_wire(adopted,failure,caplog):
+def test_capture_failure_does_not_change_successful_view_wire(adopted,failure,caplog,monkeypatch):
     f=adopted
     request,context,_,_=f.stage(12_000_000_000)
     handler,call=read_port(f)
@@ -172,6 +173,9 @@ def test_capture_failure_does_not_change_successful_view_wire(adopted,failure,ca
         def broken(*args):raise OSError('diagnostic disk unavailable')
         f.capture.pin=broken
     elif failure=='callback':
+        logger = logging.getLogger(PickupViewService.__module__)
+        monkeypatch.setattr(logger, 'handlers', [caplog.handler])
+        monkeypatch.setattr(logger, 'propagate', False)
         def broken(domain):raise OSError('optional callback failed')
         handler.on_read=broken
     else:
@@ -186,7 +190,9 @@ def test_capture_failure_does_not_change_successful_view_wire(adopted,failure,ca
     assert not list((f.root/'inputs').glob('case-*'))
     if failure in ('missing','evicted'):assert 'exact_input_missing' in f.warnings[0]
     elif failure=='io':assert 'disk unavailable' in f.warnings[0]
-    elif failure=='callback':assert 'optional callback failed' in caplog.text
+    elif failure=='callback':
+        assert (logger.name, logging.WARNING,
+                'selected view input capture failed: optional callback failed') in caplog.record_tuples
 
 
 def test_detector_constructor_wires_successful_named_reads_to_capture(adopted,monkeypatch):

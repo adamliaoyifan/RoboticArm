@@ -22,7 +22,7 @@ def test_source_container_mesh_resolves_without_ament_fallback():
     with patch('ament_index_python.packages.get_package_share_directory',
                side_effect=LookupError('no installed packages')):
         result = Path(runtime._collision_mesh_path(name))
-        assert result == source/'luggage_gazebo/models'/name/'meshes/container_collision.stl'
+        assert result == source/'luggage_description/meshes'/name/'container_collision.stl'
         assert result.is_file()
 
 

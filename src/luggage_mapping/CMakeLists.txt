@@ -7,5 +7,7 @@ install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(capture_retry_pytest test/test_capture_retry.py)
+  ament_add_pytest_test(map_observer_launch_pytest test/test_map_observer_launch.py
+    ENV "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1")
 endif()
 ament_package()

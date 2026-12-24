@@ -37,7 +37,8 @@ FORBIDDEN_TOPICS = (
 )
 
 ACTIVE_FILES = (
-    "src/luggage_gazebo/launch/sim_world.launch.py",
+    "src/luggage_newton/luggage_newton/camera_pipeline.py",
+    "src/luggage_sim_runtime/luggage_sim_runtime/operation_launch.py",
     "src/luggage_description/config/realsense_d435.yaml",
     "src/luggage_perception/config/sensor_preprocessor.yaml",
     "src/luggage_perception/config/semantic_segmenter.yaml",
@@ -46,7 +47,7 @@ ACTIVE_FILES = (
     "src/luggage_perception/test/pf_r9_period_probe.py",
     "scripts/platform_free_height_gate4_eval.py",
     "research/pf_r6_ransac/pfr6bench/capture_sim.py",
-    "docs/CONTEXT.md",
+    "docs/architecture/README.md",
 )
 
 

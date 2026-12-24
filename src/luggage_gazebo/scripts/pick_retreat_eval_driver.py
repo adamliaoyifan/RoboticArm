@@ -92,13 +92,13 @@ from luggage_perception.eval.detection_gate_sampling import (
 _PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if os.path.isdir(os.path.join(_PKG_ROOT, "luggage_gazebo")):
     sys.path.insert(0, _PKG_ROOT)
+from luggage_perception.depth_deprojection import depth_to_camera_xyz
+from luggage_perception.segmenter_readiness import first_yolo_ready
 from luggage_gazebo.eval_metrics import (  # noqa: E402
     DEFAULT_VISUAL_TOL_XY,
     DEFAULT_VISUAL_TOL_Z,
     TrialRecord,
     cargo_generation_ready,
-    depth_to_camera_xyz,
-    first_yolo_ready,
     label_aabb,
     nearest_catalog_id,
     points_aabb,

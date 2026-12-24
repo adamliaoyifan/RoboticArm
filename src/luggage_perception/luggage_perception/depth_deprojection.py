@@ -113,3 +113,23 @@ def deproject_stride(depth_image, intrinsics, stride=1, out=None):
         / np.float32(intrinsics.fy)
     view[:, 2] = zv
     return view, n
+
+
+def depth_to_camera_xyz(depth_m, fx, fy, cx, cy, max_depth=2.5, stride=2):
+    """Unproject a depth image to optical-frame XYZ (Nx3)."""
+    depth = np.asarray(depth_m, dtype=np.float64)
+    if depth.ndim != 2 or fx <= 1e-9 or fy <= 1e-9:
+        return np.zeros((0, 3), dtype=np.float64)
+    step = max(1, int(stride))
+    z = depth[::step, ::step]
+    h, w = z.shape
+    vs = np.arange(0, depth.shape[0], step, dtype=np.float64)[:h]
+    us = np.arange(0, depth.shape[1], step, dtype=np.float64)[:w]
+    uu, vv = np.meshgrid(us, vs)
+    valid = np.isfinite(z) & (z > 0.05) & (z < float(max_depth))
+    if not np.any(valid):
+        return np.zeros((0, 3), dtype=np.float64)
+    zz = z[valid]
+    xx = (uu[valid] - float(cx)) * zz / float(fx)
+    yy = (vv[valid] - float(cy)) * zz / float(fy)
+    return np.column_stack((xx, yy, zz))

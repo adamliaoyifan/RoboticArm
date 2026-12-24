@@ -12,7 +12,6 @@ from luggage_description.ros_frame_bindings.poses import pose_from_message
 from luggage_planning.attachment.attachment_frame_contracts import (
     admit_attachment,
     admit_release,
-    compose_box_world,
 )
 from luggage_planning.attachment.vacuum_backend import HardwareVacuumBackend, update_vacuum_samples
 from luggage_planning.pick.pick_authorization import HEIGHT_SOURCE_MEASURED_SUPPORT
@@ -176,8 +175,7 @@ def _encode_measured_attachment(attachment, request, scene_revision, geometry_po
 
 
 def handle_vacuum_command_v2(request, response, *, scene_revision, generation,
-                             resolve_tool, backend, physical_relation=None,
-                             geometry_policy=None, before_effect=None):
+                             resolve_tool, backend, geometry_policy=None, before_effect=None):
     """Admit a measured snapshot, then attach or detach. GT is not read here."""
     require_message(request, VacuumCommandV2.Request)
     response.has_measured_attachment = False
@@ -270,10 +268,7 @@ def handle_vacuum_command_v2(request, response, *, scene_revision, generation,
             before_effect()
         ok, message = backend.attach({
             "attach_record": attachment,
-            "tool_pose": tool,
-            "physical_relation": physical_relation,
             "model_name": instance,
-            "scene_box_size": attachment["size_wdh"],
         })
         response.success = bool(ok)
         response.message = message

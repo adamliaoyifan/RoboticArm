@@ -126,15 +126,18 @@ def test_optional_resource_and_candidate_limits_never_truncate(monkeypatch):
 
 def test_detector_rgb_callback_retains_actual_source_and_eight_entry_bound():
     from sensor_msgs.msg import Image
-    path = Path(__file__).parents[1]/'scripts/luggage_detector_node.py'
-    spec = importlib.util.spec_from_file_location('association_detector_boundary',path)
-    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    fake = SimpleNamespace(_view_lock=threading.RLock())
+    from luggage_perception.stamp_ring_buffer import CameraTimeline
+    from test_rgbd_acquisition_identity import node_type
+    detector = node_type('luggage_detector', 'LuggageDetector')
+    fake = detector.__new__(detector)
+    fake._camera = CameraTimeline()
+    fake._frame_lock = threading.Lock()
+    fake._view_lock = threading.Lock()
     for sec in range(10):
         message = Image(height=2,width=3,encoding='bgr8',step=9,data=bytes(range(18)))
         message.header.frame_id='actual-optical';message.header.stamp.sec=sec
-        module.LuggageDetector._rgb_cb(fake,message)
-    assert len(fake._rgb_by_stamp) == 8 and (1,0) not in fake._rgb_by_stamp
+        fake._rgb_cb(message)
+    assert set(fake._rgb_by_stamp) == {(sec, 0) for sec in range(2, 10)}
     retained = fake._rgb_by_stamp[(9,0)]
     assert retained.stamp_ns == 9*10**9 and retained.optical_frame_id == 'actual-optical'
     assert np.array_equal(retained.array()[0,0], [2,1,0])

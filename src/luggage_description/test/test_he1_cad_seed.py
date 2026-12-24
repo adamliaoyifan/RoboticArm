@@ -90,14 +90,9 @@ class MountInventoryTests(unittest.TestCase):
             extract_mount_features,
             load_mount_mesh,
         )
-        root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
         stl = os.path.join(
-            root, "src", "luggage_gazebo", "models", "arm_realsense",
+            os.path.dirname(__file__), "..", "meshes", "arm_realsense",
             "arm_realsense_v1.3.stl")
-        if not os.path.isfile(stl):
-            stl = os.path.join(
-                os.path.dirname(__file__), "..", "..", "luggage_gazebo",
-                "models", "arm_realsense", "arm_realsense_v1.3.stl")
         mesh = load_mount_mesh(stl)
         features = extract_mount_features(mesh)
         self.assertEqual(len(features["bar_holes"]), 4)

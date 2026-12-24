@@ -203,7 +203,7 @@ class TestSpawnNextFailClosedOnPlace(unittest.TestCase):
         node._finalized_models = []
         node._current_yaw = 0.0
         node._current_mass = 8.0
-        node._models_root_dir = os.path.join(_PKG_ROOT, "models")
+        node._models_root_dir = os.path.join(_PKG_ROOT, "..", "luggage_description", "models")
         node._observable_cache = {}
         node._rng = random.Random(7)
         node._sequence = 41

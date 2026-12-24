@@ -21,9 +21,11 @@ import sys
 
 
 def _default_root():
-    here = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-    return os.path.normpath(os.path.join(
-        here, "..", "luggage_gazebo", "models"))
+    source = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models"))
+    if os.path.isdir(source):
+        return source
+    from ament_index_python.packages import get_package_share_directory
+    return os.path.join(get_package_share_directory("luggage_description"), "models")
 
 
 def _generate(models_root):

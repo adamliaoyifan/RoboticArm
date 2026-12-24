@@ -75,8 +75,8 @@ semantic_segmenter:
     # bottom strip). Row-band is only the fallback if meshes/TF are missing.
     self_body_from_mesh: true
     self_body_dilate_px: 6
-    self_body_mesh_package: luggage_gazebo
-    self_body_mesh_dir: models/suction_panel/collision
+    self_body_mesh_package: luggage_description
+    self_body_mesh_dir: meshes/suction_panel
     self_body_meshes: [p01.stl, p02.stl, p03.stl, p04.stl, p05.stl]
     self_body_mesh_origin: [-0.0909, -0.28583, -0.0909]
     self_body_camera_frame: camera_depth_optical_frame

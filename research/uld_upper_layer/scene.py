@@ -147,7 +147,7 @@ def box_model(spec, color, contact_topic=None,material=None):
 
 def original_model(repo, name, pose,scene_config=None):
     from luggage_description.configured_scene_models import configured_model
-    path=repo/f'src/luggage_gazebo/models/{name}/model.sdf'
+    path=repo/f'src/luggage_description/models/{name}/model.sdf'
     model=(configured_model(path,scene_config,name) if scene_config is not None else
            deepcopy(ET.parse(path).getroot().find('model')))
     old_pose = model.find('pose')
@@ -155,8 +155,9 @@ def original_model(repo, name, pose,scene_config=None):
         model.remove(old_pose)
     text(model, 'pose', numbers(pose[k] for k in ('x','y','z','R','P','Y')))
     for uri in model.iter('uri'):
-        if uri.text.startswith('model://'):
-            uri.text = str(repo/'src/luggage_gazebo/models'/uri.text[len('model://'):])
+        if uri.text.startswith('model://luggage_description/'):
+            mesh = repo / 'src' / uri.text.removeprefix('model://')
+            uri.text = str(mesh.resolve(strict=True))
     return model
 
 
@@ -204,7 +205,7 @@ def write_scene(repo, output, physics_plugin=None, vacuum_plugin=None,contact_pr
     material=BoxContactMaterial.load(contact_profile)
     spec['contact_material']=asdict(material)
     container_model = assets['scene']['gazebo']['container_model']
-    mesh = repo/f'src/luggage_gazebo/models/{container_model}/meshes/container_collision_physics.stl'
+    mesh = repo/f'src/luggage_description/meshes/{container_model}/container_collision_physics.stl'
     triangles = np.asarray(trimesh.load_mesh(mesh, process=False).triangles)
     spec['source_hashes'][str(mesh.relative_to(repo))] = sha256(mesh)
     for box in spec['boxes']:
@@ -215,12 +216,15 @@ def write_scene(repo, output, physics_plugin=None, vacuum_plugin=None,contact_pr
     output.mkdir(parents=True, exist_ok=True)
     shutil.copy2(contact_profile or DEFAULT_PROFILE,output/'contact_material.yaml')
     spec['source_hashes'][str((output/'contact_material.yaml').resolve())]=sha256(output/'contact_material.yaml')
-    root = ET.parse(repo/'src/luggage_gazebo/worlds/airport_loading.sdf').getroot()
+    template = repo / 'research/uld_upper_layer/fixtures/empty_loading_scene.sdf'
+    spec['source_hashes'][str(template.relative_to(repo))] = sha256(template)
+    root = ET.parse(template).getroot()
     world = root.find('world')
     if physics_plugin is not None:
         physics_plugin=Path(physics_plugin).resolve(strict=True)
-        physics=next(p for p in world.findall('plugin') if p.get('name')=='ignition::gazebo::systems::Physics')
-        physics.set('filename',str(physics_plugin))
+        physics = ET.SubElement(world, 'plugin', filename=str(physics_plugin),
+                                name='ignition::gazebo::systems::Physics')
+        text(physics, 'dt', spec['physics_step_s'])
         spec['source_hashes'][str(physics_plugin)]=sha256(physics_plugin)
         spec['expected_contact_fields']=['position','normal','depth']
     if vacuum_plugin is not None:
@@ -250,9 +254,6 @@ def write_scene(repo, output, physics_plugin=None, vacuum_plugin=None,contact_pr
         spec['validation_clock'] = dict(real_time_factor=real_time_factor,
             max_step_size_s=spec['physics_step_s'],
             scope='CPU pacing only; unchanged physical integration and trajectory simulation times')
-    # The default world contains off-scene mesh-cache preloads; omit them.
-    for include in list(world.findall('include')):
-        world.remove(include)
     colors = ['0.65 0.34 0.16 1', '0.76 0.49 0.23 1', '0.48 0.32 0.20 1']
     for box in spec['boxes']:
         world.append(box_model(box, colors[box['layer']%len(colors)],material=material))

@@ -23,7 +23,7 @@ from luggage_description.suitcase_visual import (
 
 MODELS_ROOT = os.path.normpath(os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
-    "..", "..", "luggage_gazebo", "models"))
+    "..", "models"))
 
 
 class TestSizedAssetConsistency(unittest.TestCase):

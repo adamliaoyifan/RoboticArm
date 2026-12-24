@@ -113,7 +113,7 @@ def test_six_inch_catalog_uses_authoritative_artifacts_and_freezes_pose_draws(tm
     import random
     from luggage_description.suitcase_visual import INCH_SIZE_TIERS
     from luggage_description.box_catalog_utils import box_catalog_entries
-    from luggage_gazebo.spawn_randomness import sample_yaw,sample_xy
+    from luggage_sim_runtime.spawn_randomness import sample_yaw,sample_xy
     module=load('freeze_capacity_workload')
     profile=tmp_path/'source.yaml'
     profile.write_text('spawner:\n  yaw_mode: continuous\n  yaw_range: [-0.2, 0.3]\n  xy_jitter_range: [0.01, 0.02]\n')
@@ -135,7 +135,7 @@ def test_six_inch_catalog_uses_authoritative_artifacts_and_freezes_pose_draws(tm
 
 def test_pose_sampler_preserves_existing_draw_order_including_zero_jitter():
     import random
-    from luggage_gazebo.spawn_randomness import sample_yaw,sample_xy
+    from luggage_sim_runtime.spawn_randomness import sample_yaw,sample_xy
     for seed in (0,1,2):
         old,new=random.Random(seed),random.Random(seed)
         for jitter in ((0.,0.),(.01,0.),(.01,.02)):

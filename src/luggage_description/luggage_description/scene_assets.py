@@ -1,19 +1,12 @@
-"""RViz markers for the hardware scene (container, opening, pedestal, platform).
-
-Gazebo models are not on /robot_description. These markers let a live RViz
-window show the cell next to the CPS-driven arm. Display only.
-"""
+"""Display the container, opening, pedestal and platform alongside the arm in RViz."""
 
 from __future__ import division
-
-import os
 
 from geometry_msgs.msg import Point
 from std_msgs.msg import ColorRGBA
 from visualization_msgs.msg import Marker, MarkerArray
 
-from luggage_description._share import package_share
-from luggage_description.scene_mesh_utils import container_visual_mesh_path
+from luggage_description.scene_mesh_utils import container_visual_mesh_resource
 from luggage_description.scene_tf_config_utils import (
     container_inner_hull_edges_in_container,
     container_opening_aperture_corners_in_container,
@@ -23,29 +16,6 @@ from luggage_description.scene_tf_config_utils import (
     pickup_platform_config,
     pickup_platform_enabled,
 )
-
-
-def container_visual_mesh_resource(scene_config):
-    """package:// URI if installed, else file:// from the Gazebo source tree."""
-    model = gazebo_container_model(scene_config)
-    try:
-        installed = os.path.join(
-            package_share("luggage_description"),
-            "meshes",
-            model,
-            "container_visual.stl",
-        )
-        if os.path.isfile(installed):
-            return (
-                "package://luggage_description/meshes/%s/container_visual.stl"
-                % model
-            )
-    except Exception:
-        pass
-    path = container_visual_mesh_path(scene_config)
-    if os.path.isfile(path):
-        return "file://" + os.path.abspath(path)
-    return ""
 
 
 def _pt(xyz):

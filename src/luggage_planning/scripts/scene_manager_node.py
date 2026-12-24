@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Sync configured static container, pedestal and pickup platform into MoveIt.
 
-Humble port of the ROS 1 scene_manager. Pickup-box attach/detach stays on
-PlanningSceneClient inside vacuum_controller; this node only owns:
+Scene objects and contact permissions managed here include
 
 - container collision mesh
 - pedestal AABB

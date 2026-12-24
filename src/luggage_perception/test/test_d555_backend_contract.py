@@ -1,4 +1,4 @@
-"""Static composition checks that do not require D555 hardware."""
+"""Composition and publication checks that do not require D555 hardware."""
 
 from pathlib import Path
 
@@ -108,13 +108,24 @@ def test_layered_site_profiles_stay_self_consistent():
 
 
 def test_preprocessor_node_publishes_each_product_with_its_own_stamp():
-    source = (
-        PACKAGE / "scripts" / "sensor_preprocessor_node.py").read_text()
-    # A blanket rewrite to primary_stamp would make a tolerance pair look
-    # like one exposure to every exact-stamp consumer.
-    assert "color_stamp = adapters.sec_to_stamp(obs.rgb_stamp)" in source
-    assert "depth_stamp = adapters.sec_to_stamp(obs.depth_stamp)" in source
-    assert "adapters.sec_to_stamp(obs.primary_stamp)" not in source
+    from dataclasses import replace
+    from unittest.mock import Mock
+    from test_rgbd_acquisition_identity import BASE, node_type, pair, preprocessor, stamp
+
+    cls = node_type("sensor_preprocessor", "SensorPreprocessorNode")
+    # These two epoch stamps round to the same float. Only the keys distinguish them.
+    exact = pair(preprocessor(), delta=1)
+    legacy = replace(pair(preprocessor(), base=12_125_000_000, delta=31_250_000),
+                     stamp_key=None, depth_stamp_key=None, primary_stamp=10.0)
+    for obs, rgb_ns, depth_ns in ((exact, BASE, BASE + 1),
+                                  (legacy, 12_125_000_000, 12_156_250_000)):
+        node = Mock(_d1_bytes={"color": 0, "depth": 0}, _frame_scene_revision="")
+        node._pub_depth.get_subscription_count.return_value = 1
+        cls._publish_observation(node, obs)
+        for publisher, ns in ((node._pub_color, rgb_ns), (node._pub_color_info, rgb_ns),
+                              (node._pub_depth, depth_ns), (node._pub_depth_info, depth_ns)):
+            publisher.publish.assert_called_once()
+            assert publisher.publish.call_args.args[0].header.stamp == stamp(ns)
 
 
 def test_preprocessor_node_declares_camera_info_provenance():

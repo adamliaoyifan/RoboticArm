@@ -3,9 +3,13 @@
 import argparse
 import json
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src" / "luggage_sim_runtime"))
 
 try:
-    from luggage_gazebo.integration_acceptance import extract_acceptance
+    from luggage_sim_runtime.integration_acceptance import extract_acceptance
 except Exception:  # pragma: no cover - exercised when package is absent
     extract_acceptance = None
 

@@ -23,7 +23,7 @@ import sys
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src" / "luggage_gazebo"))
+sys.path.insert(0, str(ROOT / "src" / "luggage_sim_runtime"))
 sys.path.insert(0, str(ROOT / "src" / "luggage_description"))
 
 try:
@@ -31,8 +31,8 @@ try:
         _canonical_payload, descriptor_from_scene_config, geometry_hash,
     )
     from luggage_description.runtime_identity import scene_revision_from_path  # noqa: E402
-    from luggage_gazebo.integration_acceptance import capture_window  # noqa: E402
-    from luggage_gazebo.rehearsal_evidence import (  # noqa: E402
+    from luggage_sim_runtime.integration_acceptance import capture_window  # noqa: E402
+    from luggage_sim_runtime.rehearsal_evidence import (  # noqa: E402
         RELEASE_SAMPLE_INTERVAL_S, assert_live_identity, bind_evidence,
         frozen_document, hash_inputs,
     )
@@ -76,7 +76,7 @@ def validate_frame_dump(document, *, expected_source=None, expected_identity=Non
 def hull_bytes(scene_yaml):
     """Canonical hull bytes whose sha256 equals ``geometry_hash``."""
     if descriptor_from_scene_config is None:
-        raise SystemExit("freeze CLI requires luggage_description and luggage_gazebo modules")
+        raise SystemExit("freeze CLI requires luggage_description and luggage_sim_runtime modules")
     config = yaml.safe_load(Path(scene_yaml).read_text(encoding="utf-8")) or {}
     raw = descriptor_from_scene_config(config).descriptor(include_hash=False)
     encoded = json.dumps(

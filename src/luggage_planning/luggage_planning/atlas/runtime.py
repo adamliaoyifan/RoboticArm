@@ -218,33 +218,16 @@ def _round_tree(value):
 
 
 def _collision_mesh_path(model_name):
-    """Installed or source collision STL for one Gazebo container model."""
     name = str(model_name or "").strip()
     if not name:
         return ""
-    relative = os.path.join(
-        "models", name, "meshes", "container_collision.stl")
     try:
         from ament_index_python.packages import get_package_share_directory
-    except ImportError:
-        pass
-    else:
-        # Hardware installs the same collision mesh without the Gazebo package.
-        for package, path in (
-                ("luggage_gazebo", relative),
-                ("luggage_description", os.path.join("meshes", name, "container_collision.stl"))):
-            try:
-                installed = os.path.join(get_package_share_directory(package), path)
-            except LookupError:
-                continue
-            if os.path.isfile(installed):
-                return installed
-    source = os.path.normpath(os.path.join(
-        _module_dir(), "..", "..",
-        "luggage_gazebo", relative))
-    if os.path.isfile(source):
-        return source
-    return ""
+        root = get_package_share_directory("luggage_description")
+    except (ImportError, LookupError):
+        root = os.path.normpath(os.path.join(_module_dir(), "..", "..", "luggage_description"))
+    mesh = os.path.join(root, "meshes", name, "container_collision.stl")
+    return mesh if os.path.isfile(mesh) else ""
 
 
 def _file_sha256(path):

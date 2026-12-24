@@ -208,7 +208,7 @@ class PickupBoxSpawner(Node):
                 from ament_index_python.packages import (
                     get_package_share_directory)
                 models_root = os.path.join(
-                    get_package_share_directory("luggage_gazebo"), "models")
+                    get_package_share_directory("luggage_description"), "models")
             except Exception:  # noqa: BLE001 - package share may be absent
                 models_root = ""
         self._models_root_dir = models_root
@@ -552,7 +552,7 @@ class PickupBoxSpawner(Node):
         return self._entries[-1]
 
     def _sample_yaw_offset(self, entry):
-        from luggage_gazebo.spawn_randomness import sample_yaw
+        from luggage_sim_runtime.spawn_randomness import sample_yaw
         return sample_yaw(entry,self._rng,mode=self._yaw_mode_override,
                           yaw_range=self._yaw_range_override)
 
@@ -569,7 +569,7 @@ class PickupBoxSpawner(Node):
         if forced_yaw == forced_yaw:
             yaw_offset = forced_yaw
         size = list(size) if size is not None else entry["size"]
-        from luggage_gazebo.spawn_randomness import sample_xy
+        from luggage_sim_runtime.spawn_randomness import sample_xy
         dx,dy=sample_xy(self._rng,self._xy_jitter)
         try:
             xy = list(self.get_parameter("next_xy_offset").value or [])

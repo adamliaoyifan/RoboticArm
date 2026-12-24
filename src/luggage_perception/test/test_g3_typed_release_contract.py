@@ -116,12 +116,14 @@ def test_release_after_query_success_closes_and_returns_ok(kind):
 @pytest.mark.parametrize('kind', SERVICES)
 def test_business_reject_survives_release_path(kind):
     store = make_store()
-    service, _ = make_service(store)
-    req = request(kind, release=True)
+    service, node = make_service(store)
+    req = build_request(kind)
     req.query.frame_id = 'wrong_frame'      # business-level rejection
-    response = invoke(service.summary, kind, req)
+    response = invoke(getattr(service, OPERATIONS[kind]), kind, req)
     assert response.meta.status == 'INVALID_FILTER'
+    assert response.meta.reason == 'INVALID_FILTER'
     assert not response.meta.complete
+    assert not node.errors
 
 
 def test_release_failure_is_named_and_callback_responds():

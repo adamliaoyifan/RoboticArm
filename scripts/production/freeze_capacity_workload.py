@@ -76,7 +76,7 @@ def freeze_workload(profile_path, catalog_path, output, *, seed, count=64,
     frozen_profile.write_text(yaml.safe_dump(profile,sort_keys=False))
     # Catalog sequence selection does not consume the spawner's RNG. Freeze
     # the exact yaw and jitter draws from its own seed before the first box.
-    from luggage_gazebo.spawn_randomness import sample_yaw,sample_xy
+    from luggage_sim_runtime.spawn_randomness import sample_yaw,sample_xy
     pose_rng=random.Random(seed);spawn=profile['spawner'];random_inputs=[]
     for row in rows:
         yaw=sample_yaw(row,pose_rng,mode=spawn.get('yaw_mode',''),
