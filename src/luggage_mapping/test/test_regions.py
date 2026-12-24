@@ -202,7 +202,8 @@ def test_complete_capture_uses_region_and_releases_lease(tmp_path, fail_cells, c
         if type(request) is ReadSurface.Request:
             fields = ('x', 'y', 'active_count', 'known_count', 'has_occupied', 'top_z')
             return ReadSurface.Response(status='OK', identity=SnapshotIdentity(**ident), validity=validity,
-                next_cursor=16, done=True, **{f:[c[f] for c in columns] for f in fields})
+                next_cursor=16, done=True, sensor_known_count=[c['known_count'] for c in columns],
+                **{f:[c[f] for c in columns] for f in fields})
         assert tuple(request.begin) == (0, 0, 0) and tuple(request.end) == (4, 4, 4)
         if fail_cells:raise TimeoutError('fixture cells failed')
         return ReadCells.Response(status='OK', identity=SnapshotIdentity(**ident), validity=validity,
@@ -210,7 +211,7 @@ def test_complete_capture_uses_region_and_releases_lease(tmp_path, fail_cells, c
     port.call = call
     def capture():
         return port.capture(scene_revision='scene', request_id='req', expected_epoch=1,
-            expected_revision=7, deadline=123., require_latest=False)
+            expected_revision=7, deadline=time.monotonic()+5., require_latest=False)
     if cargo_present:
         with pytest.raises(ValueError,match='CANONICAL_CARGO_REQUIRES_CANONICAL_CONSUMER'):capture()
     elif fail_cells:
@@ -345,7 +346,8 @@ def test_planning_lifecycle_metadata_only_with_strict_freshness(tmp_path, fault)
     assert released == ['metadata']
 
 
-def test_expired_page_exposes_handle_loss_without_partial_volume():
+@pytest.mark.parametrize('with_payload', [False, True])
+def test_expired_page_exposes_handle_loss_without_partial_volume(with_payload):
     from luggage_mapping.observer import ObservationPageHandleLost
     port, identity, requests = make_port((120, 100, 20))
     transport = port.call
@@ -353,10 +355,13 @@ def test_expired_page_exposes_handle_loss_without_partial_volume():
     def expired_second_page(*args):
         page = transport(*args)
         if len(requests) == 2:
+            if not with_payload:
+                return ReadCells.Response(status='INVALID_OR_EXPIRED_HANDLE')
             page.status = 'INVALID_OR_EXPIRED_HANDLE'
         return page
 
     port.call = expired_second_page
-    with pytest.raises(ObservationPageHandleLost):
+    with pytest.raises(ValueError) as raised:
         port.read_region('lease', identity, 2, CellRegion((10, 5, 3), (110, 95, 13)), deadline=123.)
+    assert type(raised.value) is (ValueError if with_payload else ObservationPageHandleLost)
     assert len(requests) == 2

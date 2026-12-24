@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import time
+from concurrent.futures import Future
 from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -12,6 +13,7 @@ import numpy as np
 import pytest
 from ament_index_python.packages import get_package_prefix
 from rclpy.serialization import deserialize_message
+from uld_occ_observer.srv import ReleaseSnapshot
 
 from luggage_decision_tools.core_client import CoreClient
 from luggage_decision_tools.input_geometry import continuous_model
@@ -56,8 +58,17 @@ def snapshot(case, execute=False):
         record = next(row for row in pages if row['boundary'] == name + '_response')
         return deserialize_message(raw(folder, record), client.Response)
 
+    def release(query):
+        row = next(pages)
+        assert row['boundary'] == 'observer_release_request'
+        assert deserialize_message(raw(folder, row), ReleaseSnapshot.Request) == query
+        future = Future()
+        future.set_result(replay(ReleaseSnapshot, query, None, 'observer_release'))
+        return future
+
     node = MagicMock()
-    node.create_client.side_effect = lambda service, name: MagicMock() if name.endswith('release_snapshot') else service
+    node.create_client.side_effect = lambda service, name: (
+        MagicMock(call_async=release) if service is ReleaseSnapshot else service)
     port = ObserverSnapshotPort(node, configuration=cfg, call=replay, canonical_geometry=True)
     for i, row in enumerate(rows):
         if row['boundary'] != 'observer_get_snapshot_response':

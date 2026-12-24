@@ -56,6 +56,13 @@ CASES = {
 }
 
 
+def capture_validity(lease):
+    from uld_occ_observer.srv import GetValidity
+    return GetValidity.Response(state='VALID', epoch=lease.identity.epoch,
+        generation=lease.validity.generation, geometry_hash=lease.identity.geometry_hash,
+        config_digest=lease.identity.config_digest, clock_domain=lease.identity.clock_domain)
+
+
 def retry_chain(lease, request, page, damage, config):
     """Three discarded pages, expiry on page four, then an independent read."""
     from uld_occ_observer.srv import (GetSnapshot, GetValidity, ReadCells, ReleaseSnapshot,
@@ -112,8 +119,7 @@ def retry_chain(lease, request, page, damage, config):
         messages[-1][1].status = 'ERROR'
     if damage == 'retry_strict':
         messages.insert(-1, ('entry_survey_validity_request', GetValidity.Request()))
-        messages.append(('entry_survey_validity_response', GetValidity.Response(
-            state='VALID', epoch=lease.identity.epoch, generation=lease.validity.generation)))
+        messages.append(('entry_survey_validity_response', capture_validity(lease)))
     if damage == 'retry_diagnostic':
         messages.append(('entry_survey.json', b'{"stage":"failed"}'))
     if damage == 'retry_changed_policy':
@@ -135,6 +141,8 @@ def retry_chain(lease, request, page, damage, config):
                     ('read_cargo_geometry_response', ReadCargoGeometry.Response(status='INVALID_OR_EXPIRED_HANDLE')),
                     ('observer_release_request', ReleaseSnapshot.Request(handle=second.handle)),
                     ('observer_release_response', ReleaseSnapshot.Response(status='OK'))])
+    if damage == 'retry_clock':
+        old.age_ns, lease.age_ns = 900_000_000, 10_000_000
     if damage == 'retry_same_handle':
         lease.handle = request.handle = old.handle
     if damage == 'retry_stale':
@@ -151,6 +159,8 @@ def retry_chain(lease, request, page, damage, config):
         request.cursor = 3
     if damage == 'retry_twice':
         page = ReadCells.Response(status='INVALID_OR_EXPIRED_HANDLE')
+    if damage.startswith('single_'):
+        messages = []
     messages.extend([('observer_get_snapshot_request', query), ('observer_get_snapshot_response', lease)])
 
     def read(name, service, **fields):
@@ -179,8 +189,10 @@ def retry_chain(lease, request, page, damage, config):
     read('cargo', ReadCargoGeometry,
          sensor_free_indices_under_cargo=[0] if damage == 'retry_cargo_conflict' else [])
     counts = [nz, 1, nz-1, 0]
+    sensor_counts = {'sensor_count': [999]*4, 'empty_count': [],
+                     'plausible_count': [nz-1, 1, nz-1, 0]}.get(damage.split('_', 1)[1], counts)
     read('surface', ReadSurface, x=[0, 1, 0, 1], y=[0, 0, 1, 1],
-         active_count=[nz, nz, nz-1, nz], sensor_known_count=counts,
+         active_count=[nz, nz, nz-1, nz], sensor_known_count=sensor_counts,
          known_count=[0]*4 if damage == 'retry_surface_conflict' else counts,
          has_occupied=[False]*4, top_z=[0.]*4)
     messages.append(('observer_read_cells_request', request))
@@ -196,14 +208,27 @@ def retry_chain(lease, request, page, damage, config):
              mean_z_container=[floor]*4, var_z_m2=[0.]*4, scan_count=[0]*4, last_stamp_ns=[0]*4)
     messages.append(('observer_release_request', ReleaseSnapshot.Request(
         handle=old.handle if damage == 'retry_wrong_final_release' else lease.handle)))
+    if damage == 'single_scene_interleaved':
+        messages.append(('scene_request', b''))
     if damage == 'retry_release_interleaved':
         messages.append(('observed_only_capture_validity_request', GetValidity.Request()))
     if damage != 'retry_missing_final_release':
         messages.append(('observer_release_response', ReleaseSnapshot.Response(
             status='ERROR' if damage == 'retry_failed_final_release' else 'OK')))
     if damage == 'retry_release_interleaved':
-        messages.append(('observed_only_capture_validity_response', GetValidity.Response(
-            state='VALID', epoch=lease.identity.epoch, generation=lease.validity.generation)))
+        messages.append(('observed_only_capture_validity_response', capture_validity(lease)))
+    if '_final_probe_' in damage:
+        stage = 'entry_survey_capture_validity' if damage.startswith('single_') else 'observed_only_capture_validity'
+        current = capture_validity(lease)
+        field = damage.split('_final_probe_')[1]
+        if field not in ('ok', 'missing', 'before_ack'):
+            setattr(current, field, dict(epoch=2, generation=2, state='INVALID', config_digest='c'*64,
+                                         geometry_hash='a'*64, clock_domain='system')[field])
+        messages.append((stage+'_request', GetValidity.Request()))
+        if field != 'missing':
+            messages.append((stage+'_response', current))
+        if field == 'before_ack':
+            messages.append(messages.pop(-3))
     return messages
 
 
@@ -328,7 +353,7 @@ def fixture(run, damage='healthy'):
     messages = [('observer_get_snapshot_response', lease), ('observer_read_cells_request', request)]
     if damage != 'missing_page':
         messages.append(('observer_read_cells_response', page))
-    if damage.startswith('retry_'):
+    if damage.startswith(('retry_', 'single_')):
         messages = retry_chain(lease, request, page, damage, config)
     native_raw = serialize_message(native)
     messages.append(('local_request', native_raw))
@@ -396,6 +421,7 @@ def entry_fixture(run, damage='healthy'):
     from uld_occ_observer import srv
     services = dict(observer_get_snapshot=srv.GetSnapshot, observer_release=srv.ReleaseSnapshot,
                     entry_survey_validity=srv.GetValidity, observed_only_capture_validity=srv.GetValidity,
+                    entry_survey_capture_validity=srv.GetValidity,
                     read_cargo_geometry=srv.ReadCargoGeometry, observer_read_surface=srv.ReadSurface,
                     observer_read_cells=srv.ReadCells, observer_read_measured_top=srv.ReadMeasuredTop,
                     observer_read_elevation_stats_v1=srv.ReadElevationStatsV1)
@@ -468,7 +494,7 @@ def test_prepare_prior_admission_is_explicit_and_identity_bound(tmp_path, damage
 
 @pytest.mark.parametrize('damage', ['wrong_release', 'failed_release', 'changed_policy', 'same_handle',
     'new_epoch', 'new_generation', 'page_identity', 'splice', 'twice', 'incomplete', 'stale', 'exact',
-    'rollback', 'bad_expiry_epoch', 'bad_expiry_generation', 'bad_expiry_cursor', 'malformed_expiry',
+    'rollback', 'clock', 'bad_expiry_epoch', 'bad_expiry_generation', 'bad_expiry_cursor', 'malformed_expiry',
     'bad_expiry_state', 'bad_expiry_done', 'bad_expiry_payload',
     'wrong_final_release', 'failed_final_release', 'missing_final_release'])
 def test_invalid_replacement_cannot_mask_expiry(tmp_path, damage):
@@ -478,6 +504,34 @@ def test_invalid_replacement_cannot_mask_expiry(tmp_path, damage):
     report = analyze(run, consumer='entry-survey')
     assert report['verdict'] == 'FAIL'
     assert report['reasons'] == ['OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH']
+
+
+@pytest.mark.parametrize('attempt', ['single', 'retry'])
+@pytest.mark.parametrize('field', ['ok', 'before_ack', 'missing', 'state', 'epoch', 'generation',
+                                   'config_digest', 'geometry_hash', 'clock_domain'])
+def test_driver_validity_is_bound_to_completed_lease(tmp_path, attempt, field):
+    from lidar_evidence import analyze, BROKEN_LEASE
+    run = tmp_path/'run'
+    entry_fixture(run, attempt+'_final_probe_'+field)
+    report = analyze(run, consumer='entry-survey')
+    if field in ('ok', 'before_ack'):
+        assert report['verdict'] == 'PASS' and len(report['maps']) == 1
+    else:
+        assert report['verdict'] == 'FAIL' and report['reasons'] == [BROKEN_LEASE]
+        assert 'maps' not in report
+
+
+@pytest.mark.parametrize('attempt', ['single', 'retry'])
+@pytest.mark.parametrize('damage,reason', [
+    ('sensor_count', 'OBSERVER_SURFACE_VOLUME_DISAGREEMENT'),
+    ('plausible_count', 'OBSERVER_SURFACE_VOLUME_DISAGREEMENT'),
+    ('empty_count', 'OBSERVER_SURFACE_PAGE_SHAPE'),
+])
+def test_surface_sensor_provenance_matches_cells(tmp_path, attempt, damage, reason):
+    options = fixture(tmp_path/'run', attempt+'_'+damage)
+    process, report = invoke(options, tmp_path)
+    assert process.returncode == 1 and report['reasons'] == [reason]
+    assert 'maps' not in report
 
 
 @pytest.mark.parametrize('layer', ['cargo', 'surface', 'measured_top', 'elevation_stats_v1'])
@@ -526,6 +580,14 @@ def test_configured_layers_and_asynchronous_release(tmp_path, damage):
     report = analyze(run, consumer='entry-survey')
     assert report['verdict'] == 'PASS', report['reasons']
     assert report['maps'][0]['recovered_read']['replacement_handle'] == 'synthetic-lease'
+
+
+def test_historical_prepare_scene_request_can_precede_release_ack(tmp_path):
+    from lidar_evidence import analyze
+    run = tmp_path/'run'
+    fixture(run, 'single_scene_interleaved')
+    report = analyze(run)
+    assert report['verdict'] == 'PASS' and len(report['maps']) == 1
 
 
 def test_complete_cells_are_discarded_when_next_layer_expires(tmp_path):

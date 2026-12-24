@@ -25,16 +25,9 @@ def _driver_rows(inputs):
     manifest = inputs.run / 'driver/manifest.json'
     if not manifest.is_file():
         return [], ['NO_DRIVER_MANIFEST']
-    records = _json(manifest, inputs)['records']
-    rows = []
-    for record in records:
-        file = record['file']
-        if not file[:4].isdigit() or not file[4:5] == '_':
-            continue
-        rows.append(dict(record, boundary=file[5:].removesuffix('.cdr'),
-                         file=str(inputs.path(file, inputs.run / 'driver')),
-                         stored_sha256=record.get('stored_sha256', record['sha256'])))
-    return rows, []
+    missing = []
+    rows = evidence.entry_survey_records(inputs, missing, include_driver=True)
+    return rows, missing
 
 
 def _map_arrays(inputs, rows, config, output, label, *, first_only=False):
@@ -174,7 +167,7 @@ def _survey(inputs, driver, config, output):
         item = dict(stage=stage['stage'], file=Path(row['file']).name)
         if 'coverage' in stage:
             source = stage['coverage']['source']
-            matches = [m for m in maps if int(m['page_files'][-1][:4]) < int(Path(row['file']).name[:4])
+            matches = [m for m in maps if int(m['page_files'][-1].split('_')[0]) < int(Path(row['file']).name.split('_')[0])
                        and all(str(m['identity'][key]) == str(source[key])
                        for key in ('epoch', 'map_revision', 'geometry_hash', 'config_digest'))]
             evidence.require(bool(matches), 'SURVEY_COVERAGE_MAP_MISMATCH')

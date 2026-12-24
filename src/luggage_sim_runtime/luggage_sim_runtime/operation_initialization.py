@@ -10,7 +10,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from luggage_description.container_geometry import normalize_descriptor
-from luggage_mapping.observer import CaptureRetry, ObservationSnapshotPressure, ObservationSnapshotStale
+from luggage_mapping.observer import (CaptureRetry, ObservationSnapshotPressure, ObservationSnapshotStale,
+                                      capture_validity_error, matches_configuration)
 from luggage_mapping.snapshot import MapSnapshot
 from luggage_mapping.source import source_lifecycle_progress
 from luggage_mapping.verified_empty import VerifiedEmptyRegion, load_verified_empty
@@ -30,9 +31,7 @@ class InitializationContext:
 
 
 def _check_configuration(host, identity):
-    config = host.map_port.config
-    if (identity.geometry_hash != config.descriptor()['geometry_hash']
-            or identity.config_digest != config.config_digest or identity.clock_domain != 'ros'):
+    if not matches_configuration(identity, host.map_port.config):
         raise RuntimeError('OBSERVED_ONLY_CONFIGURATION_MISMATCH')
 
 
@@ -72,15 +71,13 @@ def _observed_capture(host, validity, *, deadline=None, startup=None, check_live
     if getattr(snapshot.source, 'verified_empty_sha256', ''):
         raise RuntimeError('OBSERVED_ONLY_EXISTING_VERIFICATION')
     current = host.map_session.validity(deadline=deadline, stage='observed_only_capture_validity')
-    if startup is not None:
-        startup.check_validity(host, current)
-    if current.state != 'VALID':
-        raise RuntimeError('INSUFFICIENT_OBSERVATION:OWNER_NO_LONGER_VALID')
-    if startup is None:
-        _check_configuration(host, current)
-    if current.epoch != validity.epoch or str(current.epoch) != snapshot.source.epoch:
+    error = capture_validity_error(current, host.map_port.config, snapshot.source.epoch,
+                                    snapshot.source.validity_generation)
+    if error:
+        raise RuntimeError(error)
+    if current.epoch != validity.epoch:
         raise RuntimeError('OBSERVED_ONLY_EPOCH_CHANGED')
-    if current.generation != validity.generation or current.generation != snapshot.source.validity_generation:
+    if current.generation != validity.generation:
         raise RuntimeError('OBSERVED_ONLY_VALIDITY_CHANGED')
     return snapshot
 

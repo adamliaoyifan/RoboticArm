@@ -12,11 +12,15 @@ from test_entry_survey import integrated_receipt, snapshot
 from test_operation_sim_driver import driver_module
 
 
+def survey_validity(**fields):
+    return NS(geometry_hash='hull', config_digest='a'*64, clock_domain='ros', **fields)
+
+
 def driver_fixture(tmp_path, *, known=True, only=True):
     module = driver_module()
     config = tmp_path/'survey.json'
     config.write_text(json.dumps(asdict(EntrySurveySettings())))
-    validity = NS(state='BUILDING', epoch=1, generation=1, observed_revision=0, last_integrated_stamp_ns=0)
+    validity = survey_validity(state='BUILDING', epoch=1, generation=1, observed_revision=0, last_integrated_stamp_ns=0)
     snap = snapshot(() if known else (7,))
     snap = replace(snap, volume=replace(snap.volume, origin_container=(-.1,-.1,.53)))
     events=[]
@@ -173,7 +177,7 @@ def test_verified_record_applies_once_and_is_checked_after_every_capture(tmp_pat
     verified=snapshot(authority='c'*64)
     verified=replace(verified,volume=replace(verified.volume,origin_container=(-.1,-.1,.53)))
     host.map_port.capture=lambda **kw:verified
-    host.map_session.validity=lambda **kw:NS(state='VALID',epoch=1,generation=1,
+    host.map_session.validity=lambda **kw:survey_validity(state='VALID',epoch=1,generation=1,
         observed_revision=1,last_integrated_stamp_ns=1)
     applied=[];checked=[]
     record=NS(admit_session=lambda **kw:checked.append(kw))
@@ -196,7 +200,7 @@ def test_foreign_verification_cannot_enter_observed_only_survey(tmp_path):
     verified=snapshot(authority='c'*64)
     verified=replace(verified,volume=replace(verified.volume,origin_container=(-.1,-.1,.53)))
     host.map_port.capture=lambda **kw:verified
-    host.map_session.validity=lambda **kw:NS(state='VALID',epoch=1,generation=1,
+    host.map_session.validity=lambda **kw:survey_validity(state='VALID',epoch=1,generation=1,
         observed_revision=1,last_integrated_stamp_ns=1)
     ports=EntrySurveyPorts(host)
     ports.epoch=1;ports.context=NS(verification=None)
@@ -231,7 +235,7 @@ def test_discrete_adapter_joins_owner_receipt_after_arrival(tmp_path):
     after = replace(after, volume=replace(after.volume, origin_container=(-.1,-.1,.53)))
     reads = []
     host.map_port.capture = lambda **kw: (reads.append(kw), after)[1]
-    host.map_session.validity = lambda **kw: NS(state='VALID', epoch=1, generation=1,
+    host.map_session.validity = lambda **kw: survey_validity(state='VALID', epoch=1, generation=1,
         observed_revision=2, last_integrated_stamp_ns=200)
     callbacks = []
     host.create_subscription = lambda cls, topic, callback, qos: callbacks.append(callback)
@@ -262,7 +266,7 @@ def test_strict_view_stage_passes_only_with_recorded_leased_receipt(tmp_path):
     callbacks = []
     host.create_subscription = lambda cls, topic, callback, qos: callbacks.append(callback)
     host.get_clock = lambda: NS(now=lambda: NS(nanoseconds=100))
-    host.map_session.validity = lambda **kw: NS(state='VALID', epoch=1, generation=1,
+    host.map_session.validity = lambda **kw: survey_validity(state='VALID', epoch=1, generation=1,
         observed_revision=2, last_integrated_stamp_ns=200)
     reads = []
     host.map_port.capture = lambda **kw: (reads.append(kw), after)[1]
@@ -313,7 +317,7 @@ def test_discrete_adapter_never_accepts_prearrival_receipt(tmp_path):
     after = snapshot((7,), revision=2, stamp_ns=200)
     after = replace(after, volume=replace(after.volume, origin_container=(-.1,-.1,.53)))
     host.map_port.capture = lambda **kw: after
-    host.map_session.validity = lambda **kw: NS(state='VALID', epoch=1, generation=1,
+    host.map_session.validity = lambda **kw: survey_validity(state='VALID', epoch=1, generation=1,
         observed_revision=2, last_integrated_stamp_ns=200)
     callbacks = []
     host.create_subscription = lambda cls, topic, callback, qos: callbacks.append(callback)
@@ -339,7 +343,7 @@ def test_discrete_adapter_rechecks_one_old_lease_then_stops(tmp_path):
         reads.append(kwargs)
         return old
     host.map_port.capture = capture
-    host.map_session.validity = lambda **kw: NS(state='VALID', epoch=1, generation=1,
+    host.map_session.validity = lambda **kw: survey_validity(state='VALID', epoch=1, generation=1,
         observed_revision=2, last_integrated_stamp_ns=200)
     callbacks = []
     host.create_subscription = lambda cls, topic, callback, qos: callbacks.append(callback)
@@ -374,7 +378,7 @@ def test_strict_view_reacquires_only_a_lost_page_handle(tmp_path, failure):
         return after
 
     host.map_port.capture = capture
-    host.map_session.validity = lambda **kw: NS(state='VALID', generation=1,
+    host.map_session.validity = lambda **kw: survey_validity(state='VALID', generation=1,
         epoch=2 if reads and failure == 'epoch' else 1, observed_revision=2,
         last_integrated_stamp_ns=200)
     callbacks = []
@@ -396,3 +400,81 @@ def test_strict_view_reacquires_only_a_lost_page_handle(tmp_path, failure):
             ports.capture_integrated_view(view, deadline)
     assert len(reads) == (2 if failure in ('twice','expired') else 1)
     assert all(row['deadline'] <= deadline for row in reads)
+
+
+@pytest.mark.parametrize('damage', [None, 'handle', 'generation', 'map_revision',
+    'observed_revision', 'last_integrated_stamp_ns', 'clock', 'expiry', 'final_config'])
+def test_strict_view_checks_discarded_lease_across_outer_retry(tmp_path, damage):
+    import time
+    from concurrent.futures import Future
+    from luggage_mapping.observer import ObserverSnapshotPort
+    from luggage_sim_runtime.entry_survey import EntryViewContext
+    from test_joint_operation_observer import configuration, identity
+    from uld_occ_observer.msg import SnapshotIdentity, UpdateReceipt, ValidityStamp
+    from uld_occ_observer.srv import (GetSnapshot, GetValidity, ReadCargoGeometry, ReadCells,
+                                     ReadSurface, ReleaseSnapshot)
+
+    config, _, _ = configuration(tmp_path)
+    source = SnapshotIdentity(**identity(config))
+    gets, releases = [], []
+
+    def release(request):
+        releases.append(request.handle)
+        future = Future()
+        future.set_result(ReleaseSnapshot.Response(status='OK'))
+        return future
+
+    def validity(stage, **kwargs):
+        digest = ('b'*64 if damage == 'final_config' and stage == 'entry_survey_capture_validity'
+                  else source.config_digest)
+        return GetValidity.Response(state='VALID', epoch=1, generation=2,
+            observed_revision=1, last_integrated_stamp_ns=1, geometry_hash=source.geometry_hash,
+            config_digest=digest, clock_domain='ros')
+
+    def call(client, request, deadline, stage, **kwargs):
+        stamp = ValidityStamp(state='VALID', epoch=1, generation=2)
+        if isinstance(request, GetSnapshot.Request):
+            gets.append(deadline)
+            first = len(gets) == 1
+            handle = '1:3' if first or damage == 'handle' else '1:4'
+            previous = SnapshotIdentity(**identity(config))
+            if first and damage in ('map_revision', 'observed_revision', 'last_integrated_stamp_ns'):
+                setattr(previous, damage, getattr(previous, damage)+1)
+            if not first and damage == 'generation':
+                stamp.generation = 1
+            return GetSnapshot.Response(status='OK', identity=previous, validity=stamp, handle=handle,
+                age_ns=900_000_000 if first and damage == 'clock' else 10_000_000)
+        if len(gets) == 1:
+            return ReadCargoGeometry.Response(status='INVALID_OR_EXPIRED_HANDLE',
+                geometry_json=['{}'] if damage == 'expiry' else [])
+        common = dict(status='OK', identity=source, validity=stamp)
+        if isinstance(request, ReadCargoGeometry.Request):
+            return ReadCargoGeometry.Response(**common)
+        if isinstance(request, ReadSurface.Request):
+            return ReadSurface.Response(**common, next_cursor=16, done=True,
+                x=list(range(4))*4, y=[i//4 for i in range(16)], active_count=[4]*16,
+                known_count=[4]*16, sensor_known_count=[4]*16, has_occupied=[False]*16, top_z=[0.]*16)
+        assert isinstance(request, ReadCells.Request)
+        return ReadCells.Response(**common, states=bytes([1])*64, evidence_sources=bytes([1])*64,
+                                  next_cursor=64, done=True)
+
+    host = NS(create_client=lambda *args: NS(call_async=release), create_subscription=lambda *args: None,
+              launch=dict(scene_revision='scene'), map_session=NS(validity=validity))
+    host.map_port = ObserverSnapshotPort(host, configuration=config, call=call)
+    ports = EntrySurveyPorts(host, strict_per_view_evidence=True)
+    ports.epoch = 1
+    ports.context = NS(verification=None)
+    ports._remember_receipt(UpdateReceipt(status='INTEGRATED', sensor_id='lidar', observation_id='9',
+        input_stamp_ns=source.last_integrated_stamp_ns, identity=source))
+    view = EntryViewContext(1, None, frozenset(), selected='view0', arrival_stamp_ns=100)
+    deadline = time.monotonic()+2.
+    if damage is None:
+        assert ports.capture_integrated_view(view, deadline).snapshot.lease_attempts == 2
+    elif damage == 'final_config':
+        with pytest.raises(RuntimeError, match='ENTRY_SURVEY_VALIDITY_CHANGED'):
+            ports.capture_integrated_view(view, deadline)
+    else:
+        with pytest.raises(ValueError, match='OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'):
+            ports.capture_integrated_view(view, deadline)
+    assert gets == [deadline] * (1 if damage == 'expiry' else 2)
+    assert len(releases) == len(gets)

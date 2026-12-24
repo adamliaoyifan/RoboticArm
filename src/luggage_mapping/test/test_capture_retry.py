@@ -52,7 +52,7 @@ def reader(monkeypatch):
             log.events.append(('surface', handle))
             return ReadSurface.Response(**common, next_cursor=4096, done=True,
                 x=[i % 64 for i in range(4096)], y=[i // 64 for i in range(4096)],
-                active_count=[64]*4096, known_count=[64*known]*4096,
+                active_count=[64]*4096, known_count=[64*known]*4096, sensor_known_count=[64*known]*4096,
                 has_occupied=[False]*4096, top_z=[0.]*4096)
         assert isinstance(request, ReadCells.Request) and request.limit == 65536
         log.cells.append((handle, request.cursor))
@@ -154,9 +154,86 @@ def test_exact_revision_mismatch_releases_without_reading_pages(reader):
 
 
 def test_strict_survey_can_reserve_the_second_read_for_its_receipt_check(reader):
+    retry = observer.CaptureRetry()
     with pytest.raises(observer.ObservationPageHandleLost):
-        reader.capture(retry_lost_handle=False)
+        reader.capture(retry_lost_handle=False, retry=retry)
     assert len(reader.gets) == 1 and reader.events[-1] == ('release', '1')
+    assert retry.discarded.handle == '1'
+    assert reader.capture(retry_lost_handle=False, retry=retry).lease_attempts == 2
+    assert len(reader.gets) == 2
+
+
+@pytest.mark.parametrize('advance,age,accepted', [
+    (0, 10_000_000, False), (0, 899_999_999, False), (0, 900_000_000, True),
+    (890_000_000, 10_000_000, True), (889_999_999, 10_000_000, False),
+])
+def test_replacement_query_clock_is_exact_in_nanoseconds(reader, advance, age, accepted):
+    call = reader.port.call
+
+    def timed(client, request, *args, **kwargs):
+        response = call(client, request, *args, **kwargs)
+        if len(reader.gets) == 2:
+            response.identity.last_integrated_stamp_ns += advance
+        if isinstance(request, GetSnapshot.Request):
+            response.age_ns = 900_000_000 if len(reader.gets) == 1 else age
+        return response
+
+    reader.port.call = timed
+    if accepted:
+        assert reader.capture().lease_attempts == 2
+    else:
+        with pytest.raises(ValueError, match='OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'):
+            reader.capture()
+        assert reader.events[-2:] == [('get', '2'), ('release', '2')]
+
+
+def test_declaration_only_query_time_uses_initialization_stamp():
+    lease = GetSnapshot.Response(identity=SnapshotIdentity(initialization_id='empty',
+        declared_by='operator', initialization_stamp_ns=500), age_ns=30)
+    assert observer.LeaseIdentity.from_response(lease).query_time_ns == 530
+
+
+@pytest.mark.parametrize('field,value', [
+    ('identity', SnapshotIdentity(epoch=42)),
+    ('validity', ValidityStamp(state='VALID', epoch=1, generation=3)),
+    ('validity', ValidityStamp(state='INVALID', epoch=1, generation=2)),
+    ('done', True), ('next_cursor', 4), ('states', bytes([1])), ('log_odds', [1.]),
+    ('evidence_sources', bytes([1])), ('geometry_json', ['{}']),
+])
+def test_malformed_expiry_is_terminal_before_reacquisition(reader, field, value):
+    call = reader.port.call
+
+    def invalid(client, request, *args, **kwargs):
+        response = call(client, request, *args, **kwargs)
+        if field == 'geometry_json' and isinstance(request, ReadCargoGeometry.Request):
+            return ReadCargoGeometry.Response(status='INVALID_OR_EXPIRED_HANDLE', geometry_json=value)
+        if response.status == 'INVALID_OR_EXPIRED_HANDLE':
+            setattr(response, field, value)
+        return response
+
+    reader.port.call = invalid
+    with pytest.raises(ValueError, match='OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'):
+        reader.capture()
+    assert len(reader.gets) == 1 and reader.events[-1] == ('release', '1')
+
+
+@pytest.mark.parametrize('counts,reason', [
+    ([], 'OBSERVER_SURFACE_PAGE_SHAPE'), ([999], 'OBSERVER_SURFACE_VOLUME_DISAGREEMENT'),
+    ([63], 'OBSERVER_SURFACE_VOLUME_DISAGREEMENT'),
+])
+def test_replacement_surface_must_match_sensor_cells(reader, counts, reason):
+    call = reader.port.call
+
+    def changed(client, request, *args, **kwargs):
+        response = call(client, request, *args, **kwargs)
+        if isinstance(request, ReadSurface.Request) and request.handle == '2':
+            response.sensor_known_count = counts * 4096
+        return response
+
+    reader.port.call = changed
+    with pytest.raises(ValueError, match=reason):
+        reader.capture()
+    assert reader.events[-1] == ('release', '2')
 
 
 def test_unacknowledged_release_blocks_reacquisition(reader):
@@ -198,12 +275,43 @@ def test_caller_spins_release_and_recording_before_reacquiring(reader, single_th
         reader.port.clients['release_snapshot'] = client
         reader.port.recorder = lambda name, value: reader.events.append((name, value))
         reader.capture()
-        reader.port._await_releases(1.)
     finally:
         node.destroy_node()
     names = [name for name, _ in reader.events]
     assert names == ['get', 'cargo', 'surface', 'observer_release_request',
                      'release', 'observer_release_response'] * 2
+
+
+@pytest.mark.parametrize('recover', [False, True])
+@pytest.mark.parametrize('fault', ['error', 'pending', 'late', 'recording'])
+def test_capture_waits_for_final_release_and_recording(reader, recover, fault):
+    if not recover:
+        reader.lost_handles.clear()
+    last = '2' if recover else '1'
+    release = reader.port.clients['release_snapshot'].call_async
+    waits = []
+
+    def final_release(request):
+        if request.handle == last:
+            if fault == 'pending':
+                return Future()
+            if fault == 'error':
+                reader.release_status = 'ERROR'
+        return release(request)
+
+    def record(name, value):
+        if name == 'observer_release_response' and str(len(reader.gets)) == last:
+            if fault == 'late':
+                reader.now = 1.
+            if fault == 'recording':
+                raise OSError('recording failed')
+
+    reader.port.recorder = record
+    reader.port.clients['release_snapshot'].call_async = final_release
+    reader.port._wait_for_release = lambda future, timeout_sec: waits.append(timeout_sec)
+    with pytest.raises((RuntimeError, TimeoutError), match='OBSERVER_RELEASE_'):
+        reader.capture()
+    assert len(reader.gets) == int(last) and waits == ([1.] if fault == 'pending' else [])
 
 
 def test_done_wire_future_cannot_hide_queued_recording_fault(reader, single_thread):

@@ -5,7 +5,7 @@ No ROS node is created. This is a finite evidence gate, not an accuracy,
 collision-free-route, speed or reliability estimate. See lidar_evidence.md.
 """
 import argparse
-from collections import Counter
+from collections import Counter, deque
 import gzip
 import hashlib
 import io
@@ -30,6 +30,7 @@ MAX_MAPS = 64
 MAX_NATIVE = 2000
 MAX_WITNESSES = 64
 BROKEN_LEASE = 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'
+CAPTURE_VALIDITY = ('observed_only_capture_validity', 'entry_survey_capture_validity')
 
 
 class EvidenceError(ValueError):
@@ -196,7 +197,7 @@ def boundary_records(inputs, missing):
     return rows
 
 
-def entry_survey_records(inputs, missing):
+def entry_survey_records(inputs, missing, *, include_driver=False):
     """Adapt hash-bound driver CDR records to the existing native page reader."""
     manifest = inputs.run/'driver/manifest.json'
     if not manifest.exists():
@@ -211,6 +212,7 @@ def entry_survey_records(inputs, missing):
                     observer_read_surface='ReadSurface', observer_read_cells='ReadCells',
                     observer_read_measured_top='ReadMeasuredTop',
                     observer_read_elevation_stats_v1='ReadElevationStatsV1')
+    services.update({stage: 'GetValidity' for stage in CAPTURE_VALIDITY})
     kinds = {name+'_'+part.lower(): service+'_'+part for name, service in services.items()
              for part in ('Request', 'Response')}
     for record in records:
@@ -221,13 +223,15 @@ def entry_survey_records(inputs, missing):
         if name not in kinds:
             # Preserve stage boundaries. A later failure diagnostic can read
             # a complete volume but cannot repair an earlier survey capture.
-            rows.append(dict(boundary=name))
-            continue
-        require(record.get('ros_type', '').startswith('uld_occ_observer.srv.')
-                and record['ros_type'].endswith('.'+kinds[name]), 'ENTRY_SURVEY_RECORD_TYPE_MISMATCH')
+            if not include_driver:
+                rows.append(dict(boundary=name))
+                continue
+        else:
+            require(record.get('ros_type', '').startswith('uld_occ_observer.srv.')
+                    and record['ros_type'].endswith('.'+kinds[name]), 'ENTRY_SURVEY_RECORD_TYPE_MISMATCH')
         path = inputs.path(record['file'], inputs.run/'driver')
         rows.append(dict(boundary=name, file=str(path), bytes=record['bytes'],
-                         sha256=record['sha256'], stored_sha256=record['sha256']))
+                         sha256=record['sha256'], stored_sha256=record.get('stored_sha256', record['sha256'])))
     require(len(rows) <= MAX_BOUNDARIES, 'BOUNDARY_COUNT_LIMIT')
     if not any(row['boundary'] in kinds for row in rows):
         missing.append('NO_ENTRY_SURVEY_MAP_BOUNDARIES')
@@ -336,46 +340,66 @@ def volume_metrics(states, sources, dimensions, *, allow_priors=False,
             rule='active and state != free; consecutive Z only'))
 
 
-def _replacement_lease(inputs, rows, handle, leases):
-    """Only an immediate restart of the same acquisition can retire an expiry."""
-    from uld_occ_observer.srv import GetSnapshot, GetValidity, ReleaseSnapshot
-    from luggage_mapping.observer import CaptureRetry, identity_record, lease_age_admitted
+def _capture_completion(inputs, rows, config, lease, *, require_release, probes=CAPTURE_VALIDITY):
+    """Keep the volume provisional through release and any final GetValidity RPC."""
+    from luggage_mapping.observer import capture_validity_error, release_acknowledged
+    from uld_occ_observer.srv import GetValidity, ReleaseSnapshot
 
-    previous, generation, query = leases[handle]
+    # Older cell-only recordings lack a release pair. A replacement always needs it.
+    release_pending = bool(rows and rows[0]['boundary'] == 'observer_release_request')
+    require(release_pending or not require_release, BROKEN_LEASE)
+    if release_pending:
+        request = boundary_message(inputs, rows.popleft(), ReleaseSnapshot.Request)
+        require(request.handle == lease.handle, BROKEN_LEASE)
+    # An archived acknowledgement may precede, interrupt or follow the probe.
+    probe = None
+    checked = False
+    while rows:
+        name = rows[0]['boundary']
+        stage, _, part = name.rpartition('_')
+        if name == 'observer_release_response':
+            require(release_pending and release_acknowledged(
+                boundary_message(inputs, rows.popleft(), ReleaseSnapshot.Response)), BROKEN_LEASE)
+            release_pending = False
+        elif not require_release and release_pending and name in ('scene_request', 'current_scene_request'):
+            # Historical single-attempt Prepare could request its scene while releasing.
+            rows.popleft()
+        elif stage in probes:
+            if part == 'request':
+                require(probe is None, BROKEN_LEASE)
+                boundary_message(inputs, rows.popleft(), GetValidity.Request)
+                probe = stage
+            else:
+                require(part == 'response' and stage == probe and not checked, BROKEN_LEASE)
+                stamp = boundary_message(inputs, rows.popleft(), GetValidity.Response)
+                require(not capture_validity_error(stamp, config, lease.identity['epoch'], lease.generation),
+                        BROKEN_LEASE)
+                checked = True
+        else:
+            break
+    require(not release_pending and (probe is None or checked), BROKEN_LEASE)
+    return checked
+
+
+def _replacement_lease(inputs, rows, config, handle, leases):
+    """Only an immediate restart of the same acquisition can retire an expiry."""
+    from uld_occ_observer.srv import GetSnapshot
+    from luggage_mapping.observer import CaptureRetry, LeaseIdentity, lease_age_admitted
+
+    previous, query = leases[handle]
 
     def take(name, kind):
-        row = next(rows, None)
+        row = rows.popleft() if rows else None
         require(row and row['boundary'] == name, BROKEN_LEASE)
         return boundary_message(inputs, row, kind)
 
-    require(take('observer_release_request', ReleaseSnapshot.Request).handle == handle, BROKEN_LEASE)
-    # Strict survey rechecks validity before its second read. The release
-    # acknowledgement may arrive before, during or after that one RPC.
-    checks = ('entry_survey_validity_request', 'entry_survey_validity_response')
-    released, validity = False, []
-    for row in rows:
-        name = row['boundary']
-        if name == 'observer_get_snapshot_request':
-            break
-        if name == 'observer_release_response':
-            require(not released and boundary_message(inputs, row, ReleaseSnapshot.Response).status == 'OK',
-                    BROKEN_LEASE)
-            released = True
-        else:
-            require(len(validity) < len(checks) and name == checks[len(validity)], BROKEN_LEASE)
-            validity.append(row)
-    else:
-        raise EvidenceError(BROKEN_LEASE)
-    if validity:
-        require(len(validity) == len(checks), BROKEN_LEASE)
-        boundary_message(inputs, validity[0], GetValidity.Request)
-        stamp = boundary_message(inputs, validity[1], GetValidity.Response)
-        require(stamp.state == 'VALID' and stamp.epoch == previous['epoch']
-                and stamp.generation == generation, BROKEN_LEASE)
-    require(released and query is not None and not query.exact_revision
-            and query.expected_epoch == previous['epoch']
-            and query == boundary_message(inputs, row, GetSnapshot.Request), BROKEN_LEASE)
-    retry = CaptureRetry((handle, previous, generation))
+    # Strict survey rechecks validity before its second read.
+    checked = _capture_completion(inputs, rows, config, previous, require_release=True,
+                                  probes=('entry_survey_validity',))
+    require(query is not None and not query.exact_revision
+            and query.expected_epoch == previous.identity['epoch']
+            and query == take('observer_get_snapshot_request', GetSnapshot.Request), BROKEN_LEASE)
+    retry = CaptureRetry(previous)
     while True:
         lease = take('observer_get_snapshot_response', GetSnapshot.Response)
         retry.check_replacement(lease)
@@ -383,37 +407,26 @@ def _replacement_lease(inputs, rows, handle, leases):
             break
         # Startup polls the same request after a transient refusal. Only a
         # successful GetSnapshot consumes the single replacement lease.
-        require(not validity and take('observer_get_snapshot_request', GetSnapshot.Request) == query,
+        require(not checked and take('observer_get_snapshot_request', GetSnapshot.Request) == query,
                 BROKEN_LEASE)
-    identity = identity_record(lease.identity)
-    require(lease.handle not in leases and observed(identity)
+    replacement = LeaseIdentity.from_response(lease)
+    require(lease.handle not in leases and observed(replacement.identity)
             and lease_age_admitted(lease, query.max_age_ms, static_environment=query.allow_stale),
             BROKEN_LEASE)
-    leases[lease.handle] = identity, generation, query
+    leases[lease.handle] = replacement, query
     return lease.handle
-
-
-def _check_expiry(response, identity, generation):
-    from uld_occ_observer.msg import ValidityStamp
-
-    # Repository lookup fails before any cursor, payload or identity is filled.
-    # Elevation's exception handler additionally stamps the current validity.
-    stamp = response.validity
-    require(response == type(response)(status='INVALID_OR_EXPIRED_HANDLE', validity=stamp), BROKEN_LEASE)
-    require(stamp == ValidityStamp() or (stamp.state == 'VALID' and stamp.epoch == identity['epoch']
-            and stamp.generation == generation and generation > 0), BROKEN_LEASE)
 
 
 def _replacement_capture(inputs, rows, config, handle, identity, generation):
     """Replay the configured reads in order. No cells escape before release."""
     from luggage_mapping.observer import ObserverSnapshotPort, admit_response, assemble_snapshot
     from uld_occ_observer.srv import (ReadCargoGeometry, ReadCells, ReadSurface, ReadMeasuredTop,
-                                     ReadElevationStatsV1, ReleaseSnapshot)
+                                     ReadElevationStatsV1)
 
     files = []
 
     def take(name, kind):
-        row = next(rows, None)
+        row = rows.popleft() if rows else None
         require(row and row['boundary'] == name, BROKEN_LEASE)
         if kind is ReadCells.Response:
             files.append(Path(row['file']).name)
@@ -454,27 +467,20 @@ def _replacement_capture(inputs, rows, config, handle, identity, generation):
                       cargo_geometry_json=cargo.geometry_json,
                       cargo_sensor_free_indices=cargo.sensor_free_indices_under_cargo,
                       elevation_stats_v1=elevation)
-    require(take('observer_release_request', ReleaseSnapshot.Request).handle == handle, BROKEN_LEASE)
-    # A following validity probe can start before the asynchronous release ack.
-    for row in rows:
-        if row['boundary'] == 'observer_release_response':
-            require(boundary_message(inputs, row, ReleaseSnapshot.Response).status == 'OK', BROKEN_LEASE)
-            return dict(handle=handle, states=states, sources=sources, files=files)
-        require(row['boundary'] in ('observed_only_capture_validity_request',
-                'observed_only_capture_validity_response', 'entry_survey_capture_validity_request',
-                'entry_survey_capture_validity_response'), BROKEN_LEASE)
-    raise EvidenceError(BROKEN_LEASE)
+    return dict(handle=handle, states=states, sources=sources, files=files)
 
 
 def native_maps(inputs, rows, config, missing, *, allow_priors=False, completed=None, first_only=False):
-    from luggage_mapping.observer import identity_record, admit_response
+    from luggage_mapping.observer import (LeaseIdentity, admit_response, expired_handle,
+                                          lease_age_admitted, matches_configuration,
+                                          surface_page_columns, validate_surface_columns)
     from uld_occ_observer.srv import (GetSnapshot, ReadCargoGeometry, ReadCells, ReadSurface,
                                      ReadMeasuredTop, ReadElevationStatsV1)
     maps, leases, pending, current = [], {}, None, None
     if config is None:
         return maps
-    descriptor = config.descriptor()
-    rows = iter(rows)
+    rows = deque(rows)
+    surfaces = {}
     query = None
     retired = set()
     layers = dict(read_cargo_geometry=ReadCargoGeometry, observer_read_surface=ReadSurface,
@@ -483,8 +489,12 @@ def native_maps(inputs, rows, config, missing, *, allow_priors=False, completed=
     total = math.prod(config.dimensions_xyz)
 
     def finish(capture, recovery=None):
-        identity, generation, _ = leases[capture['handle']]
+        lease, _ = leases[capture['handle']]
+        identity, generation = lease.identity, lease.generation
         states, sources, files = capture['states'], capture['sources'], capture['files']
+        if lease.handle in surfaces:
+            validate_surface_columns(config, surfaces.pop(lease.handle), states, sources)
+        _capture_completion(inputs, rows, config, lease, require_release=recovery is not None)
         metrics = volume_metrics(states, sources, config.dimensions_xyz,
             allow_priors=allow_priors, structure_model_sha256=config.structure_model_sha256,
             verified_empty_sha256=identity.get('verified_empty_sha256', ''))
@@ -498,8 +508,8 @@ def native_maps(inputs, rows, config, missing, *, allow_priors=False, completed=
         if completed is not None:
             completed.append((bytes(states), bytes(sources), files))
 
-    for row in rows:
-        name = row['boundary']
+    while rows:
+        name = rows[0]['boundary']
         stem, _, part = name.rpartition('_')
         service = layers.get(stem)
         # Keep the completed cells provisional while the owner reads the
@@ -508,8 +518,11 @@ def native_maps(inputs, rows, config, missing, *, allow_priors=False, completed=
                 and service not in (ReadMeasuredTop, ReadElevationStatsV1)):
             finish(current)
             current = None
+            continue
         if first_only and maps:
             break
+        row = rows.popleft()
+        require(stem not in CAPTURE_VALIDITY, BROKEN_LEASE)
         if name in ('observer_get_snapshot_request', 'observer_get_snapshot_response'):
             require(pending is None, 'UNPAIRED_MAP_REQUEST')
             require(current is None, BROKEN_LEASE)
@@ -520,13 +533,16 @@ def native_maps(inputs, rows, config, missing, *, allow_priors=False, completed=
             lease_query, query = query, None
             if message.status != 'OK':
                 continue
-            identity = identity_record(message.identity)
-            admit_response(message, identity, message.validity.generation)
+            lease = LeaseIdentity.from_response(message)
+            identity = lease.identity
+            admit_response(message, identity, lease.generation)
             require(observed(identity), 'MAP_NOT_OBSERVED_ONLY')
-            require(identity['geometry_hash'] == descriptor['geometry_hash'] and
-                    identity['config_digest'] == config.config_digest, 'MAP_CONFIGURATION_IDENTITY_MISMATCH')
+            require(matches_configuration(message.identity, config), 'MAP_CONFIGURATION_IDENTITY_MISMATCH')
             require(message.handle and message.handle not in retired, BROKEN_LEASE)
-            leases[message.handle] = (identity, message.validity.generation, lease_query)
+            if lease_query is not None:
+                require(lease_age_admitted(message, lease_query.max_age_ms,
+                                           static_environment=lease_query.allow_stale), BROKEN_LEASE)
+            leases[message.handle] = lease, lease_query
         elif service and part == 'request':
             require(pending is None, 'UNPAIRED_MAP_REQUEST')
             request = boundary_message(inputs, row, service.Request)
@@ -549,19 +565,28 @@ def native_maps(inputs, rows, config, missing, *, allow_priors=False, completed=
             request, pending = pending[1], None
             response = boundary_message(inputs, row, service.Response)
             handle = request.handle
-            identity, generation, _ = leases[handle]
-            if response.status == 'INVALID_OR_EXPIRED_HANDLE':
-                _check_expiry(response, identity, generation)
+            lease, _ = leases[handle]
+            identity, generation = lease.identity, lease.generation
+            if expired_handle(response, identity, generation):
+                surfaces.pop(handle, None)
                 discarded = len(current['files']) if current else 0
                 current = None
-                replacement = _replacement_lease(inputs, rows, handle, leases)
-                identity, generation, _ = leases[replacement]
-                capture = _replacement_capture(inputs, rows, config, replacement, identity, generation)
+                replacement = _replacement_lease(inputs, rows, config, handle, leases)
+                new, _ = leases[replacement]
+                capture = _replacement_capture(inputs, rows, config, replacement, new.identity, new.generation)
                 retired.update((handle, replacement))
                 finish(capture, dict(expired_handle=handle, discarded_pages=discarded,
                                      replacement_handle=replacement))
                 continue
             admit_response(response, identity, generation)
+            if service is ReadSurface:
+                columns = surfaces.setdefault(handle, [])
+                chunk = surface_page_columns(response)
+                require(request.cursor == len(columns) and 0 < len(chunk) <= request.limit
+                        and response.next_cursor == request.cursor + len(chunk)
+                        and response.done == (response.next_cursor == math.prod(config.dimensions_xyz[:2])),
+                        'OBSERVER_PAGE_PROGRESS_OR_COMPLETENESS')
+                columns.extend(chunk)
             if service is not ReadCells:
                 continue
             count = len(response.states)

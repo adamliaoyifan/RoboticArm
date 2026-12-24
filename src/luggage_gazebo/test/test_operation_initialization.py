@@ -97,6 +97,9 @@ def test_continuous_content_updates_do_not_require_quiescent_map():
     ({'epoch': 2}, 'EPOCH_CHANGED'),
     ({'generation': 3}, 'VALIDITY_CHANGED'),
     ({'state': 'BUILDING'}, 'OWNER_NO_LONGER_VALID'),
+    ({'config_digest': 'b'*64}, 'CONFIGURATION_MISMATCH'),
+    ({'geometry_hash': 'foreign'}, 'CONFIGURATION_MISMATCH'),
+    ({'clock_domain': 'system'}, 'CONFIGURATION_MISMATCH'),
 ])
 def test_lifecycle_change_during_capture_still_refuses(change, reason):
     probe, validity, events = host(state='VALID')
@@ -239,7 +242,7 @@ def test_initial_wrong_owner_refused_before_stale_poll(tmp_path, monkeypatch, fi
 
 
 @pytest.mark.parametrize('refusal', ['STALE', 'SNAPSHOT_PRESSURE'])
-@pytest.mark.parametrize('replacement', ['ok', 'expired', 'rollback'])
+@pytest.mark.parametrize('replacement', ['ok', 'expired', 'rollback', 'release_error', 'pending'])
 def test_initial_poll_preserves_discarded_lease_and_single_retry(tmp_path, monkeypatch, refusal, replacement):
     from concurrent.futures import Future
     from luggage_mapping import observer
@@ -257,7 +260,10 @@ def test_initial_poll_preserves_discarded_lease_and_single_retry(tmp_path, monke
     def release(request):
         events.append(('release', request.handle))
         future = Future()
-        future.set_result(ReleaseSnapshot.Response(status='OK'))
+        if request.handle == 'new' and replacement == 'pending':
+            return future
+        failed = request.handle == 'new' and replacement == 'release_error'
+        future.set_result(ReleaseSnapshot.Response(status='ERROR' if failed else 'OK'))
         return future
 
     def call(client, request, deadline, stage, **kwargs):
@@ -282,15 +288,21 @@ def test_initial_poll_preserves_discarded_lease_and_single_retry(tmp_path, monke
         if isinstance(request, ReadSurface.Request):
             return ReadSurface.Response(**common, next_cursor=16, done=True,
                 x=list(range(4))*4, y=[i//4 for i in range(16)], active_count=[4]*16,
-                known_count=[4]*16, has_occupied=[False]*16, top_z=[0.]*16)
+                known_count=[4]*16, sensor_known_count=[4]*16, has_occupied=[False]*16, top_z=[0.]*16)
         assert isinstance(request, ReadCells.Request)
         return ReadCells.Response(**common, states=bytes([1])*64, evidence_sources=bytes([1])*64,
                                   next_cursor=64, done=True)
 
     node = NS(create_client=lambda *args: NS(call_async=release), create_subscription=lambda *args: None)
-    probe.map_port = observer.ObserverSnapshotPort(node, configuration=config, call=call)
+    waits = []
+    probe.map_port = observer.ObserverSnapshotPort(node, configuration=config, call=call,
+        wait_for_release=lambda future, timeout_sec: waits.append(timeout_sec))
     if replacement == 'ok':
         assert begin_initialization(probe, deadline=.4).snapshot.lease_attempts == 2
+    elif replacement in ('release_error', 'pending'):
+        with pytest.raises(RuntimeError, match='OBSERVER_RELEASE_BACKEND_BUSY'):
+            begin_initialization(probe, deadline=.4)
+        assert waits == ([pytest.approx(.25)] if replacement == 'pending' else [])
     else:
         reason = ('INVALID_OR_EXPIRED_HANDLE' if replacement == 'expired'
                   else 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')

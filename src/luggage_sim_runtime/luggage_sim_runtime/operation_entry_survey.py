@@ -9,7 +9,8 @@ import json
 import threading
 import time
 
-from luggage_mapping.observer import ObservationPageHandleLost, can_retry_handle_loss
+from luggage_mapping.observer import (CaptureRetry, ObservationPageHandleLost,
+                                      can_retry_handle_loss, capture_validity_error)
 from luggage_sim_runtime.entry_survey import (EntrySurveySettings, EntryViewEvidence,
     require_fresh_view_evidence, run_entry_survey)
 from luggage_sim_runtime.operation_initialization import begin_initialization
@@ -101,12 +102,15 @@ class EntrySurveyPorts:
     def record(self, detail):
         self.host.record('entry_survey.json', json.dumps(detail, sort_keys=True).encode())
 
-    def capture(self, deadline, *, retry_lost_handle=True):
+    def capture(self, deadline, *, retry_lost_handle=True, retry=None):
         host = self.host
         limit = min(deadline, time.monotonic()+15.)
         validity = host.map_session.validity(deadline=limit, stage='entry_survey_validity')
         if validity.epoch != self.epoch:
             raise RuntimeError('ENTRY_SURVEY_EPOCH_CHANGED')
+        if retry is not None and retry.discarded is not None and capture_validity_error(
+                validity, host.map_port.config, self.epoch, retry.discarded.generation):
+            raise RuntimeError('ENTRY_SURVEY_VALIDITY_CHANGED')
         if validity.state == 'BUILDING' and not self.verification_applied:
             return None
         if (validity.state != 'VALID' or validity.observed_revision <= 0
@@ -118,7 +122,7 @@ class EntrySurveyPorts:
             self.verification_applied = True
         snapshot = host.map_port.capture(scene_revision=host.launch['scene_revision'],
             request_id='entry-survey', expected_epoch=self.epoch, expected_revision=None,
-            deadline=limit, require_latest=False, retry_lost_handle=retry_lost_handle)
+            deadline=limit, require_latest=False, retry_lost_handle=retry_lost_handle, retry=retry)
         source = snapshot.source
         config = host.map_port.config
         descriptor = config.descriptor()
@@ -134,8 +138,7 @@ class EntrySurveyPorts:
         if source.verified_empty_sha256 and not self.verification_applied:
             raise RuntimeError('ENTRY_SURVEY_UNEXPECTED_VERIFICATION')
         current = host.map_session.validity(deadline=limit, stage='entry_survey_capture_validity')
-        if (current.state != 'VALID' or current.epoch != self.epoch
-                or current.generation != source.validity_generation):
+        if capture_validity_error(current, config, source.epoch, source.validity_generation):
             raise RuntimeError('ENTRY_SURVEY_VALIDITY_CHANGED')
         if self.context.verification is not None:
             self.context.verification.admit_session(scene_revision=host.launch['scene_revision'],
@@ -165,9 +168,10 @@ class EntrySurveyPorts:
         # A lost handle and a missing receipt share the same two reads. Recheck
         # survey validity before the second lease instead of nesting retries.
         deadline = min(deadline, time.monotonic()+15.)
+        retry = CaptureRetry()
         for read in range(2):
             try:
-                snapshot = self.capture(deadline, retry_lost_handle=False)
+                snapshot = self.capture(deadline, retry_lost_handle=False, retry=retry)
             except ObservationPageHandleLost:
                 if can_retry_handle_loss(attempt=read, expected_revision=None, deadline=deadline):
                     continue

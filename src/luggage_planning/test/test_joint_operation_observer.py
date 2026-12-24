@@ -243,11 +243,11 @@ def test_page_completion_is_checked_behaviorally(tmp_path,damage):
     page=ReadSurface.Response(status='OK',identity=SnapshotIdentity(**identity(config)),
         validity=ValidityStamp(state='VALID',epoch=1,generation=2),next_cursor=16,done=True,
         x=[x for y in range(4) for x in range(4)],y=[y for y in range(4) for x in range(4)],
-        active_count=[4]*16,known_count=[4]*16,has_occupied=[False]*16,top_z=[0.]*16)
+        active_count=[4]*16,known_count=[4]*16,sensor_known_count=[4]*16,has_occupied=[False]*16,top_z=[0.]*16)
     if damage=='cursor':page.next_cursor=15
     elif damage=='empty':
-        page.x=[];page.y=[];page.active_count=[];page.known_count=[];page.has_occupied=[];page.top_z=[]
-    elif damage=='short_done':page.next_cursor=15;page.x.pop();page.y.pop();page.active_count.pop();page.known_count.pop();page.has_occupied.pop();page.top_z.pop()
+        page.x=[];page.y=[];page.active_count=[];page.known_count=[];page.sensor_known_count=[];page.has_occupied=[];page.top_z=[]
+    elif damage=='short_done':page.next_cursor=15;page.x.pop();page.y.pop();page.active_count.pop();page.known_count.pop();page.sensor_known_count.pop();page.has_occupied.pop();page.top_z.pop()
     elif damage=='not_done':page.done=False
     elif damage=='array_shape':page.x.pop()
     elif damage=='validity':page.validity.state='BUILDING'
@@ -327,7 +327,7 @@ def test_release_still_runs_when_its_capture_fails_and_blocks_new_capture():
 
 
 @pytest.mark.parametrize('stale,age_ns',[(False,0),(True,9_000_000_000)])
-@pytest.mark.parametrize('fault',[None,'epoch','config','page_identity','short_page'])
+@pytest.mark.parametrize('fault',[None,'epoch','config','page_identity','short_page','sensor_count'])
 def test_diagnostic_pages_preserve_age_without_authorizing_planning(tmp_path,stale,age_ns,fault):
     from uld_occ_observer.srv import GetSnapshot,ReadSurface,ReadCells
     config,_,_=configuration(tmp_path)
@@ -351,7 +351,7 @@ def test_diagnostic_pages_preserve_age_without_authorizing_planning(tmp_path,sta
         common=dict(status='OK',identity=page_identity,validity=validity,done=True)
         if client=='surface':
             rows=columns_for(config,[1]*64)
-            return SimpleNamespace(**common,next_cursor=16,
+            return SimpleNamespace(**common,next_cursor=16,sensor_known_count=[3 if fault=='sensor_count' else 4]*16,
                 **{key:[r[key] for r in rows] for key in rows[0]})
         count=63 if fault=='short_page' else 64
         return SimpleNamespace(**common,next_cursor=count,states=[1]*count,evidence_sources=[1]*count)
