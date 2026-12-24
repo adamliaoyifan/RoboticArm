@@ -5,7 +5,7 @@ from .operation_defaults import (
     ARM_OPERATION_PROFILE, FrozenOperation, NATIVE_SUPPORT, operation_support,
     resolve_operation_settings, support_thresholds_from_json,
 )
-from .runtime_profile import load_profile
+from .runtime_profile import PROFILE_SENTINEL, load_profile
 
 
 # Prepare and Execute reject these three capabilities on a real clock.
@@ -22,12 +22,18 @@ def resolve_hardware_arm(share, site, overrides):
                          'operation_position_ranker', 'operation_policy_weights'}
     # The packing entry pins the route. Preserve the checked base as its source.
     configurable = keys - {'planning_pipeline'}
+    inherited = set(arm)
     for key in configurable & site.keys():
-        if key in arm and site.source_files[key] == arm.source_files[key]:
-            continue  # A relative or absolute alias of the shared file is still the base.
+        # Colcon can copy the shared YAML. Compare the whole declaring layer,
+        # so even an equal value redeclared by a site remains an explicit choice.
+        if key in arm and site.source_digests[key] == arm.source_digests[key]:
+            continue
+        inherited.discard(key)
         arm[key] = site[key]
         arm.sources[key] = site.sources[key]
-    cli = {key: overrides[key] for key in configurable & overrides.keys()}
+    cli = {key: overrides[key] for key in configurable & overrides.keys()
+           if overrides[key] != PROFILE_SENTINEL}
+    inherited.difference_update(cli)
     config = resolve_operation_settings(share, arm, cli)
     # Validate the requested policy name, but check dependencies on the
     # effective policy. Native support permits disabling C++ or elevation.
@@ -40,10 +46,10 @@ def resolve_hardware_arm(share, site, overrides):
     # explicitly extends the installed shared profile.
     mode = 'operation_search_mode'
     policy = 'operation_settled_geometry_policy_file'
-    if sources[mode] == ARM_OPERATION_PROFILE:
+    if mode in inherited:
         values[mode] = 'legacy'
         sources[mode] = 'hardware_default'
-    if (sources[policy] == ARM_OPERATION_PROFILE and values[policy] == 'builtin_1cm'
+    if (policy in inherited and values[policy] == 'builtin_1cm'
             and (values[mode] != 'canonical' or values['operation_settled_geometry_calibration_file'])):
         values[policy] = ''
         sources[policy] = 'hardware_default'

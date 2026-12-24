@@ -44,3 +44,17 @@ def test_bad_bases_fail_before_launch(tmp_path, base, error):
     leaf.write_text('extends: base.yaml\nuse_rviz: false\n')
     with pytest.raises(ValueError, match=error):
         resolve_operation('/share', load_profile(leaf), {'gui': False})
+
+
+@pytest.mark.parametrize('embedded, error', [
+    ('extends: missing.yaml', 'INVALID_PROFILE_BASE'),
+    ('gui: true\ngui: false', 'DUPLICATE'),
+    ('unknown: 1', 'UNKNOWN_PROFILE_SETTING'),
+])
+def test_frozen_bases_remain_self_contained_and_strict(tmp_path, embedded, error):
+    import yaml
+
+    staged = tmp_path / 'input_profile.yaml'
+    staged.write_text(yaml.safe_dump({'__frozen_bases__': [dict(source='base.yaml', yaml=embedded)]}))
+    with pytest.raises(ValueError, match=error):
+        resolve_operation('/share', load_profile(staged), {})

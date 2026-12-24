@@ -78,16 +78,12 @@ def stop(process,timeout=15.,*,signal_group=True):
 def freeze_launch_profile(source, folder):
     """Resolve bases at their original location before staging the launch input."""
     import yaml
-    from luggage_description.runtime_profile import load_profile
+    from luggage_description.runtime_profile import frozen_profile_bytes
 
-    raw = source.read_bytes()
     try:
-        document = yaml.safe_load(raw)
-        if isinstance(document, dict) and 'extends' in document:
-            raw = yaml.safe_dump(dict(load_profile(source)), sort_keys=True).encode()
+        raw = frozen_profile_bytes(source)
     except yaml.YAMLError as error:
         raise ValueError('INVALID_PROFILE_YAML') from error
-    # Keep existing flat inputs byte-identical for archived workload comparisons.
     staged = folder / 'input_profile.yaml'
     staged.write_bytes(raw)
     return staged

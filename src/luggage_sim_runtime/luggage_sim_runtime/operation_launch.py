@@ -132,12 +132,13 @@ def operation_owner(config, folder, lidar_floor_range_error_m):
     backend = selected_map_backend(config)
     sources = operation_o_sources(config)
     scene = config['scene_tf_config']
+    observer = Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'
     return owner_configuration(backend=backend, scene=scene,
         structure_model=_simulation_structure(scene) if backend == 'observer' else None,
-        **operation_observer_options(config, backend, sources),
+        **operation_observer_options(config, backend, sources, observer_config=observer),
         lidar_floor_range_error_m=lidar_floor_range_error_m,
         resolution_override=config['cargo_map_resolution_m'],
-        observer_config=str(Path(get_package_share_directory('uld_occ_observer'))/'config/observer.yaml'),
+        observer_config=str(observer),
         artifact_root=folder/'map_owner')
 
 

@@ -3,6 +3,7 @@ from collections.abc import Mapping
 import json
 import math
 import os
+from pathlib import Path
 import re
 import sys
 from types import MappingProxyType
@@ -247,7 +248,7 @@ def operation_elevation_stats(config):
                 max_age_ms=age, consistency_band_m=band)
 
 
-def operation_observer_options(config, backend, sources):
+def operation_observer_options(config, backend, sources, *, observer_config=None):
     """Keep local, remote and simulated map readers on the same ray and elevation policy."""
     local_surface = str(config.get('operation_lidar_local_surface', 'false')).lower()
     if local_surface not in ('true', 'false') or (
@@ -258,9 +259,25 @@ def operation_observer_options(config, backend, sources):
         raise ValueError('INVALID_LIDAR_RAY_POLICY')
     if ray_policy == 'bounded_surface' and (backend != 'observer' or sources != 'lidar'):
         raise ValueError('BOUNDED_SURFACE_REQUIRES_LIDAR_OBSERVER')
-    return dict(elevation_stats=operation_elevation_stats(config),
+    elevation = operation_elevation_stats(config)
+    if backend != 'observer':
+        ray_policy = None
+    else:
+        # None tells the owner to retain its input. Omit implicit defaults only
+        # when the YAML already provides them, keeping stock digests stable.
+        if elevation is None:
+            elevation = dict(enabled=False)
+        if observer_config and (not elevation['enabled'] or ray_policy == 'recorded'):
+            import yaml
+            base = yaml.safe_load(Path(observer_config).read_bytes())
+            existing = base.get('elevation_stats', {})
+            if not elevation['enabled'] and isinstance(existing, dict) and not existing.get('enabled'):
+                elevation = None
+            if ray_policy == 'recorded' and 'lidar_ray_policy' not in base:
+                ray_policy = None
+    return dict(elevation_stats=elevation,
                 lidar_local_surface=local_surface == 'true',
-                lidar_ray_policy=None if ray_policy == 'recorded' else ray_policy)
+                lidar_ray_policy=ray_policy)
 
 
 def support_thresholds_from_json(policy, text):

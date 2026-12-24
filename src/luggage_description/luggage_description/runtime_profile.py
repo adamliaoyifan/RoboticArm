@@ -11,6 +11,7 @@ from pathlib import Path
 from .frame_contracts import ContractError
 
 PROFILE_SENTINEL = "__profile__"
+_FROZEN_BASES = "__frozen_bases__"
 IDENTITY_FIELDS = (
     "scene_revision", "calibration_revision", "urdf_sha256", "srdf_sha256",
     "tool_link", "joint_names", "geometry_hash", "atlas_sha256",
@@ -57,8 +58,9 @@ class Profile(dict):
     def __init__(self):
         super().__init__()
         self.sources = {}
-        # Compare actual files without putting machine-specific paths in receipts.
+        # Identify the declaring layer independently of its logical receipt label.
         self.source_files = {}
+        self.source_digests = {}
 
 
 def _profile_path(reference, directory):
@@ -75,8 +77,8 @@ def _profile_path(reference, directory):
     return (Path(share) / relative).resolve()
 
 
-def load_profile(path):
-    """Resolve one base per file, from oldest ancestor to most specific profile."""
+def _profile_layers(path):
+    """Yield each declaring file, its logical source, original text and local settings."""
     import yaml
 
     class UniqueKeys(yaml.SafeLoader):
@@ -89,7 +91,10 @@ def load_profile(path):
                 seen.add(key)
             return super().construct_mapping(node, deep)
 
-    result = Profile()
+    def layer(file, source, text, data):
+        if isinstance(data, dict) and ("extends" in data or _FROZEN_BASES in data):
+            reject("INVALID_PROFILE_BASE", _FROZEN_BASES, "self-contained layers", source)
+        return file, source, text, flatten_profile({} if data is None else data)
 
     def visit(reference, directory, ancestors, source):
         if not isinstance(reference, str) or not reference.strip():
@@ -99,20 +104,54 @@ def load_profile(path):
             reject("CYCLIC_PROFILE", "extends", "acyclic inheritance", str(file))
         if not file.is_file():
             reject("MISSING_PROFILE", "profile", "existing file", str(file))
-        with file.open(encoding="utf-8") as stream:
-            data = yaml.load(stream, Loader=UniqueKeys)
+        text = file.read_bytes().decode("utf-8")
+        data = yaml.load(text, Loader=UniqueKeys)
         if isinstance(data, dict) and "extends" in data:
+            if _FROZEN_BASES in data:
+                reject("INVALID_PROFILE_BASE", "extends", "one base", reference)
             parent = data.pop("extends")
-            visit(parent, file.parent, ancestors | {file}, parent)
-        settings = flatten_profile({} if data is None else data)
-        result.update(settings)
-        result.sources.update(dict.fromkeys(settings, source))
-        result.source_files.update(dict.fromkeys(settings, file))
+            yield from visit(parent, file.parent, ancestors | {file}, parent)
+        elif isinstance(data, dict) and _FROZEN_BASES in data:
+            bases = data.pop(_FROZEN_BASES)
+            if not isinstance(bases, list) or not bases:
+                reject("INVALID_PROFILE_BASE", _FROZEN_BASES, "nonempty list", bases)
+            for base in bases:
+                if (not isinstance(base, dict) or set(base) != {"source", "yaml"}
+                        or not isinstance(base["source"], str) or not base["source"].strip()
+                        or not isinstance(base["yaml"], str)):
+                    reject("INVALID_PROFILE_BASE", _FROZEN_BASES, "source and YAML text", base)
+                yield layer(file, base["source"], base["yaml"], yaml.load(base["yaml"], Loader=UniqueKeys))
+        yield layer(file, source, text, data)
 
     if path:
         origin = str(path) if str(path).startswith("package://") else "profile"
-        visit(str(path), Path.cwd(), set(), origin)
+        yield from visit(str(path), Path.cwd(), set(), origin)
+
+
+def load_profile(path):
+    """Resolve one base per file, from oldest ancestor to most specific profile."""
+    result = Profile()
+    for file, source, text, settings in _profile_layers(path):
+        result.update(settings)
+        result.sources.update(dict.fromkeys(settings, source))
+        result.source_files.update(dict.fromkeys(settings, file))
+        result.source_digests.update(dict.fromkeys(settings, hashlib.sha256(text.encode()).hexdigest()))
     return result
+
+
+def frozen_profile_bytes(path):
+    """Embed ancestors in resolution order. Their references become labels only."""
+    import yaml
+    *parents, (_, _, original, leaf) = _profile_layers(path)
+    if not parents:
+        return original.encode()  # Preserve archived workload bytes.
+    # Keep the oldest base byte-exact for shared-file identity. Every later
+    # layer contributes just its own declarations, without live parent links.
+    leaf[_FROZEN_BASES] = [
+        dict(source=source, yaml=text if index == 0 else yaml.safe_dump(settings))
+        for index, (_, source, text, settings) in enumerate(parents)
+    ]
+    return yaml.safe_dump(leaf).encode()
 
 
 def resolve_profile(defaults, profile, overrides):

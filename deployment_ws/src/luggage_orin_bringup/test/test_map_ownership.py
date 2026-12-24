@@ -7,8 +7,9 @@ import subprocess
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchContext
-from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, OpaqueFunction, SetLaunchConfiguration
 import pytest
+import yaml
 
 
 def installed_launch(package, name):
@@ -40,6 +41,92 @@ def launch_context(module, **values):
     return context
 
 
+def packing_context(run, **options):
+    hardware = installed_launch('luggage_planning', 'hardware_pick')
+    context = launch_context(
+        hardware, planning_pipeline='joint_operation', frame_runtime='false',
+        operation_run_dir=str(run), plan_only='true',
+        start_d555='false', start_perception='false', **options)
+    for gate in (hardware._profile_defaults, hardware._pipeline_gate, hardware._deploy_profile_gate):
+        for action in gate(context):
+            if isinstance(action, SetLaunchConfiguration):
+                action.execute(context)
+    return hardware, context
+
+
+@pytest.mark.parametrize('explicit', [False, True])
+def test_shared_base_deployment_gate_matches_installed_profile(tmp_path, explicit):
+    from luggage_description.operation_defaults import ARM_OPERATION_PROFILE
+
+    relative = 'config/arm_operation_shared.yaml'
+    installed = Path(get_package_share_directory('luggage_description')) / relative
+    checkout = Path(__file__).resolve().parents[4] / 'src/luggage_description' / relative
+    copy = tmp_path / installed.name
+    copy.write_bytes(checkout.read_bytes())
+    assert not installed.samefile(copy) and installed.read_bytes() == copy.read_bytes()
+    site = tmp_path / 'site.yaml'
+    override = 'operation_search_mode: canonical\n' if explicit else ''
+    arms = []
+    for base in (installed, ARM_OPERATION_PROFILE, checkout, copy):
+        site.write_text(f'extends: {base}\noperation_candidate_limit: 11\n{override}')
+        _, context = packing_context(tmp_path / 'run', profile_config=str(site))
+        assert Path(context.launch_configurations['deploy_manifest']).name == 'site_asset_manifest.yaml'
+        arm = context._operation_config
+        assert arm['operation_search_mode'] == ('canonical' if explicit else 'legacy')
+        assert arm.sources['operation_search_mode'] == ('profile' if explicit else 'hardware_default')
+        assert arm['operation_settled_geometry_policy_file'] == ('builtin_1cm' if explicit else '')
+        assert arm['operation_candidate_limit'] == '11'
+        arms.append(arm)
+    for arm in arms[1:]:
+        assert arm.receipt() == arms[0].receipt()
+        assert arm.digest == arms[0].digest
+
+
+@pytest.mark.parametrize('source', ['profile', 'CLI'])
+@pytest.mark.parametrize('custom', [True, False])
+def test_disabled_observer_settings_on_both_hosts(tmp_path, monkeypatch, source, custom):
+    from luggage_mapping.observer import ObserverConfiguration
+    from luggage_planning.deploy import hardware_packing_launch
+
+    monkeypatch.setenv('ROS_HOME', str(tmp_path))
+    monkeypatch.setattr(hardware_packing_launch, 'Node', dict)
+    orin = installed_launch('luggage_orin_bringup', 'orin_mapping')
+    monkeypatch.setattr(orin, 'Node', dict)
+    default = Path(get_package_share_directory('uld_occ_observer')) / 'config/observer.yaml'
+    base = yaml.safe_load(default.read_bytes())
+    settings = dict(operation_elevation_stats_enabled='false', operation_lidar_ray_policy='recorded')
+    profile = {}
+    if custom:
+        observer = tmp_path / 'custom.yaml'
+        observer.write_text(yaml.safe_dump(dict(base, elevation_stats=dict(enabled=True),
+                                               lidar_ray_policy='bounded_surface')))
+        profile['observer_config_file'] = str(observer)
+    if source == 'profile':
+        profile.update(settings)
+    site = tmp_path / 'site.yaml'
+    site.write_text(yaml.safe_dump(profile))
+    options = dict(profile_config=str(site), **(settings if source == 'CLI' else {}))
+    run = tmp_path / 'run'
+    hardware, context = packing_context(run, map_owner='external', **options)
+    nodes = hardware._frame_nodes(context)
+    reader = next(n for n in nodes if n['name'] == 'joint_operation_prepare')['parameters'][0]
+    owner = orin._map_nodes(launch_context(orin, **options))[0]['parameters'][0]
+    receipt = json.loads((run / 'launch.json').read_bytes())
+    assert receipt['elevation_stats'] == {'enabled': False}
+    for key, value in settings.items():
+        assert receipt['effective_operation']['resolved'][key] == value
+        assert receipt['setting_sources'][key] == source
+    planning = ObserverConfiguration.load(reader['observer_geometry_file'], reader['observer_config_file'])
+    remote = ObserverConfiguration.load(owner['geometry_file'], owner['config_file'])
+    assert planning.config_digest == remote.config_digest
+    assert not (planning.elevation_stats.enabled or remote.elevation_stats.enabled)
+    assert not (planning.measured_top or remote.measured_top)
+    effective = Path(reader['observer_config_file']).read_bytes()
+    assert Path(owner['config_file']).read_bytes() == effective
+    if not custom:
+        assert effective == yaml.safe_dump(dict(base, resolution_m=.02)).encode()
+
+
 @pytest.mark.parametrize('location,history', [('local', 256), ('external', 256), ('external', 64)])
 def test_installed_hardware_packing_owner_and_reader(tmp_path, monkeypatch, location, history):
     from luggage_description.operation_defaults import ARM_OPERATION_PROFILE
@@ -54,14 +141,7 @@ def test_installed_hardware_packing_owner_and_reader(tmp_path, monkeypatch, loca
         options['profile_config'] = str(site)
     monkeypatch.setenv('ROS_HOME', str(tmp_path))
     monkeypatch.setattr(hardware_packing_launch, 'Node', lambda **kwargs: kwargs)
-    hardware = installed_launch('luggage_planning', 'hardware_pick')
-    context = launch_context(
-        hardware, planning_pipeline='joint_operation', frame_runtime='false',
-        operation_run_dir=str(tmp_path / 'run'), plan_only='true',
-        start_d555='false', start_perception='false', map_owner=location, **options)
-    for setting in hardware._profile_defaults(context):
-        setting.execute(context)
-    hardware._pipeline_gate(context)
+    hardware, context = packing_context(tmp_path / 'run', map_owner=location, **options)
     nodes = hardware._frame_nodes(context)
     assert sum(n['name'] == 'uld_occ_observer' for n in nodes) == (location == 'local')
     assert sum(n['name'] == 'observer_self_mask' for n in nodes) == (location == 'local')

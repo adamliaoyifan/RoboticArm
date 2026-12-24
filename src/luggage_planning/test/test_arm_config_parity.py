@@ -221,10 +221,23 @@ def test_hardware_override_sources_and_digest(tmp_path):
                                 launch['operation_config_sha256'])
 
 
+@pytest.fixture(params=['package', 'checkout', 'copy'])
+def shared_base(request, tmp_path):
+    if request.param == 'package':
+        return ARM_OPERATION_PROFILE
+    source = ROOT / 'src/luggage_description/config/arm_operation_shared.yaml'
+    if request.param == 'checkout':
+        return str(source)
+    # Exercise separate files even when the developer uses --symlink-install.
+    copy = tmp_path / source.name
+    copy.write_bytes(source.read_bytes())
+    return str(copy)
+
+
 @pytest.mark.parametrize('mode', ['legacy', 'batched'])
-def test_noncanonical_mode_drops_inherited_spatial_default(tmp_path, mode):
+def test_noncanonical_mode_drops_inherited_spatial_default(tmp_path, mode, shared_base):
     site = tmp_path / 'site.yaml'
-    site.write_text(f'extends: {ARM_OPERATION_PROFILE}\n')
+    site.write_text(f'extends: {shared_base}\n')
     run = tmp_path / 'run'
     _, nodes = expand(operation_run_dir=str(run), profile_config=str(site), operation_search_mode=mode)
     launch = json.loads((run / 'launch.json').read_text())
@@ -261,7 +274,7 @@ def test_shared_file_alias_does_not_opt_hardware_into_canonical(tmp_path):
 
 
 @pytest.mark.parametrize('source', ['CLI', 'profile'])
-def test_calibration_replaces_inherited_spatial_default(tmp_path, source):
+def test_calibration_replaces_inherited_spatial_default(tmp_path, source, shared_base):
     proof = tmp_path / 'proof'
     proof.write_text('synthetic calibration')
     model = tmp_path / 'calibration.json'
@@ -272,7 +285,7 @@ def test_calibration_replaces_inherited_spatial_default(tmp_path, source):
         calibration_artifacts=[[proof.name, hashlib.sha256(proof.read_bytes()).hexdigest()]])))
     site = tmp_path / 'site.yaml'
     calibration = dict(operation_settled_geometry_calibration_file=str(model))
-    profile = dict(extends=ARM_OPERATION_PROFILE, operation_search_mode='canonical')
+    profile = dict(extends=shared_base, operation_search_mode='canonical')
     if source == 'profile':
         profile.update(calibration)
     site.write_text(yaml.safe_dump(profile))
@@ -280,6 +293,7 @@ def test_calibration_replaces_inherited_spatial_default(tmp_path, source):
     _, nodes = expand(operation_run_dir=str(run), profile_config=str(site),
                       **(calibration if source == 'CLI' else {}))
     launch = json.loads((run / 'launch.json').read_text())
+    assert launch['setting_sources']['operation_search_mode'] == 'profile'
     assert launch['resolved']['operation_settled_geometry_policy_file'] == ''
     assert launch['setting_sources']['operation_settled_geometry_calibration_file'] == source
     for name in ('joint_operation_prepare', 'motion_planner'):
@@ -294,9 +308,9 @@ def test_calibration_replaces_inherited_spatial_default(tmp_path, source):
     ('legacy', 'SETTLED_SPATIAL_SOURCE_REQUIRES_CANONICAL_MODE'),
     ('canonical', 'CONFLICTING_SPATIAL_ERROR_SOURCES'),
 ])
-def test_explicit_spatial_conflicts_are_rejected(tmp_path, policy_source, mode, reason):
+def test_explicit_spatial_conflicts_are_rejected(tmp_path, policy_source, mode, reason, shared_base):
     site = tmp_path / 'site.yaml'
-    profile = dict(extends=ARM_OPERATION_PROFILE, operation_search_mode=mode)
+    profile = dict(extends=shared_base, operation_search_mode=mode)
     cli = {}
     if mode == 'canonical':
         cli['operation_settled_geometry_calibration_file'] = str(tmp_path / 'calibration.json')

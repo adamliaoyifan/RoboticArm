@@ -42,11 +42,13 @@ def _map_nodes(context):
     if bool(calibration) != bool(mount):
         raise ValueError('Structure calibration requires both a reviewed file and a sensor mount ID')
     arm = context._operation_config
+    observer = LaunchConfiguration('observer_config_file').perform(context)
     owner = owner_configuration(
         backend='observer', scene=scene,
         resolution_override=arm['cargo_map_resolution_m'],
-        **operation_observer_options(arm, arm['occupancy_backend'], arm['operation_o_sources']),
-        observer_config=LaunchConfiguration('observer_config_file').perform(context))
+        observer_config=observer,
+        **operation_observer_options(arm, arm['occupancy_backend'], arm['operation_o_sources'],
+                                     observer_config=observer))
     urdf, _ = expand_and_patch(str(description / 'urdf/elfin_s20_with_camera.urdf.xacro'),
                                config_path=scene, xacro_args=[])
     srdf = semantic_srdf_text((description / 'config/S20_with_camera.srdf').read_text())
@@ -69,6 +71,8 @@ def generate_launch_description():
         DeclareLaunchArgument('scene_tf_config', default_value=''),
         DeclareLaunchArgument('observer_config_file', default_value=''),
         DeclareLaunchArgument('cargo_map_resolution_m', default_value=PROFILE_SENTINEL),
+        DeclareLaunchArgument('operation_elevation_stats_enabled', default_value=PROFILE_SENTINEL),
+        DeclareLaunchArgument('operation_lidar_ray_policy', default_value=PROFILE_SENTINEL),
         DeclareLaunchArgument('operation_prepare_budget_s', default_value=PROFILE_SENTINEL),
         DeclareLaunchArgument('operation_execution_budget_s', default_value=PROFILE_SENTINEL),
         DeclareLaunchArgument('structure_calibration_file', default_value=''),

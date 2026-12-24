@@ -55,7 +55,8 @@ def packing_nodes(*, scene, robot_xml, semantic_xml, kinematics, run_dir,
         connection = selection.native_parameters
         prepare = prepare_parameters(arm, selection)
         motion = motion_parameters(arm, map_sources)
-        observer = operation_observer_options(arm, arm['occupancy_backend'], map_sources)
+        observer = operation_observer_options(arm, arm['occupancy_backend'], map_sources,
+                                              observer_config=observer_config)
         frontend = dict(payload_mask_padding_m=float(arm['operation_payload_mask_padding_m']))
     if map_sources not in ('rgbd', 'lidar', 'rgbd_lidar'):
         raise ValueError('UNSUPPORTED_MAP_SOURCES')
