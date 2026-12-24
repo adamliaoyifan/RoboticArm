@@ -110,6 +110,7 @@ def test_lidar_only_post_place_explore_scores_without_camera_info(monkeypatch):
     explorer.max_views, explorer.velocity_scale, explorer.acceleration_scale = 1, .2, .1
     explorer.camera_geometry = lambda: (_ for _ in ()).throw(AssertionError('lidar mode must not require CameraInfo'))
     explorer.lidar_geometry = lambda: (identity, tool_from_lidar, identity)
+    monkeypatch.setattr(module, '_probe_in_reach', lambda *args: True)
     explorer.ik = NS(refine=lambda *a, **k: NS(success=True, joints=(.01, 0., 0., 0., 0., 0.)))
     explorer.connection = NS(connect=lambda *a, **k: NS(success=True, constraint_spans=(), positions=((0.,)*6, (.01, 0., 0., 0., 0., 0.))))
     explorer.checkpoint = lambda stage: None
@@ -139,12 +140,14 @@ def test_lidar_revisit_requires_above_top_visible_untried_pose(monkeypatch):
                         lambda points, container, pose: [pose.translation[2] < 1.3])
     views = explore.carry_lidar_views(ports, [(0., 0., 1.)], identity, identity, {'carry_lidar_3'})
     assert len(views) == 1
-    count, name, camera, seed = views[0]
-    assert (count, name, camera.translation[2], seed) == (1, 'carry_lidar_2', 1.1, knots[2].positions)
+    view = views[0]
+    assert (view.count, view.name, view.camera.translation[2], view.seed) == (
+        1, 'carry_lidar_2', 1.1, knots[2].positions)
     assert not explore.carry_lidar_views(ports, [], identity, identity, set())
 
 
-def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
+def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=(), expected_columns=475,
+                             min_observed_ratio=.6, real_probes=False):
     """lidar/top_fresh explorer where configured probes project every missing
     column (the phantom case the carry preference guards against) while each
     carry knot projects exactly one."""
@@ -170,7 +173,7 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
 
     def target(captured):
         ports.last_release_coverage = dict(
-            accepted=captured.accepted, min_observed_ratio=.6, expected_columns=475,
+            accepted=captured.accepted, min_observed_ratio=min_observed_ratio, expected_columns=expected_columns,
             matched_columns=captured.matched,
             missing_points_container=[(0., 0., .5)] * captured.missing)
         return captured.accepted, 1
@@ -191,7 +194,6 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
     explorer.map_sources = 'lidar'
     explorer.lidar_frame = 'livox_frame'
     explorer.max_views, explorer.velocity_scale, explorer.acceleration_scale = 3, .2, .1
-    explorer.lidar_geometry = lambda: (identity, identity, identity)
     explorer.ik = NS(refine=refine)
     explorer.connection = NS(connect=lambda *a, **k: NS(success=True, constraint_spans=(),
         positions=((0.,) * 6, (.01, 0., 0., 0., 0., 0.))))
@@ -204,6 +206,10 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
     explorer._certificates = lambda leg, deadline: ('native', 'clearance')
     explorer.motion = NS(execute_observation=lambda *a, **kw: MotionOutcome(True, True, True, 'ok'))
     monkeypatch.setattr(module.time, 'monotonic', lambda: 0.)
+    if real_probes:
+        return explorer, checkpoints
+    explorer.lidar_geometry = lambda: (identity, identity, identity)
+    monkeypatch.setattr(module, '_probe_in_reach', lambda *args: True)
     monkeypatch.setattr(module, 'projected_missing_mask_lidar', mask)
     monkeypatch.setattr(module, 'generate_interior_downward_views', lambda config: [
         dict(name='interior_probe', valid_geometry=True, camera_xyz=(0., 0., 1.5),
@@ -214,7 +220,11 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=()):
 
 
 @pytest.mark.parametrize('all_refused', [False, True])
-def test_winding_refusal_preserves_measured_view_budget(monkeypatch, all_refused):
+@pytest.mark.parametrize('matched,order', [
+    (284, ['carry_lidar_0', 'interior_probe']),  # One carry column suffices.
+    (35, ['interior_probe', 'interior_other']),  # Only the probes can finish.
+])
+def test_winding_refusal_preserves_measured_view_budget(monkeypatch, all_refused, matched, order):
     explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
     explorer.ports.deadline = 300.
     explorer.max_views = 1
@@ -227,7 +237,7 @@ def test_winding_refusal_preserves_measured_view_budget(monkeypatch, all_refused
         return NS(success=True, positions=positions, constraint_spans=())
 
     explorer.connection.connect = connect
-    initial = NS(source=source(5), accepted=False, matched=35, missing=440)
+    initial = NS(source=source(5), accepted=False, matched=matched, missing=475-matched)
     accepted = NS(source=source(11), accepted=True, matched=400, missing=75)
     explorer.ports.capture = snapshots(accepted)
     if all_refused:
@@ -236,7 +246,7 @@ def test_winding_refusal_preserves_measured_view_budget(monkeypatch, all_refused
         assert len(checkpoints) == 3
     else:
         assert explorer.observe(initial, 2) is accepted
-        assert checkpoints == ['post_place_explore:carry_lidar_0', 'post_place_explore:interior_probe']
+        assert checkpoints == ['post_place_explore:' + name for name in order]
     refusals = [r for name, r in records if name == 'explore_candidate_refused.json']
     assert len(refusals) == (3 if all_refused else 1)
     assert all(r['reason'] == 'EXPLORATION_EXCESSIVE_JOINT_TRAVEL' and r['minimum_m'] is None
@@ -289,12 +299,64 @@ def test_wrist_view_uses_actual_lidar_cone_and_rejects_limits_and_repeats():
                plan=NS(legs=[None]*3 + [NS(knots=[NS(positions=(0.,)*6)])]))
     def propose(tried=(), z=0.):
         return module.wrist_lidar_view(ports, [(1.,0.,z)], identity, identity, tried, 0)
-    count, name, _, seed = propose()
-    assert count == 1 and seed[4] == pytest.approx(np.pi/4)
-    assert propose({name}) is None
+    view = propose()
+    assert view.count == 1 and view.seed[4] == pytest.approx(np.pi/4)
+    assert propose({view.name}) is None
     assert propose(z=1.) is None
+    # A different turn from the same wrist cannot take a second attempt,
+    # even when there are no interior probes left.
+    def current(tried):
+        return module.wrist_lidar_view(ports, [(1., 0., 0.)], identity, identity, tried, 0,
+                                       current=(0.,)*6)
+    assert current(set()) is not None
+    assert current({'wrist_lidar_current_0_-15'}) is None
     limits[module.OPERATION_JOINTS[4]]['upper'] = .5
     assert propose() is None
+
+
+@pytest.fixture
+def competing_wrists(monkeypatch):
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    explorer, checkpoints = _carry_fallback_explorer(
+        monkeypatch, expected_columns=556, min_observed_ratio=1.)
+    explorer.max_views = 1
+    explorer.ports.plan.legs[3].knots = [NS(positions=(0.,)*6)]
+
+    def tcp(q, path):
+        pose = np.eye(4)
+        pose[:3, 3] = (q[4], q[5], 1.)
+        return pose
+
+    def projection(targets, container, scanner, highest):
+        tilt, roll, z = scanner.translation
+        if z == 1. and roll == 0. and tilt != 0.:
+            return (540, 500.) if tilt < 0. else (556, 450.)
+        return 1, 1.
+
+    explorer.ports.model.urdf.tcp = tcp
+    monkeypatch.setattr(module, '_lidar_projection', projection)
+    return explorer, checkpoints
+
+
+def test_wrist_selector_prioritizes_final_deficit_before_incidence(competing_wrists):
+    from luggage_planning.joint_operation.post_place_explore import wrist_lidar_view
+
+    explorer, _ = competing_wrists
+    ports = explorer.ports
+    args = ports, [(0., 0., .5)] * 556, ports.container, ports.container, set(), 1
+    assert wrist_lidar_view(*args).count == 540
+    assert wrist_lidar_view(*args, required_deficit=540).count == 540
+    assert wrist_lidar_view(*args, required_deficit=556).count == 556
+
+
+def test_single_view_keeps_wrist_covering_all_556_columns(competing_wrists):
+    explorer, checkpoints = competing_wrists
+    initial = NS(source=source(5), accepted=False, matched=0, missing=556)
+    done = NS(source=source(11), accepted=True, matched=556, missing=0)
+    explorer.ports.capture = snapshots(done)
+    assert explorer.observe(initial, 2) is done
+    assert checkpoints == ['post_place_explore:wrist_lidar_0_45_0']
 
 
 @pytest.mark.parametrize('carry_visible', [1, 475])
@@ -472,6 +534,180 @@ def test_scanner_diversity_requires_separation_from_every_measured_pose():
     assert is_distinct_scanner_pose(pose(.12, .1), measured)
     assert is_distinct_scanner_pose(pose(.15), measured)
     assert is_distinct_scanner_pose(pose(degrees=15., sign=-1), measured)
+
+
+@pytest.mark.parametrize('wrist_x,roll_limit,second_view', [
+    (2., .6, 'interior_probe'),
+    (0., .6, 'wrist_lidar_current_0_-15'),
+    (0., 3.2, 'wrist_lidar_0_0_-90'),
+])
+def test_full_cone_wrist_cannot_starve_interior_probe(monkeypatch, wrist_x, roll_limit, second_view):
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
+    ports = explorer.ports
+    current = NS(positions=(0.,)*6, stamp_ns=1)
+    ports.joints = lambda: current
+    ports.plan.legs[3].knots = [current]
+    # The wider roll limit also admits competing carry-seeded wrist turns.
+    ports.model.urdf.joints[module.OPERATION_JOINTS[4]] = dict(lower=-.6, upper=.6)
+    ports.model.urdf.joints[module.OPERATION_JOINTS[5]] = dict(lower=-roll_limit, upper=roll_limit)
+
+    def tcp(q, path):
+        pose = np.eye(4)
+        pose[:3, :3] = module.Rotation.from_euler('z', q[-1]).as_matrix()
+        pose[:3, 3] = (wrist_x, 0., 1.)
+        return pose
+
+    ports.model.urdf.tcp = tcp
+    monkeypatch.setattr(module, 'projected_missing_mask_lidar',
+                        lambda points, *args: np.ones(len(points), dtype=bool))
+    rankings = []
+    explorer.record = lambda name, data: (
+        rankings.append(json.loads(data)) if name == 'explore_view_ranking.json' else None)
+    ports.capture = snapshots(NS(source=source(11), accepted=False, matched=150, missing=325),
+                              NS(source=source(12), accepted=False, matched=159, missing=316),
+                              NS(source=source(13), accepted=True, matched=300, missing=175))
+    explorer.observe(NS(source=source(5), accepted=False, matched=35, missing=440), 2)
+    assert checkpoints[:2] == ['post_place_explore:carry_lidar_0', 'post_place_explore:' + second_view]
+    assert len(checkpoints) == 3 and 'post_place_explore:interior_probe' in checkpoints
+    wrist = next(row for row in rankings[1] if row['name'].startswith('wrist_lidar_current_'))
+    assert wrist['camera_distance_m'] == 0.
+    assert wrist['projected_missing_columns'] == rankings[1][0]['projected_missing_columns'] == 325
+    assert wrist['score'] == pytest.approx(325 * .5 / np.hypot(wrist_x, .5))
+    if wrist_x == 0.:
+        assert all(row['name'].startswith('interior_') for row in rankings[2])
+
+
+@pytest.mark.parametrize('total,matched,steep,other,expected', [
+    (540, 45, 270, 306, 'interior_other'),  # 279 needed.
+    (540, 45, 270, 279, 'interior_other'),
+    (540, 45, 270, 278, 'interior_probe'),  # Both fall short.
+    (540, 234, 270, 306, 'interior_probe'),  # Both suffice on frozen W2 R09.
+    (560, 3, 317, 557, 'interior_other'),  # W2 R04 fallback needs 333.
+    (562, 5, 332, 333, 'interior_other'),  # Round 332.2 up.
+])
+def test_last_view_prefers_full_deficit_then_falls_back_to_incidence(
+        monkeypatch, total, matched, steep, other, expected):
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    explorer, checkpoints = _carry_fallback_explorer(monkeypatch, expected_columns=total)
+    explorer.max_views = 2
+
+    def projection(targets, container, scanner, highest):
+        z = scanner.translation[2]
+        if z == 1.5:
+            return steep, 256.
+        if z == 2.5:
+            return other, 187.
+        return (1, 1.) if z > highest else (0, 0.)
+
+    monkeypatch.setattr(module, '_lidar_projection', projection)
+    short = NS(source=source(11), accepted=False, matched=matched, missing=total-matched)
+    done = NS(source=source(12), accepted=True, matched=400, missing=total-400)
+    explorer.ports.capture = snapshots(short, done)
+    assert explorer.observe(NS(source=source(5), accepted=False, matched=0, missing=total), 2) is done
+    assert checkpoints == ['post_place_explore:carry_lidar_0', 'post_place_explore:' + expected]
+
+
+def test_required_columns_match_release_ratio_at_rounding_boundary():
+    from luggage_planning.joint_operation.post_place_explore import _required_additional_columns
+
+    assert _required_additional_columns(600, 0, .81) == 486
+    assert _required_additional_columns(600, 485, .81) == 1
+    assert _required_additional_columns(600, 486, .81) == 0
+    assert _required_additional_columns(600, 0, np.nextafter(.81, 1.)) == 487
+
+
+def test_final_probe_with_486_of_600_columns_meets_81_percent(monkeypatch):
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    explorer, checkpoints = _carry_fallback_explorer(
+        monkeypatch, expected_columns=600, min_observed_ratio=.81)
+    explorer.max_views = 1
+
+    def projection(targets, container, scanner, highest):
+        return {1.5: (442, 420.), 2.5: (486, 350.)}.get(scanner.translation[2], (1, 1.))
+
+    monkeypatch.setattr(module, '_lidar_projection', projection)
+    initial = NS(source=source(5), accepted=False, matched=0, missing=600)
+    done = NS(source=source(11), accepted=True, matched=486, missing=114)
+    explorer.ports.capture = snapshots(done)
+    assert explorer.observe(initial, 2) is done
+    assert checkpoints == ['post_place_explore:interior_other']
+
+
+def test_lidar_incidence_uses_only_visible_columns_in_container_frame():
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    container = Transform((-1., 2., .53), (0., 0., 1., 0.))
+    horizontal = tuple(module.Rotation.from_euler('y', np.pi/2).as_quat())
+    scanner = container.compose(Transform((0., 0., 2.), horizontal))
+    # The third point is outside the cone. The second is shallow but can
+    # still contribute when the observer has no steeper history.
+    targets = [(0., 0., 1.), (0., 3., 1.), (-3., 0., 1.)]
+    count, score = module._lidar_projection(targets, container, scanner, 1.)
+    assert count == 2 and score == pytest.approx(1. + 1./np.sqrt(10.))
+    assert module._lidar_projection(targets, container, scanner, 2.) == (0, 0.)
+
+
+def test_high_top_rechecks_raised_interior_geometry_with_scanner_offset(monkeypatch):
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    identity = Transform((0., 0., 0.), (0., 0., 0., 1.))
+    base = Transform((0., 0., .86), identity.quaternion_xyzw)
+    lidar = Transform((0., 0., -.1), identity.quaternion_xyzw)
+    ports = NS(container=identity, last_release_coverage=dict(
+        missing_points_container=[(0., 0., 1.27)], nominal_missing_max_z_container=1.30))
+    heights = []
+
+    def probes(config, camera_z=.52):
+        heights.append(camera_z)
+        return [dict(camera_xyz=(0., 0., camera_z), valid_geometry=valid) for valid in (True, False)]
+
+    monkeypatch.setattr(module, 'generate_interior_downward_views', probes)
+    monkeypatch.setattr(module, 'container_opening_dimensions', lambda config: (1., 1.4))
+    views = module._interior_views({}, ports, base, identity, lidar)
+    assert heights == pytest.approx([.52, .87])
+    assert len(views) == 1 and views[0]['camera_xyz'][2] == pytest.approx(.87)
+
+
+@pytest.mark.parametrize('centre,nominal_top,reachable', [
+    ((-.369, .062, 1.274), 1.30, ['00', '01']),  # W2 R03, lifted 02 needs 1.597 m.
+    ((-.437, .071, 1.273), 1.30, ['00', '01']),  # W2 R10, lifted 02 needs 1.605 m.
+    ((-.504, -.246, 1.026), 1.04, ['00', '01', '02']),  # W2 R04, original height.
+])
+def test_probe_beyond_s20_wrist_reach_never_calls_ik(monkeypatch, centre, nominal_top, reachable):
+    from pathlib import Path
+    from ament_index_python.packages import get_package_share_directory
+    from luggage_description.scene_tf_config_utils import origin_in_world
+    from luggage_planning.joint_operation import post_place_explore as module
+    from luggage_planning.motion.offline_ik import load_urdf
+
+    # Use the deployed camera mount and frozen missing-footprint centres.
+    scene = Path(get_package_share_directory('luggage_description'))/'config/scene_tf_deploy_update.yaml'
+    urdf = load_urdf(scene_tf_config=str(scene))
+    explorer, _ = _carry_fallback_explorer(monkeypatch, real_probes=True)
+    explorer.config = module.load_scene_tf_config(str(scene))
+    ports = explorer.ports
+    ports.model = NS(urdf=urdf, path=urdf.path_to('suction_contact_frame'),
+                     position_tolerance_m=.002, orientation_tolerance_rad=.02)
+    xyz, rpy = origin_in_world(explorer.config)
+    ports.container = Transform(xyz, module.Rotation.from_euler('xyz', rpy).as_quat())
+    ports.last_release_coverage = dict(expected_columns=1, matched_columns=0, min_observed_ratio=.6,
+        missing_points_container=[centre], nominal_missing_max_z_container=nominal_top)
+    ports.observed_target = lambda captured: (False, 1)
+    monkeypatch.setattr(module, '_lidar_proposals', lambda *a, **kw: ([], []))
+    attempts = []
+
+    def refuse(snapshot, target, seed, *, request_id, **kw):
+        attempts.append(request_id.split(':')[-1])
+        return NS(success=False, complete=True, reason='NO_VALID_IK')
+
+    explorer.ik.refine = refuse
+    with pytest.raises(ValueError, match='BOUNDED_POST_PLACE_VIEWS_EXHAUSTED'):
+        explorer.observe(NS(source=source(5)), 2)
+    assert sorted(attempts) == ['interior_probe_' + suffix for suffix in reachable for _ in range(2)]
 
 
 @pytest.mark.parametrize('local_count', [30, 6])

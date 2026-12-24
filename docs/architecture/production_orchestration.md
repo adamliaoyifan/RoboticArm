@@ -782,8 +782,21 @@ post-place camera motions (`operation_post_place_views`; zero disables). They
 run after the original six legs and confirmed physical release, under the same
 motion session and action deadline. Reuse geometry-derived camera positions,
 aim at the current missing footprint centre, and rank calibrated FOV coverage
-then camera travel. Projected coverage is only a ranking proxy; occlusion and
-sensor success are decided by actual subsequent O observations.
+then camera travel. For LiDAR alone, weight each projected column by the
+downward incidence cosine from the scanner. The observer's historical best
+cosine is private. Only actual subsequent O observations decide coverage.
+
+Try at most one turn from the current wrist per exploration. After a measured
+carry view, distinct carry, wrist and interior poses compete on the same
+score. After a wrist attempt, give remaining viable interior probes priority
+for the last view. On the last view, prefer proposals projecting enough
+missing columns to reach the configured ratio. Rank by incidence and camera
+travel within each group, retaining partial proposals if none can cover the
+deficit. If the camera-to-LiDAR offset could put a scanner at or below the
+nominal top, regenerate the same grid a quarter aperture height higher.
+Keep the aperture and wall checks and require the aimed scanner above the top.
+Before ranking LiDAR interior probes at either height, use the pinned URDF
+and the current aim to exclude poses beyond the S20 arm's geometric reach.
 
 Unloaded observation IK and MoveIt connection use a private copy of the
 pinned scene with a 2 mm ULD clearance target plus the numerical contact

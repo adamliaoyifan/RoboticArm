@@ -168,8 +168,13 @@ digest under surface_cache_bytes and response storage under inflight_response_by
 Confirmation metadata retains raw `elevation_stats_v1`, its digest and a
 separate `support_valid` mask. Reject a mismatch in observer identity,
 validity generation, digest, native shape, origin or resolution. For each
-estimate require sensor occupancy in its cell, consistency with the highest
-sensor voxel's vertical interval within the configured band, and age at most
+estimate require an active sensor-occupied voxel in the same column. Check
+the mean's cell first. Within `consistency_band_m` of a shared vertical
+boundary, the immediately adjacent voxel across that boundary can also
+supply the sensor hit. The mean must still agree with the highest sensor
+voxel's vertical interval within the configured band. A clipped upper face
+leaves the lower face at the voxel's grid boundary. Both band comparisons
+are inclusive, allowing 1e-9 m for roundoff. Require age at most
 `max_age_ms` relative to the lease acquisition watermark. Record rejected
 columns by reason and digest in a DiscrepancyReceipt. This layer never
 changes ray classification, measured tops, collision content or blocking.
