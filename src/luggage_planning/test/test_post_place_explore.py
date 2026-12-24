@@ -147,7 +147,7 @@ def test_lidar_revisit_requires_above_top_visible_untried_pose(monkeypatch):
 
 
 def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=(), expected_columns=475,
-                             real_probes=False):
+                             min_observed_ratio=.6, real_probes=False):
     """lidar/top_fresh explorer where configured probes project every missing
     column (the phantom case the carry preference guards against) while each
     carry knot projects exactly one."""
@@ -173,7 +173,7 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=(), expected_c
 
     def target(captured):
         ports.last_release_coverage = dict(
-            accepted=captured.accepted, min_observed_ratio=.6, expected_columns=expected_columns,
+            accepted=captured.accepted, min_observed_ratio=min_observed_ratio, expected_columns=expected_columns,
             matched_columns=captured.matched,
             missing_points_container=[(0., 0., .5)] * captured.missing)
         return captured.accepted, 1
@@ -312,6 +312,51 @@ def test_wrist_view_uses_actual_lidar_cone_and_rejects_limits_and_repeats():
     assert current({'wrist_lidar_current_0_-15'}) is None
     limits[module.OPERATION_JOINTS[4]]['upper'] = .5
     assert propose() is None
+
+
+@pytest.fixture
+def competing_wrists(monkeypatch):
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    explorer, checkpoints = _carry_fallback_explorer(
+        monkeypatch, expected_columns=556, min_observed_ratio=1.)
+    explorer.max_views = 1
+    explorer.ports.plan.legs[3].knots = [NS(positions=(0.,)*6)]
+
+    def tcp(q, path):
+        pose = np.eye(4)
+        pose[:3, 3] = (q[4], q[5], 1.)
+        return pose
+
+    def projection(targets, container, scanner, highest):
+        tilt, roll, z = scanner.translation
+        if z == 1. and roll == 0. and tilt != 0.:
+            return (540, 500.) if tilt < 0. else (556, 450.)
+        return 1, 1.
+
+    explorer.ports.model.urdf.tcp = tcp
+    monkeypatch.setattr(module, '_lidar_projection', projection)
+    return explorer, checkpoints
+
+
+def test_wrist_selector_prioritizes_final_deficit_before_incidence(competing_wrists):
+    from luggage_planning.joint_operation.post_place_explore import wrist_lidar_view
+
+    explorer, _ = competing_wrists
+    ports = explorer.ports
+    args = ports, [(0., 0., .5)] * 556, ports.container, ports.container, set(), 1
+    assert wrist_lidar_view(*args).count == 540
+    assert wrist_lidar_view(*args, required_deficit=540).count == 540
+    assert wrist_lidar_view(*args, required_deficit=556).count == 556
+
+
+def test_single_view_keeps_wrist_covering_all_556_columns(competing_wrists):
+    explorer, checkpoints = competing_wrists
+    initial = NS(source=source(5), accepted=False, matched=0, missing=556)
+    done = NS(source=source(11), accepted=True, matched=556, missing=0)
+    explorer.ports.capture = snapshots(done)
+    assert explorer.observe(initial, 2) is done
+    assert checkpoints == ['post_place_explore:wrist_lidar_0_45_0']
 
 
 @pytest.mark.parametrize('carry_visible', [1, 475])
@@ -563,6 +608,33 @@ def test_last_view_prefers_full_deficit_then_falls_back_to_incidence(
     explorer.ports.capture = snapshots(short, done)
     assert explorer.observe(NS(source=source(5), accepted=False, matched=0, missing=total), 2) is done
     assert checkpoints == ['post_place_explore:carry_lidar_0', 'post_place_explore:' + expected]
+
+
+def test_required_columns_match_release_ratio_at_rounding_boundary():
+    from luggage_planning.joint_operation.post_place_explore import _required_additional_columns
+
+    assert _required_additional_columns(600, 0, .81) == 486
+    assert _required_additional_columns(600, 485, .81) == 1
+    assert _required_additional_columns(600, 486, .81) == 0
+    assert _required_additional_columns(600, 0, np.nextafter(.81, 1.)) == 487
+
+
+def test_final_probe_with_486_of_600_columns_meets_81_percent(monkeypatch):
+    import luggage_planning.joint_operation.post_place_explore as module
+
+    explorer, checkpoints = _carry_fallback_explorer(
+        monkeypatch, expected_columns=600, min_observed_ratio=.81)
+    explorer.max_views = 1
+
+    def projection(targets, container, scanner, highest):
+        return {1.5: (442, 420.), 2.5: (486, 350.)}.get(scanner.translation[2], (1, 1.))
+
+    monkeypatch.setattr(module, '_lidar_projection', projection)
+    initial = NS(source=source(5), accepted=False, matched=0, missing=600)
+    done = NS(source=source(11), accepted=True, matched=486, missing=114)
+    explorer.ports.capture = snapshots(done)
+    assert explorer.observe(initial, 2) is done
+    assert checkpoints == ['post_place_explore:interior_other']
 
 
 def test_lidar_incidence_uses_only_visible_columns_in_container_frame():
