@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from luggage_description.container_geometry import normalize_descriptor
-from luggage_mapping.observer import ObservationSnapshotPressure, ObservationSnapshotStale
+from luggage_mapping.observer import CaptureRetry, ObservationSnapshotPressure, ObservationSnapshotStale
 from luggage_mapping.snapshot import MapSnapshot
 from luggage_mapping.source import source_lifecycle_progress
 from luggage_mapping.verified_empty import VerifiedEmptyRegion, load_verified_empty
@@ -52,6 +52,7 @@ def _observed_capture(host, validity, *, deadline=None, startup=None, check_live
     # GetValidity latches the transition to VALID. Only a newly admitted lease
     # can prove freshness after ingress backs up. Pace probes within one budget.
     delay = .05
+    retry = CaptureRetry()
     check_budget()
     while True:
         try:
@@ -59,7 +60,7 @@ def _observed_capture(host, validity, *, deadline=None, startup=None, check_live
                 scene_revision=host.launch['scene_revision'], request_id='observed-only-qualification',
                 expected_epoch=validity.epoch, expected_revision=None,
                 # Content can advance during qualification. Prepare certifies its own map.
-                deadline=deadline, require_latest=False)
+                deadline=deadline, require_latest=False, retry=retry)
             break
         except (ObservationSnapshotStale, ObservationSnapshotPressure):
             time.sleep(min(delay, max(0., deadline - time.monotonic())))

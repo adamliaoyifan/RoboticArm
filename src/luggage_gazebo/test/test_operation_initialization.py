@@ -238,6 +238,69 @@ def test_initial_wrong_owner_refused_before_stale_poll(tmp_path, monkeypatch, fi
     assert probe.wall == 0. and events == []
 
 
+@pytest.mark.parametrize('refusal', ['STALE', 'SNAPSHOT_PRESSURE'])
+@pytest.mark.parametrize('replacement', ['ok', 'expired', 'rollback'])
+def test_initial_poll_preserves_discarded_lease_and_single_retry(tmp_path, monkeypatch, refusal, replacement):
+    from concurrent.futures import Future
+    from luggage_mapping import observer
+    from test_joint_operation_observer import identity
+    from uld_occ_observer.msg import SnapshotIdentity, ValidityStamp
+    from uld_occ_observer.srv import GetSnapshot, ReadCargoGeometry, ReadSurface, ReadCells, ReleaseSnapshot
+
+    probe, _, _ = startup_probe(tmp_path, monkeypatch)
+    monkeypatch.setattr(observer, 'time', NS(monotonic=lambda: probe.wall))
+    config = probe.map_port.config
+    stamp = ValidityStamp(state='VALID', epoch=1, generation=2)
+    events = []
+    acquisitions = iter(['old', refusal, refusal, 'new'])
+
+    def release(request):
+        events.append(('release', request.handle))
+        future = Future()
+        future.set_result(ReleaseSnapshot.Response(status='OK'))
+        return future
+
+    def call(client, request, deadline, stage, **kwargs):
+        assert deadline == .4 and probe.wall < deadline
+        if isinstance(request, GetSnapshot.Request):
+            handle = next(acquisitions)
+            events.append(('get', handle))
+            if handle == refusal:
+                return GetSnapshot.Response(status=refusal, validity=stamp)
+        else:
+            handle = request.handle
+        source = SnapshotIdentity(**identity(config))
+        if handle == 'new' and replacement == 'rollback':
+            source.map_revision = 1
+        common = dict(status='OK', identity=source, validity=stamp)
+        if isinstance(request, GetSnapshot.Request):
+            return GetSnapshot.Response(handle=handle, **common)
+        if isinstance(request, ReadCargoGeometry.Request):
+            if handle == 'old' or replacement == 'expired':
+                return ReadCargoGeometry.Response(status='INVALID_OR_EXPIRED_HANDLE')
+            return ReadCargoGeometry.Response(**common)
+        if isinstance(request, ReadSurface.Request):
+            return ReadSurface.Response(**common, next_cursor=16, done=True,
+                x=list(range(4))*4, y=[i//4 for i in range(16)], active_count=[4]*16,
+                known_count=[4]*16, has_occupied=[False]*16, top_z=[0.]*16)
+        assert isinstance(request, ReadCells.Request)
+        return ReadCells.Response(**common, states=bytes([1])*64, evidence_sources=bytes([1])*64,
+                                  next_cursor=64, done=True)
+
+    node = NS(create_client=lambda *args: NS(call_async=release), create_subscription=lambda *args: None)
+    probe.map_port = observer.ObserverSnapshotPort(node, configuration=config, call=call)
+    if replacement == 'ok':
+        assert begin_initialization(probe, deadline=.4).snapshot.lease_attempts == 2
+    else:
+        reason = ('INVALID_OR_EXPIRED_HANDLE' if replacement == 'expired'
+                  else 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+        with pytest.raises(ValueError, match=reason):
+            begin_initialization(probe, deadline=.4)
+    assert events == [('get', 'old'), ('release', 'old'), ('get', refusal), ('get', refusal),
+                      ('get', 'new'), ('release', 'new')]
+    assert probe.wall == pytest.approx(.15)
+
+
 def test_initial_identity_error_is_never_retried(tmp_path, monkeypatch):
     probe, _, events = startup_probe(tmp_path, monkeypatch)
 

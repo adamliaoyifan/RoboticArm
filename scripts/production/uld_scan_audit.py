@@ -37,10 +37,11 @@ def _driver_rows(inputs):
     return rows, []
 
 
-def _map_arrays(inputs, rows, config, output, label):
+def _map_arrays(inputs, rows, config, output, label, *, first_only=False):
     """Export only the complete chains admitted by the native page reader."""
     missing, completed = [], []
-    receipts = evidence.native_maps(inputs, rows, config, missing, allow_priors=True, completed=completed)
+    receipts = evidence.native_maps(inputs, rows, config, missing, allow_priors=True,
+                                    completed=completed, first_only=first_only)
     if missing:
         return [], missing
     evidence.require(len(completed) == len(receipts), 'MAP_EXPORT_COUNT_MISMATCH')
@@ -253,7 +254,6 @@ def _survey(inputs, driver, config, output):
 
 def _prepare(inputs, driver, config, output):
     from luggage_msgs.srv import PrepareJointOperationV2
-    from uld_occ_observer.srv import ReadCells
 
     rows = evidence.boundary_records(inputs, [])
     request_row = next((r for r in rows if r['boundary'] == 'prepare_request'), None)
@@ -272,12 +272,9 @@ def _prepare(inputs, driver, config, output):
     next_request = next((i for i, r in enumerate(first[1:], 1)
                          if r['boundary'] == 'prepare_request'), len(first))
     first = first[:next_request]
-    last_page = next((i for i, row in enumerate(first)
-                      if row['boundary'] == 'observer_read_cells_response' and
-                      evidence.boundary_message(inputs, row, ReadCells.Response).done), None)
-    maps, missing = _map_arrays(inputs, first if last_page is None else first[:last_page + 1],
-                                config, output, 'prepare')
-    if last_page is None:
+    # A recovered capture can still fail after its final cell page.
+    maps, missing = _map_arrays(inputs, first, config, output, 'prepare', first_only=True)
+    if not maps:
         return dict(status='not_evaluated', reasons=['NO_COMPLETE_FIRST_PREPARE_MAP'],
                     request_id=request.request_id), first
     if missing or len(maps) != 1:

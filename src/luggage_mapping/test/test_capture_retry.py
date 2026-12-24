@@ -16,7 +16,7 @@ def reader(monkeypatch):
     hull = cuboid_from_inner_size((1., 1., 1.), floor_z=.5).descriptor()
     config = observer.ObserverConfiguration(freeze(hull), 1/64, 'a'*64, (64, 64, 64))
     log = NS(now=0., loss_time=0., lost_handles={'1'}, status='OK', release_status='OK',
-             events=[], gets=[], cells=[])
+             events=[], gets=[], cells=[], unknown_handles={'1'})
     monkeypatch.setattr(observer, 'time', NS(monotonic=lambda: log.now))
 
     def release(request):
@@ -47,7 +47,7 @@ def reader(monkeypatch):
             log.events.append(('cargo', handle))
             return ReadCargoGeometry.Response(**common)
         # First lease is all unknown. The replacement is all sensor-free.
-        known = int(handle != '1')
+        known = int(handle not in log.unknown_handles)
         if isinstance(request, ReadSurface.Request):
             log.events.append(('surface', handle))
             return ReadSurface.Response(**common, next_cursor=4096, done=True,
@@ -80,6 +80,56 @@ def test_page_four_loss_restarts_every_layer_on_a_new_lease(reader):
     assert result.source.map_revision == 8 and result.source.observed_revision == 10
     assert result.volume.states == result.volume.evidence_sources == bytes([1])*64**3
     assert result.surface.record()['state'][0][0] == 'free'
+
+
+def test_replacement_at_equal_revision_reads_fresh_pages_even_with_cached_content(reader):
+    reader.lost_handles.clear()
+    reader.unknown_handles.clear()
+    call = reader.port.call
+
+    def same_revision(client, request, *args, **kwargs):
+        response = call(client, request, *args, **kwargs)
+        if isinstance(request, ReadCargoGeometry.Request) and request.handle == '2':
+            return ReadCargoGeometry.Response(status='INVALID_OR_EXPIRED_HANDLE')
+        response.identity.map_revision = 7
+        response.identity.observed_revision = 9
+        return response
+
+    reader.port.call = same_revision
+    # Warm the cache with the same data that the replacement will return.
+    reader.capture()
+    reader.cells.clear()
+    result = reader.capture()
+    assert result.lease_attempts == 2 and reader.port.page_cache_hits == 0
+    assert reader.cells == [('3', cursor) for cursor in (0, 65536, 131072, 196608)]
+
+
+@pytest.mark.parametrize('field,value', [
+    ('map_revision', 1), ('observed_revision', 8), ('last_integrated_stamp_ns', 11_999_999_999),
+    ('epoch', 2), ('geometry_hash', 'b'*64), ('config_digest', 'b'*64),
+    ('generation', 3), ('handle', '1'),
+])
+def test_replacement_keeps_owner_and_cannot_regress_or_reuse_handle(reader, field, value):
+    call = reader.port.call
+
+    def changed(client, request, *args, **kwargs):
+        response = call(client, request, *args, **kwargs)
+        if len(reader.gets) == 2:
+            if field == 'handle':
+                response.handle = value
+            elif field == 'generation':
+                response.validity.generation = value
+            else:
+                setattr(response.identity, field, value)
+                if field == 'epoch':
+                    response.validity.epoch = value
+        return response
+
+    reader.port.call = changed
+    with pytest.raises(ValueError, match='^OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH$'):
+        reader.capture()
+    assert reader.events[-2:] == [('get', '2'), ('release', '1' if field == 'handle' else '2')]
+    assert all(handle == '1' for handle, _ in reader.cells)
 
 
 @pytest.mark.parametrize('failure', ['twice', 'deadline', 'exact'])

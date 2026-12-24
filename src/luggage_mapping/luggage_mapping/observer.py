@@ -211,6 +211,33 @@ def admit_response(response, identity, generation, *, cross_layer=False):
         raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
 
 
+@dataclass
+class CaptureRetry:
+    """One discarded lease per logical capture, including any acquisition polls."""
+    discarded: tuple[str, dict, int] | None = None
+
+    def check_replacement(self, lease):
+        if self.discarded is None:
+            return
+        handle, previous, generation = self.discarded
+        if lease.status in ('STALE', 'SNAPSHOT_PRESSURE'):
+            # A refusal allocates no lease and cannot reset the retry budget.
+            from uld_occ_observer.msg import SnapshotIdentity, ValidityStamp
+            stamp = lease.validity
+            if (lease.handle or lease.identity != SnapshotIdentity()
+                    or (stamp != ValidityStamp() and (stamp.state != 'VALID'
+                        or stamp.epoch != previous['epoch'] or stamp.generation != generation))):
+                raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+            return
+        identity = identity_record(lease.identity)
+        admit_response(lease, identity, generation)
+        advancing = ('map_revision', 'observed_revision', 'last_integrated_stamp_ns')
+        if (not lease.handle or lease.handle == handle or not all(
+                identity[k] >= v if k in advancing else identity[k] == v
+                for k, v in previous.items())):
+            raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+
+
 def _owner_bridge():
     # O ships the canonical pure converters alongside its executable. Resolve
     # its ament-owned file explicitly; do not require a script-dir PYTHONPATH.
@@ -609,7 +636,7 @@ class ObserverSnapshotPort:
             self._release(lease)
 
     def capture(self, *, scene_revision, request_id, expected_epoch, expected_revision, deadline,
-                require_latest=True, retry_lost_handle=True):
+                require_latest=True, retry_lost_handle=True, retry=None):
         """Restart a lost lease once unless the caller owns the second read."""
         epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
         if not epoch or epoch == '0':
@@ -619,28 +646,32 @@ class ObserverSnapshotPort:
         if self._capture_fault is not None:
             raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
         self._await_releases(deadline)
-        for attempt in range(2):
+        if retry is None:
+            retry = CaptureRetry()
+        exact = expected_revision is not None
+        request = self.services['get_snapshot'].Request(expected_epoch=expected_epoch,
+            exact_revision=exact, expected_revision=expected_revision if exact else 0,
+            max_age_ms=self.max_age_ms, allow_stale=self.static_environment)
+        for attempt in range(1 if retry.discarded else 0, 2):
+            lease = self._get(request, deadline)
             try:
-                snapshot = self._capture_lease(scene_revision=scene_revision, request_id=request_id,
-                    expected_epoch=expected_epoch, expected_revision=expected_revision,
+                snapshot = self._capture_lease(lease, retry, scene_revision=scene_revision,
+                    request_id=request_id, expected_epoch=expected_epoch, expected_revision=expected_revision,
                     deadline=deadline, require_latest=require_latest)
                 return replace(snapshot, lease_attempts=2) if attempt else snapshot
             except ObservationPageHandleLost:
                 if not retry_lost_handle or not can_retry_handle_loss(
                         attempt=attempt, expected_revision=expected_revision, deadline=deadline):
                     raise
+                retry.discarded = lease.handle, identity_record(lease.identity), lease.validity.generation
                 self._await_releases(deadline)
                 if time.monotonic() >= deadline:
                     raise
 
-    def _capture_lease(self, *, scene_revision, request_id, expected_epoch, expected_revision,
-                       deadline, require_latest):
-        exact = expected_revision is not None
-        request = self.services['get_snapshot'].Request(expected_epoch=expected_epoch,
-            exact_revision=exact, expected_revision=expected_revision if exact else 0,
-            max_age_ms=self.max_age_ms, allow_stale=self.static_environment)
-        lease = self._get(request, deadline)
+    def _capture_lease(self, lease, retry, *, scene_revision, request_id, expected_epoch,
+                       expected_revision, deadline, require_latest):
         try:
+            retry.check_replacement(lease)
             handle = lease.handle
             identity = self._admit_lease(lease, expected_epoch, expected_revision)
             self._receipt_window.bind_epoch(identity['epoch'])
@@ -661,7 +692,7 @@ class ObserverSnapshotPort:
             content_identity = tuple(sorted((k, v) for k, v in identity.items()
                 if k not in ('observed_revision', 'last_integrated_stamp_ns')))
             page_key = (content_identity, generation, cargo, cargo_sensor_free)
-            cached = self._page_cache if self.content_reuse else None
+            cached = self._page_cache if self.content_reuse and retry.discarded is None else None
             if cached is not None and cached[0] == page_key:
                 _, frozen_columns, states, evidence = cached
                 columns = [dict(row) for row in frozen_columns]
@@ -714,10 +745,19 @@ class ObserverSnapshotPort:
                          bytes(s != 3 for s in raw))
 
     def _pages(self, name, handle, count, identity, generation, deadline, *, region=None, evidence=None):
+        def fetch(**args):
+            return self.call(self.clients[name], self.services[name].Request(**args), deadline, 'observer_'+name)
+
+        return self.read_pages(self.config, name, handle, count, identity, generation, fetch,
+                               region=region, evidence=evidence)
+
+    @staticmethod
+    def read_pages(config, name, handle, count, identity, generation, fetch, *, region=None, evidence=None):
+        """Apply the same page sequence and payload checks to live and recorded reads."""
         if name == 'read_cells':
-            region = region or CellRegion((0, 0, 0), self.config.dimensions_xyz)
+            region = region or CellRegion((0, 0, 0), config.dimensions_xyz)
             if (region.count != count or any(b > n for b, n in
-                    zip(region.end, self.config.dimensions_xyz))):
+                    zip(region.end, config.dimensions_xyz))):
                 raise ValueError('OBSERVER_REGION_COUNT_OR_BOUNDS')
         elif region is not None:
             raise ValueError('OBSERVER_SURFACE_IS_FULL_DOMAIN')
@@ -727,18 +767,18 @@ class ObserverSnapshotPort:
             args = dict(handle=handle,cursor=cursor,limit=OBSERVER_PAGE_CELLS)
             if name == 'read_cells':
                 args.update(begin=list(region.begin),end=list(region.end))
-            page = self.call(self.clients[name],self.services[name].Request(**args),deadline,'observer_'+name)
+            page = fetch(**args)
             if page.status == 'INVALID_OR_EXPIRED_HANDLE':
                 raise ObservationPageHandleLost(page.status)
-            admit_response(page, identity, generation, cross_layer=self.config.elevation_stats.enabled)
+            admit_response(page, identity, generation, cross_layer=config.elevation_stats.enabled)
             if name == 'read_cells':
                 chunk = page.states
                 if any(v not in (0, 1, 2, 3) for v in chunk):
                     raise ValueError('OBSERVER_INVALID_CELL_STATE')
                 if evidence is not None:
                     sources = getattr(page, 'evidence_sources', ())
-                    if (not sources and not self.config.elevation_stats.enabled
-                            and not self.config.structure_model_sha256 and not identity.get('verified_empty_sha256')):
+                    if (not sources and not config.elevation_stats.enabled
+                            and not config.structure_model_sha256 and not identity.get('verified_empty_sha256')):
                         sources = (1 if s in (1,2) else 0 for s in chunk)
                     sources = bytes(sources)
                     if len(sources) != len(chunk):
@@ -746,13 +786,13 @@ class ObserverSnapshotPort:
                     evidence.extend(sources)
             elif name == 'read_elevation_stats_v1':
                 if elevation is None:
-                    d = self.config.descriptor()
+                    d = config.descriptor()
                     elevation = dict(identity=identity_record(page.identity),
                         validity_generation=page.validity.generation,
                         evidence_digest=page.evidence_digest, frame_id='container_link',
-                        dimensions_xyz=list(self.config.dimensions_xyz),
+                        dimensions_xyz=list(config.dimensions_xyz),
                         origin_container=[-d['length']/2, -d['width']/2, d['floor_z']],
-                        resolution_m=self.config.resolution_m,
+                        resolution_m=config.resolution_m,
                         **{key: [] for key in ELEVATION_FIELDS})
                 if page.evidence_digest != elevation['evidence_digest']:
                     raise ValueError('CROSS_LAYER_REVISION_MISMATCH')

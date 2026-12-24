@@ -53,8 +53,8 @@ def _run_fixture(root, *, survey_only=False, prepare_success=True, fixture_id=Fa
                  wide_tf=False, outside_tf=False, missing_receipt=False, missing_view=False,
                  stale_arrival=False, wrong_integration=False, same_observed=False,
                  repeated_map_revision=False, later_pickup_page=False,
-                 no_integration=False, malformed_integration=False):
-    fixture(root)
+                 no_integration=False, malformed_integration=False, prepare_retry=None):
+    fixture(root, prepare_retry or 'healthy')
     runtime = root / 'runtime/prepare'
     original = [json.loads(line) for line in (runtime / 'boundaries.jsonl').read_text().splitlines()]
     messages = {row['boundary']: gzip.decompress((runtime / row['file']).read_bytes())
@@ -199,8 +199,10 @@ def _run_fixture(root, *, survey_only=False, prepare_success=True, fixture_id=Fa
         _record(driver, records, 'prepare_request', prepare)
         rows = []
         _boundary(runtime, rows, 'prepare_request', prepare)
-        for name, raw in messages.items():
-            _boundary(runtime, rows, name, raw)
+        for row in original:
+            name = row['boundary']
+            if name.startswith(('observer_', 'read_cargo_geometry_')):
+                _boundary(runtime, rows, name, gzip.decompress((runtime / row['file']).read_bytes()))
         if prepare_success:
             scene = PlanningScene()
             scene.world.collision_objects = [CollisionObject(id='stack14_Box' if fixture_id else 'placement-prior-occ-voxel-1')]
@@ -234,6 +236,12 @@ def _invoke(root, output):
 
 @pytest.mark.parametrize('condition,expected,reason', [
     ({}, 'PASS', None),
+    ({'prepare_retry': 'retry_recovered'}, 'PASS', None),
+    ({'prepare_retry': 'retry_cargo_identity'}, 'FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
+    ({'prepare_retry': 'retry_surface_conflict'}, 'FAIL', 'OBSERVER_SURFACE_VOLUME_DISAGREEMENT'),
+    ({'prepare_retry': 'retry_measured_top_expired'}, 'FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
+    ({'prepare_retry': 'retry_elevation_stats_v1_failed'}, 'FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
+    ({'prepare_retry': 'retry_failed_final_release'}, 'FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
     ({'survey_only': True}, 'not_evaluated', 'NO_FIRST_PREPARE_REQUEST'),
     ({'prepare_success': False}, 'not_evaluated', 'SYNTHETIC_NO_CANDIDATE'),
     ({'fixture_id': True}, 'FAIL', 'SIM_FIXTURE_SCENE_OBJECTS'),
@@ -263,6 +271,8 @@ def test_offline_audit_contract(tmp_path, condition, expected, reason):
     assert (completed.returncode == 0) == (expected == 'PASS')
     if reason:
         assert any(reason in item for item in report['reasons'])
+    if condition.get('prepare_retry') and expected == 'FAIL':
+        assert not list((tmp_path / 'out').glob('prepare_*.npz'))
     if expected == 'PASS':
         assert report['survey']['views'][0]['lidar_join']['samples'] == 1
         assert all(view['arm_tf2']['matches'] == 1 for view in report['survey']['views'])
