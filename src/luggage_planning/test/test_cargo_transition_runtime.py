@@ -78,7 +78,7 @@ def test_top_success_with_failed_static_qualification_dispatches_no_more_views(m
     from luggage_mapping.source import OperationMapSource
     source=OperationMapSource('scene','hull',1,3,2,11,'a'*64,'ros',1,'b'*64)
     captured=NS(source=source)
-    captures=[];ports.capture=lambda:captures.append(1) or captured
+    captures=[];ports.capture=lambda **kw:captures.append(1) or captured
     ports.observed_target=lambda snap:(True,1)
     ports.last_release_coverage=dict(matched_columns=1,min_observed_ratio=.6,observed_ratio=1.)
     ports.map_port=NS()

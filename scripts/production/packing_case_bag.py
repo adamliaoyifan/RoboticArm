@@ -2,6 +2,7 @@
 
 from collections import Counter, deque
 from contextlib import ExitStack, contextmanager
+from functools import partial
 from hashlib import sha256
 import json
 import os
@@ -144,7 +145,8 @@ class BagPlayer(Node):
         self.status = Counter()
         self.create_subscription(String, '/luggage/observation/lidar_status', self._filtered, 512)
         self.create_subscription(UpdateReceipt, '/uld_occ_observer/receipts', self._receipt, 512)
-        self.port = ObserverSnapshotPort(self, configuration=config, call=self._call, static_environment=True)
+        self.port = ObserverSnapshotPort(self, configuration=config, call=self._call, static_environment=True,
+            wait_for_release=partial(rclpy.spin_until_future_complete, self))
 
     def _filtered(self, message):
         self.frontend.write(message.data + '\n')

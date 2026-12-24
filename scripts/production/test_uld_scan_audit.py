@@ -16,11 +16,12 @@ from geometry_msgs.msg import TransformStamped
 from luggage_msgs.srv import PrepareJointOperationV2, ValidateRouteV2
 from moveit_msgs.msg import CollisionObject, PlanningScene
 from sensor_msgs.msg import PointCloud2
+from std_msgs.msg import String
 from tf2_msgs.msg import TFMessage
 from uld_occ_observer.msg import UpdateReceipt
-from uld_occ_observer.srv import GetSnapshot, ReadCells
+from uld_occ_observer.srv import GetSnapshot, GetValidity, ReadCells, ReleaseSnapshot
 
-from test_lidar_evidence import fixture
+from test_lidar_evidence import capture_validity, fixture, invoke
 
 
 SCRIPT = Path(__file__).with_name('uld_scan_audit.py')
@@ -34,7 +35,8 @@ def _record(folder, records, name, value):
     raw = value if isinstance(value, bytes) else serialize_message(value)
     file = f'{len(records):04d}_{name}.cdr'
     (folder / file).write_bytes(raw)
-    records.append(dict(file=file, bytes=len(raw), sha256=_digest(raw), ros_type='raw_bytes'))
+    kind = 'raw_bytes' if isinstance(value, bytes) else type(value).__module__+'.'+type(value).__name__
+    records.append(dict(file=file, bytes=len(raw), sha256=_digest(raw), ros_type=kind))
 
 
 def _boundary(folder, rows, name, value):
@@ -53,8 +55,9 @@ def _run_fixture(root, *, survey_only=False, prepare_success=True, fixture_id=Fa
                  wide_tf=False, outside_tf=False, missing_receipt=False, missing_view=False,
                  stale_arrival=False, wrong_integration=False, same_observed=False,
                  repeated_map_revision=False, later_pickup_page=False,
-                 no_integration=False, malformed_integration=False):
-    fixture(root)
+                 no_integration=False, malformed_integration=False, prepare_retry=None, bad_validity=False,
+                 diagnostic_release=None):
+    fixture(root, prepare_retry or 'healthy')
     runtime = root / 'runtime/prepare'
     original = [json.loads(line) for line in (runtime / 'boundaries.jsonl').read_text().splitlines()]
     messages = {row['boundary']: gzip.decompress((runtime / row['file']).read_bytes())
@@ -143,6 +146,11 @@ def _run_fixture(root, *, survey_only=False, prepare_success=True, fixture_id=Fa
                         ('observer_read_cells_request', page_request),
                         ('observer_read_cells_response', page)]:
         _record(driver, records, name, value)
+    current = capture_validity(lease)
+    if bad_validity:
+        current.config_digest = 'd'*64
+    _record(driver, records, 'entry_survey_capture_validity_request', GetValidity.Request())
+    _record(driver, records, 'entry_survey_capture_validity_response', current)
     initial = dict(stage='initial', coverage=dict(source=dict(epoch='1', map_revision=2,
         geometry_hash=lease.identity.geometry_hash, config_digest=lease.identity.config_digest),
         unconfirmed_count=values.count(0) + 1))
@@ -173,6 +181,12 @@ def _run_fixture(root, *, survey_only=False, prepare_success=True, fixture_id=Fa
                         ('observer_read_cells_request', page_request),
                         ('observer_read_cells_response', third_page)]:
         _record(driver, records, name, value)
+    if diagnostic_release:
+        _record(driver, records, 'observer_release_request', ReleaseSnapshot.Request(handle=third_lease.handle))
+        _record(driver, records, 'failure_map_receipt', b'{"purpose":"diagnostic_only"}')
+        _record(driver, records, 'failure_lidar_status', String(data='synthetic'))
+        if diagnostic_release != 'missing':
+            _record(driver, records, 'observer_release_response', ReleaseSnapshot.Response(status=diagnostic_release))
     final = copy.deepcopy(after)
     final['coverage']['source']['map_revision'] = third_lease.identity.map_revision
     final['coverage']['unconfirmed_count'] -= 1
@@ -199,8 +213,11 @@ def _run_fixture(root, *, survey_only=False, prepare_success=True, fixture_id=Fa
         _record(driver, records, 'prepare_request', prepare)
         rows = []
         _boundary(runtime, rows, 'prepare_request', prepare)
-        for name, raw in messages.items():
-            _boundary(runtime, rows, name, raw)
+        for row in original:
+            name = row['boundary']
+            if name.startswith(('observer_', 'read_cargo_geometry_', 'observed_only_capture_validity_',
+                                'entry_survey_capture_validity_')):
+                _boundary(runtime, rows, name, gzip.decompress((runtime / row['file']).read_bytes()))
         if prepare_success:
             scene = PlanningScene()
             scene.world.collision_objects = [CollisionObject(id='stack14_Box' if fixture_id else 'placement-prior-occ-voxel-1')]
@@ -232,8 +249,35 @@ def _invoke(root, output):
     return completed, json.loads((output / 'report.json').read_text())
 
 
+@pytest.mark.parametrize('status', ['OK', 'ERROR', 'missing'])
+def test_diagnostic_receipt_can_precede_but_never_replace_release_ack(tmp_path, status):
+    run = tmp_path / 'run'
+    _run_fixture(run, diagnostic_release=status)
+    lidar = invoke(dict(run=str(run)), tmp_path, consumer='entry-survey')
+    audit = _invoke(run, tmp_path / 'out')
+    for process, report in (lidar, audit):
+        assert process.returncode == (0 if status == 'OK' else 1)
+        assert report['verdict'] == ('PASS' if status == 'OK' else 'FAIL')
+        assert report['reasons'] == ([] if status == 'OK' else ['OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'])
+    assert len(list((tmp_path / 'out').glob('survey_*.npz'))) == (3 if status == 'OK' else 0)
+
+
 @pytest.mark.parametrize('condition,expected,reason', [
     ({}, 'PASS', None),
+    ({'prepare_retry': 'retry_recovered'}, 'PASS', None),
+    ({'bad_validity': True}, 'FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
+    ({'prepare_retry': 'retry_final_probe_ok'}, 'PASS', None),
+    ({'prepare_retry': 'retry_sensor_count'}, 'FAIL', 'OBSERVER_SURFACE_VOLUME_DISAGREEMENT'),
+    ({'prepare_retry': 'retry_empty_count'}, 'FAIL', 'OBSERVER_SURFACE_PAGE_SHAPE'),
+    ({'prepare_retry': 'single_plausible_count'}, 'FAIL', 'OBSERVER_SURFACE_VOLUME_DISAGREEMENT'),
+    *[({'prepare_retry': 'retry_'+damage}, 'FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+      for damage in ('clock', 'same_handle', 'bad_expiry_payload', 'missing_final_release',
+                     'final_probe_epoch', 'final_probe_state', 'final_probe_generation', 'final_probe_config_digest')],
+    ({'prepare_retry': 'retry_cargo_identity'}, 'FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
+    ({'prepare_retry': 'retry_surface_conflict'}, 'FAIL', 'OBSERVER_SURFACE_VOLUME_DISAGREEMENT'),
+    ({'prepare_retry': 'retry_measured_top_expired'}, 'FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
+    ({'prepare_retry': 'retry_elevation_stats_v1_failed'}, 'FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
+    ({'prepare_retry': 'retry_failed_final_release'}, 'FAIL', 'OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH'),
     ({'survey_only': True}, 'not_evaluated', 'NO_FIRST_PREPARE_REQUEST'),
     ({'prepare_success': False}, 'not_evaluated', 'SYNTHETIC_NO_CANDIDATE'),
     ({'fixture_id': True}, 'FAIL', 'SIM_FIXTURE_SCENE_OBJECTS'),
@@ -263,6 +307,10 @@ def test_offline_audit_contract(tmp_path, condition, expected, reason):
     assert (completed.returncode == 0) == (expected == 'PASS')
     if reason:
         assert any(reason in item for item in report['reasons'])
+    if condition.get('bad_validity'):
+        assert not list((tmp_path / 'out').glob('survey_*.npz'))
+    if condition.get('prepare_retry') and expected == 'FAIL':
+        assert not list((tmp_path / 'out').glob('prepare_*.npz'))
     if expected == 'PASS':
         assert report['survey']['views'][0]['lidar_join']['samples'] == 1
         assert all(view['arm_tf2']['matches'] == 1 for view in report['survey']['views'])

@@ -161,7 +161,7 @@ def test_retreat_preserves_frozen_interval_and_final_exploration_record(ports):
                                                  last_integrated_stamp_ns=revision+10))
 
     initial, final = capture(4, 9), capture(5, 15)
-    p.capture = lambda: initial
+    p.capture = lambda **kw: initial
     assert p.adopt_observed_release(10, explore=lambda *args: final) is final
     start, end = [data for name, data in p.records if name == 'observed_release.json']
     assert not start['accepted'] and not start['final']

@@ -10,6 +10,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from luggage_description.container_geometry import normalize_descriptor
+from luggage_mapping.observer import (CaptureRetry, ObservationSnapshotPressure, ObservationSnapshotStale,
+                                      capture_validity_error, matches_configuration)
 from luggage_mapping.snapshot import MapSnapshot
 from luggage_mapping.source import source_lifecycle_progress
 from luggage_mapping.verified_empty import VerifiedEmptyRegion, load_verified_empty
@@ -28,35 +30,54 @@ class InitializationContext:
     verification: VerifiedEmptyRegion | None = None
 
 
+def _check_configuration(host, identity):
+    if not matches_configuration(identity, host.map_port.config):
+        raise RuntimeError('OBSERVED_ONLY_CONFIGURATION_MISMATCH')
+
+
 def _observed_capture(host, validity, *, deadline=None, startup=None, check_live=None):
     deadline = min(time.monotonic()+10., deadline) if deadline is not None else time.monotonic()+10.
     if startup is not None:
         startup.check_validity(host, validity)
-    snapshot = host.map_port.capture(
-        scene_revision=host.launch['scene_revision'], request_id='observed-only-qualification',
-        expected_epoch=validity.epoch, expected_revision=None,
-        # Match OperationMapSession's existing default RPC deadline; this is
-        # acquisition qualification, not a second preparation search budget.
-        # This checks observed provenance, not a plan against latest content.
-        # A coherent fresh lease remains evidence while sensors keep updating.
-        # Preparation captures/certifies its own map after qualification.
-        deadline=deadline, require_latest=False)
-    if check_live is not None:
-        check_live()
+    else:
+        _check_configuration(host, validity)
+
+    def check_budget():
+        if check_live is not None:
+            check_live()
+        if time.monotonic() >= deadline:
+            raise TimeoutError('STARTUP_FRESH_ACQUISITION_UNAVAILABLE')
+
+    # GetValidity latches the transition to VALID. Only a newly admitted lease
+    # can prove freshness after ingress backs up. Pace probes within one budget.
+    delay = .05
+    retry = CaptureRetry()
+    check_budget()
+    while True:
+        try:
+            snapshot = host.map_port.capture(
+                scene_revision=host.launch['scene_revision'], request_id='observed-only-qualification',
+                expected_epoch=validity.epoch, expected_revision=None,
+                # Content can advance during qualification. Prepare certifies its own map.
+                deadline=deadline, require_latest=False, retry=retry)
+            break
+        except (ObservationSnapshotStale, ObservationSnapshotPressure):
+            time.sleep(min(delay, max(0., deadline - time.monotonic())))
+            check_budget()
+            delay = min(.25, delay * 2)
+    check_budget()
     if snapshot.source.initialization_id:
         raise RuntimeError('OBSERVED_ONLY_EXISTING_DECLARATION')
     if getattr(snapshot.source, 'verified_empty_sha256', ''):
         raise RuntimeError('OBSERVED_ONLY_EXISTING_VERIFICATION')
     current = host.map_session.validity(deadline=deadline, stage='observed_only_capture_validity')
-    if startup is not None:
-        startup.check_validity(host, current)
-        if current.generation != validity.generation:
-            raise RuntimeError('OBSERVED_ONLY_VALIDITY_CHANGED')
-    if current.state != 'VALID':
-        raise RuntimeError('INSUFFICIENT_OBSERVATION:OWNER_NO_LONGER_VALID')
-    if str(current.epoch) != snapshot.source.epoch:
+    error = capture_validity_error(current, host.map_port.config, snapshot.source.epoch,
+                                    snapshot.source.validity_generation)
+    if error:
+        raise RuntimeError(error)
+    if current.epoch != validity.epoch:
         raise RuntimeError('OBSERVED_ONLY_EPOCH_CHANGED')
-    if current.generation != snapshot.source.validity_generation:
+    if current.generation != validity.generation:
         raise RuntimeError('OBSERVED_ONLY_VALIDITY_CHANGED')
     return snapshot
 
@@ -127,12 +148,9 @@ class ObservedStartup:
         self.pickup = None
 
     def check_validity(self, host, identity):
-        config = host.map_port.config
         if str(identity.epoch) != str(self.epoch):
             raise RuntimeError('OBSERVED_ONLY_EPOCH_CHANGED')
-        if (identity.geometry_hash != config.descriptor()['geometry_hash']
-                or identity.config_digest != config.config_digest or identity.clock_domain != 'ros'):
-            raise RuntimeError('OBSERVED_ONLY_SOURCE_CHANGED')
+        _check_configuration(host, identity)
 
     def _check_source(self, host, source, previous):
         self.check_validity(host, source)

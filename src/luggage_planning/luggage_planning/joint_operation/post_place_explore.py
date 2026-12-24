@@ -343,11 +343,12 @@ def fresh_observation(ports, settled_stamp_ns, previous, *, initial=None, record
                         after = hint.observed_revision
                         break
                 live()
-                captured = ports.capture(deadline=end)
+                captured = ports.capture(deadline=end, retry_lost_handle=count < 2)
                 live()
-            count += 1
+            attempts = getattr(captured, 'lease_attempts', 1)
+            count += attempts
             source = captured.source
-            history.append(dict(source=vars(source), elapsed_s=time.monotonic()-started,
+            history.append(dict(source=vars(source), lease_attempts=attempts, elapsed_s=time.monotonic()-started,
                                 receipt=hint.record() if hint is not None else None))
             if not source_lifecycle_progress(previous, source):
                 raise ValueError('POST_PLACE_SOURCE_CHANGED')

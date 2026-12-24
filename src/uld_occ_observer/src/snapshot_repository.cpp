@@ -7,6 +7,21 @@
 #include <set>
 
 namespace uld_occ_observer {
+namespace {
+using SteadyClock = std::chrono::steady_clock;
+
+SteadyClock::time_point expires_after(SteadyClock::time_point now,
+                                      std::chrono::milliseconds duration) {
+  using namespace std::chrono;
+  // Check before converting milliseconds to the clock's finer ticks.
+  if (duration > duration_cast<milliseconds>(SteadyClock::duration::max()))
+    return SteadyClock::time_point::max();
+  const auto delta = duration_cast<SteadyClock::duration>(duration);
+  if (now > SteadyClock::time_point::max() - delta) return SteadyClock::time_point::max();
+  return now + delta;
+}
+}  // namespace
+
 InflightResponse::InflightResponse(SnapshotRepository* repository, std::uint64_t bytes)
     : repository_(bytes == 0 ? nullptr : repository), bytes_(bytes) {
   if (repository_ && bytes_) repository_->adjust_inflight(static_cast<std::int64_t>(bytes_));
@@ -117,7 +132,8 @@ SnapshotLease SnapshotRepository::lease_snapshot(const SnapshotRead& read,
   for (const auto& entry : entries_) revisions.insert(entry.second.snapshot->identity().map_revision);
   if (entries_.size() >= 8 || revisions.size() > 2) throw Error("SNAPSHOT_PRESSURE");
   const auto handle = std::to_string(identity.epoch) + ":" + std::to_string(++next_handle_);
-  entries_.emplace(handle, Entry{selected, now + ttl_});
+  const auto hard_expires = expires_after(now, max_lifetime_);
+  entries_.emplace(handle, Entry{selected, std::min(hard_expires, expires_after(now, ttl_)), hard_expires});
   if (const auto id = selected->ownership_trace_id())
     OwnershipTrace::instance().handle(id, handle);
   // Allocation-lifecycle accounting: a handle node is allocated here (the
@@ -141,12 +157,16 @@ std::optional<SnapshotLease> SnapshotRepository::try_acquire(
   if (!read) return std::nullopt;
   return lease_snapshot(*read, max_age_ns, allow_stale, expected_epoch, expected_revision);
 }
-std::shared_ptr<const Snapshot> SnapshotRepository::get(const std::string& handle) {
+std::shared_ptr<const Snapshot> SnapshotRepository::get(const std::string& handle,
+    const std::function<void(const Snapshot&)>& admit) {
   std::lock_guard<std::mutex> lock(mutex_);
   const auto epoch = store_.published_epoch();
-  expire_unlocked(Clock::now(), epoch);
+  const auto now = Clock::now();
+  expire_unlocked(now, epoch);
   const auto entry = entries_.find(handle);
   if (entry == entries_.end()) throw Error("INVALID_OR_EXPIRED_HANDLE");
+  if (admit) admit(*entry->second.snapshot);
+  entry->second.expires = std::min(entry->second.hard_expires, expires_after(now, ttl_));
   track_unlocked(entry->second.snapshot);
   return entry->second.snapshot;
 }
@@ -171,7 +191,16 @@ void SnapshotRepository::note_handle_directory_unlocked(std::int64_t delta) {
   if (delta > 0)
     handle_directory_peak_ = std::max<std::uint64_t>(handle_directory_peak_, entries_.size());
 }
-void SnapshotRepository::set_ttl_for_test(std::chrono::milliseconds ttl) { ttl_ = ttl; }
+void SnapshotRepository::set_ttl_for_test(std::chrono::milliseconds ttl) {
+  if (ttl.count() < 0) throw Error("INVALID_SNAPSHOT_TTL");
+  std::lock_guard<std::mutex> lock(mutex_);
+  ttl_ = ttl;
+}
+void SnapshotRepository::set_max_lifetime_for_test(std::chrono::milliseconds max_lifetime) {
+  if (max_lifetime.count() < 0) throw Error("INVALID_SNAPSHOT_LIFETIME");
+  std::lock_guard<std::mutex> lock(mutex_);
+  max_lifetime_ = max_lifetime;
+}
 std::uint64_t SnapshotRepository::handle_node_bytes() {
   constexpr std::uint64_t kMapNodeOverhead = 8u + 3u * sizeof(void*);
   return kMapNodeOverhead + sizeof(std::map<std::string, Entry>::value_type);

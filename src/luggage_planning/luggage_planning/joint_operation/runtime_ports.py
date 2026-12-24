@@ -345,12 +345,16 @@ class OperationRuntimePorts:
         if scene.is_diff or scene.robot_state.is_diff:raise ValueError('FULL_OPERATION_SCENE_REQUIRED')
         return self.static_world.admit(scene)
 
-    def capture(self, *, require_latest=False, deadline=None):
+    def capture(self, *, require_latest=False, deadline=None, retry_lost_handle=None):
         started = time.monotonic()
+        # Post-release refreshes spend one read unless the settled-view
+        # reader explicitly reserves a second lease from its allowance.
+        retry = not self.released if retry_lost_handle is None else retry_lost_handle
         current = self.map_port.capture(scene_revision=self.revision,request_id=self.plan.identity.request_id,
             expected_epoch=self.original_source.epoch,expected_revision=None,
             deadline=self.deadline if deadline is None else min(self.deadline, deadline),
-            require_latest=require_latest)
+            require_latest=require_latest,
+            **(dict(retry_lost_handle=retry) if self.map_backend == 'observer' else {}))
         map_done = time.monotonic()
         baseline = self.scene() if deadline is None else self.scene(deadline=min(self.deadline, deadline))
         world_done = time.monotonic()
@@ -788,7 +792,7 @@ class OperationRuntimePorts:
         last_count=0
         baseline=None
         while time.monotonic()<self.deadline and not self.cancelled():
-            captured=self.capture()
+            captured=self.capture(retry_lost_handle=True)
             if baseline is None:baseline=captured
             if self.cancelled() or time.monotonic() >= self.deadline:
                 break

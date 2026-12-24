@@ -26,6 +26,14 @@ known cells as sensor-derived; initial declarations are rejected. Descriptor flo
 cell dimensions use the ceiling-minus-floor height. No ground truth, ideal ray
 mask or default geometry is read.
 
+If a cell page returns `INVALID_OR_EXPIRED_HANDLE`, the auditor discards the
+entire prefix. It accepts one immediate restart after an acknowledged release
+of that handle. The new lease must answer the same latest-revision request,
+retain the owner and validity generation, and supply every page from cursor
+zero. The report records both handles and the discarded page count under
+`recovered_read`. A later survey stage or failure diagnostic cannot repair
+an interrupted chain. An unrecovered expiry fails the audit.
+
 Maps report actual active/free/unknown/occupied/inactive cells, columns with
 any free cell, columns whose **every active cell** is free, and consecutive
 vertical blocked runs (`active && state != free`). Inactive cells neither

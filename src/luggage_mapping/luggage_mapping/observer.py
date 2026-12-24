@@ -5,7 +5,8 @@ detects an accidental pairing with another observer. No G confirmation flags
 are invented. All RPCs use the caller's one deadline and single-flight port.
 """
 from collections import Counter
-from dataclasses import asdict, dataclass
+from concurrent.futures import Future
+from dataclasses import asdict, dataclass, replace
 from contextlib import contextmanager
 import hashlib
 import importlib.util
@@ -188,6 +189,19 @@ class ObservationPageHandleLost(ValueError):
     """The owner no longer holds the snapshot. Discard every page of this read."""
 
 
+class ObservationSnapshotStale(ValueError):
+    """GetSnapshot refused the acquisition age of the selected revision."""
+
+
+class ObservationSnapshotPressure(ValueError):
+    """GetSnapshot could not retain another handle or revision."""
+
+
+def can_retry_handle_loss(*, attempt, expected_revision, deadline):
+    """Allow one restart when the caller accepts the latest revision."""
+    return attempt == 0 and expected_revision is None and time.monotonic() < deadline
+
+
 def admit_response(response, identity, generation, *, cross_layer=False):
     if (response.status != 'OK' or identity_record(response.identity) != normalize_identity(identity)
             or response.validity.state != 'VALID' or response.validity.epoch != identity['epoch']
@@ -195,6 +209,90 @@ def admit_response(response, identity, generation, *, cross_layer=False):
         if cross_layer:
             raise ValueError('CROSS_LAYER_REVISION_MISMATCH')
         raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+
+
+def _refusal_validity_matches(stamp, identity, generation):
+    from uld_occ_observer.msg import ValidityStamp
+    return stamp == ValidityStamp() or (stamp.state == 'VALID' and stamp.epoch == identity['epoch']
+                                        and stamp.generation == generation and generation > 0)
+
+
+def expired_handle(response, identity, generation):
+    """Repository lookup fails before the owner fills any page or cargo fields."""
+    if response.status != 'INVALID_OR_EXPIRED_HANDLE':
+        return False
+    # The elevation exception handler also stamps the current validity.
+    stamp = response.validity
+    if (response != type(response)(status=response.status, validity=stamp)
+            or not _refusal_validity_matches(stamp, identity, generation)):
+        raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+    return True
+
+
+def matches_configuration(current, config):
+    return (current.geometry_hash == config.descriptor()['geometry_hash']
+            and current.config_digest == config.config_digest and current.clock_domain == 'ros')
+
+
+def capture_validity_error(current, config, epoch, generation):
+    """GetValidity latches the transition, so its revisions may predate the lease."""
+    if current.state != 'VALID':
+        return 'INSUFFICIENT_OBSERVATION:OWNER_NO_LONGER_VALID'
+    if not matches_configuration(current, config):
+        return 'OBSERVED_ONLY_CONFIGURATION_MISMATCH'
+    if str(current.epoch) != str(epoch):
+        return 'OBSERVED_ONLY_EPOCH_CHANGED'
+    if current.generation != generation:
+        return 'OBSERVED_ONLY_VALIDITY_CHANGED'
+    return None
+
+
+def release_acknowledged(response):
+    return response is not None and response.status == 'OK'
+
+
+@dataclass(frozen=True)
+class LeaseIdentity:
+    handle: str
+    identity: dict
+    generation: int
+    age_ns: int
+
+    @classmethod
+    def from_response(cls, lease):
+        return cls(lease.handle, identity_record(lease.identity), lease.validity.generation, lease.age_ns)
+
+    @property
+    def query_time_ns(self):
+        # SnapshotRepository reports the exact difference from evidence_stamp().
+        key = 'initialization_stamp_ns' if declaration_only(self.identity) else 'last_integrated_stamp_ns'
+        return self.identity[key] + self.age_ns
+
+
+@dataclass
+class CaptureRetry:
+    """One discarded lease per logical capture, including any acquisition polls."""
+    discarded: LeaseIdentity | None = None
+
+    def check_replacement(self, lease):
+        if self.discarded is None:
+            return
+        previous = self.discarded
+        if lease.status in ('STALE', 'SNAPSHOT_PRESSURE'):
+            # A refusal allocates no lease and cannot reset the retry budget.
+            from uld_occ_observer.msg import SnapshotIdentity
+            if (lease.handle or lease.identity != SnapshotIdentity()
+                    or not _refusal_validity_matches(lease.validity, previous.identity, previous.generation)):
+                raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+            return
+        replacement = LeaseIdentity.from_response(lease)
+        admit_response(lease, replacement.identity, previous.generation)
+        advancing = ('map_revision', 'observed_revision', 'last_integrated_stamp_ns')
+        if (not lease.handle or lease.handle == previous.handle
+                or replacement.query_time_ns < previous.query_time_ns
+                or not all(replacement.identity[k] >= v if k in advancing else replacement.identity[k] == v
+                           for k, v in previous.identity.items())):
+            raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
 
 
 def _owner_bridge():
@@ -264,6 +362,54 @@ def elevation_consistency(record, volume, layer, policy):
     return mask, DiscrepancyReceipt.build(layer, mask, dict(reasons))
 
 
+def cell_page_shape_matches(page):
+    """ReadCells carries one source and one log-odds value per state, including unknowns."""
+    return len(page.states) == len(getattr(page, 'evidence_sources', ())) == len(getattr(page, 'log_odds', ()))
+
+
+def surface_page_columns(page):
+    fields = ('x', 'y', 'active_count', 'known_count', 'sensor_known_count', 'has_occupied', 'top_z')
+    arrays = [getattr(page, field, ()) for field in fields]
+    if len({len(values) for values in arrays}) != 1:
+        raise ValueError('OBSERVER_SURFACE_PAGE_SHAPE')
+    return [dict(zip(fields, row)) for row in zip(*arrays)]
+
+
+def validate_surface_columns(config, columns, states, evidence_sources):
+    """Join the owner's full surface to its x-fastest ReadCells volume."""
+    nx, ny, nz = config.dimensions_xyz
+    if len(columns) != nx*ny or len(states) != nx*ny*nz or len(evidence_sources) != len(states):
+        raise ValueError('OBSERVER_INCOMPLETE_GRID')
+    by_index = {}
+    for column in columns:
+        x, y = column['x'], column['y']
+        if not 0 <= x < nx or not 0 <= y < ny or (x, y) in by_index:
+            raise ValueError('OBSERVER_AMBIGUOUS_SURFACE_INDEX')
+        values = states[x+nx*y::nx*ny]
+        sources = evidence_sources[x+nx*y::nx*ny]
+        active = sum(v != 3 for v in values)
+        known = sum(v in (1, 2) for v in values)
+        # Only source 1 is sensor evidence, including both free and occupied cells.
+        sensor_known = sum(v in (1, 2) and e == 1 for v, e in zip(values, sources))
+        # Programmatic columns can omit the count. Every wire page must supply it.
+        if 'sensor_known_count' not in column:
+            column = dict(column, sensor_known_count=sensor_known)
+        occupied = any(v == 2 and e not in (3, 5) for v, e in zip(values, sources))
+        # The independent surface and volume views must describe the same lease.
+        if (column['active_count'] != active or column['known_count'] != known
+                or column['sensor_known_count'] != sensor_known
+                or column['has_occupied'] != occupied):
+            raise ValueError('OBSERVER_SURFACE_VOLUME_DISAGREEMENT')
+        if occupied:
+            descriptor = config.descriptor()
+            top = min(descriptor['ceiling_z'], descriptor['floor_z']+
+                      (max(z for z,(v,e) in enumerate(zip(values,sources)) if v == 2 and e not in (3,5))+1)*config.resolution_m)
+            if not math.isfinite(column['top_z']) or abs(column['top_z']-top) > 1e-8:
+                raise ValueError('OBSERVER_SURFACE_TOP_DISAGREEMENT')
+        by_index[x, y] = column
+    return by_index
+
+
 def assemble_snapshot(config, identity, generation, columns, states, *, scene_revision, request_id,
                       evidence_sources=None, cargo_geometry_json=(), cargo_sensor_free_indices=(),
                       elevation_stats_v1=None):
@@ -303,33 +449,12 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
             or any(type(i) is not int or not 0 <= i < len(states) or evidence_sources[i] != 5
                    for i in cargo_sensor_free_indices)):
         raise ValueError('OBSERVER_CARGO_SENSOR_PROVENANCE_MISMATCH')
-    by_index = {}
-    for column in columns:
-        x, y = column['x'], column['y']
-        if not 0 <= x < nx or not 0 <= y < ny or (x,y) in by_index:
-            raise ValueError('OBSERVER_AMBIGUOUS_SURFACE_INDEX')
-        values = [states[x+nx*(y+ny*z)] for z in range(nz)]
-        sources = [evidence_sources[x+nx*(y+ny*z)] for z in range(nz)]
-        active = sum(v != 3 for v in values)
-        known = sum(v in (1,2) for v in values)
-        occupied = any(v == 2 and e not in (3,5) for v, e in zip(values, sources))
-        # The independent surface and volume views must describe the same lease.
-        if (column['active_count'] != active or column['known_count'] != known
-                or column['has_occupied'] != occupied):
-            raise ValueError('OBSERVER_SURFACE_VOLUME_DISAGREEMENT')
-        if occupied:
-            descriptor = config.descriptor()
-            top = min(descriptor['ceiling_z'], descriptor['floor_z']+
-                      (max(z for z,(v,e) in enumerate(zip(values,sources)) if v == 2 and e not in (3,5))+1)*config.resolution_m)
-            if not math.isfinite(column['top_z']) or abs(column['top_z']-top) > 1e-8:
-                raise ValueError('OBSERVER_SURFACE_TOP_DISAGREEMENT')
-        column["sensor_known_count"] = sum(e == 1 for e in sources)
-        by_index[x,y] = column
+    by_index = validate_surface_columns(config, columns, states, evidence_sources)
     geometry = config.descriptor()
     geometry['_resolution'] = config.resolution_m
     bridge = _owner_bridge()
     identity = dict(identity, validity_generation=generation)
-    legacy = bridge.build_surface_map(columns, geometry, identity)
+    legacy = bridge.build_surface_map(by_index.values(), geometry, identity)
     if 'error' in legacy:
         raise ValueError(legacy['error'])
     if identity.get('initialization_id'):
@@ -401,7 +526,8 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
 
 class ObserverSnapshotPort:
     def __init__(self, node, *, configuration, call, prefix='/uld_occ_observer', max_age_ms=1000,
-                 recorder=None, static_environment=False, canonical_geometry=False, content_reuse=False):
+                 recorder=None, static_environment=False, canonical_geometry=False, content_reuse=False,
+                 wait_for_release=None):
         from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReadCells, ReleaseSnapshot
         if type(max_age_ms) is not int or max_age_ms < 0 or type(configuration) is not ObserverConfiguration:
             raise ValueError('EXPLICIT_OBSERVER_CONFIGURATION_AND_AGE_REQUIRED')
@@ -432,6 +558,7 @@ class ObserverSnapshotPort:
         self.clients = {name:node.create_client(service,prefix.rstrip('/')+'/'+name)
                         for name,service in self.services.items()}
         self._pending_releases, self._release_lock = [], threading.Lock()
+        self._wait_for_release = wait_for_release
         self._capture_fault = None
         from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, HistoryPolicy
         from uld_occ_observer.msg import UpdateReceipt
@@ -463,19 +590,30 @@ class ObserverSnapshotPort:
                 except Exception as error:
                     self._capture_fault = error
                     raise
-                self._pending_releases.append(future)
-                if self.recorder:
-                    def record_result(completed):
-                        try:
-                            if completed.exception() is None:
-                                self.recorder('observer_release_response',completed.result())
-                        except Exception as error:self._capture_fault = error
-                    future.add_done_callback(record_result)
+                # rclpy may queue the recorder after the wire future is done.
+                # Publish completion only after both acknowledgement and recording.
+                recorded = Future()
+                self._pending_releases.append(recorded)
+
+                def record_result(completed):
+                    try:
+                        response = completed.result()
+                    except Exception as error:
+                        recorded.set_exception(error)
+                        return
+                    try:
+                        if self.recorder:
+                            self.recorder('observer_release_response', response)
+                    except Exception as error:
+                        self._capture_fault = error
+                    recorded.set_result(response)
+
+                future.add_done_callback(record_result)
 
     @staticmethod
     def _released(future):
-        return (future.done() and future.exception() is None and future.result() is not None
-                and future.result().status == 'OK')
+        return (future.done() and not future.cancelled() and future.exception() is None
+                and release_acknowledged(future.result()))
 
     def _get(self, request, deadline):
         return self.call(self.clients['get_snapshot'], request, deadline, 'observer_get_snapshot',
@@ -489,9 +627,14 @@ class ObserverSnapshotPort:
             pending = tuple(self._pending_releases)
         for future in pending:
             if not future.done():
-                completed = threading.Event()
-                future.add_done_callback(lambda _future, event=completed: event.set())
-                completed.wait(max(0., deadline-time.monotonic()))
+                wait = getattr(self, '_wait_for_release', None)
+                if wait is not None:
+                    # Only callers owning their executor may spin it here.
+                    wait(future, timeout_sec=max(0., deadline-time.monotonic()))
+                else:
+                    completed = threading.Event()
+                    future.add_done_callback(lambda _future, event=completed: event.set())
+                    completed.wait(max(0., deadline-time.monotonic()))
             if not self._released(future):
                 raise RuntimeError('OBSERVER_RELEASE_BACKEND_BUSY')
         if self._capture_fault is not None:
@@ -503,13 +646,16 @@ class ObserverSnapshotPort:
         admit_response(lease, identity, lease.validity.generation)
         if (not lease.handle or identity['epoch'] != expected_epoch
                 or (expected_revision is not None and identity['map_revision'] != expected_revision)
-                or identity['config_digest'] != self.config.config_digest
-                or identity['geometry_hash'] != self.config.descriptor()['geometry_hash']
-                or identity['clock_domain'] != 'ros'):
+                or not matches_configuration(lease.identity, self.config)):
             raise ValueError('OBSERVER_LEASE_CONFIGURATION_OR_FRESHNESS_MISMATCH')
         return identity
 
     def _admit_lease(self, lease, expected_epoch, expected_revision=None):
+        # Refusals have no lease identity. Preserve the previous ValueError text.
+        if lease.status == 'STALE':
+            raise ObservationSnapshotStale('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+        if lease.status == 'SNAPSHOT_PRESSURE':
+            raise ObservationSnapshotPressure('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
         identity = self._lease_identity(lease, expected_epoch, expected_revision)
         if not lease_age_admitted(lease, self.max_age_ms,
                                   static_environment=self.static_environment):
@@ -539,6 +685,7 @@ class ObserverSnapshotPort:
             evidence = bytearray()
             states = self._pages('read_cells', lease.handle, nx*ny*nz,
                 identity, generation, deadline, evidence=evidence)
+            validate_surface_columns(self.config, columns, states, evidence)
             receipt = dict(purpose='diagnostic_only', identity=identity,
                 validity_generation=generation, stale=lease.stale, age_ns=lease.age_ns,
                 surface_columns=len(columns), volume_cells=len(states))
@@ -594,7 +741,8 @@ class ObserverSnapshotPort:
             self._release(lease)
 
     def capture(self, *, scene_revision, request_id, expected_epoch, expected_revision, deadline,
-                require_latest=True):
+                require_latest=True, retry_lost_handle=True, retry=None):
+        """Restart a lost lease once unless the caller owns the second read."""
         epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
         if not epoch or epoch == '0':
             raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
@@ -603,19 +751,47 @@ class ObserverSnapshotPort:
         if self._capture_fault is not None:
             raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
         self._await_releases(deadline)
+        if retry is None:
+            retry = CaptureRetry()
         exact = expected_revision is not None
         request = self.services['get_snapshot'].Request(expected_epoch=expected_epoch,
             exact_revision=exact, expected_revision=expected_revision if exact else 0,
             max_age_ms=self.max_age_ms, allow_stale=self.static_environment)
-        lease = self._get(request,deadline)
-        handle = lease.handle
+        for attempt in range(1 if retry.discarded else 0, 2):
+            lease = self._get(request, deadline)
+            try:
+                snapshot = self._capture_lease(lease, retry, scene_revision=scene_revision,
+                    request_id=request_id, expected_epoch=expected_epoch, expected_revision=expected_revision,
+                    deadline=deadline, require_latest=require_latest)
+            except ObservationPageHandleLost:
+                if not can_retry_handle_loss(
+                        attempt=attempt, expected_revision=expected_revision, deadline=deadline):
+                    raise
+                retry.discarded = LeaseIdentity.from_response(lease)
+                if not retry_lost_handle:
+                    raise
+                self._await_releases(deadline)
+                if time.monotonic() >= deadline:
+                    raise
+                continue
+            self._await_releases(deadline)
+            if time.monotonic() >= deadline:
+                raise TimeoutError('OBSERVER_RELEASE_DEADLINE')
+            return replace(snapshot, lease_attempts=2) if attempt else snapshot
+
+    def _capture_lease(self, lease, retry, *, scene_revision, request_id, expected_epoch,
+                       expected_revision, deadline, require_latest):
         try:
+            retry.check_replacement(lease)
+            handle = lease.handle
             identity = self._admit_lease(lease, expected_epoch, expected_revision)
             self._receipt_window.bind_epoch(identity['epoch'])
             generation = lease.validity.generation
             nx, ny, nz = self.config.dimensions_xyz
             response = self.call(self.clients['read_cargo_geometry'],
                 self.services['read_cargo_geometry'].Request(handle=handle), deadline, 'read_cargo_geometry')
+            if expired_handle(response, identity, generation):
+                raise ObservationPageHandleLost(response.status)
             admit_response(response, identity, generation, cross_layer=self.config.elevation_stats.enabled)
             cargo = tuple(response.geometry_json)
             cargo_sensor_free = tuple(response.sensor_free_indices_under_cargo)
@@ -627,7 +803,7 @@ class ObserverSnapshotPort:
             content_identity = tuple(sorted((k, v) for k, v in identity.items()
                 if k not in ('observed_revision', 'last_integrated_stamp_ns')))
             page_key = (content_identity, generation, cargo, cargo_sensor_free)
-            cached = self._page_cache if self.content_reuse else None
+            cached = self._page_cache if self.content_reuse and retry.discarded is None else None
             if cached is not None and cached[0] == page_key:
                 _, frozen_columns, states, evidence = cached
                 columns = [dict(row) for row in frozen_columns]
@@ -680,10 +856,19 @@ class ObserverSnapshotPort:
                          bytes(s != 3 for s in raw))
 
     def _pages(self, name, handle, count, identity, generation, deadline, *, region=None, evidence=None):
+        def fetch(**args):
+            return self.call(self.clients[name], self.services[name].Request(**args), deadline, 'observer_'+name)
+
+        return self.read_pages(self.config, name, handle, count, identity, generation, fetch,
+                               region=region, evidence=evidence)
+
+    @staticmethod
+    def read_pages(config, name, handle, count, identity, generation, fetch, *, region=None, evidence=None):
+        """Apply the same page sequence and payload checks to live and recorded reads."""
         if name == 'read_cells':
-            region = region or CellRegion((0, 0, 0), self.config.dimensions_xyz)
+            region = region or CellRegion((0, 0, 0), config.dimensions_xyz)
             if (region.count != count or any(b > n for b, n in
-                    zip(region.end, self.config.dimensions_xyz))):
+                    zip(region.end, config.dimensions_xyz))):
                 raise ValueError('OBSERVER_REGION_COUNT_OR_BOUNDS')
         elif region is not None:
             raise ValueError('OBSERVER_SURFACE_IS_FULL_DOMAIN')
@@ -693,32 +878,27 @@ class ObserverSnapshotPort:
             args = dict(handle=handle,cursor=cursor,limit=OBSERVER_PAGE_CELLS)
             if name == 'read_cells':
                 args.update(begin=list(region.begin),end=list(region.end))
-            page = self.call(self.clients[name],self.services[name].Request(**args),deadline,'observer_'+name)
-            if page.status == 'INVALID_OR_EXPIRED_HANDLE':
+            page = fetch(**args)
+            if expired_handle(page, identity, generation):
                 raise ObservationPageHandleLost(page.status)
-            admit_response(page, identity, generation, cross_layer=self.config.elevation_stats.enabled)
+            admit_response(page, identity, generation, cross_layer=config.elevation_stats.enabled)
             if name == 'read_cells':
                 chunk = page.states
+                if not cell_page_shape_matches(page):
+                    raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
                 if any(v not in (0, 1, 2, 3) for v in chunk):
                     raise ValueError('OBSERVER_INVALID_CELL_STATE')
                 if evidence is not None:
-                    sources = getattr(page, 'evidence_sources', ())
-                    if (not sources and not self.config.elevation_stats.enabled
-                            and not self.config.structure_model_sha256 and not identity.get('verified_empty_sha256')):
-                        sources = (1 if s in (1,2) else 0 for s in chunk)
-                    sources = bytes(sources)
-                    if len(sources) != len(chunk):
-                        raise ValueError('OBSERVER_EVIDENCE_SOURCE_SHAPE')
-                    evidence.extend(sources)
+                    evidence.extend(page.evidence_sources)
             elif name == 'read_elevation_stats_v1':
                 if elevation is None:
-                    d = self.config.descriptor()
+                    d = config.descriptor()
                     elevation = dict(identity=identity_record(page.identity),
                         validity_generation=page.validity.generation,
                         evidence_digest=page.evidence_digest, frame_id='container_link',
-                        dimensions_xyz=list(self.config.dimensions_xyz),
+                        dimensions_xyz=list(config.dimensions_xyz),
                         origin_container=[-d['length']/2, -d['width']/2, d['floor_z']],
-                        resolution_m=self.config.resolution_m,
+                        resolution_m=config.resolution_m,
                         **{key: [] for key in ELEVATION_FIELDS})
                 if page.evidence_digest != elevation['evidence_digest']:
                     raise ValueError('CROSS_LAYER_REVISION_MISMATCH')
@@ -730,10 +910,7 @@ class ObserverSnapshotPort:
                     raise ValueError('OBSERVER_MEASURED_PAGE_SHAPE')
                 chunk = list(zip(page.has_measured_top, page.measured_top_z))
             else:
-                fields = ('x','y','active_count','known_count','has_occupied','top_z')
-                if len({len(getattr(page,field)) for field in fields}) != 1:
-                    raise ValueError('OBSERVER_SURFACE_PAGE_SHAPE')
-                chunk = [dict(zip(fields,row)) for row in zip(*(getattr(page,f) for f in fields))]
+                chunk = surface_page_columns(page)
             if (not len(chunk) or len(chunk) > OBSERVER_PAGE_CELLS
                     or page.next_cursor != cursor+len(chunk) or cursor+len(chunk) > count
                     or page.done != (cursor+len(chunk) == count)):

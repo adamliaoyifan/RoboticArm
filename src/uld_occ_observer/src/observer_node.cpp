@@ -734,14 +734,17 @@ class ObserverNode : public rclcpp::Node {
         InflightResponse inflight;
         try {
           const auto started = std::chrono::steady_clock::now();
-          const auto snapshot = repository_->get(request->handle);
+          const auto& b = request->begin; const auto& e = request->end;
+          const CellIndex begin{b[0], b[1], b[2]}, end{e[0], e[1], e[2]};
+          const auto snapshot = repository_->get(request->handle, [&](const Snapshot& view) {
+            view.validate_cell_page(begin, end, request->cursor, request->limit);
+          });
           response->repository_wait_ms = std::chrono::duration<double, std::milli>(
               std::chrono::steady_clock::now() - started).count();
           response->store_wait_ms = 0;
-          const auto& b = request->begin; const auto& e = request->end;
           // Deterministic V1 injection boundary: the page walk itself.
           test::gate_checkpoint("page_work");
-          const auto page = snapshot->read_cells({b[0],b[1],b[2]},{e[0],e[1],e[2]},request->cursor,request->limit);
+          const auto page = snapshot->read_cells(begin, end, request->cursor, request->limit);
           response->identity = ros_identity(snapshot->identity());
           response->next_cursor = page.next_cursor; response->done = page.done;
           response->states.reserve(page.cells.size());
@@ -785,15 +788,15 @@ class ObserverNode : public rclcpp::Node {
         InflightResponse inflight;
         try {
           const auto started = std::chrono::steady_clock::now();
-          const auto snapshot = repository_->get(request->handle);
+          const auto snapshot = repository_->get(request->handle, [&](const Snapshot& view) {
+            view.validate_column_page(request->cursor, request->limit);
+          });
           response->repository_wait_ms = std::chrono::duration<double, std::milli>(
               std::chrono::steady_clock::now() - started).count();
           response->store_wait_ms = 0;
           SurfaceProfile profile;
           const auto surface = snapshot->surface(&profile);
           response->surface_build_ms = profile.total_ms;
-          if (!request->limit || request->limit > 65536 || request->cursor > surface->size())
-            throw Error("INVALID_SURFACE_PAGE");
           const auto count = std::min<std::uint64_t>(request->limit, surface->size() - request->cursor);
           const auto stop = request->cursor + count;
           response->x.reserve(count); response->y.reserve(count);
@@ -843,10 +846,10 @@ class ObserverNode : public rclcpp::Node {
              std::shared_ptr<srv::ReadMeasuredTop::Response> response) {
         InflightResponse inflight;
         try {
-          const auto snapshot = repository_->get(request->handle);
+          const auto snapshot = repository_->get(request->handle, [&](const Snapshot& view) {
+            view.validate_column_page(request->cursor, request->limit);
+          });
           const auto surface = snapshot->surface();
-          if (!request->limit || request->limit > 65536 || request->cursor > surface->size())
-            throw Error("INVALID_SURFACE_PAGE");
           const auto stop = std::min<std::uint64_t>(request->cursor + request->limit, surface->size());
           response->identity = ros_identity(snapshot->identity());
           response->validity = ros_validity(validity_.load());
@@ -873,11 +876,10 @@ class ObserverNode : public rclcpp::Node {
         InflightResponse inflight;
         srv::ReadElevationStatsV1::Response page;
         try {
-          const auto snapshot = repository_->get(request->handle);
+          const auto snapshot = repository_->get(request->handle, [&](const Snapshot& view) {
+            view.validate_column_page(request->cursor, request->limit, true);
+          });
           const auto& stats = snapshot->elevation();
-          if (stats.empty()) throw Error("ELEVATION_STATS_DISABLED");
-          if (!request->limit || request->limit > 65536 || request->cursor > stats.size())
-            throw Error("INVALID_SURFACE_PAGE");
           const auto count = std::min<std::size_t>(request->limit, stats.size() - request->cursor);
           page.identity = ros_identity(snapshot->identity());
           page.validity = ros_validity(validity_.load());
@@ -927,11 +929,6 @@ class ObserverNode : public rclcpp::Node {
         InflightResponse inflight;
         try {
           const auto started = std::chrono::steady_clock::now();
-          const auto snapshot = repository_->get(request->handle);
-          response->repository_wait_ms = std::chrono::duration<double, std::milli>(
-              std::chrono::steady_clock::now() - started).count();
-          const auto& identity = snapshot->identity();
-          response->age_ns = now().nanoseconds() - identity.last_integrated_stamp_ns;
           FreespaceRequest core_request;
           core_request.box_length_m = request->box_length;
           core_request.box_width_m = request->box_width;
@@ -939,6 +936,13 @@ class ObserverNode : public rclcpp::Node {
           core_request.yaw_mode = request->yaw_mode;
           core_request.cursor = request->cursor;
           core_request.limit = request->limit;
+          const auto snapshot = repository_->get(request->handle, [&](const Snapshot& view) {
+            core_request.validate(view);
+          });
+          response->repository_wait_ms = std::chrono::duration<double, std::milli>(
+              std::chrono::steady_clock::now() - started).count();
+          const auto& identity = snapshot->identity();
+          response->age_ns = now().nanoseconds() - identity.last_integrated_stamp_ns;
           const auto enumerated = std::chrono::steady_clock::now();
           const PlacementPolicy policy;  // frozen contract values, echoed below
           // Deterministic V1 injection boundaries: ROI enumeration and

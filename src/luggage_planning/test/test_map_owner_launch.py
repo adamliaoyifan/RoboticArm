@@ -103,6 +103,9 @@ def page_port(dimensions, *, damage=None):
             response.identity.map_revision += 1
         if damage == 'short':
             response.states = response.states[:-1]
+        if damage != 'missing_sources':
+            response.evidence_sources = bytes(len(response.states))
+        response.log_odds = [0.]*len(response.states)
         return response
     port = object.__new__(ObserverSnapshotPort)
     port.config = NS(dimensions_xyz=dimensions, elevation_stats=ElevationConfig())
@@ -120,7 +123,7 @@ def test_full_one_cm_grid_reads_all_67_pages_without_magic_cap():
     assert set(states) == {0}, 'unobserved cells remain unknown'
 
 
-@pytest.mark.parametrize('damage', ['stalled', 'mixed', 'short'])
+@pytest.mark.parametrize('damage', ['stalled', 'mixed', 'short', 'missing_sources'])
 def test_bad_pages_refuse(damage):
     port, identity, _ = page_port((4, 4, 4), damage=damage)
     with pytest.raises(ValueError, match='OBSERVER_'):

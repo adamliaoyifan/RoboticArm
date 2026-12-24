@@ -118,6 +118,9 @@ class Snapshot {
   const std::vector<std::string>& cargo_geometry_records() const { return cargo_geometry_records_; }
   const SnapshotIdentity& identity() const { return identity_; }
   CellSample cell(CellIndex index) const;
+  std::size_t validate_cell_page(CellIndex begin, CellIndex end, std::size_t cursor,
+                                 std::size_t limit) const;
+  void validate_column_page(std::size_t cursor, std::size_t limit, bool elevation = false) const;
   CellPage read_cells(CellIndex begin, CellIndex end, std::size_t cursor,
                       std::size_t limit) const;
   std::shared_ptr<const std::vector<SurfaceColumn>> surface(SurfaceProfile* profile = nullptr) const;

@@ -53,6 +53,16 @@ if(BUILD_TESTING)
   ament_add_pytest_test(carry_transition_pytest test/test_carry_transition.py)
   ament_add_pytest_test(m3_place_event_order_pytest test/test_m3_place_event_order.py)
   ament_add_pytest_test(simulation_release_pytest test/test_simulation_release.py)
+  # launch_testing otherwise imports unrelated sibling suites during discovery.
+  foreach(suite operation_entry_survey operation_initialization)
+    ament_add_pytest_test(${suite}_pytest test/test_${suite}.py
+      ENV "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1"
+      APPEND_ENV "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/../luggage_planning/test")
+  endforeach()
+  foreach(suite lidar_evidence uld_scan_audit)
+    ament_add_pytest_test(${suite}_pytest "${CMAKE_CURRENT_SOURCE_DIR}/../../scripts/production/test_${suite}.py"
+      ENV "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1" TIMEOUT 180)
+  endforeach()
 endif()
 
 # Export the GZ_SIM_RESOURCE_PATH entry so model:// URIs in the world and

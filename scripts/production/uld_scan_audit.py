@@ -25,47 +25,24 @@ def _driver_rows(inputs):
     manifest = inputs.run / 'driver/manifest.json'
     if not manifest.is_file():
         return [], ['NO_DRIVER_MANIFEST']
-    records = _json(manifest, inputs)['records']
-    rows = []
-    for record in records:
-        file = record['file']
-        if not file[:4].isdigit() or not file[4:5] == '_':
-            continue
-        rows.append(dict(record, boundary=file[5:].removesuffix('.cdr'),
-                         file=str(inputs.path(file, inputs.run / 'driver')),
-                         stored_sha256=record.get('stored_sha256', record['sha256'])))
-    return rows, []
-
-
-def _map_arrays(inputs, rows, config, output, label):
-    """Return native receipts and exported states. native_maps checks every page."""
-    from uld_occ_observer.srv import ReadCells
-
     missing = []
-    receipts = evidence.native_maps(inputs, rows, config, missing, allow_priors=True)
-    states, sources, page_count = bytearray(), bytearray(), 0
-    completed = []
-    files = []
-    for row in rows:
-        if row['boundary'] != 'observer_read_cells_response':
-            continue
-        page = evidence.boundary_message(inputs, row, ReadCells.Response)
-        states.extend(page.states)
-        sources.extend(page.evidence_sources)
-        files.append(Path(row['file']).name)
-        page_count += 1
-        if not page.done:
-            continue
-        completed.append((bytes(states), bytes(sources), page_count, files))
-        states, sources, page_count, files = bytearray(), bytearray(), 0, []
+    rows = evidence.entry_survey_records(inputs, missing, include_driver=True)
+    return rows, missing
+
+
+def _map_arrays(inputs, rows, config, output, label, *, first_only=False):
+    """Export only the complete chains admitted by the native page reader."""
+    missing, completed = [], []
+    receipts = evidence.native_maps(inputs, rows, config, missing, allow_priors=True,
+                                    completed=completed, first_only=first_only)
     if missing:
         return [], missing
     evidence.require(len(completed) == len(receipts), 'MAP_EXPORT_COUNT_MISMATCH')
     exported = []
-    for index, (receipt, (raw, provenance, pages, page_files)) in enumerate(zip(receipts, completed)):
+    for index, (receipt, (raw, provenance, page_files)) in enumerate(zip(receipts, completed)):
         evidence.require(hashlib.sha256(raw).hexdigest() == receipt['states_sha256'] and
                          hashlib.sha256(provenance).hexdigest() == receipt['evidence_sources_sha256'] and
-                         pages == receipt['pages'], 'MAP_EXPORT_HASH_MISMATCH')
+                         len(page_files) == receipt['pages'], 'MAP_EXPORT_HASH_MISMATCH')
         nx, ny, nz = config.dimensions_xyz
         name = f'{label}_{index:02d}.npz'
         native = np.frombuffer(raw, dtype=np.uint8).reshape(nz, ny, nx)
@@ -190,7 +167,7 @@ def _survey(inputs, driver, config, output):
         item = dict(stage=stage['stage'], file=Path(row['file']).name)
         if 'coverage' in stage:
             source = stage['coverage']['source']
-            matches = [m for m in maps if int(m['page_files'][-1][:4]) < int(Path(row['file']).name[:4])
+            matches = [m for m in maps if int(m['page_files'][-1].split('_')[0]) < int(Path(row['file']).name.split('_')[0])
                        and all(str(m['identity'][key]) == str(source[key])
                        for key in ('epoch', 'map_revision', 'geometry_hash', 'config_digest'))]
             evidence.require(bool(matches), 'SURVEY_COVERAGE_MAP_MISMATCH')
@@ -270,7 +247,6 @@ def _survey(inputs, driver, config, output):
 
 def _prepare(inputs, driver, config, output):
     from luggage_msgs.srv import PrepareJointOperationV2
-    from uld_occ_observer.srv import ReadCells
 
     rows = evidence.boundary_records(inputs, [])
     request_row = next((r for r in rows if r['boundary'] == 'prepare_request'), None)
@@ -289,13 +265,11 @@ def _prepare(inputs, driver, config, output):
     next_request = next((i for i, r in enumerate(first[1:], 1)
                          if r['boundary'] == 'prepare_request'), len(first))
     first = first[:next_request]
-    last_page = next((i for i, row in enumerate(first)
-                      if row['boundary'] == 'observer_read_cells_response' and
-                      evidence.boundary_message(inputs, row, ReadCells.Response).done), None)
-    if last_page is None:
+    # A recovered capture can still fail after its final cell page.
+    maps, missing = _map_arrays(inputs, first, config, output, 'prepare', first_only=True)
+    if not maps:
         return dict(status='not_evaluated', reasons=['NO_COMPLETE_FIRST_PREPARE_MAP'],
                     request_id=request.request_id), first
-    maps, missing = _map_arrays(inputs, first[:last_page + 1], config, output, 'prepare')
     if missing or len(maps) != 1:
         return dict(status='not_evaluated', reasons=missing or ['NO_SINGLE_FIRST_PREPARE_MAP'],
                     request_id=request.request_id), first
