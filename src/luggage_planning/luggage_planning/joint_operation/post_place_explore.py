@@ -543,9 +543,9 @@ class PostPlaceExplorer:
             deadline=ports.deadline, cancelled=ports.cancelled, path_constraints=path_constraints)
         self._check_live()
         if not path.success:
-            refusals = ('STATE_COLLISION', 'JOINT_BOUNDS', 'NO_CONNECTION', 'DEADLINE')
+            refusals = ('STATE_COLLISION', 'JOINT_BOUNDS', 'NO_CONNECTION', 'DEADLINE', 'STATE_CHECK_CAP')
             if path_constraints is not None:
-                refusals += ('PATH_CONSTRAINT', 'STATE_CHECK_CAP')
+                refusals += ('PATH_CONSTRAINT',)
             if path.reason not in refusals:
                 raise ValueError(path.reason)
             self._reject(request_id, path.reason)

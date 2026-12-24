@@ -434,7 +434,8 @@ def test_partial_wrist_observation_needs_more_measured_evidence(monkeypatch):
     assert explorer.ports.last_release_coverage['matched_columns'] == 250
 
 
-def test_per_candidate_connection_deadline_refuses_candidate_and_continues(monkeypatch):
+@pytest.mark.parametrize('reason', ['DEADLINE', 'STATE_CHECK_CAP'])
+def test_per_candidate_connection_deadline_refuses_candidate_and_continues(monkeypatch, reason):
     explorer, checkpoints = _carry_fallback_explorer(monkeypatch)
     refusals = []
     orig_record = explorer.record
@@ -447,7 +448,7 @@ def test_per_candidate_connection_deadline_refuses_candidate_and_continues(monke
     def connect(snapshot, start, goal, **kw):
         calls.append(kw['request_id'])
         if len(calls) == 1:
-            return NS(complete=False, success=False, reason='DEADLINE', positions=(), constraint_spans=())
+            return NS(complete=False, success=False, reason=reason, positions=(), constraint_spans=())
         return NS(complete=True, success=True, reason='CHECKED_GEOMETRIC_CONNECTION',
                   positions=(start, goal), constraint_spans=())
     explorer.connection.connect = connect
@@ -456,8 +457,18 @@ def test_per_candidate_connection_deadline_refuses_candidate_and_continues(monke
     explorer.ports.capture = snapshots(accepted)
     assert explorer.observe(initial, 2) is accepted
     assert len(calls) == 2
-    assert refusals == [dict(request_id='operation:explore:carry_lidar_0', reason='DEADLINE', minimum_m=None)]
+    assert refusals == [dict(request_id='operation:explore:carry_lidar_0', reason=reason, minimum_m=None)]
     assert checkpoints == ['post_place_explore:carry_lidar_1']
+
+
+@pytest.mark.parametrize('reason', ['INVALID_QUERY', 'PATH_CONSTRAINT'])
+def test_unconstrained_connection_contract_errors_still_fail_closed(monkeypatch, reason):
+    explorer, _ = _carry_fallback_explorer(monkeypatch)
+    explorer.connection.connect = lambda *a, **kw: NS(
+        complete=False, success=False, reason=reason, positions=(), constraint_spans=())
+    initial = NS(source=source(5), accepted=False, matched=35, missing=440)
+    with pytest.raises(ValueError, match=reason):
+        explorer.observe(initial, 2)
 
 
 def test_per_seed_ik_deadline_cap_refuses_seed_and_continues(monkeypatch):
