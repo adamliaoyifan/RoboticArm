@@ -1,4 +1,6 @@
+#include "uld_occ_observer/observation_ingress.hpp"
 #include "uld_occ_observer/snapshot_repository.hpp"
+#include "uld_occ_observer/validity.hpp"
 #include <atomic>
 #include <condition_variable>
 #include <iostream>
@@ -23,6 +25,12 @@ int main() {
     return item;
   };
   check(store.integrate(observation(100)).status == "INTEGRATED", "initial observation");
+  const auto seed = store.diagnostics();
+  ValidityBoard validity;
+  const auto published = validity.try_publish_valid(1, seed.known_cells,
+      seed.identity.map_revision, seed.identity.observed_revision, 100, 100, 1, 10,
+      "geometry", "configuration", "ros", "observed");
+  check(published->state == ValidityState::kValid, "seed publishes VALID");
 
   std::mutex gate;
   std::condition_variable changed;
@@ -44,6 +52,19 @@ int main() {
   const auto read_clock = [&] { ++clock_reads; return clock.load(); };
   check(!repository.try_acquire(read_clock, 1000), "busy try-read returns no lease");
   check(clock_reads == 0, "busy try-read does not sample clock");
+  // GetValidity reads the latched board even while integration holds the store lock.
+  ObservationIngress ingress(1);
+  const auto burst = [&](std::int64_t stamp) {
+    auto frame = std::make_shared<OpticalObservation>(observation(stamp));
+    check(ingress.try_admit({"control", frame->identity.observation_id, 1, frame}).accepted,
+          "drained queue accepts fresh observation");
+    for (int i = 0; i < 32; ++i) {
+      const auto refusal = ingress.try_admit({"control", "overflow", 1, {}});
+      check(!refusal.accepted && refusal.status == "QUEUE_FULL", "burst backpressure");
+      check(validity.load() == published, "GetValidity independent of integration and queue load");
+    }
+  };
+  burst(300);
   SnapshotLease lease;
   std::string read_error;
   std::thread reader([&] {
@@ -85,6 +106,19 @@ int main() {
   if (current) repository.release(current->handle);
   try { repository.acquire([] { return 202; }, 1); check(false, "stale still refused"); }
   catch (const Error& error) { check(std::string(error.what()) == "STALE", "stale status unchanged"); }
+  for (int stamp = 300; stamp <= 3400; stamp += 100) {
+    if (stamp != 300) burst(stamp);
+    try { repository.acquire(stamp, 10); check(false, "queued input cannot renew evidence"); }
+    catch (const Error& error) { check(std::string(error.what()) == "STALE", "stale during burst"); }
+    const auto pending = ingress.try_pop();
+    if (!pending) { check(false, "admitted frame survives overflow"); break; }
+    const auto receipt = store.integrate(*std::static_pointer_cast<OpticalObservation>(pending->payload));
+    check(receipt.status == "INTEGRATED", "queue drains into the same owner");
+    const auto fresh = repository.acquire(stamp, 10, false, published->epoch);
+    check(fresh.age_ns == 0 && fresh.identity.last_integrated_stamp_ns == stamp &&
+          validity.load() == published, "only integration restores freshness without a validity change");
+    repository.release(fresh.handle);
+  }
   std::cout << "snapshot-clock failures=" << failures << '\n';
   return failures ? 1 : 0;
 }

@@ -76,6 +76,69 @@ void test_read_while_store_locked(const ObserverConfiguration& cfg) {
   writer.join();
   store.set_lock_probe_for_test({});
 }
+void test_sliding_lease(const ObserverConfiguration& cfg) {
+  using namespace std::chrono_literals;
+  using Clock = std::chrono::steady_clock;
+  expect(SnapshotRepository::kDefaultMaxLifetime == 30s, "default hard lifetime is 30s");
+  ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest);
+  expect(store.integrate(observation(cfg, "seed", 100)).status == "INTEGRATED", "lease seed");
+  SnapshotRepository repo(store);
+  repo.set_ttl_for_test(200ms);
+  repo.set_max_lifetime_for_test(600ms);
+  const auto expired = [&](const SnapshotLease& lease) {
+    try { repo.get(lease.handle); }
+    catch (const Error& error) { return std::string(error.what()) == "INVALID_OR_EXPIRED_HANDLE"; }
+    return false;
+  };
+  const auto check_nodes = [&](std::size_t count) {
+    const auto bytes = count * SnapshotRepository::handle_node_bytes();
+    const auto usage = repo.usage();
+    expect(usage.class_bytes.at("handle_directory_nodes") == bytes &&
+           AllocationTotals::instance().live("handle_directory_nodes") == bytes,
+           "directory walk and live allocation count agree");
+  };
+  const auto idle = repo.acquire(100, 0);
+  const auto active = repo.acquire(100, 0);
+  const auto start = Clock::now();
+  check_nodes(2);
+  const auto flow = AllocationTotals::instance().flow("handle_directory_nodes");
+  // Only one handle for this revision is active. Each page must renew just that handle.
+  for (int cursor = 0; cursor <= 10; ++cursor) {
+    std::this_thread::sleep_until(start + cursor * 50ms);
+    const auto page = repo.get(active.handle)->read_cells({0,0,0}, {4,4,1}, cursor, 1);
+    expect(page.next_cursor == cursor + 1, "active page progresses beyond idle TTL");
+    if (cursor == 5) {
+      expect(expired(idle), "a sibling read does not renew an idle handle");
+      check_nodes(1);
+    }
+  }
+  expect(AllocationTotals::instance().flow("handle_directory_nodes") == flow,
+         "renewal does not allocate new handle nodes");
+  std::this_thread::sleep_until(start + 610ms);
+  expect(expired(active), "hard lifetime overrides the last renewal");
+  check_nodes(0);
+
+  repo.set_max_lifetime_for_test(0ms);
+  expect(expired(repo.acquire(100, 0)), "hard lifetime also caps the initial TTL");
+  repo.set_max_lifetime_for_test(SnapshotRepository::kDefaultMaxLifetime);
+  repo.set_ttl_for_test(SnapshotRepository::kDefaultTtl);
+  const auto renewed = repo.acquire(100, 0);
+  store.integrate(observation(cfg, "second", 200));
+  const auto second = repo.acquire(200, 0);
+  repo.get(renewed.handle);
+  store.integrate(observation(cfg, "third", 300));
+  try { repo.acquire(300, 0); expect(false, "third open revision must be refused"); }
+  catch (const Error& error) {
+    expect(std::string(error.what()) == "SNAPSHOT_PRESSURE", "two-revision pressure");
+  }
+  check_nodes(2);
+  repo.release(second.handle);
+  const auto third = repo.acquire(300, 0);
+  check_nodes(2);
+  store.reset(store.published_epoch());
+  expect(expired(renewed) && expired(third), "reset immediately revokes both revisions");
+  check_nodes(0);
+}
 void test_reset_ttl_pressure_and_bytes(const ObserverConfiguration& cfg) {
   expect(SnapshotRepository::kDefaultTtl == std::chrono::seconds(5), "default ttl is 5s");
   ObservationStore store(cfg.geometry, cfg.resolution, cfg.depth, cfg.clock_domain, cfg.digest, false);
@@ -740,6 +803,7 @@ int main() {
   try {
     const auto cfg = load();
     test_read_while_store_locked(cfg);
+    test_sliding_lease(cfg);
     test_reset_ttl_pressure_and_bytes(cfg);
     test_resource_ownership(cfg);
     test_ledger_ingress_and_wait();

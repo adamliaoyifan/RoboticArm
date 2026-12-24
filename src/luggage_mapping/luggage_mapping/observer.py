@@ -188,6 +188,19 @@ class ObservationPageHandleLost(ValueError):
     """The owner no longer holds the snapshot. Discard every page of this read."""
 
 
+class ObservationSnapshotStale(ValueError):
+    """GetSnapshot refused the acquisition age of the selected revision."""
+
+
+class ObservationSnapshotPressure(ValueError):
+    """GetSnapshot could not retain another handle or revision."""
+
+
+def can_retry_handle_loss(*, attempt, expected_revision, deadline):
+    """Allow one restart when the caller accepts the latest revision."""
+    return attempt == 0 and expected_revision is None and time.monotonic() < deadline
+
+
 def admit_response(response, identity, generation, *, cross_layer=False):
     if (response.status != 'OK' or identity_record(response.identity) != normalize_identity(identity)
             or response.validity.state != 'VALID' or response.validity.epoch != identity['epoch']
@@ -488,6 +501,11 @@ class ObserverSnapshotPort:
         return identity
 
     def _admit_lease(self, lease, expected_epoch, expected_revision=None):
+        # Refusals have no lease identity. Preserve the previous ValueError text.
+        if lease.status == 'STALE':
+            raise ObservationSnapshotStale('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+        if lease.status == 'SNAPSHOT_PRESSURE':
+            raise ObservationSnapshotPressure('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
         identity = self._lease_identity(lease, expected_epoch, expected_revision)
         if not lease_age_admitted(lease, self.max_age_ms,
                                   static_environment=self.static_environment):
@@ -572,7 +590,8 @@ class ObserverSnapshotPort:
             self._release(lease)
 
     def capture(self, *, scene_revision, request_id, expected_epoch, expected_revision, deadline,
-                require_latest=True):
+                require_latest=True, retry_lost_handle=True):
+        """Restart a lost lease once unless the caller owns the second read."""
         epoch = normalize_epoch(expected_epoch, BACKEND_OBSERVER_O)
         if not epoch or epoch == '0':
             raise ValueError('OBSERVER_EXPECTED_EPOCH_REQUIRED')
@@ -581,19 +600,36 @@ class ObserverSnapshotPort:
         if self._capture_fault is not None:
             raise RuntimeError('OBSERVER_RELEASE_CAPTURE_FAILED') from self._capture_fault
         self._await_releases(deadline)
+        for attempt in range(2):
+            try:
+                return self._capture_lease(scene_revision=scene_revision, request_id=request_id,
+                    expected_epoch=expected_epoch, expected_revision=expected_revision,
+                    deadline=deadline, require_latest=require_latest)
+            except ObservationPageHandleLost:
+                if not retry_lost_handle or not can_retry_handle_loss(
+                        attempt=attempt, expected_revision=expected_revision, deadline=deadline):
+                    raise
+                self._await_releases(deadline)
+                if time.monotonic() >= deadline:
+                    raise
+
+    def _capture_lease(self, *, scene_revision, request_id, expected_epoch, expected_revision,
+                       deadline, require_latest):
         exact = expected_revision is not None
         request = self.services['get_snapshot'].Request(expected_epoch=expected_epoch,
             exact_revision=exact, expected_revision=expected_revision if exact else 0,
             max_age_ms=self.max_age_ms, allow_stale=self.static_environment)
-        lease = self._get(request,deadline)
-        handle = lease.handle
+        lease = self._get(request, deadline)
         try:
+            handle = lease.handle
             identity = self._admit_lease(lease, expected_epoch, expected_revision)
             self._receipt_window.bind_epoch(identity['epoch'])
             generation = lease.validity.generation
             nx, ny, nz = self.config.dimensions_xyz
             response = self.call(self.clients['read_cargo_geometry'],
                 self.services['read_cargo_geometry'].Request(handle=handle), deadline, 'read_cargo_geometry')
+            if response.status == 'INVALID_OR_EXPIRED_HANDLE':
+                raise ObservationPageHandleLost(response.status)
             admit_response(response, identity, generation, cross_layer=self.config.elevation_stats.enabled)
             cargo = tuple(response.geometry_json)
             cargo_sensor_free = tuple(response.sensor_free_indices_under_cargo)

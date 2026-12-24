@@ -4,6 +4,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from luggage_mapping.observer import ObservationSnapshotPressure, ObservationSnapshotStale
 from luggage_sim_runtime.operation_initialization import begin_initialization, finish_initialization, InitializationContext
 
 
@@ -192,6 +193,76 @@ def qualify(probe, startup, *, deadline=None, pickup=False):
     return startup.qualify(probe, 'pickup' if pickup else 'aperture', JOINTS, [0.]*6,
         .01 if pickup else .001, require_uld=not pickup, deadline=deadline,
         cancelled=lambda: probe.cancelled)
+
+
+@pytest.mark.parametrize('refusal', [ObservationSnapshotStale, ObservationSnapshotPressure])
+@pytest.mark.parametrize('recovers', [True, False])
+def test_initial_qualification_waits_only_within_original_deadline(tmp_path, monkeypatch, refusal, recovers):
+    probe, validity, _ = startup_probe(tmp_path, monkeypatch)
+    attempts = []
+    deadline = .4
+
+    def capture(**kwargs):
+        assert kwargs['deadline'] == deadline and probe.wall < deadline
+        assert kwargs['expected_epoch'] == validity.epoch and kwargs['expected_revision'] is None
+        attempts.append(probe.wall)
+        if not recovers or probe.wall < .1:
+            raise refusal('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+        return probe.snapshot
+
+    probe.map_port.capture = capture
+    if recovers:
+        context = begin_initialization(probe, deadline=deadline)
+        assert context.snapshot is probe.snapshot and .1 <= probe.wall < deadline
+    else:
+        with pytest.raises(TimeoutError, match='STARTUP_FRESH_ACQUISITION_UNAVAILABLE'):
+            begin_initialization(probe, deadline=deadline)
+        assert probe.wall == pytest.approx(deadline)
+    assert 1 < len(attempts) <= 8 and all(b > a for a, b in zip(attempts, attempts[1:]))
+
+
+def test_initial_identity_error_is_never_retried(tmp_path, monkeypatch):
+    probe, _, events = startup_probe(tmp_path, monkeypatch)
+
+    def capture(**kwargs):
+        events.append(('capture', kwargs))
+        raise ValueError('OBSERVER_RESPONSE_IDENTITY_OR_VALIDITY_MISMATCH')
+
+    probe.map_port.capture = capture
+    with pytest.raises(ValueError, match='IDENTITY_OR_VALIDITY_MISMATCH'):
+        begin_initialization(probe)
+    assert probe.wall == 0. and len(events) == 1
+
+
+def test_initial_qualification_rejects_a_late_recovery(tmp_path, monkeypatch):
+    probe, _, _ = startup_probe(tmp_path, monkeypatch)
+
+    def capture(**kwargs):
+        if not probe.wall:
+            raise ObservationSnapshotStale()
+        probe.advance(kwargs['deadline'] - probe.wall)
+        return probe.snapshot
+
+    probe.map_port.capture = capture
+    with pytest.raises(TimeoutError, match='STARTUP_FRESH_ACQUISITION_UNAVAILABLE'):
+        begin_initialization(probe, deadline=.2)
+
+
+def test_initial_wait_cannot_cross_a_validity_generation(tmp_path, monkeypatch):
+    from dataclasses import replace
+    probe, validity, _ = startup_probe(tmp_path, monkeypatch)
+    newer = NS(**dict(vars(validity), generation=validity.generation+1))
+    probe.map_session.validity = lambda **kw: newer if probe.wall else validity
+
+    def capture(**kwargs):
+        if not probe.wall:
+            raise ObservationSnapshotStale()
+        return replace(probe.snapshot, source=replace(probe.snapshot.source,
+            validity_generation=newer.generation))
+
+    probe.map_port.capture = capture
+    with pytest.raises(RuntimeError, match='OBSERVED_ONLY_VALIDITY_CHANGED'):
+        begin_initialization(probe)
 
 
 @pytest.mark.parametrize('case', ['paused', 'missing', 'equal_settle', 'equal_prior', 'same_revision'])

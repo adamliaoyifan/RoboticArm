@@ -9,6 +9,7 @@ import json
 import threading
 import time
 
+from luggage_mapping.observer import ObservationPageHandleLost, can_retry_handle_loss
 from luggage_sim_runtime.entry_survey import (EntrySurveySettings, EntryViewEvidence,
     require_fresh_view_evidence, run_entry_survey)
 from luggage_sim_runtime.operation_initialization import begin_initialization
@@ -100,7 +101,7 @@ class EntrySurveyPorts:
     def record(self, detail):
         self.host.record('entry_survey.json', json.dumps(detail, sort_keys=True).encode())
 
-    def capture(self, deadline):
+    def capture(self, deadline, *, retry_lost_handle=True):
         host = self.host
         limit = min(deadline, time.monotonic()+15.)
         validity = host.map_session.validity(deadline=limit, stage='entry_survey_validity')
@@ -117,7 +118,7 @@ class EntrySurveyPorts:
             self.verification_applied = True
         snapshot = host.map_port.capture(scene_revision=host.launch['scene_revision'],
             request_id='entry-survey', expected_epoch=self.epoch, expected_revision=None,
-            deadline=limit, require_latest=False)
+            deadline=limit, require_latest=False, retry_lost_handle=retry_lost_handle)
         source = snapshot.source
         config = host.map_port.config
         descriptor = config.descriptor()
@@ -160,14 +161,15 @@ class EntrySurveyPorts:
         return self._acquire_integrated_view(context, deadline)
 
     def _acquire_integrated_view(self, context, deadline):
-        from luggage_mapping.observer import ObservationPageHandleLost
         self._wait_for_receipt(context, deadline)
+        # A lost handle and a missing receipt share the same two reads. Recheck
+        # survey validity before the second lease instead of nesting retries.
+        deadline = min(deadline, time.monotonic()+15.)
         for read in range(2):
             try:
-                snapshot = self.capture(deadline)
+                snapshot = self.capture(deadline, retry_lost_handle=False)
             except ObservationPageHandleLost:
-                # Use the existing second read for a full new lease, never a page splice.
-                if read == 0 and time.monotonic() < deadline:
+                if can_retry_handle_loss(attempt=read, expected_revision=None, deadline=deadline):
                     continue
                 raise
             if snapshot is None:

@@ -48,7 +48,8 @@ class InflightResponse {
 
 // Handles own immutable snapshots. get() copies shared ownership and does not
 // take the store mutex, so a read of an existing handle can finish while
-// integrate holds that mutex. TTL expiry does not cancel a read already started.
+// integrate holds that mutex. Each get renews the idle TTL up to a fixed
+// lifetime. Expiry does not cancel a read already started.
 // usage() counts each block and each Surface cache object once, including a
 // snapshot that a caller still holds after release or reset.
 class SnapshotRepository {
@@ -74,6 +75,7 @@ class SnapshotRepository {
   InflightResponse begin_response(std::uint64_t bytes);
   void account(const ResourceAccounts& accounts);
   void set_ttl_for_test(std::chrono::milliseconds ttl);
+  void set_max_lifetime_for_test(std::chrono::milliseconds max_lifetime);
   // Test seam: models an attribution regression where a scope class fell out
   // of the sums. Production never calls it; usage() then reports the full
   // pre-attribution contract (NOT_EVALUATED with the class listed).
@@ -83,6 +85,7 @@ class SnapshotRepository {
   static std::uint64_t handle_node_bytes();
   static std::uint64_t block_node_bytes();
   static constexpr std::chrono::seconds kDefaultTtl{5};
+  static constexpr std::chrono::seconds kDefaultMaxLifetime{30};
  private:
   friend class InflightResponse;
   SnapshotLease lease_snapshot(const SnapshotRead& read, std::int64_t max_age_ns,
@@ -90,7 +93,10 @@ class SnapshotRepository {
       std::optional<std::uint64_t> expected_revision);
 
   using Clock = std::chrono::steady_clock;
-  struct Entry { std::shared_ptr<const Snapshot> snapshot; Clock::time_point expires; };
+  struct Entry {
+    std::shared_ptr<const Snapshot> snapshot;
+    Clock::time_point expires, hard_expires;
+  };
   void expire_unlocked(Clock::time_point now, std::uint64_t current_epoch);
   void track_unlocked(const std::shared_ptr<const Snapshot>& snapshot);
   void adjust_inflight(std::int64_t delta);
@@ -105,6 +111,7 @@ class SnapshotRepository {
   std::vector<std::weak_ptr<const Snapshot>> readers_;
   std::uint64_t next_handle_{};
   std::chrono::milliseconds ttl_{kDefaultTtl};
+  std::chrono::milliseconds max_lifetime_{kDefaultMaxLifetime};
   std::uint64_t handle_directory_peak_{};
   std::uint64_t block_peak_{}, directory_peak_{}, surface_peak_{},
       directory_bytes_peak_{}, read_view_peak_{}, cache_peak_{};
