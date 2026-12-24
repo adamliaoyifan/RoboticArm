@@ -73,6 +73,45 @@ def _interior_views(config, ports, world_from_base, tool_from_camera, tool_from_
     return [view for view in views if view['valid_geometry']]
 
 
+def _probe_in_reach(model, world_from_tool):
+    """Screen the aimed flange against both S20 shoulder and wrist branches."""
+    urdf, path = model.urdf, model.path
+    zero = (0.,)*6
+    world_from_joint1 = urdf.tcp(zero, path[:path.index(OPERATION_JOINTS[0]) + 1])
+    flange_from_tool = urdf.tcp(zero, path[path.index(OPERATION_JOINTS[-1]) + 1:])
+    flange = (Transform.from_matrix(world_from_joint1).inverse().compose(world_from_tool)
+              .compose(Transform.from_matrix(flange_from_tool).inverse()))
+    position = np.asarray(flange.translation)
+    axis6 = Rotation.from_quat(flange.quaternion_xyzw).as_matrix()[:, 2]
+    j2, j3, j4, j5, j6 = (urdf.joints[name]['xyz'] for name in OPERATION_JOINTS[1:])
+    # Parallel axes 2-4 put the flange in a plane offset from joint 1.
+    # The two horizontal normals satisfying dot(position, normal) = offset
+    # cover both shoulder configurations.
+    offset = -j2[1] + j3[2] + j5[2]
+    reach = abs(j3[0]) + abs(j4[0]) + model.position_tolerance_m
+    if np.linalg.norm(position) > math.hypot(offset, reach + abs(j6[2])):
+        return False
+    x, y, _ = position
+    radius = math.hypot(x, y)
+    if radius <= abs(offset):
+        return radius + model.position_tolerance_m >= abs(offset)
+    yaw = math.atan2(y, x)
+    delta = math.acos(offset / radius)
+    for angle in (yaw - delta, yaw + delta):
+        normal = np.array([math.cos(angle), math.sin(angle), 0.])
+        # The final wrist offset runs along axis 5, perpendicular to both
+        # the plane normal and axis 6. Leave singular wrists to native IK.
+        axis5 = np.cross(normal, axis6)
+        length = np.linalg.norm(axis5)
+        if length <= math.sin(model.orientation_tolerance_rad):
+            return True
+        arm = position - offset * normal
+        wrist = j6[2] * axis5 / length
+        if min(np.linalg.norm(arm - wrist), np.linalg.norm(arm + wrist)) <= reach:
+            return True
+    return False
+
+
 def is_distinct_scanner_pose(candidate, measured_poses, min_translation_m=.15, min_rotation_deg=15.):
     """Each settled view must differ in position or orientation, ignoring quaternion sign."""
     for pose in measured_poses:
@@ -159,6 +198,10 @@ def wrist_lidar_view(ports, targets, tool_from_camera, tool_from_lidar, tried, b
     return best
 
 
+def _coverage_deficit(coverage):
+    return coverage['expected_columns'] * coverage['min_observed_ratio'] - coverage['matched_columns']
+
+
 def _lidar_proposals(ports, tool_from_camera, tool_from_lidar, tried, measured_poses,
                      current_joints, max_views, *, carry_attempts, carry_executed, wrist_attempts):
     coverage = ports.last_release_coverage
@@ -171,7 +214,7 @@ def _lidar_proposals(ports, tool_from_camera, tool_from_lidar, tried, measured_p
     if wrist_attempts >= max_views:
         return carries, []
 
-    deficit = coverage['expected_columns'] * coverage['min_observed_ratio'] - coverage['matched_columns']
+    deficit = _coverage_deficit(coverage)
     remaining = max_views - len(measured_poses)
     wrists = []
     # After a blocked approach, prefer one short turn. After a measured
@@ -669,8 +712,12 @@ class PostPlaceExplorer:
                 if view['name'] in tried:continue
                 camera=world_from_base.compose(Transform(tuple(view['camera_xyz']),tuple(view['orientation_quat'])))
                 camera=camera_aimed_at_missing(camera.translation,targets,ports.container)
-                scanner = (camera.compose(tool_from_camera.inverse()).compose(tool_from_lidar)
-                           if tool_from_lidar else camera)
+                scanner = camera
+                if tool_from_lidar:
+                    tool = camera.compose(tool_from_camera.inverse())
+                    if map_sources == 'lidar' and not _probe_in_reach(ports.model, tool):
+                        continue
+                    scanner = tool.compose(tool_from_lidar)
                 if not is_distinct_scanner_pose(scanner, measured_poses):
                     continue
                 if map_sources == 'lidar':
@@ -683,17 +730,19 @@ class PostPlaceExplorer:
                     count = score = projected_missing_columns(targets,ports.container,camera,intrinsics)
                 ranked.append(_View(view['name'], camera, count, score))
             carries, wrists = [], []
-            # After a wrist attempt, give the last slot to a distinct probe.
-            # Refused or exhausted probes still allow a carry-seeded fallback.
-            last_after_wrist = wrist_attempts > 0 and executed + 1 == self.max_views
+            # A preferred family must not hide a proposal that could finish
+            # coverage on the last measured view. Keep partial views as fallback.
+            final_view = executed == self.max_views - 1
+            needed = math.ceil(_coverage_deficit(coverage)) if final_view and map_sources == 'lidar' else 1
+            last_after_wrist = wrist_attempts > 0 and final_view
             resume_probes = (executed and (not carry_executed or last_after_wrist)
-                             and any(view.count for view in ranked))
+                             and any(view.count >= needed for view in ranked))
             if map_sources == 'lidar' and not resume_probes:
                 carries, wrists = _lidar_proposals(
                     ports, tool_from_camera, tool_from_lidar, tried, measured_poses,
                     current_joints, self.max_views, carry_attempts=carry_attempts,
                     carry_executed=carry_executed, wrist_attempts=wrist_attempts)
-                if not executed and (carries or wrists):
+                if not executed and any(view.count >= needed for view in carries + wrists):
                     # Keep the initial carry preference and blocked-approach rescue.
                     ranked.clear()
                 ranked.extend(carries)
@@ -702,7 +751,10 @@ class PostPlaceExplorer:
             def distance(view):
                 return math.dist(view.camera.translation, current_camera.translation)
 
-            ranked.sort(key=lambda view: (-view.score, -view.count, distance(view), view.name))
+            if final_view:
+                ranked.sort(key=lambda view: (view.count < needed, -view.score, distance(view), view.name))
+            else:
+                ranked.sort(key=lambda view: (-view.score, -view.count, distance(view), view.name))
             self.record('explore_view_ranking.json', json.dumps([dict(name=view.name,
                 projected_missing_columns=view.count, score=view.score, camera_distance_m=distance(view),
                 world_from_camera=vars(view.camera)) for view in ranked]).encode())

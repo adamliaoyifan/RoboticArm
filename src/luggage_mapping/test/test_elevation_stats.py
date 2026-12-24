@@ -105,6 +105,7 @@ def test_discrepancies_stay_local_and_keep_raw_evidence_and_collision_content(in
 
 
 @pytest.mark.parametrize('mean,hit,top,accepted', [
+    (1.120, 28, .53 + 29*.02, True), (1.1201, 28, .53 + 29*.02, False),
     (1.2701, 36, 1.27, True), (1.28, 36, 1.27, True),
     (1.2699, 37, 1.29, True), (1.26, 37, 1.29, True),
     (1.2801, 36, 1.27, False), (1.2599, 37, 1.29, False),
@@ -113,7 +114,7 @@ def test_discrepancies_stay_local_and_keep_raw_evidence_and_collision_content(in
 def test_twenty_mm_seam_requires_adjacent_sensor_hit_and_consistent_top(mean, hit, top, accepted):
     states, sources = bytearray(38), bytearray(38)
     states[36:38], sources[36:38] = (2, 2), (5, 5)
-    sources[hit] = 1
+    states[hit], sources[hit] = 2, 1
     volume = SimpleNamespace(dimensions_xyz=(1, 1, 38), origin_container=(0., 0., .53),
         resolution_m=.02, source=SimpleNamespace(last_integrated_stamp_ns=100),
         states=states, active=[True]*38, evidence_sources=sources)
@@ -123,6 +124,20 @@ def test_twenty_mm_seam_requires_adjacent_sensor_hit_and_consistent_top(mean, hi
     assert elevation_consistency(record, volume, layer, policy)[0] == [accepted]
     volume.active[hit] = False
     assert elevation_consistency(record, volume, layer, policy)[0] == [False]
+
+
+def test_clipped_ceiling_does_not_lower_highest_sensor_voxel():
+    # A hit in 35 backs the seam across FREE cell 36, but the highest
+    # hit spans [1.270, 1.281]. The mean is 18 mm below that interval.
+    volume = SimpleNamespace(dimensions_xyz=(1, 1, 38), origin_container=(0., 0., .53),
+        resolution_m=.02, source=SimpleNamespace(last_integrated_stamp_ns=100),
+        states=bytes([0]*35 + [2, 1, 2]), active=[True]*38,
+        evidence_sources=bytes([0]*35 + [1, 1, 1]))
+    layer = dict(valid=[True], last_stamp_ns=[100], mean_z_container=[1.252], evidence_digest='a'*64)
+    record = dict(ceiling_z_container=1.281, surface_z_container=[[1.281]])
+    mask, receipt = elevation_consistency(record, volume, layer, ElevationConfig(enabled=True))
+    assert mask == [False]
+    assert receipt.reason_counts == {'OUTSIDE_BAND': 1}
 
 
 def test_seam_receipt_binds_only_sensor_backed_recovery(inputs):

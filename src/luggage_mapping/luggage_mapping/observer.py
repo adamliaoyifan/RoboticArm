@@ -214,12 +214,21 @@ def elevation_consistency(record, volume, layer, policy):
     floor = volume.origin_container[2]
     resolution = volume.resolution_m
     stride = nx * ny
-    band = policy.consistency_band_m
+    band = policy.consistency_band_m + 1e-9  # Inclusive faces despite metre roundoff.
     watermark = volume.source.last_integrated_stamp_ns
 
     def sensor_occupied(index):
         return (volume.active[index] and volume.states[index] == 2
                 and volume.evidence_sources[index] == 1)
+
+    def within_top_band(i, mean, top):
+        if top is None:
+            return False
+        # Invert assemble_snapshot's upper face. The ceiling can shorten
+        # the last voxel without moving its lower face off the native grid.
+        top_cell = min(nz - 1, math.ceil((top - floor) / resolution - 1e-9) - 1)
+        return (top_cell >= 0 and sensor_occupied(top_cell*stride + i)
+                and floor + top_cell*resolution - band <= mean <= top + band)
 
     mask = list(layer['valid'])
     reasons = Counter()
@@ -246,7 +255,7 @@ def elevation_consistency(record, volume, layer, policy):
                 reason = 'FREE'
             else:
                 reason = 'NON_SENSOR'
-        elif top is None or mean < top-resolution-band or mean > top+band:
+        elif not within_top_band(i, mean, top):
             reason = 'OUTSIDE_BAND'
         else:
             continue

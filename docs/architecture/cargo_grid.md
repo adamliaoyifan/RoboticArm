@@ -172,7 +172,9 @@ estimate require an active sensor-occupied voxel in the same column. Check
 the mean's cell first. Within `consistency_band_m` of a shared vertical
 boundary, the immediately adjacent voxel across that boundary can also
 supply the sensor hit. The mean must still agree with the highest sensor
-voxel's vertical interval within the configured band and have age at most
+voxel's vertical interval within the configured band. A clipped upper face
+leaves the lower face at the voxel's grid boundary. Both band comparisons
+are inclusive, allowing 1e-9 m for roundoff. Require age at most
 `max_age_ms` relative to the lease acquisition watermark. Record rejected
 columns by reason and digest in a DiscrepancyReceipt. This layer never
 changes ray classification, measured tops, collision content or blocking.
