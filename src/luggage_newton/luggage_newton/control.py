@@ -11,7 +11,7 @@ from ament_index_python.packages import get_package_prefix, get_package_share_di
 import yaml
 
 from .inputs import CONTROLLER_CONFIG, RELEASE, checked, digest
-from .operation import stop_child
+from .operation import robot_description, stop_child
 
 STATE = struct.Struct("=qq12d")
 TARGET = struct.Struct("=qq6d")
@@ -57,7 +57,7 @@ def description(assets):
     positions = fk["poses"]["pickup_observe_sim"]["values"]
     for joint, q in zip(joints, positions, strict=True):
         joint.find("state_interface[@name='position']/param[@name='initial_value']").text = str(q)
-    return ET.tostring(robot, encoding="unicode")
+    return robot_description(robot, controller=True)
 
 
 @contextmanager

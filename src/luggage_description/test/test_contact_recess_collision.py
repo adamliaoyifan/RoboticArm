@@ -31,8 +31,9 @@ from luggage_description.suitcase_visual import (  # noqa: E402
     cuboid_inertia,
     pickup_visual_sdf,
 )
-from luggage_description.gazebo_spawn_collision import (  # noqa: E402
-    BOX_CARRY_MASK, BOX_FULL_MASK, P04_MASK, masks_collide)
+P04_MASK = 0x01
+BOX_FULL_MASK = 0xFF
+BOX_CARRY_MASK = 0xFE
 
 # Recorded release-frame numbers (unified_box_geometry.json, r5/r6).
 R6_BOX_CENTER_Z = 0.69256
@@ -144,7 +145,7 @@ class RecessCompositionTest(unittest.TestCase):
 
 class AcceptanceItemsTest(unittest.TestCase):
 
-    def _sdf(self, static=True, mask=BOX_FULL_MASK):
+    def _sdf(self, static=True, mask=None):
         return pickup_visual_sdf(
             "pickup_box_0001_inch20", IN20_SIZE, 5.67, "suitcase_loafbrr",
             static=static, contact_topic="/obs/box_contact",
@@ -194,12 +195,12 @@ class AcceptanceItemsTest(unittest.TestCase):
         self.assertEqual(len(boxes), 5)
         for box in boxes.values():
             self.assertEqual(box["mask"], BOX_FULL_MASK)
-        # The box still collides with the container and with every
-        # non-allowed arm part (all default-mask bodies)...
-        self.assertTrue(masks_collide(BOX_FULL_MASK, 0xFF))
-        # ...and carry still excludes ONLY p04.
-        self.assertFalse(masks_collide(BOX_CARRY_MASK, P04_MASK))
-        self.assertTrue(masks_collide(BOX_CARRY_MASK, 0xFF))
+        carry = _parse_collisions(self._sdf(mask=BOX_CARRY_MASK))
+        self.assertEqual(set(carry), set(boxes))
+        for name, box in boxes.items():
+            self.assertTrue(box['mask'] & P04_MASK)
+            self.assertEqual(carry[name]['mask'], box['mask'] & ~P04_MASK)
+            self.assertTrue(carry[name]['mask'] & BOX_FULL_MASK)
 
     def test_inertial_and_sensor_unchanged(self):
         text = self._sdf()

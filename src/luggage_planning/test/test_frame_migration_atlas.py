@@ -1026,27 +1026,17 @@ class TestTaskGridIsolation(unittest.TestCase):
 
 
 class TestRebuiltArtifacts(unittest.TestCase):
-    """The four committed profiles: v2 contract, 4 bins, per-bin coverage.
+    """Check the default and diagnostic profiles against the sampled atlas."""
 
-    These assertions are against the REBUILT artifacts on this branch; they
-    are the runtime-side acceptance for the campaign. Before the campaign
-    lands they fail on the still-v1 committed files -- that red is the
-    work-in-progress marker, not a regression.
-    """
-
-    CONFIGS = ("atlas_runtime_deploy_update.yaml", "atlas_runtime_gazebo_operation.yaml")
+    CONFIGS = ("atlas_runtime_deploy_update.yaml", "atlas_runtime.yaml")
 
     def test_all_profiles_directed_v2_with_coverage(self):
-        from luggage_planning.atlas.frame_contracts import DIRECTED_YAW_BINS
-        # Certify the artifacts selected by current supported runtime entries.
-        # Retired payload-specific atlas files must not be resurrected by a test.
-        for config_name in self.CONFIGS:
-            with open(os.path.join(PKG_DIR, "config", config_name)) as stream:
+        for profile in self.CONFIGS:
+            with open(os.path.join(PKG_DIR, "config", profile)) as stream:
                 config = yaml.safe_load(stream)
-            profile = config_name
             directory = os.path.join(PKG_DIR, "data", config["atlas_dir"])
-            npz = os.path.join(directory, "s20_container_collision_aware.npz")
-            meta_path = os.path.join(directory, "s20_container_collision_aware.yaml")
+            npz = os.path.join(directory, config["basename"] + ".npz")
+            meta_path = os.path.join(directory, config["basename"] + ".yaml")
             with case("artifact/%s" % profile, dict(profile=profile)):
                 with open(meta_path) as stream:
                     meta = yaml.safe_load(stream)
@@ -1061,10 +1051,11 @@ class TestRebuiltArtifacts(unittest.TestCase):
                     "geometry_hash": contract["geometry_hash"],
                     "urdf_hash": contract["urdf_hash"],
                     "payload_hash": contract["payload_hash"]})
-                # Per directed bin: at least one sampled reachable seed.
-                data = np.load(npz)
-                status = np.asarray(data["status"])
-                seeds = np.asarray(data["contact_seeds"])
+                with np.load(npz) as data:
+                    status = data["status"]
+                    seeds = data["contact_seeds"]
+                self.assertEqual(status.shape[3], len(DIRECTED_YAW_BINS))
+                self.assertEqual(seeds.shape[:4], status.shape)
                 for iyaw in range(status.shape[3]):
                     slice_status = status[..., iyaw]
                     slice_seeds = seeds[:, :, :, iyaw]

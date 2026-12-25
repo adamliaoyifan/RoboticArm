@@ -3,7 +3,6 @@
 The world side supplies the clock, controllers, TF, vacuum and detector.
 The planning host adds the shared operation graph and simulation motion settings.
 """
-import math
 import os
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -12,18 +11,16 @@ from launch_ros.actions import Node
 
 from luggage_planning.deploy import production_nodes
 
-from luggage_sim_runtime.operation_launch import operation_composition, validate_operation_selection
+from luggage_sim_runtime.operation_launch import half_range_bin, operation_composition, validate_operation_selection
 
 
 def floor_range_error_m(robot_xml):
     """Use the same Mid-360 range bin as LiveScene.scan, independent of self masking."""
-    bins = ET.fromstring(robot_xml).findall(".//sensor[@name='mid360s']/lidar/range/resolution")
+    sensors = ET.fromstring(robot_xml).findall(".//sensor[@name='mid360s']")
+    bins = sensors[0].findall('lidar/range/resolution') if len(sensors) == 1 else ()
     if len(bins) != 1:
         raise ValueError('NEWTON_MID360_RANGE_RESOLUTION_REQUIRED')
-    resolution = float(bins[0].text)
-    if not math.isfinite(resolution) or resolution <= 0.:
-        raise ValueError('INVALID_SIMULATED_RANGE_RESOLUTION')
-    return resolution / 2.
+    return half_range_bin(bins[0])
 
 
 def controller_manager_probe_node(operation_run_dir):
@@ -38,7 +35,7 @@ def controller_manager_probe_node(operation_run_dir):
                                 str(Path(operation_run_dir)/'startup')})
 
 
-def newton_operation_composition(config, robot_xml, semantic_xml):
+def newton_operation_composition(config, robot, semantic_xml):
     """Use the production owner and compensated LiDAR front end exactly once."""
     if (config.get('operation_cpp_decision') != 'true'
             or config.get('operation_vertical_policy_file') != 'builtin_adaptive'
@@ -49,8 +46,8 @@ def newton_operation_composition(config, robot_xml, semantic_xml):
     if not validate_operation_selection(config):
         raise ValueError('OPERATION_SELECTION_REFUSED')
     nodes, runtime = operation_composition(
-        config, robot_xml, semantic_xml, lidar_deskew=True,
-        lidar_floor_range_error_m=floor_range_error_m(robot_xml))
+        config, robot.urdf, semantic_xml, lidar_deskew=True,
+        lidar_floor_range_error_m=robot.floor_error_m, self_mask_error=robot.self_mask_padding_m)
     nodes = [controller_manager_probe_node(config['operation_run_dir'])] + nodes
     return nodes + _motion_nodes(config, runtime), runtime
 

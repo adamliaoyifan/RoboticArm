@@ -52,8 +52,8 @@ class UldGuard:
         if not np.allclose(frame, report['frames']['container_link'], atol=1e-7, rtol=0):
             raise ValueError('ULD_FRAME_MISMATCH')
         self.frame = frame
-        from .operation import semantic_for
-        robot_xml = (root / 'fk/scene.urdf').read_text()
+        from .operation import scene_robot, semantic_for
+        robot_xml = scene_robot(root).urdf
         self.model_sha256 = sha256((robot_xml + semantic_for(robot_xml)).encode()).hexdigest()
         self.arm = Urdf(robot_xml)
         links = (*TOOL_COLLISION_LINKS, *(f'elfin_link{i}' for i in range(1, 7)))

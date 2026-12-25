@@ -9,26 +9,6 @@
     <xacro:property name="adp_tune_rot" value="3.14159265359"/>
     <xacro:property name="adp_tune_damping" value="500.0"/>
 
-    <!-- Tune-only chain: not part of physics. Each link is kinematic so ODE
-         skips dynamics on this 6-DOF chain (mass=0.001 / inertia=1e-6 /
-         damping=500 was numerically unstable and produced NaN twist on the
-         whole robot when SetModelConfiguration set all 6 joints at once).
-         Joints stay movable via SetModelConfiguration. -->
-    <xacro:macro name="adp_mount_link_gazebo" params="link_name">
-      <gazebo reference="${link_name}">
-        <gravity>false</gravity>
-        <selfCollide>false</selfCollide>
-        <kinematic>true</kinematic>
-      </gazebo>
-    </xacro:macro>
-
-    <xacro:macro name="adp_mount_joint_gazebo" params="joint_name">
-      <gazebo reference="${joint_name}">
-        <implicitSpringDamper>true</implicitSpringDamper>
-        <provideFeedback>false</provideFeedback>
-      </gazebo>
-    </xacro:macro>
-
     <link name="adapter_mount_tx_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
     </link>
@@ -40,8 +20,6 @@
       <limit lower="${-adp_tune_limit_linear}" upper="${adp_tune_limit_linear}" effort="1000" velocity="1.0"/>
       <dynamics damping="${adp_tune_damping}" friction="0"/>
     </joint>
-    <xacro:adp_mount_link_gazebo link_name="adapter_mount_tx_link"/>
-    <xacro:adp_mount_joint_gazebo joint_name="adapter_mount_tx"/>
 
     <link name="adapter_mount_ty_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
@@ -54,8 +32,6 @@
       <limit lower="${-adp_tune_limit_linear}" upper="${adp_tune_limit_linear}" effort="1000" velocity="1.0"/>
       <dynamics damping="${adp_tune_damping}" friction="0"/>
     </joint>
-    <xacro:adp_mount_link_gazebo link_name="adapter_mount_ty_link"/>
-    <xacro:adp_mount_joint_gazebo joint_name="adapter_mount_ty"/>
 
     <link name="adapter_mount_tz_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
@@ -68,8 +44,6 @@
       <limit lower="${-adp_tune_limit_linear}" upper="${adp_tune_limit_linear}" effort="1000" velocity="1.0"/>
       <dynamics damping="${adp_tune_damping}" friction="0"/>
     </joint>
-    <xacro:adp_mount_link_gazebo link_name="adapter_mount_tz_link"/>
-    <xacro:adp_mount_joint_gazebo joint_name="adapter_mount_tz"/>
 
     <link name="adapter_mount_rx_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
@@ -82,8 +56,6 @@
       <limit lower="${-adp_tune_rot}" upper="${adp_tune_rot}" effort="1000" velocity="1.0"/>
       <dynamics damping="${adp_tune_damping}" friction="0"/>
     </joint>
-    <xacro:adp_mount_link_gazebo link_name="adapter_mount_rx_link"/>
-    <xacro:adp_mount_joint_gazebo joint_name="adapter_mount_rx"/>
 
     <link name="adapter_mount_ry_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
@@ -96,8 +68,6 @@
       <limit lower="${-adp_tune_rot}" upper="${adp_tune_rot}" effort="1000" velocity="1.0"/>
       <dynamics damping="${adp_tune_damping}" friction="0"/>
     </joint>
-    <xacro:adp_mount_link_gazebo link_name="adapter_mount_ry_link"/>
-    <xacro:adp_mount_joint_gazebo joint_name="adapter_mount_ry"/>
 
     <link name="adapter_mount_rz_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
@@ -110,8 +80,6 @@
       <limit lower="${-adp_tune_rot}" upper="${adp_tune_rot}" effort="1000" velocity="1.0"/>
       <dynamics damping="${adp_tune_damping}" friction="0"/>
     </joint>
-    <xacro:adp_mount_link_gazebo link_name="adapter_mount_rz_link"/>
-    <xacro:adp_mount_joint_gazebo joint_name="adapter_mount_rz"/>
   </xacro:macro>
 
 </robot>

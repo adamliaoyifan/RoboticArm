@@ -3,6 +3,7 @@
 
 import os
 import unittest
+import xml.etree.ElementTree as ET
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MOUNT = os.path.join(ROOT, "urdf", "eef_sensor_mount.urdf.xacro")
@@ -61,45 +62,15 @@ class TestLivoxUrdfFrames(unittest.TestCase):
         collision = collision.split("</link>", 1)[0]
         self.assertIn("<collision>", collision)
 
-    def test_gazebo_spawn_strips_mid360_collision(self):
-        import importlib.util
-        import xml.etree.ElementTree as ET
-        path = os.path.join(ROOT, "scripts", "gazebo_urdf_utils.py")
-        spec = importlib.util.spec_from_file_location("gazebo_urdf_utils", path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        urdf = """<robot name="t">
-          <link name="suction_panel"><collision><box/></collision></link>
-          <link name="mid360_mount_frame"><collision><box/></collision></link>
-          <link name="camera_link"><collision><box/></collision></link>
-          <link name="eef_mount_adapter"><collision><mesh/></collision></link>
-        </robot>"""
-        root = ET.fromstring(module.gazebo_urdf_from_robot_description(urdf))
-        by_name = {link.get("name"): link for link in root.findall("link")}
-        self.assertEqual(list(by_name["mid360_mount_frame"]), [])
-        self.assertEqual(list(by_name["suction_panel"]), [])
-        self.assertEqual(len(list(by_name["camera_link"])), 1)
-        self.assertEqual(len(list(by_name["eef_mount_adapter"])), 1)
-
-    def test_sim_gpu_lidar_on_mount(self):
-        with open(MOUNT, encoding="utf-8") as handle:
-            text = handle.read()
-        self.assertIn('type="gpu_lidar"', text)
-        self.assertIn("<topic>livox/scan</topic>", text)
-        self.assertIn("<gz_frame_id>livox_frame</gz_frame_id>", text)
-        self.assertIn("${livox_optical_xyz}", text)
-        self.assertNotIn('type="imu"', text)
-
-    def test_sim_lidar_handbook_fov(self):
-        with open(ORIGIN, encoding="utf-8") as handle:
-            text = handle.read()
-        self.assertIn('name="livox_sim_v_min" value="-0.12217305"', text)
-        self.assertIn('name="livox_sim_v_max" value="0.90757121"', text)
-        self.assertIn('name="livox_sim_range_min" value="0.1"', text)
-        self.assertIn('name="livox_sim_range_max" value="40.0"', text)
-        self.assertIn('name="livox_sim_update_hz" value="10.0"', text)
-        self.assertIn('name="livox_sim_h_samples" value="720"', text)
-        self.assertIn('name="livox_sim_v_samples" value="128"', text)
+    def test_livox_frame_remains_on_the_calibrated_mount(self):
+        root = ET.parse(MOUNT)
+        self.assertIsNone(root.find('.//sensor'))
+        optical = root.find(".//joint[@name='livox_optical_joint']")
+        self.assertEqual(optical.get('type'), 'fixed')
+        self.assertEqual(optical.find('parent').get('link'), 'mid360_mount_frame')
+        self.assertEqual(optical.find('child').get('link'), 'livox_frame')
+        self.assertEqual(optical.find('origin').attrib,
+                         dict(xyz="${livox_optical_xyz}", rpy="${livox_optical_rpy}"))
 
 
 if __name__ == "__main__":

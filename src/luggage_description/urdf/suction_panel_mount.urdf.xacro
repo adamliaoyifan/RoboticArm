@@ -13,11 +13,6 @@
   <xacro:property name="sp_origin_x" value="-0.0909"/>
   <xacro:property name="sp_origin_y" value="-0.28583"/>
   <xacro:property name="sp_origin_z" value="-0.0909"/>
-  <!-- The suction panel collision stays enabled in the shared robot_description
-       so MoveIt knows the tool volume. Gazebo spawn strips this detailed CAD
-       collision from the model URDF (see gazebo_urdf_utils.py) because suction
-       is simulated as a logical attach/fixed joint, not by hard ODE contact. -->
-  <xacro:property name="enable_suction_panel_collision" value="true"/>
 
   <xacro:macro name="suction_panel_mount" params="parent *origin">
 
@@ -31,14 +26,12 @@
         </geometry>
         <material name="panel_steel"><color rgba="0.75 0.75 0.78 1"/></material>
       </visual>
-      <xacro:if value="${enable_suction_panel_collision}">
-        <collision>
-          <origin xyz="${sp_origin_x} ${sp_origin_y} ${sp_origin_z}" rpy="0 0 0"/>
-          <geometry>
-            <mesh filename="${sp_mesh_dir}/p01.stl" scale="1 1 1"/>
-          </geometry>
-        </collision>
-      </xacro:if>
+      <collision>
+        <origin xyz="${sp_origin_x} ${sp_origin_y} ${sp_origin_z}" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${sp_mesh_dir}/p01.stl" scale="1 1 1"/>
+        </geometry>
+      </collision>
 
       <!-- p02: middle tube section -->
       <visual>
@@ -48,14 +41,12 @@
         </geometry>
         <material name="panel_steel"><color rgba="0.75 0.75 0.78 1"/></material>
       </visual>
-      <xacro:if value="${enable_suction_panel_collision}">
-        <collision>
-          <origin xyz="${sp_origin_x} ${sp_origin_y} ${sp_origin_z}" rpy="0 0 0"/>
-          <geometry>
-            <mesh filename="${sp_mesh_dir}/p02.stl" scale="1 1 1"/>
-          </geometry>
-        </collision>
-      </xacro:if>
+      <collision>
+        <origin xyz="${sp_origin_x} ${sp_origin_y} ${sp_origin_z}" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${sp_mesh_dir}/p02.stl" scale="1 1 1"/>
+        </geometry>
+      </collision>
 
       <!-- p03: cross plate -->
       <visual>
@@ -65,14 +56,12 @@
         </geometry>
         <material name="panel_steel"><color rgba="0.75 0.75 0.78 1"/></material>
       </visual>
-      <xacro:if value="${enable_suction_panel_collision}">
-        <collision>
-          <origin xyz="${sp_origin_x} ${sp_origin_y} ${sp_origin_z}" rpy="0 0 0"/>
-          <geometry>
-            <mesh filename="${sp_mesh_dir}/p03.stl" scale="1 1 1"/>
-          </geometry>
-        </collision>
-      </xacro:if>
+      <collision>
+        <origin xyz="${sp_origin_x} ${sp_origin_y} ${sp_origin_z}" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${sp_mesh_dir}/p03.stl" scale="1 1 1"/>
+        </geometry>
+      </collision>
 
       <!-- p04: bottom plate (suction cup side) -->
       <visual>
@@ -82,14 +71,12 @@
         </geometry>
         <material name="panel_steel"><color rgba="0.75 0.75 0.78 1"/></material>
       </visual>
-      <xacro:if value="${enable_suction_panel_collision}">
-        <collision>
-          <origin xyz="${sp_origin_x} ${sp_origin_y} ${sp_origin_z}" rpy="0 0 0"/>
-          <geometry>
-            <mesh filename="${sp_mesh_dir}/p04.stl" scale="1 1 1"/>
-          </geometry>
-        </collision>
-      </xacro:if>
+      <collision>
+        <origin xyz="${sp_origin_x} ${sp_origin_y} ${sp_origin_z}" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${sp_mesh_dir}/p04.stl" scale="1 1 1"/>
+        </geometry>
+      </collision>
 
       <!-- p05: side tube -->
       <visual>
@@ -99,14 +86,12 @@
         </geometry>
         <material name="panel_steel"><color rgba="0.75 0.75 0.78 1"/></material>
       </visual>
-      <xacro:if value="${enable_suction_panel_collision}">
-        <collision>
-          <origin xyz="${sp_origin_x} ${sp_origin_y} ${sp_origin_z}" rpy="0 0 0"/>
-          <geometry>
-            <mesh filename="${sp_mesh_dir}/p05.stl" scale="1 1 1"/>
-          </geometry>
-        </collision>
-      </xacro:if>
+      <collision>
+        <origin xyz="${sp_origin_x} ${sp_origin_y} ${sp_origin_z}" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="${sp_mesh_dir}/p05.stl" scale="1 1 1"/>
+        </geometry>
+      </collision>
 
       <inertial>
         <!-- Approximate: ~500g steel assembly, 0.18 x 0.283 x 0.18 m -->
@@ -134,11 +119,5 @@
       <child link="suction_contact_frame"/>
       <origin xyz="0 -0.286 0" rpy="1.57079632679 0 0"/>
     </joint>
-
-    <gazebo reference="suction_panel">
-      <gravity>false</gravity>
-      <selfCollide>false</selfCollide>
-    </gazebo>
-
   </xacro:macro>
 </robot>

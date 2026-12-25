@@ -13,7 +13,7 @@ CONTROLLER_CONFIG = "config/elfin_controllers.yaml"
 
 SCENE = ("settle", "entry_backend", "drop_newton", "shape_roles", "swept_contacts", "edge_ccd",
          "continuity", "carryon", "pickup_support", "candidate_inputs", "body_balance",
-         "motion_clearance", "motion_replay", "control_audit", "cell_scene", "drop")
+         "motion_clearance", "motion_replay", "control_audit", "cell_scene", "cell_fk", "drop")
 PACK = ("devices/attachment.py", "devices/arm.py",
         "arm/kinematics.py", "devices/__init__.py")
 

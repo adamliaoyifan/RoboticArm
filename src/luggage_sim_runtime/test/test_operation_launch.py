@@ -225,30 +225,24 @@ def test_retired_side_gate_cannot_replace_top_fresh(mode):
                                          operation_post_place_completion_policy='legacy_sides'))
 
 
-def test_stale_201_gazebo_atlas_is_refused_against_2117_scene():
-    import hashlib
+def test_stale_201_deploy_atlas_is_refused_against_2117_scene():
     from pathlib import Path
     from ament_index_python.packages import get_package_share_directory
-    from luggage_planning.atlas.runtime import load_atlas_runtime,resolve_atlas_files
-    from luggage_planning.joint_operation.atlas import load_operation_atlas
-    from luggage_description.scene_tf_config_utils import world_transform,load_scene_tf_config
-    from luggage_planning.placement_prior.contracts import Transform
-    from scipy.spatial.transform import Rotation
-    npz,meta=resolve_atlas_files(load_atlas_runtime(
-        str(Path(get_package_share_directory('luggage_planning'))/'config/atlas_runtime_gazebo_operation.yaml')))
-    folder=Path(npz).parent
-    xml=(folder/'robot_description.xml').read_text()
-    srdf=(folder/'robot_description_semantic.xml').read_text()
-    receipt=folder/'operation_atlas_qualification.json'
-    scene=Path(get_package_share_directory('luggage_description'))/'config/scene_tf_deploy_update.yaml'
-    xyz,rpy=world_transform(load_scene_tf_config(str(scene)),'container_link')
-    # 2026-12-10 ceiling raised to 2.117 m and 2026-12-11 ruling disables
-    # default atlas loading without resampling: stale 2.01 atlas must refuse.
-    with pytest.raises(ValueError,match='atlas reviewed runtime identity mismatch'):
-        load_operation_atlas(npz,meta,receipt,scene,robot_description=xml,
-            model_sha256=hashlib.sha256((xml+srdf).encode()).hexdigest(),
-            scene_revision=hashlib.md5(scene.read_bytes()).hexdigest(),
-            world_from_container=Transform(tuple(xyz),tuple(Rotation.from_euler('xyz',rpy).as_quat())))
+    from luggage_planning.atlas import runtime
+
+    planning = Path(get_package_share_directory('luggage_planning'))
+    scenes = Path(get_package_share_directory('luggage_description')) / 'config'
+    config = runtime.load_atlas_runtime(str(planning / 'config/atlas_runtime_deploy_update.yaml'))
+
+    def load(scene):
+        return runtime.load_runtime_atlas(
+            config, scene_tf_hash=runtime.compute_scene_tf_hash(scene),
+            reachability_scene_hash=runtime.compute_reachability_scene_hash(scene))
+
+    sampled, diagnostics = load(scenes / 'diagnostics/scene_tf_deploy_update.yaml')
+    assert sampled is not None and diagnostics['loaded']
+    current, diagnostics = load(scenes / 'scene_tf_deploy_update.yaml')
+    assert current is None and diagnostics['reason'] == 'atlas_scene_mismatch'
 
 
 def test_unknown_o_input_selection_refuses_before_launch():

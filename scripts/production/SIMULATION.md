@@ -53,7 +53,15 @@ Start with empty `build/` and `install/` directories when migrating from the
 old stack. Preserve any historical prefixes that recorded trials still need.
 The builder rejects retired simulation packages in either prefix. The runner
 checks the installation before sourcing its setup. The installation report
-records the same check as `retired_sim_packages_absent`.
+records the same check as `retired_sim_packages_absent`. It also rejects
+the old simulation controller YAML, atlas configuration and atlas directory.
+
+Use the recorded model pair for historical replay. The live robot description
+omits simulator tags, so expanding today's Xacro can give a different model
+digest even when every link transform agrees. Keep the original scene,
+URDF, SRDF, mesh bytes and receipts together. The deployed atlas retains
+its original sampled model. Its historical semantic file is a test fixture
+and must stay out of the live planning configuration.
 
 The measured RGB-D pipeline and readiness check need frozen Python dependencies
 with a real `DEPLOYED.json` and local YOLO-World and CLIP assets. The normal

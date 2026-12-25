@@ -3,6 +3,7 @@
 
 import os
 import unittest
+import xml.etree.ElementTree as ET
 
 import yaml
 
@@ -77,16 +78,15 @@ class TestD555FrameAlias(unittest.TestCase):
 
 
 class TestD555SimCameraProfile(unittest.TestCase):
-    def test_xacro_canonical_grid(self):
-        with open(D435, encoding="utf-8") as handle:
-            text = handle.read()
-        self.assertIn("depth_near:=0.26", text)
-        self.assertIn("<update_rate>15.0</update_rate>", text)
-        self.assertIn("<width>640</width>", text)
-        self.assertIn("<height>360</height>", text)
-        self.assertIn("<horizontal_fov>1.56005</horizontal_fov>", text)
-        self.assertNotIn("<height>480</height>", text)
-        self.assertNotIn("<update_rate>30.0</update_rate>", text)
+    def test_camera_xacro_preserves_both_optical_frames(self):
+        root = ET.parse(D435)
+        self.assertIsNone(root.find('.//sensor'))
+        for stream in ('color', 'depth'):
+            frame = f"camera_{stream}_frame"
+            optical = root.find(f".//joint[@name='camera_{stream}_optical_joint']")
+            self.assertEqual(optical.get('type'), 'fixed')
+            self.assertEqual(optical.find('parent').get('link'), frame)
+            self.assertEqual(optical.find('child').get('link'), f"camera_{stream}_optical_frame")
 
     def test_yaml_canonical_profile_without_camera_cloud(self):
         with open(D435_CONFIG, encoding="utf-8") as handle:

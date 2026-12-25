@@ -240,10 +240,9 @@ def open_map(output, assets, arrival, config):
             or os.environ.get('ROS_LOCALHOST_ONLY') != '1'):
         raise RuntimeError('isolated simulation only')
     from ament_index_python.packages import get_package_prefix
-    from luggage_sim_runtime.newton_operation_launch import floor_range_error_m
+    from .operation import scene_robot
     from luggage_description.scene_tf_config_utils import load_scene_tf_config
-    from luggage_sim_runtime.operation_launch import (
-        operation_frontend, operation_owner, simulated_self_mask_error_bound)
+    from luggage_sim_runtime.operation_launch import operation_frontend, operation_owner
     from luggage_mapping.composition import observer_node_kwargs
     output, assets = Path(output), Path(assets)
     scene = Path(config['scene_tf_config'])
@@ -251,11 +250,11 @@ def open_map(output, assets, arrival, config):
         raise ValueError(f'scene_tf_config unavailable: {scene}')
     from research.newton_scene.motion_replay import model_inputs
     root, _ = model_inputs(assets)
-    urdf_text = (root / 'fk/scene.urdf').read_text()
+    robot = scene_robot(root)
     srdf_text = (root / 'fk/scene.srdf').read_text()
-    owner = operation_owner(config, output, floor_range_error_m(urdf_text))
-    frontend = operation_frontend(config, load_scene_tf_config(str(scene)), urdf_text, srdf_text,
-                                  True, simulated_self_mask_error_bound(urdf_text))
+    owner = operation_owner(config, output, robot.floor_error_m)
+    frontend = operation_frontend(config, load_scene_tf_config(str(scene)), robot.urdf, srdf_text,
+                                  True, robot.self_mask_padding_m)
     observer = observer_node_kwargs(owner, use_sim_time=True, sources=config['operation_o_sources'],
                                     lidar_frame=config['operation_lidar_frame'])
 

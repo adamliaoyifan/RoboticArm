@@ -8,7 +8,6 @@ import os
 from pathlib import Path
 import signal
 import subprocess
-import time
 
 
 def main():
@@ -16,6 +15,7 @@ def main():
     p.add_argument("--capture", type=Path, required=True)
     p.add_argument("--request-id", required=True)
     p.add_argument("--scene-tf", type=Path, required=True)
+    p.add_argument("--model-dir", type=Path, help="Exact captured robot.urdf and robot.srdf")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--negative-checks", action="store_true")
     args = p.parse_args()
@@ -23,7 +23,6 @@ def main():
 
     if os.environ.get("ROS_DOMAIN_ID") != "8" or dedicated_domain_processes("8"):
         raise RuntimeError("empty isolated domain 8 required")
-    args.output.mkdir(parents=True, exist_ok=False)
     import yaml
     import rclpy
     from rclpy.serialization import serialize_message, deserialize_message
@@ -32,10 +31,9 @@ def main():
     from ament_index_python.packages import get_package_prefix
     from luggage_msgs.srv import (
         PreparePlacementPriorV2,
-        CheckPlacementToolV2,
         CheckGraspLocalPaths,
     )
-    from luggage_description.xacro_robot_with_scene_base import expand_and_patch
+    from luggage_planning.placement_prior.replay_model import capture_model
     from luggage_description.scene_tf_config_utils import (
         load_scene_tf_config,
         origin_in_world,
@@ -73,15 +71,14 @@ def main():
     rows = rows[begin:end]
     inputs = {}
 
-    def read(kind, typ):
-        path = root / next(r["file"] for r in rows if r["boundary"] == kind)
-        data = path.read_bytes()
-        inputs[str(path)] = hashlib.sha256(data).hexdigest()
-        return deserialize_message(data, typ)
-
-    original = read("prepare_request", PreparePlacementPriorV2.Request)
-    response = read("prepare_response", PreparePlacementPriorV2.Response)
-    rigid = read("collision_request", CheckPlacementToolV2.Request)
+    path = root / rows[0]["file"]
+    data = path.read_bytes()
+    inputs[str(path.resolve())] = hashlib.sha256(data).hexdigest()
+    original = deserialize_message(data, PreparePlacementPriorV2.Request)
+    model, response, tools = capture_model(root, rows, args.scene_tf, args.model_dir, inputs)
+    if not tools:
+        raise ValueError("captured rigid request required")
+    rigid = tools[0][1]
     if not original.measured or not response.choices:
         raise ValueError("measured prior with target required")
     view = measured_detection_view(original.detection)
@@ -107,33 +104,21 @@ def main():
         True,
         world_from_pick_box=Transform(view.box_xyz, view.box_quat),
     )
-    share = Path(get_package_share_directory("luggage_description"))
-    xml, _ = expand_and_patch(
-        str(share / "urdf/elfin_s20_with_camera.urdf.xacro"),
-        config_path=str(args.scene_tf),
-        xacro_args=[],
-    )
-    semantic = (
-        (share / "config/S20_with_camera.srdf")
-        .read_text()
-        .replace('name="elfin_s20_with_camera"', 'name="S20"', 1)
-    )
-    if hashlib.sha256((xml + semantic).encode()).hexdigest() != snapshot.model_hash:
-        raise ValueError("robot model differs")
     kin = yaml.safe_load(
         (
             Path(get_package_share_directory("elfin_moveit_config"))
             / "config/kinematics.yaml"
         ).read_text()
     )
+    args.output.mkdir(parents=True, exist_ok=False)
     params = args.output / "parameters.yaml"
     params.write_text(
         yaml.safe_dump(
             {
                 "/**": {
                     "ros__parameters": dict(
-                        robot_description=xml,
-                        robot_description_semantic=semantic,
+                        robot_description=model.urdf,
+                        robot_description_semantic=model.srdf,
                         robot_description_kinematics=kin,
                     )
                 }
@@ -150,6 +135,7 @@ def main():
         ).strip(),
         dirty=subprocess.check_output(["git", "status", "--porcelain"], text=True),
         inputs=inputs,
+        model_sha256=model.sha256,
         request_id=args.request_id,
         slot_id=slot.slot_id,
         scope="local joint paths only; transit and execution not evaluated",

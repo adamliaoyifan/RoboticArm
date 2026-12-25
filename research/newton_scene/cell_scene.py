@@ -62,11 +62,16 @@ def project(camera, target, intrinsics):
     return [float(fx*x/z+cx), float(fy*y/z+cy), float(z)]
 
 
-def preflight(prefix, out, pose_file=None):
+def preflight(prefix, out, pose_file=None, *, assets):
     from luggage_description.runtime_identity import scene_revision_from_path, sha256_text
+    from luggage_newton.assets import SCENE_URDF, require_release
     from luggage_planning.deploy.site_pose_schema import validate_site_poses, SIM_SITE_POSE_SCHEMA
     from luggage_planning.motion.offline_ik import Urdf, JOINTS
 
+    release = require_release(assets)
+    calibration = ET.parse(assets / SCENE_URDF)
+    camera, = calibration.findall(".//sensor[@name='d435']/camera")
+    intrinsics = [float(camera.findtext('lens/intrinsics/'+k)) for k in ('fx','fy','cx','cy')]
     share = prefix/'share/luggage_description'
     config = share/'config'
     scene_path = config/'scene_tf_deploy_update.yaml'
@@ -81,7 +86,7 @@ def preflight(prefix, out, pose_file=None):
     initial = joints['pickup_observe_sim']
     command = [str(prefix/'lib/luggage_description/xacro_robot_with_scene_base'),
                str(share/'urdf/elfin_s20_with_camera.urdf.xacro'), str(scene_path),
-               'hardware_plugin:=gz_ros2_control/GazeboSimSystem', 'use_gz_sim:=true',
+               'hardware_plugin:=luggage_newton/Arm',
                *(f'initial_joint{i}:={v:.6f}' for i, v in enumerate(initial, 1))]
     xml = subprocess.check_output(command, text=True)
     validation = validate_site_poses(poses, expected_scene_revision=revision,
@@ -107,8 +112,6 @@ def preflight(prefix, out, pose_file=None):
     fk = json.loads((out/'base_fk.json').read_bytes())
     if fk.keys() != joints.keys():
         raise ValueError('missing pose')
-    camera = arm.root.find(".//sensor[@name='d435']/camera")
-    intrinsics = [float(camera.findtext('lens/intrinsics/'+k)) for k in ('fx','fy','cx','cy')]
     links = {link.get('name') for link in arm.root.findall('link')} - {'world'}
     platform = scene['pickup_platform']
     nominal_top = frames['pickup_platform_link'] @ [0, 0, platform['size'][2]+.25, 1.]
@@ -123,7 +126,7 @@ def preflight(prefix, out, pose_file=None):
         results[label] = dict(errors=errors, nominal_top_uvz=project(optical, nominal_top, intrinsics),
                               portal_uvz=project(optical, opening, intrinsics),
                               world_from_link={k: v.tolist() for k, v in observed.items()})
-    report = dict(scope='static FK diagnostic only', scene_revision=revision,
+    report = dict(scope='static FK diagnostic only', scene_revision=revision, assets_sha256=release,
                   scene_sha256=sha256_text(scene_path.read_bytes()), poses_sha256=sha256_text(pose_file.read_bytes()),
                   srdf_source_sha256=sha256_text(raw), srdf_runtime_sha256=sha256_text(runtime),
                   urdf_sha256=sha256_text(xml), command=command, validation=validation, views=results,
@@ -137,7 +140,9 @@ if __name__ == '__main__':
     parser.add_argument('description_prefix', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--pose-file', type=Path)
+    parser.add_argument('--newton-assets', type=Path, required=True)
     args = parser.parse_args()
-    result = preflight(args.description_prefix.resolve(), args.output.resolve(), args.pose_file)
+    result = preflight(args.description_prefix.resolve(), args.output.resolve(), args.pose_file,
+                       assets=args.newton_assets.resolve())
     print(json.dumps(result, indent=2))
     raise SystemExit(0 if result['ok'] else 1)

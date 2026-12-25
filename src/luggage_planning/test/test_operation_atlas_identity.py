@@ -2,7 +2,6 @@
 from dataclasses import asdict
 import hashlib
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -23,27 +22,26 @@ def qualified(tmp_path):
     def resources(prefix):
         def resolve(package, path):
             return prefix/package/'share'/package/path
-        for package,path,raw in [('elfin_control','config/elfin_controllers_sim.yaml',b'gain: 0.1\n'),
-                                 ('tool','meshes/panel.stl',b'fixture-geometry')]:
-            target=resolve(package,path);target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
+        mesh = resolve('tool', 'meshes/panel.stl')
+        mesh.parent.mkdir(parents=True)
+        mesh.write_bytes(b'fixture-geometry')
         return resolve
+
     resolve_a,resolve_b=resources(tmp_path/'a'),resources(tmp_path/'b')
-    def model(resolve):
-        path=resolve('elfin_control','config/elfin_controllers_sim.yaml')
-        return ('<robot name="fixture"><link name="tool"><collision><geometry>'
-            '<mesh filename="package://tool/meshes/panel.stl" scale="1 1 1"/></geometry></collision></link>'
-            '<joint name="joint" type="revolute"><origin xyz="0 0 0"/><limit lower="-3" upper="3"/></joint>'
-            '<joint name="mount" type="fixed"><origin xyz="0 0 0"/></joint>'
-            '<gazebo><plugin filename="ign_ros2_control-system" name="ign_ros2_control::IgnitionROS2ControlPlugin">'
-            '<parameters>'+str(path)+'</parameters></plugin></gazebo>'
-            '<initial_joint value="0"/></robot>')
-    urdf_a,urdf_b=model(resolve_a),model(resolve_b)
+    urdf = (
+        '<robot name="fixture"><link name="tool"><collision><geometry>'
+        '<mesh filename="package://tool/meshes/panel.stl" scale="1 1 1"/></geometry></collision></link>'
+        '<joint name="joint" type="revolute"><origin xyz="0 0 0"/><limit lower="-3" upper="3"/></joint>'
+        '<joint name="mount" type="fixed"><origin xyz="0 0 0"/></joint>'
+        '<ros2_control name="fixture" type="system"><hardware>'
+        '<plugin>mock_components/GenericSystem</plugin></hardware></ros2_control>'
+        '<initial_joint value="0"/></robot>')
     srdf='<robot name="fixture"><group name="arm"/><disable_collisions link1="a" link2="b"/><end_effector name="panel"/></robot>'
     scene=tmp_path/'scene.yaml'
     scene.write_text(yaml.safe_dump(dict(world_frame='world',static_transforms=[dict(
         parent='world',child='container_link',translation=[0.,0.,0.],rotation_rpy=[0.,0.,0.])])))
     scene_hash=hashlib.md5(scene.read_bytes()).hexdigest()
-    urdf_hash=hashlib.md5(urdf_a.encode()).hexdigest()
+    urdf_hash=hashlib.md5(urdf.encode()).hexdigest()
     def metadata(meta):
         for block in ('dependencies','contract'):
             meta[block].update(scene_tf_hash=scene_hash,urdf_hash=urdf_hash)
@@ -53,47 +51,61 @@ def qualified(tmp_path):
     q=AtlasQualification(artifact_digest(npz.read_bytes(),meta.read_bytes()),scene_hash,urdf_hash,
         fields['geometry_hash'],fields['payload_hash'],'fixture-source-only')
     old=tmp_path/'operation_atlas_qualification.json'
-    old.write_text(json.dumps(dict(qualification=asdict(q),model_sha256=raw_model_sha256(urdf_a,srdf),scene_revision=scene_hash)))
-    (tmp_path/'robot_description.xml').write_text(urdf_a)
+    old.write_text(json.dumps(dict(qualification=asdict(q),model_sha256=raw_model_sha256(urdf,srdf),scene_revision=scene_hash)))
+    (tmp_path/'robot_description.xml').write_text(urdf)
     (tmp_path/'robot_description_semantic.xml').write_text(srdf)
     new=tmp_path/'operation_atlas_qualification_v2.json'
     record=migrate_qualification(npz,meta,old,scene_path=scene,resolve=resolve_a,validation_id='fixture-offline-migration')
     new.write_text(json.dumps(record))
-    return SimpleNamespace(root=tmp_path,npz=npz,meta=meta,old=old,new=new,record=record,
-        a=urdf_a,b=urdf_b,srdf=srdf,resolve_a=resolve_a,resolve_b=resolve_b,scene=scene,revision=scene_hash)
+    return SimpleNamespace(npz=npz,meta=meta,old=old,new=new,record=record,
+        urdf=urdf,srdf=srdf,resolve_a=resolve_a,resolve_b=resolve_b,scene=scene,revision=scene_hash)
 
 
-def load(q, *, urdf=None,srdf=None,receipt=None):
-    urdf=q.b if urdf is None else urdf
+def load(q, *, urdf=None, srdf=None, receipt=None, resolve=None):
+    urdf=q.urdf if urdf is None else urdf
     srdf=q.srdf if srdf is None else srdf
     return load_operation_atlas(q.npz,q.meta,receipt or q.new,q.scene,robot_description=urdf,
         robot_description_semantic=srdf,model_sha256=raw_model_sha256(urdf,srdf),
         scene_revision=q.revision,world_from_container=Transform((0.,0.,0.),(0.,0.,0.,1.)),
-        resolve_resource=q.resolve_a if urdf==q.a else q.resolve_b)
+        resolve_resource=q.resolve_b if resolve is None else resolve)
 
 
 def test_c1_original_prefix_and_v1_load(qualified):
-    assert load(qualified,urdf=qualified.a,receipt=qualified.old).atlas is not None
+    assert load(qualified, receipt=qualified.old, resolve=qualified.resolve_a).atlas is not None
 
 
-def test_c2_two_prefixes_preserve_reuse_not_raw_identity(qualified):
-    q=qualified
-    assert raw_model_sha256(q.a,q.srdf)!=raw_model_sha256(q.b,q.srdf)
-    assert atlas_model_identity(q.a,q.srdf,q.resolve_a)==atlas_model_identity(q.b,q.srdf,q.resolve_b)
-    assert load(q,urdf=q.a).atlas is not None and load(q).atlas is not None
+def test_c2_two_prefixes_preserve_mesh_identity_and_exact_xml(qualified):
+    q = qualified
+    source = atlas_model_identity(q.urdf, q.srdf, q.resolve_a)
+    assert source == atlas_model_identity(q.urdf, q.srdf, q.resolve_b)
+    assert source['resources'] == [dict(package='tool', path='meshes/panel.stl',
+                                        sha256=hashlib.sha256(b'fixture-geometry').hexdigest())]
+    assert load(q, resolve=q.resolve_a).atlas is not None
+    assert load(q, resolve=q.resolve_b).atlas is not None
+    changed = q.urdf + '\n'
+    assert raw_model_sha256(q.urdf, q.srdf) != raw_model_sha256(changed, q.srdf)
+    with pytest.raises(ValueError, match='ATLAS_RUNTIME_MODEL_IDENTITY_MISMATCH'):
+        load(q, urdf=changed)
 
 
-def test_c3_same_path_changed_controller_content_refuses(qualified):
-    q=qualified;q.resolve_b('elfin_control','config/elfin_controllers_sim.yaml').write_text('gain: 0.8\n')
-    with pytest.raises(ValueError,match='RUNTIME_MODEL_IDENTITY_MISMATCH'):load(q)
+def test_c3_external_plugin_parameters_refuse(qualified):
+    q = qualified
+    plugin = '<plugin name="fixture"><parameters>package://tool/config/params.yaml</parameters></plugin>'
+    urdf = q.urdf.replace('</robot>', plugin + '</robot>')
+    with pytest.raises(ValueError, match='ATLAS_PARAMETER_REFERENCE_UNSUPPORTED'):
+        load(q, urdf=urdf)
 
 
 @pytest.mark.parametrize('variant',['missing','unrecognized'])
 def test_c4_resource_failures_refuse(qualified,variant):
-    q=qualified
-    if variant=='missing':q.resolve_b('elfin_control','config/elfin_controllers_sim.yaml').unlink()
-    urdf=q.b if variant=='missing' else q.b.replace('elfin_controllers_sim.yaml','other.yaml')
-    with pytest.raises((OSError,ValueError)):load(q,urdf=urdf)
+    q = qualified
+    if variant == 'missing':
+        q.resolve_b('tool', 'meshes/panel.stl').unlink()
+        with pytest.raises(FileNotFoundError):
+            load(q)
+    else:
+        with pytest.raises(ValueError, match='ATLAS_RESOURCE_REFERENCE_INVALID'):
+            load(q, urdf=q.urdf.replace('meshes/panel.stl', 'meshes/../panel.stl'))
 
 
 @pytest.mark.parametrize('old,new',[
@@ -103,17 +115,21 @@ def test_c4_resource_failures_refuse(qualified,variant):
      'name="mount" type="fixed"><origin xyz="0 0.01 0"'),  # C6 mount calibration
     ('<mesh filename=', '<box size="1 1 1"/><mesh filename='),  # C7 shape
     ('scale="1 1 1"','scale="1 1 2"'),  # C7 scale
-    ('ign_ros2_control-system','other-plugin'),  # C9 plugin
+    ('mock_components/GenericSystem','other-plugin'),
     ('initial_joint value="0"','initial_joint value="0.1"'),  # C9 initial state
 ])
 def test_c5_c6_c7_c9_physical_model_changes_refuse(qualified,old,new):
     q=qualified
-    with pytest.raises(ValueError):load(q,urdf=q.b.replace(old,new))
+    with pytest.raises(ValueError, match='ATLAS_RUNTIME_MODEL_IDENTITY_MISMATCH'):
+        load(q, urdf=q.urdf.replace(old, new))
 
 
 def test_c7_same_uri_changed_mesh_content_refuses(qualified):
-    q=qualified;q.resolve_b('tool','meshes/panel.stl').write_bytes(b'changed-geometry')
-    with pytest.raises(ValueError,match='RUNTIME_MODEL_IDENTITY_MISMATCH'):load(q)
+    q = qualified
+    q.resolve_b('tool', 'meshes/panel.stl').write_bytes(b'changed-geometry')
+    assert load(q, resolve=q.resolve_a).atlas is not None
+    with pytest.raises(ValueError, match='ATLAS_RUNTIME_MODEL_IDENTITY_MISMATCH'):
+        load(q, resolve=q.resolve_b)
 
 
 @pytest.mark.parametrize('old,new',[('name="arm"','name="other_arm"'),
@@ -141,39 +157,48 @@ def test_c11_scene_and_payload_dependency_changes_refuse(qualified,variant):
 
 def test_c12_v1_never_automatically_migrates_or_rewrites(qualified):
     q=qualified;before=q.old.read_bytes()
-    with pytest.raises(ValueError,match='reviewed runtime identity mismatch'):load(q,receipt=q.old)
+    with pytest.raises(ValueError, match='reviewed runtime identity mismatch'):
+        load(q, urdf=q.urdf + '\n', receipt=q.old)
     assert q.old.read_bytes()==before
 
 
 @pytest.mark.parametrize('variant',['schema','unknown_reference'])
 def test_c13_unknown_identity_rules_refuse(qualified,variant):
-    q=qualified
-    if variant=='schema':q.record['schema']='unknown';q.new.write_text(json.dumps(q.record))
-    urdf=q.b if variant=='schema' else q.b.replace('package://tool/meshes/panel.stl','file:///unreviewed/panel.stl')
-    with pytest.raises(ValueError):load(q,urdf=urdf)
+    q = qualified
+    if variant == 'schema':
+        q.record['schema'] = 'unknown'
+        q.new.write_text(json.dumps(q.record))
+        with pytest.raises(ValueError, match='ATLAS_QUALIFICATION_SCHEMA_UNSUPPORTED'):
+            load(q)
+    else:
+        with pytest.raises(ValueError, match='ATLAS_MESH_REFERENCE_UNSUPPORTED'):
+            load(q, urdf=q.urdf.replace('package://tool/meshes/panel.stl', 'file:///unreviewed/panel.stl'))
 
 
 def test_c14_current_native_certificate_still_requires_raw_model(qualified):
     from test_joint_operation_certification import fixture
     from luggage_planning.joint_operation.certification import _valid_response
-    q=qualified
-    assert atlas_model_identity(q.a,q.srdf,q.resolve_a)==atlas_model_identity(q.b,q.srdf,q.resolve_b)
-    request,response=fixture()
-    response.model_sha256=raw_model_sha256(q.a,q.srdf)
-    assert _valid_response(response,request,raw_model_sha256(q.b,q.srdf))
+    q = qualified
+    identity = atlas_model_identity(q.urdf, q.srdf, q.resolve_b)
+    assert identity == q.record['atlas_model_identity']
+    request, response = fixture()
+    response.model_sha256 = raw_model_sha256(q.urdf, q.srdf)
+    assert _valid_response(response, request, response.model_sha256) == ''
+    for foreign in (identity['sha256'], raw_model_sha256(q.urdf + '\n', q.srdf)):
+        assert _valid_response(response, request, foreign) == 'CERTIFICATION_IDENTITY_MISMATCH'
 
 
 def preflight(q,mode):
     # v1 can qualify this exact source prefix without a resource resolver.
     q.new.unlink(missing_ok=True)
-    return preflight_atlas((str(q.npz),str(q.meta)),q.scene,mode=mode,urdf=q.a,srdf=q.srdf,
+    return preflight_atlas((str(q.npz),str(q.meta)),q.scene,mode=mode,urdf=q.urdf,srdf=q.srdf,
         scene_revision=q.revision,world_from_container=Transform((0.,0.,0.),(0.,0.,0.,1.)))
 
 
 def test_a1_required_qualified_reader_must_be_wired(qualified):
-    q=qualified;pf=preflight(q,'required');reader=load(q,urdf=q.a,receipt=q.old)
+    q=qualified;pf=preflight(q,'required');reader=load(q,receipt=q.old)
     router=SimpleNamespace(atlas=reader);hints=SimpleNamespace(reader=reader)
-    status=activation_status('required',reader,router,hints,model_sha256=raw_model_sha256(q.a,q.srdf),reason='')
+    status=activation_status('required',reader,router,hints,model_sha256=raw_model_sha256(q.urdf,q.srdf),reason='')
     assert pf['qualified'] and status['active']
     assert require_activation(status,expected_mode='required',model_sha256=status['runtime_model_sha256'],
                               artifact_sha256=pf['artifact_sha256'])==status
@@ -201,7 +226,7 @@ def test_a5_disabled_does_not_load_files(qualified):
 
 def test_a6_launch_match_with_disconnected_actual_consumer_refuses(qualified):
     q=qualified;assert preflight(q,'required')['qualified']
-    reader=load(q,urdf=q.a,receipt=q.old)
+    reader=load(q,receipt=q.old)
     with pytest.raises(ValueError,match='ATLAS_REQUIRED_NOT_ACTIVE'):
         activation_status('required',reader,SimpleNamespace(atlas=None),SimpleNamespace(reader=reader),
-                          model_sha256=raw_model_sha256(q.a,q.srdf),reason='router disconnected')
+                          model_sha256=raw_model_sha256(q.urdf,q.srdf),reason='router disconnected')

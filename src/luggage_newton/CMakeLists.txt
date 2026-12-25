@@ -13,7 +13,7 @@ install(FILES ${_bundle_package} DESTINATION ${_bundle}/src/luggage_newton/lugga
 set(_newton_scene
   settle entry_backend drop_newton shape_roles swept_contacts edge_ccd continuity carryon
   pickup_support candidate_inputs body_balance motion_clearance motion_replay control_audit
-  cell_scene drop)
+  cell_scene cell_fk drop)
 foreach(source ${_newton_scene})
   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/../../research/newton_scene/${source}.py
     DESTINATION ${_bundle}/research/newton_scene)

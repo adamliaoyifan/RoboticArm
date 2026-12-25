@@ -15,7 +15,7 @@ from tf2_ros import StaticTransformBroadcaster
 import yaml
 
 from .entity import Arrival
-from .operation import stop_child
+from .operation import scene_robot, stop_child
 from .session import receive, send, Session
 
 
@@ -49,9 +49,8 @@ def stop(child):
 def sensors(node, output, assets, hello, mode, *, children=None):
     from research.newton_scene.motion_replay import model_inputs
     root, report = model_inputs(assets)
+    config = dict(robot_description=scene_robot(root).urdf, use_sim_time=True, publish_frequency=100.0)
     static_frames(node, report)
-    config = dict(robot_description=(root / "fk/scene.urdf").read_text(),
-                  use_sim_time=True, publish_frequency=100.0)
     params = output / "transforms.yaml"
     params.write_text(yaml.safe_dump({"robot_state_publisher": {"ros__parameters": config}}))
     rsp = Path(get_package_prefix("robot_state_publisher")) / "lib/robot_state_publisher/robot_state_publisher"

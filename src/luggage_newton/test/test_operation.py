@@ -161,9 +161,10 @@ def test_observed_profile_resolves_and_passes_production_validation(tmp_path):
     assert config['operation_support_policy'] == 'continuous_plane_contact_v2'
     assert validate_operation_selection(config) is True
     with pytest.raises(ValueError, match='LIDAR_ONLY'):
+        from luggage_newton.operation import SceneRobot
         from luggage_sim_runtime.newton_operation_launch import newton_operation_composition
         newton_operation_composition(dict(config, operation_o_sources='rgbd'),
-                                     '<robot name="S20"/>', '<robot/>')
+                                     SceneRobot('<robot name="S20"/>', .005, .005), '<robot/>')
 
 
 @pytest.mark.skipif(not _share_available(), reason='installed overlay required')

@@ -53,12 +53,33 @@ def test_build_leaves_previous_prefix_intact(monkeypatch, tmp_path, kind):
 
 def test_retained_historical_assets_are_not_install_prefixes(tmp_path):
     prefix = tmp_path/"install"
-    assets = prefix/"luggage_planning/share/luggage_planning/data/reachability_atlas_deploy_update_gazebo"
+    assets = prefix/"luggage_planning/share/luggage_planning/data/reachability_atlas_deploy_update"
     assets.mkdir(parents=True)
+    (assets/"robot_description.xml").write_text("<robot/>")
     (tmp_path/"previous"/"luggage_gazebo").mkdir(parents=True)
     (prefix/"luggage_sim_runtime").mkdir()
     assert workspace_layout.retired_install_entries(prefix) == []
     assert workspace_layout.retired_install_entries(tmp_path/"absent") == []
+
+
+@pytest.mark.parametrize("isolated", [True, False])
+@pytest.mark.parametrize("relative", [
+    "elfin_control/config/elfin_controllers_sim.yaml",
+    "luggage_planning/config/atlas_runtime_gazebo_operation.yaml",
+    "luggage_planning/data/reachability_atlas_deploy_update_gazebo",
+])
+def test_retired_simulation_resources_are_detected(tmp_path, isolated, relative):
+    prefix = tmp_path / "install"
+    root = prefix / relative.split("/")[0] if isolated else prefix
+    stale = root / "share" / relative
+    stale.parent.mkdir(parents=True)
+    if isolated:
+        stale.symlink_to(tmp_path / "missing")
+    elif stale.suffix:
+        stale.touch()
+    else:
+        stale.mkdir()
+    assert workspace_layout.retired_install_entries(prefix) == [str(stale.relative_to(prefix))]
 
 
 @pytest.mark.parametrize("artifact", [

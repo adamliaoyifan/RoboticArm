@@ -9,21 +9,6 @@
     <xacro:property name="sf_tune_rot" value="3.14159265359"/>
     <xacro:property name="sf_tune_damping" value="500.0"/>
 
-    <xacro:macro name="sf_mount_link_gazebo" params="link_name">
-      <gazebo reference="${link_name}">
-        <gravity>false</gravity>
-        <selfCollide>false</selfCollide>
-        <kinematic>true</kinematic>
-      </gazebo>
-    </xacro:macro>
-
-    <xacro:macro name="sf_mount_joint_gazebo" params="joint_name">
-      <gazebo reference="${joint_name}">
-        <implicitSpringDamper>true</implicitSpringDamper>
-        <provideFeedback>false</provideFeedback>
-      </gazebo>
-    </xacro:macro>
-
     <link name="suction_flange_tx_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
     </link>
@@ -35,8 +20,6 @@
       <limit lower="${-sf_tune_limit_linear}" upper="${sf_tune_limit_linear}" effort="1000" velocity="1.0"/>
       <dynamics damping="${sf_tune_damping}" friction="0"/>
     </joint>
-    <xacro:sf_mount_link_gazebo link_name="suction_flange_tx_link"/>
-    <xacro:sf_mount_joint_gazebo joint_name="suction_flange_tx"/>
 
     <link name="suction_flange_ty_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
@@ -49,8 +32,6 @@
       <limit lower="${-sf_tune_limit_linear}" upper="${sf_tune_limit_linear}" effort="1000" velocity="1.0"/>
       <dynamics damping="${sf_tune_damping}" friction="0"/>
     </joint>
-    <xacro:sf_mount_link_gazebo link_name="suction_flange_ty_link"/>
-    <xacro:sf_mount_joint_gazebo joint_name="suction_flange_ty"/>
 
     <link name="suction_flange_tz_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
@@ -63,8 +44,6 @@
       <limit lower="${-sf_tune_limit_linear}" upper="${sf_tune_limit_linear}" effort="1000" velocity="1.0"/>
       <dynamics damping="${sf_tune_damping}" friction="0"/>
     </joint>
-    <xacro:sf_mount_link_gazebo link_name="suction_flange_tz_link"/>
-    <xacro:sf_mount_joint_gazebo joint_name="suction_flange_tz"/>
 
     <link name="suction_flange_rx_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
@@ -77,8 +56,6 @@
       <limit lower="${-sf_tune_rot}" upper="${sf_tune_rot}" effort="1000" velocity="1.0"/>
       <dynamics damping="${sf_tune_damping}" friction="0"/>
     </joint>
-    <xacro:sf_mount_link_gazebo link_name="suction_flange_rx_link"/>
-    <xacro:sf_mount_joint_gazebo joint_name="suction_flange_rx"/>
 
     <link name="suction_flange_ry_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
@@ -91,8 +68,6 @@
       <limit lower="${-sf_tune_rot}" upper="${sf_tune_rot}" effort="1000" velocity="1.0"/>
       <dynamics damping="${sf_tune_damping}" friction="0"/>
     </joint>
-    <xacro:sf_mount_link_gazebo link_name="suction_flange_ry_link"/>
-    <xacro:sf_mount_joint_gazebo joint_name="suction_flange_ry"/>
 
     <link name="suction_flange_rz_link">
       <inertial><mass value="0.001"/><inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/></inertial>
@@ -105,8 +80,6 @@
       <limit lower="${-sf_tune_rot}" upper="${sf_tune_rot}" effort="1000" velocity="1.0"/>
       <dynamics damping="${sf_tune_damping}" friction="0"/>
     </joint>
-    <xacro:sf_mount_link_gazebo link_name="suction_flange_rz_link"/>
-    <xacro:sf_mount_joint_gazebo joint_name="suction_flange_rz"/>
   </xacro:macro>
 
 </robot>

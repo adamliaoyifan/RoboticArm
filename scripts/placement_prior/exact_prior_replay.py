@@ -16,12 +16,24 @@ import threading
 import time
 
 
+def _prior_command(args, scene_revision, model_sha256):
+    command = ['ros2', 'launch', 'luggage_planning', 'placement_prior.launch.py',
+        'scene_tf_config:=' + str(args.scene_tf), 'frame_scene_revision:=' + scene_revision,
+        'map_parameter_service:=/recorded_occ/get_parameters',
+        'evidence_dir:=' + str(args.output / 'boundaries')]
+    if args.model_dir is not None:
+        command.extend(['replay_model_dir:=' + str(args.model_dir.resolve()),
+                        'replay_model_sha256:=' + model_sha256])
+    return command
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--capture', type=Path, required=True)
     parser.add_argument('--prepare-index', type=int, default=0)
     parser.add_argument('--surface-directory', type=Path, required=True)
     parser.add_argument('--scene-tf', type=Path, required=True)
+    parser.add_argument('--model-dir', type=Path, help='Exact captured robot.urdf and robot.srdf')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--requested-slot', type=Path,
                         help='Explicit PoseContractV2 CDR target for a derived same-target experiment; preserves measured detection')
@@ -51,6 +63,7 @@ def main():
     from luggage_msgs.msg import SurfaceContractV2, PoseContractV2
     from luggage_msgs.srv import PreparePlacementPriorV2, GetCargoVolumeV2
     from luggage_planning.placement_prior.prior_resources import ResourceWindow
+    from luggage_planning.placement_prior.replay_model import capture_model
     boundary = args.capture / 'prior_boundaries'
     rows = [json.loads(line) for line in (boundary / 'boundaries.jsonl').read_text().splitlines()]
     starts = [i for i, row in enumerate(rows) if row['boundary'] == 'prepare_request']
@@ -67,7 +80,7 @@ def main():
     request = captured('prepare_request', PreparePlacementPriorV2.Request)
     if args.requested_slot:
         request.slots = [read(args.requested_slot, PoseContractV2)]
-    historical = captured('prepare_response', PreparePlacementPriorV2.Response)
+    model, historical, _ = capture_model(boundary, segment, args.scene_tf, args.model_dir, inputs)
     scene = captured('baseline_scene', PlanningScene)
     volume_request = captured('volume_request', GetCargoVolumeV2.Request)
     volume = captured('volume_response', GetCargoVolumeV2.Response)
@@ -92,7 +105,7 @@ def main():
     report = dict(success=False, scored=False, F2='not_evaluated', performance='not_evaluated',
         scope='exact measured input replay via read-only fixture providers',
         assumptions=['require_confirmed_map=true fixture owner setting; not a live-owner read'],
-        inputs=inputs, revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+        inputs=inputs, model_sha256=model.sha256, revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         dirty=subprocess.check_output(['git','status','--porcelain'],text=True), results=[])
     if args.requested_slot:
         report['scope'] = 'derived explicit-target experiment with unchanged measured detection; not exact historical request replay'
@@ -128,10 +141,7 @@ def main():
     executor.add_node(node)
     spin = threading.Thread(target=executor.spin, daemon=True)
     spin.start()
-    command = ['ros2', 'launch', 'luggage_planning', 'placement_prior.launch.py',
-        'scene_tf_config:=' + str(args.scene_tf), 'frame_scene_revision:=' + scene_revision,
-        'map_parameter_service:=/recorded_occ/get_parameters',
-        'evidence_dir:=' + str(args.output / 'boundaries')]
+    command = _prior_command(args, scene_revision, historical.model_sha256)
     if args.prefetch_template:
         from luggage_planning.placement_prior.prefetch import PrefetchTemplate
         data=args.prefetch_template.read_bytes()

@@ -40,9 +40,4 @@
     <origin xyz="0 0 0" rpy="0 0 0"/>
   </xacro:realsense_d435>
 
-  <gazebo reference="camera_link">
-    <gravity>false</gravity>
-    <selfCollide>false</selfCollide>
-  </gazebo>
-
 </robot>

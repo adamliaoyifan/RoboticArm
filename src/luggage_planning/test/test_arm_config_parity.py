@@ -63,8 +63,8 @@ def test_controller_path_constraints_and_newton_binding(tmp_path, monkeypatch):
     prefix = Path(get_package_prefix('luggage_newton')).parent
     (tmp_path / 'install').symlink_to(prefix, target_is_directory=True)
     files = inputs.installed_control(tmp_path)
-    assert files[str(expected.relative_to(prefix))] == inputs.digest(expected)
-    assert not any(name.endswith('elfin_controllers_sim.yaml') for name in files)
+    configs = {name: digest for name, digest in files.items() if name.endswith('.yaml')}
+    assert configs == {str(expected.relative_to(prefix)): inputs.digest(expected)}
 
 
 def parameters(blocks):

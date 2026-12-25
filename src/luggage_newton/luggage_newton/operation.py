@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -60,6 +61,32 @@ def frozen_configuration(output):
     if config['operation_run_dir'] != str(output):
         raise ValueError('NEWTON_OPERATION_DIRECTORY_MISMATCH')
     return config
+
+
+@dataclass(frozen=True)
+class SceneRobot:
+    urdf: str
+    floor_error_m: float
+    self_mask_padding_m: float
+
+
+def robot_description(robot, *, controller=False):
+    """Project a parsed asset onto the robot elements used by this ROS consumer."""
+    tags = {'material', 'link', 'joint'}
+    if controller:
+        tags.add('ros2_control')
+    robot[:] = [child for child in robot if child.tag in tags]
+    return ET.tostring(robot, encoding='unicode')
+
+
+def scene_robot(root):
+    """Keep both LiDAR bounds from the verified scene alongside its ROS projection."""
+    from luggage_sim_runtime.newton_operation_launch import floor_range_error_m
+    from luggage_sim_runtime.operation_launch import simulated_self_mask_error_bound
+    scene = (root / 'fk/scene.urdf').read_text()
+    floor = floor_range_error_m(scene)
+    padding = simulated_self_mask_error_bound(scene)
+    return SceneRobot(robot_description(ET.fromstring(scene)), floor, padding)
 
 
 def semantic_for(robot_xml):
@@ -268,8 +295,8 @@ def launch_graph(assets, output, epoch=None):
     # manager's base-relative model. Only the manager loads a control plugin.
     from research.newton_scene.motion_replay import model_inputs
     root, _ = model_inputs(assets)
-    robot = (root / 'fk/scene.urdf').read_text()
-    nodes, runtime = newton_operation_composition(config, robot, semantic_for(robot))
+    robot = scene_robot(root)
+    nodes, runtime = newton_operation_composition(config, robot, semantic_for(robot.urdf))
     # The supervisor signals only this process. Forward SIGINT to
     # launched children instead of assuming a terminal signalled the group.
     service = LaunchService(argv=[], noninteractive=True)

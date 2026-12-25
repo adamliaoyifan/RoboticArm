@@ -3,6 +3,7 @@
 
 import math
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -151,8 +152,9 @@ def _probe_scene_launch():
         sys.stderr.write("skip-or-fail probe imports: %s\n" % exc)
         return 2
 
-    log_path = tempfile.mkstemp(prefix="scene_launch_", suffix=".log")[1]
-    log_file = open(log_path, "w")
+    log_file = tempfile.NamedTemporaryFile(
+        mode="w", prefix="scene_launch_", suffix=".log", delete=False)
+    log_path = log_file.name
     proc = subprocess.Popen(
         [
             "ros2", "launch", "luggage_description", "scene.launch.py",
@@ -161,6 +163,7 @@ def _probe_scene_launch():
         stdout=log_file,
         stderr=subprocess.STDOUT,
         text=True,
+        start_new_session=True,
     )
 
     def _launch_log():
@@ -234,12 +237,16 @@ def _probe_scene_launch():
         executor.remove_node(node)
         node.destroy_node()
         rclpy.shutdown()
-        proc.terminate()
-        try:
-            proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
         log_file.close()
+        os.killpg(proc.pid, signal.SIGINT)
+        try:
+            code = proc.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+            raise
+        if code:
+            raise RuntimeError(f"scene launch exited with {code}, see {log_path}")
 
 
 class TestSceneLaunchGraph(unittest.TestCase):

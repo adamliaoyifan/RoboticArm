@@ -88,6 +88,14 @@ the captured request. This verifies the consumer/serialization/native-planner
 chain; its diagnostic transport does not exercise deployment runtime readiness
 and must not be reported as the hardware F2 gate.
 
+`exact_prior_replay.py`, `replay_local_grasps.py` and `tool_heading_replay.py`
+use the installed model by default. For historical diagnostics, pass
+`--model-dir DIR` with the exact `robot.urdf` and semantic `robot.srdf`. Before
+ROS initialization the readers require the pair digest to match every captured
+model identity in the selected boundaries and check the scene's world base.
+An incomplete or mismatched pair fails without fallback. Only the isolated
+read-only fixture may pass archived bytes to the prior sidecar.
+
 `exact_prior_replay.py` replays a measured Prepare request, captured baseline
 scene, exact volume response and extracted pre-Select surface publications
 through isolated production prior/checker nodes. Its fixture providers expose
@@ -447,7 +455,7 @@ neither accepted rays nor a partially observed ROI certify a free trajectory.
 
 `tool_heading_replay.py` compares up to four exact rigid-tool requests with a
 local TCP Z half-turn, preserving their tool origins, box poses and frozen
-scene. It checks the live model hash and retains both request/response pairs.
+scene. It checks the selected model hash and retains both request/response pairs.
 This is a diagnostic for whether a directed grasp alternative merits integration;
 it neither modifies measured contact records nor authorizes alternate pickup,
 IK, complete trajectories or execution.

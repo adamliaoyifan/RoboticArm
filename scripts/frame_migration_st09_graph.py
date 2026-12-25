@@ -54,8 +54,7 @@ def _urdf():
         "urdf", "elfin_s20_with_camera.urdf.xacro")
     urdf, _pose = expand_and_patch(
         xacro_path, config_path=%(scene_tf)r,
-        xacro_args=["hardware_plugin:=mock_components/GenericSystem",
-                    "use_gz_sim:=false"])
+        xacro_args=["hardware_plugin:=mock_components/GenericSystem"])
     return urdf
 
 
@@ -190,8 +189,7 @@ def build_frame_params(ws, scene_tf):
         "urdf", "elfin_s20_with_camera.urdf.xacro")
     urdf, _pose = expand_and_patch(
         xacro_path, config_path=scene_tf,
-        xacro_args=["hardware_plugin:=mock_components/GenericSystem",
-                    "use_gz_sim:=false"])
+        xacro_args=["hardware_plugin:=mock_components/GenericSystem"])
     srdf_path = os.path.join(
         get_package_share_directory("luggage_description"),
         "config", "S20_with_camera.srdf")

@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import xml.etree.ElementTree as ET
 
 import numpy as np
 import pytest
@@ -15,6 +16,39 @@ ASSETS = Path.home()/'.local/share/elfin-assets/newton/a5-492adf93-v1'
 XYZ = [-1.659, -.044, .001]
 RPY = [0, 0, -3.1415853071795863]
 pytestmark = pytest.mark.skipif(not ASSETS.is_dir(), reason='requires verified world assets')
+
+
+def test_renderer_calibration_matches_both_publishers():
+    from luggage_newton import camera, lidar
+    from luggage_newton.operation import scene_robot
+    root, _ = model_inputs(ASSETS)
+    scene = ET.parse(root / 'fk/scene.urdf')
+    rgbd, = scene.findall(".//sensor[@name='d435']")
+    assert rgbd.findtext('gz_frame_id') == camera.FRAME == 'camera_depth_optical_frame'
+    assert int(rgbd.findtext('camera/image/width')) == camera.WIDTH == 640
+    assert int(rgbd.findtext('camera/image/height')) == camera.HEIGHT == 360
+    assert float(rgbd.findtext('camera/horizontal_fov')) == 1.56005
+    assert float(rgbd.findtext('camera/clip/near')) == .26
+    assert float(rgbd.findtext('camera/clip/far')) == 3.
+    for dt in (5_000_000, 10_000_000):
+        count = sum(camera.exposure(t, dt) for t in range(dt, 1_000_000_001, dt))
+        assert count == float(rgbd.findtext('update_rate')) == 15
+    scan, = scene.findall(".//sensor[@name='mid360s']")
+    assert scan.findtext('gz_frame_id') == lidar.FRAME_ID == 'livox_frame'
+    assert float(scan.findtext('update_rate')) == 1e9 / lidar.PERIOD_NS == 10
+    assert int(scan.findtext('lidar/scan/horizontal/samples')) == lidar.H_SAMPLES == 720
+    assert int(scan.findtext('lidar/scan/vertical/samples')) == lidar.V_SAMPLES == 128
+    assert float(scan.findtext('lidar/scan/vertical/min_angle')) == lidar.V_MIN == -.12217305
+    assert float(scan.findtext('lidar/scan/vertical/max_angle')) == lidar.V_MAX == .90757121
+    assert float(scan.findtext('lidar/range/min')) == .1
+    assert float(scan.findtext('lidar/range/max')) == 40
+    robot = scene_robot(root)
+    assert robot.floor_error_m == robot.self_mask_padding_m == .005
+    xml = ET.fromstring(robot.urdf)
+    assert xml.find('.//gazebo') is xml.find('.//sensor') is xml.find('ros2_control') is None
+    for name in ('suction_panel', 'eef_mount_adapter', 'mid360_mount_frame', 'camera_link'):
+        link = f"link[@name='{name}']"
+        assert len(xml.findall(link + '/collision')) == len(scene.findall(link + '/collision')) > 0
 
 
 def path(*rows):
@@ -65,6 +99,28 @@ def exploration():
     snapshot = Snapshot('scene', 1, 'geometry', guard.model_sha256, Transform.from_matrix(guard.frame),
                         b'surface', b'pinned-scene')
     return guard, snapshot
+
+
+def test_guard_model_identity_and_controller_geometry(exploration):
+    from hashlib import sha256
+    import xml.etree.ElementTree as ET
+    from luggage_newton.control import description
+    from luggage_newton.operation import scene_robot, semantic_for
+
+    guard, _ = exploration
+    robot = scene_robot(ASSETS)
+    assert robot.floor_error_m == robot.self_mask_padding_m == .005
+    assert guard.model_sha256 == sha256((robot.urdf + semantic_for(robot.urdf)).encode()).hexdigest()
+    scene = ET.fromstring(robot.urdf)
+    controller = ET.fromstring(description(ASSETS))
+    assert scene.find('ros2_control') is None
+    assert scene.find('gazebo') is controller.find('gazebo') is None
+    assert controller.findtext('ros2_control/hardware/plugin') == 'luggage_newton/Arm'
+    for model, path in ((scene, 'fk/scene.urdf'), (controller, 's20.urdf')):
+        original = ET.parse(ASSETS/path)
+        for tag in ('material', 'link', 'joint'):
+            assert [ET.tostring(e) for e in model.findall(tag)] == [
+                ET.tostring(e) for e in original.findall(tag)]
 
 
 # R03, measured at 530.38 s. Back off J2 by .05 rad to get clear end knots.

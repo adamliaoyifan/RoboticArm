@@ -23,10 +23,6 @@ camera:
       - 1.59953586
     xyz: *id001
     rpy: *id002
-  # Color and depth share one Gazebo Fortress rgbd_camera
-  # (realsense_d435.urdf.xacro). Canonical sim profile is the measured D555
-  # colour-aligned grid: 640x360 at 15 Hz, HB-1 colour K, 0.26 m near clip.
-  # Runtime CameraInfo, not this file, is the DSIM-1 acceptance source.
   color:
     width: 640
     height: 360

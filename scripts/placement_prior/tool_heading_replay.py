@@ -6,7 +6,6 @@ route. Keeps box poses, TCP origins, frozen scene, and safety settings unchanged
 """
 import argparse
 from copy import deepcopy
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,6 +17,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--capture', type=Path, required=True)
     parser.add_argument('--scene-tf', type=Path, required=True)
+    parser.add_argument('--model-dir', type=Path, help='Exact captured robot.urdf and robot.srdf')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     from process_guard import dedicated_domain_processes
@@ -26,39 +26,26 @@ def main():
     import rclpy
     import yaml
     from rclpy.executors import MultiThreadedExecutor
-    from rclpy.serialization import deserialize_message, serialize_message
-    from ament_index_python.packages import get_package_share_directory
-    from luggage_description.xacro_robot_with_scene_base import expand_and_patch
+    from rclpy.serialization import serialize_message
     from luggage_msgs.srv import CheckPlacementToolV2
+    from luggage_planning.placement_prior.replay_model import capture_model
     from scipy.spatial.transform import Rotation
-    share = Path(get_package_share_directory('luggage_description'))
-    xml, _ = expand_and_patch(str(share/'urdf/elfin_s20_with_camera.urdf.xacro'),
-                              config_path=str(args.scene_tf), xacro_args=[])
-    semantic = (share/'config/S20_with_camera.srdf').read_text().replace(
-        'name="elfin_s20_with_camera"', 'name="S20"', 1)
-    model_hash = hashlib.sha256((xml + semantic).encode()).hexdigest()
     boundary = args.capture/'boundaries'
     rows = [json.loads(x) for x in (boundary/'boundaries.jsonl').read_text().splitlines()]
-    inputs = []
-    for row in rows:
-        if row['boundary'] == 'collision_request':
-            path = boundary/row['file']
-            request = deserialize_message(path.read_bytes(), CheckPlacementToolV2.Request)
-            if request.model_sha256 != model_hash or len(request.tcp_poses) != 1:
-                raise ValueError('requires matching model and one captured tool pose')
-            inputs.append((path, request))
-    if not 1 <= len(inputs) <= 4:
-        raise ValueError('one to four exact inputs required')
+    sources = {}
+    model, _, inputs = capture_model(boundary, rows, args.scene_tf, args.model_dir, sources, heading=True)
+    if not 1 <= len(inputs) <= 4 or any(len(request.tcp_poses) != 1 for _, request in inputs):
+        raise ValueError('one to four exact inputs with one tool pose each required')
     args.output.mkdir(parents=True, exist_ok=False)
-    (args.output/'robot.urdf').write_text(xml)
-    (args.output/'robot.srdf').write_text(semantic)
+    (args.output/'robot.urdf').write_bytes(model.urdf.encode())
+    (args.output/'robot.srdf').write_bytes(model.srdf.encode())
     params = args.output/'parameters.yaml'
     params.write_text(yaml.safe_dump({'placement_tool_check': {'ros__parameters': {
-        'robot_description': xml, 'robot_description_semantic': semantic}}}))
+        'robot_description': model.urdf, 'robot_description_semantic': model.srdf}}}))
     report = dict(scope=__doc__, complete=False, revision=subprocess.check_output(
         ['git','rev-parse','HEAD'],text=True).strip(), dirty=subprocess.check_output(
-        ['git','status','--porcelain'],text=True), model_sha256=model_hash, results=[],
-        sources={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p,_ in inputs})
+        ['git','status','--porcelain'],text=True), model_sha256=model.sha256, results=[],
+        sources=sources)
     (args.output/'replay_script.py').write_bytes(Path(__file__).read_bytes())
     rclpy.init()
     node = rclpy.create_node('tool_heading_diagnostic')
@@ -94,7 +81,7 @@ def main():
                 reply = future.result()
                 (args.output/(label+'.response.cdr')).write_bytes(serialize_message(reply))
                 if (reply.request_id != request.request_id or reply.snapshot_id != request.snapshot_id
-                        or reply.model_sha256 != model_hash or not reply.complete):
+                        or reply.model_sha256 != model.sha256 or not reply.complete):
                     raise ValueError('incomplete or mismatched response')
                 contacts = sorted(set((c.body_1,c.body_2) for c in reply.contacts))
                 report['results'].append(dict(label=label,source=str(path),valid=list(reply.valid),

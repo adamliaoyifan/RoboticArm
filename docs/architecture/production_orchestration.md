@@ -204,9 +204,17 @@ The installed `observed_cpp_vertical.yaml` profile inherits the shared arm
 settings and selects `planning_pipeline=joint_operation`. The production
 simulation composition uses one observer, bounded-surface LiDAR for O,
 RGB-D pickup perception, the C++ decision path, online IK, Prepare and
-bound Execute. All model readers share the expanded URDF/SRDF and frozen
-operation configuration. The graph grants no automatic trajectory, map
-declaration, detection or vacuum action.
+bound Execute. The graph grants no automatic trajectory, map declaration,
+detection or vacuum action.
+
+The MuJoCo runner reads both 5 mm LiDAR bounds (floor error and self-mask
+padding) from the pinned scene before deriving the robot description.
+TF, planning, the ULD guard and the LiDAR self-mask use the same robot
+links, joints and collision geometry. The renderer retains the original
+scene calibration. The controller description adds the
+`luggage_newton/Arm` hardware interface and the initial joint positions.
+Historical replay checks the recorded URDF and SRDF against the recorded
+model identity. A change to the live description does not update old receipts.
 
 The measured path consumes only measured detections and observed map
 evidence. The explicitly labeled `--sim-pickup-truth` research exception is

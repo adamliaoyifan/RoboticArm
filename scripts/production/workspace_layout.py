@@ -16,6 +16,11 @@ RETIRED_SIM_LIBRARIES = (
     'libignition-sensors6-gpu_lidar', 'libignition-rendering6',
     'libignition-rendering6-ogre', 'libignition-rendering-ogre',
 )
+RETIRED_SIM_RESOURCES = (
+    'elfin_control/config/elfin_controllers_sim.yaml',
+    'luggage_planning/config/atlas_runtime_gazebo_operation.yaml',
+    'luggage_planning/data/reachability_atlas_deploy_update_gazebo',
+)
 
 
 def retired_install_entries(prefix: Path) -> list[str]:
@@ -35,6 +40,11 @@ def retired_install_entries(prefix: Path) -> list[str]:
     parents.update(libraries)
     stale = []
     for parent in parents:
+        if parent.name == 'share':
+            for relative in RETIRED_SIM_RESOURCES:
+                entry = parent / relative
+                if entry.exists() or entry.is_symlink():
+                    stale.append(str(entry.relative_to(prefix)))
         for name in RETIRED_SIM_PACKAGES:
             entry = parent/name
             if entry.exists() or entry.is_symlink():

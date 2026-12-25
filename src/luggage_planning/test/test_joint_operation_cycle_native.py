@@ -19,9 +19,23 @@ import pytest
 from test_joint_operation_preparation_native import prepare_stack,native_stack
 from test_joint_operation_observer_native import observer_owner
 
-pytestmark=[pytest.mark.skipif(not os.environ.get('JOINT_NATIVE_ENDPOINT_EXECUTABLE'),
-    reason='explicit native whole-operation gate'),
-    pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)]
+
+def first_visible_samples(rays, entry):
+    depth = rays[:, 2] * entry
+    sample = depth.astype(np.float32)
+    np.nextafter(sample, np.float32(np.inf), where=sample < depth, out=sample)
+    xy = rays[:, :2] * (sample.astype(np.float64) / rays[:, 2])[:, None]
+    return np.column_stack((xy.astype(np.float32), sample))
+
+
+def test_float32_returns_land_on_or_inside_the_visible_face():
+    rays = np.array([[.8, 0., 1.8]] * 3, dtype=np.float32)
+    depth = np.array([1.3, 1.2, 1.25])
+    hits = first_visible_samples(rays, depth / rays[:, 2])
+    assert hits.dtype == np.float32
+    assert np.all(hits[:, 2] >= depth)
+    assert np.all(np.nextafter(hits[:, 2], np.float32(-np.inf)) < depth)
+    np.testing.assert_allclose(hits[:, 0] / hits[:, 2], rays[:, 0] / rays[:, 2])
 
 
 def wait_for(predicate,timeout=5.):
@@ -132,8 +146,8 @@ def cycle(prepare_stack,request):
             xyz,quat=compose_box_world(self.last_attach_record,current['position'],current['quaternion_xyzw'])
             # Reference synthetic world only. The online path receives rendered
             # optical rays, not this actuator-derived box pose or a planned slot.
-            state.released_box=Transform((xyz[0],xyz[1],xyz[2]-.05),quat)
             state.released_size=tuple(self.last_attach_record['size_wdh'])
+            state.released_box=Transform((xyz[0],xyz[1],xyz[2]-.05),quat)
             state.sealed=False
             record('reference_released_world.json',json.dumps(dict(position=state.released_box.translation,
                 quaternion=quat,size=state.released_size,source='synthetic actuator reference, never online input')).encode())
@@ -188,7 +202,7 @@ def cycle(prepare_stack,request):
             t1=(-half-local_origin)/local_direction;t2=(half-local_origin)/local_direction
         entry=np.max(np.minimum(t1,t2),axis=1);exit=np.min(np.maximum(t1,t2),axis=1)
         hit=(entry>=0)&(entry<=1)&(exit>=entry)
-        points[hit]*=entry[hit,None]
+        points[hit]=first_visible_samples(points[hit],entry[hit])
         return points
     def sensors():
         began=time.monotonic();last_camera=-1.
@@ -247,6 +261,9 @@ def cycle(prepare_stack,request):
         f.state.scene=original_scene
 
 
+@pytest.mark.skipif(not os.environ.get('JOINT_NATIVE_ENDPOINT_EXECUTABLE'),
+    reason='explicit native whole-operation gate')
+@pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)
 def test_actual_complete_o_operation_returns_observed_success(cycle):
     c=cycle
     handle=completed(c.client.send_goal_async(c.goal))

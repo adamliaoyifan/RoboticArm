@@ -406,10 +406,6 @@
     <child link="suction_contact_frame" />
     <origin rpy="1.57079632679 0 0" xyz="0 -0.286 0" />
   </joint>
-  <gazebo reference="suction_panel">
-    <gravity>false</gravity>
-    <selfCollide>false</selfCollide>
-  </gazebo>
   <link name="eef_mount_adapter">
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0" />
@@ -440,7 +436,6 @@
   </joint>
   
   <link name="mid360_mount_frame">
-    
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0.030" />
       <geometry>
@@ -479,44 +474,6 @@
     <child link="livox_imu_frame" />
     <origin rpy="0 0 0" xyz="0.01100 0.02329 -0.04412" />
   </joint>
-  <gazebo reference="eef_mount_adapter">
-    <gravity>false</gravity>
-    <selfCollide>false</selfCollide>
-  </gazebo>
-  
-  <gazebo reference="mid360_mount_frame">
-    <gravity>false</gravity>
-    <selfCollide>false</selfCollide>
-    <sensor name="mid360s" type="gpu_lidar">
-      <always_on>true</always_on>
-      <update_rate>10.0</update_rate>
-      <visualize>false</visualize>
-      <topic>livox/scan</topic>
-      <gz_frame_id>livox_frame</gz_frame_id>
-      <pose>-0.00340800 0.00018100 0.04687600 -0.00443320 -0.07255060 0.00791290</pose>
-      <lidar>
-        <scan>
-          <horizontal>
-            <samples>720</samples>
-            <resolution>1</resolution>
-            <min_angle>-3.14159265</min_angle>
-            <max_angle>3.14159265</max_angle>
-          </horizontal>
-          <vertical>
-            <samples>128</samples>
-            <resolution>1</resolution>
-            <min_angle>-0.12217305</min_angle>
-            <max_angle>0.90757121</max_angle>
-          </vertical>
-        </scan>
-        <range>
-          <min>0.1</min>
-          <max>40.0</max>
-          <resolution>0.01</resolution>
-        </range>
-      </lidar>
-    </sensor>
-  </gazebo>
   <link name="camera_link">
     <visual>
       <origin rpy="0 0 0" xyz="-0.024 -0.0475 0" />
@@ -585,50 +542,4 @@
     <child link="camera_color_optical_frame" />
     <origin rpy="-1.5707963267948966 0 -1.5707963267948966" xyz="0 0 0" />
   </joint>
-  <gazebo reference="camera_link">
-    <sensor name="d435" type="rgbd_camera">
-      <always_on>true</always_on>
-      <update_rate>15.0</update_rate>
-      <visualize>false</visualize>
-      <topic>d435</topic>
-      <gz_frame_id>camera_depth_optical_frame</gz_frame_id>
-      <camera name="d435">
-        
-        <horizontal_fov>1.56005</horizontal_fov>
-        <image>
-          <width>640</width>
-          <height>360</height>
-          <format>R8G8B8</format>
-        </image>
-        <clip>
-          <near>0.26</near>
-          <far>3.0</far>
-        </clip>
-        <lens>
-          <intrinsics>
-            <fx>323.4574352118316</fx>
-            <fy>323.4574352118316</fy>
-            <cx>319.5</cx>
-            <cy>179.5</cy>
-            <s>0</s>
-          </intrinsics>
-          <projection>
-            <p_fx>323.4574352118316</p_fx>
-            <p_fy>323.4574352118316</p_fy>
-            <p_cx>319.5</p_cx>
-            <p_cy>179.5</p_cy>
-            <tx>0</tx>
-            <ty>0</ty>
-          </projection>
-        </lens>
-        <depth_camera>
-          <output>depths</output>
-        </depth_camera>
-      </camera>
-    </sensor>
-  </gazebo>
-  <gazebo reference="camera_link">
-    <gravity>false</gravity>
-    <selfCollide>false</selfCollide>
-  </gazebo>
 </robot>

@@ -118,9 +118,9 @@ Reachability sampling treats a tool-down pose as unreachable when any of
 these bodies intersects the container: `suction_panel` collision STLs,
 `eef_mount_adapter` mesh, the D555 box on `camera_link`, and the Mid-360
 housing on `mid360_mount_frame` (65 × 65 × 60 mm). Fixed contacts among
-those links and the arm are disabled in the SRDF. The Gazebo spawn URDF
-strips the Mid-360 collision so the 360° lidar does not hit its own body;
-MoveIt keeps it.
+those links and the arm are disabled in the SRDF. The MuJoCo planning
+and TF model keeps the Mid-360 housing and its collision geometry.
+The ray renderer reads the pinned sensor calibration separately.
 
 URDF visual and collision use that D555 envelope in `camera_link`:
 
@@ -133,9 +133,10 @@ A 90 × 25 × 25 mm box sits ~30 mm off the mounter. The D555 envelope sits
 ~1 mm from the adapter STL (sampled vertices). That gap was a drawing error,
 not a ChArUco error.
 
-Gazebo still uses the historical D435 `rgbd_camera` FOV plugin on
-`camera_link`. That is a **tracked simulation deviation**. It does not
-authorize a D435 housing on the real tree.
+The simulated camera keeps the historical `d435` calibration in the
+pinned scene. It publishes 640 × 360 images at 15 Hz in
+`camera_depth_optical_frame`. The D555 housing dimensions above still
+apply to collision checks.
 
 ## Files
 

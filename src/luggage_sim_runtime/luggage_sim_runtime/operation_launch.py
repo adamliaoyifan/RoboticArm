@@ -51,18 +51,20 @@ def _payload_mask_padding_m(config):
     return padding
 
 
-def simulated_self_mask_error_bound(robot_xml):
-    """Half a configured simulator range bin, never a real-sensor calibration.
-
-    The current GPU LiDAR declares a 1cm bin. Captured own-surface residuals
-    below 1mm still evade exact containment. This bound only grows the
-    lidar self-mask. It is not a collision margin.
-    """
-    bins = [float(item.text) for item in ET.fromstring(robot_xml).findall(
-        './/sensor/lidar/range/resolution')]
-    if any(not math.isfinite(value) or value <= 0. for value in bins):
+def half_range_bin(item):
+    try:
+        error = float(item.text) / 2.
+    except (TypeError, ValueError) as exc:
+        raise ValueError('INVALID_SIMULATED_RANGE_RESOLUTION') from exc
+    if not math.isfinite(error) or error <= 0.:
         raise ValueError('INVALID_SIMULATED_RANGE_RESOLUTION')
-    return max(bins,default=0.) / 2.
+    return error
+
+
+def simulated_self_mask_error_bound(robot_xml):
+    """Half the largest simulated LiDAR range bin, for self masking only."""
+    bins = ET.fromstring(robot_xml).findall('.//sensor/lidar/range/resolution')
+    return max(map(half_range_bin, bins), default=0.)
 
 
 def check_operation_atlas(config):
@@ -153,7 +155,8 @@ def operation_frontend(config, source, robot, semantic, lidar_deskew, self_mask_
             robot_description_semantic=semantic)
 
 
-def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False, lidar_floor_range_error_m=None):
+def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False,
+                          lidar_floor_range_error_m=None, self_mask_error=None):
     from luggage_planning.deploy.ranker_launch import launch_ranker, ranker_binding
     from luggage_planning.joint_operation.spatial_error_policy import phase_geometry_parameters
     # Fail closed on the policy before the evidence directory or any node exists.
@@ -182,7 +185,8 @@ def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False
     translation, rpy = world_transform(source, 'container_link')
     owner = operation_owner(config, folder, lidar_floor_range_error_m)
     revision = scene_revision_from_path(scene)
-    self_mask_error = simulated_self_mask_error_bound(robot_xml)
+    if self_mask_error is None:
+        self_mask_error = simulated_self_mask_error_bound(robot_xml)
     atlas_parameters = dict(atlas_mode='disabled')
     atlas_preflight = dict(mode='disabled', status='ATLAS_DISABLED', parameters={},
                            artifact_sha256='', qualified=False)

@@ -22,8 +22,7 @@ from luggage_planning.joint_operation.vertical_policy import default_policy_path
 def model():
     share = Path(get_package_share_directory('luggage_description'))
     scene = share/'config/scene_tf_deploy_update.yaml'
-    xml, _ = expand_and_patch(share/'urdf/elfin_s20_with_camera.urdf.xacro', config_path=scene,
-                              xacro_args=['use_gz_sim:=true'])
+    xml, _ = expand_and_patch(share/'urdf/elfin_s20_with_camera.urdf.xacro', config_path=scene)
     semantic = (share/'config/S20_with_camera.srdf').read_text()
     translation, rpy = world_transform(load_scene_tf_config(scene), 'container_link')
     return dict(scene_tf_config=str(scene), container_translation=list(translation),

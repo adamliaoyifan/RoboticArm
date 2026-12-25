@@ -51,11 +51,6 @@
          IMU). -->
 
     <link name="mid360_mount_frame">
-      <!-- Housing 65 x 65 x 60 mm, origin at base centre, +Z through the dome.
-           The collision box matches the visual housing so MoveIt reachability
-           rejects a pose whose lidar body intersects the container. Gazebo
-           spawn strips this collision: a body at the optical origin fills the
-           360° gpu_lidar with self-hits. -->
       <visual>
         <origin xyz="0 0 0.030" rpy="0 0 0"/>
         <geometry>
@@ -98,52 +93,5 @@
       <child link="livox_imu_frame"/>
       <origin xyz="${livox_imu_xyz}" rpy="${livox_imu_rpy}"/>
     </joint>
-
-    <gazebo reference="eef_mount_adapter">
-      <gravity>false</gravity>
-      <selfCollide>false</selfCollide>
-    </gazebo>
-
-    <!-- Fortress gpu_lidar at the optical origin. Publishes LaserScan on
-         /livox/scan and dense PointCloudPacked on /livox/scan/points;
-         sim_world bridges it to /livox/sim_raw_points and
-         mid360_scan_pattern_node.py emits a non-repetitive Mid-360-rate
-         cloud onto /livox/lidar. No per-point times, so consumers must keep
-         deskewed=false. IMU is not simulated (real /livox/imu accelerations
-         are in g). -->
-    <gazebo reference="mid360_mount_frame">
-      <gravity>false</gravity>
-      <selfCollide>false</selfCollide>
-      <sensor name="mid360s" type="gpu_lidar">
-        <always_on>true</always_on>
-        <update_rate>${livox_sim_update_hz}</update_rate>
-        <visualize>false</visualize>
-        <topic>livox/scan</topic>
-        <gz_frame_id>livox_frame</gz_frame_id>
-        <pose>${livox_optical_xyz} ${livox_optical_rpy}</pose>
-        <lidar>
-          <scan>
-            <horizontal>
-              <samples>${livox_sim_h_samples}</samples>
-              <resolution>1</resolution>
-              <min_angle>${livox_sim_h_min}</min_angle>
-              <max_angle>${livox_sim_h_max}</max_angle>
-            </horizontal>
-            <vertical>
-              <samples>${livox_sim_v_samples}</samples>
-              <resolution>1</resolution>
-              <min_angle>${livox_sim_v_min}</min_angle>
-              <max_angle>${livox_sim_v_max}</max_angle>
-            </vertical>
-          </scan>
-          <range>
-            <min>${livox_sim_range_min}</min>
-            <max>${livox_sim_range_max}</max>
-            <resolution>0.01</resolution>
-          </range>
-        </lidar>
-      </sensor>
-    </gazebo>
-
   </xacro:macro>
 </robot>

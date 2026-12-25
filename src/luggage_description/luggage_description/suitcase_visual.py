@@ -8,13 +8,13 @@ with the soft straps removed.
 from __future__ import division
 
 import json
-from luggage_description.gazebo_spawn_collision import BOX_FULL_MASK
 import math
 import os
 import re
 import shutil
 import struct
 
+BOX_FULL_MASK = 0xFF
 VISUAL_LOAFBRR = "suitcase_loafbrr"
 VISUAL_VINTAGE = "suitcase_vintage"
 VISUAL_IDS = (VISUAL_LOAFBRR, VISUAL_VINTAGE)

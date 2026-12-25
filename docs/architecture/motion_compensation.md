@@ -30,8 +30,9 @@ The sensor pose is a deterministic function of the joint angles:
 T_world_sensor(t) = FK(q(t)) * T_flange_sensor
 ```
 
-- `q(t)` comes from `/joint_states`, published at 50 Hz by the joint state
-  broadcaster ([elfin_controllers_sim.yaml](../../src/elfin_control/config/elfin_controllers_sim.yaml)).
+- `q(t)` comes from the joint state broadcaster on `/joint_states`. Use the
+  recorded stamps for interpolation. The [controller manager](../../src/elfin_control/config/elfin_controllers.yaml)
+  has a configured update rate of 100 Hz.
 - `T_flange_sensor` is the locked URDF chain through `eef_mount_adapter`
   ([eef_sensor_frames.md](eef_sensor_frames.md)).
 - Interpolate **positions**. Do not integrate the reported `velocity` field;
@@ -150,11 +151,13 @@ flexibility all leave residuals that compensation cannot see.
 
 ## Simulation caveats
 
-- Gazebo Fortress publishes a repeating `gpu_lidar` raster on `/livox/lidar`
-  (handbook FOV 360° × −7°…+52°, 10 Hz, range 0.1–40 m). It is not the
-  real non-repetitive scan and has **no per-point times**.
-- That stream must be treated as `deskewed=false`. Only mark `lidar_ok`
-  after settle. Do not pretend a compensated cloud was produced.
-- `/livox/imu` is not simulated. Real-driver accelerations stay in **g**.
-- The preprocessor still does not attach lidar to `SyncedObservation`
-  (`enable_lidar_output=false`) until per-point deskew exists.
+- The MuJoCo capacity profile traces a 720 × 128 raster in `livox_frame`
+  at 10 Hz (360° × −7°…+52°, range 0.1–40 m). Each ray carries its cast
+  time in simulation nanoseconds. The header marks the end of the scan.
+- `/livox/sim_raw_points` carries the full raster. `/livox/lidar` carries
+  the selected rays from a deterministic five-frame sampling cycle.
+  This approximates the real scan pattern.
+- The observer uses the per-ray times and measured joints for FK deskew.
+  Keep the shared preprocessor's `enable_lidar_output=false` until it can
+  attach deskewed lidar to `SyncedObservation`.
+- Simulation omits `/livox/imu`. Real-driver accelerations stay in **g**.

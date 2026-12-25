@@ -85,7 +85,7 @@ urdf:
   - elfin_joint4
   - elfin_joint5
   - elfin_joint6
-  md5: 3637d675ac75404b0c054ebef769c07e
+  md5: 77955ab433f0e1fc445b1272d3824a0a
   package: luggage_planning
   path: data/hardware/deploy_update.xml
-  sha256: 8e5f472ef6d791f5a66fac8d23707c0cd5c8e18c8eb25c72429e02173becbdce
+  sha256: 4f097e2ada98cc796fba8c30c0afe4af70da77f540e713e773e770f85bdc71c3

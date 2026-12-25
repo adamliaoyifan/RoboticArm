@@ -5,6 +5,7 @@ import subprocess
 from unittest.mock import Mock
 
 import pytest
+import yaml
 
 from luggage_newton import operation
 
@@ -247,7 +248,9 @@ def test_sensor_cleanup_checks_every_child(graph, tmp_path, monkeypatch, fault):
     rows = bridge_children(tmp_path, data)['children']
     hello = json.loads((tmp_path/'hello.json').read_bytes())
     (tmp_path/'fk').mkdir()
-    (tmp_path/'fk/scene.urdf').write_text('<robot/>')
+    (tmp_path/'fk/scene.urdf').write_text(
+        '<robot><link name="world"/><gazebo><sensor name="mid360s"><lidar><range>'
+        '<resolution>0.01</resolution></range></lidar></sensor></gazebo><ros2_control/></robot>')
     monkeypatch.setattr(motion_replay, 'model_inputs', lambda _: (tmp_path, {}))
     monkeypatch.setattr(sensors, 'get_package_prefix', lambda _: str(tmp_path))
     monkeypatch.setattr(sensors, 'static_frames', Mock())
@@ -292,6 +295,9 @@ def test_sensor_cleanup_checks_every_child(graph, tmp_path, monkeypatch, fault):
     else:
         with context:
             pass
+    params = yaml.safe_load((tmp_path/'transforms.yaml').read_bytes())
+    tf_params = params['robot_state_publisher']['ros__parameters']
+    assert tf_params['robot_description'] == operation.scene_robot(tmp_path).urdf
     bridge._finish_children(tmp_path, hello, rows, None)
     assert all(p.poll.called and (p.poll.return_value is not None or p.wait.called) for p in processes.values())
     assert tf.kill.called == (fault == 'timeout')

@@ -12,13 +12,15 @@ from luggage_planning.joint_operation.atlas import load_operation_atlas,AtlasOpe
 from luggage_planning.placement_prior.contracts import Transform
 
 
-# The reviewed atlas was sampled with the scene at 97d444ab.
-REVIEWED_SCENE = Path(__file__).parent / 'data/scene_tf_atlas_413055f4.yaml'
+TEST_DATA = Path(__file__).parent / 'data'
+REVIEWED_SCENE = TEST_DATA / 'scene_tf_atlas_413055f4.yaml'
+REVIEWED_SRDF = TEST_DATA / 's20_atlas_413055f4.srdf'
 
 
 def binding(scene):
-    folder=Path(get_package_share_directory('luggage_planning'))/'data/reachability_atlas_deploy_update_gazebo'
-    xml=(folder/'robot_description.xml').read_text();srdf=(folder/'robot_description_semantic.xml').read_text()
+    folder=Path(get_package_share_directory('luggage_planning'))/'data/reachability_atlas_deploy_update'
+    xml=(folder/'robot_description.xml').read_text()
+    srdf=REVIEWED_SRDF.read_text()
     config=load_scene_tf_config(str(scene));xyz,rpy=world_transform(config,'container_link')
     world=Transform(tuple(xyz),tuple(Rotation.from_euler('xyz',rpy).as_quat()))
     revision=hashlib.md5(scene.read_bytes()).hexdigest();model=hashlib.sha256((xml+srdf).encode()).hexdigest()
