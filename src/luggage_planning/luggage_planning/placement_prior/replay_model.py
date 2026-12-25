@@ -55,6 +55,36 @@ def verified_model(scene_tf, expected_sha256, model_dir):
     return model
 
 
+def _tool_free_responses(rows):
+    if not any(row['boundary'] in ('prepare_request', 'prepare_response') for row in rows):
+        return set()
+    pending = 0
+    has_tool = False
+    responses = []
+    tool_free = set()
+    for index, row in enumerate(rows):
+        kind = row['boundary']
+        if kind == 'prepare_request':
+            pending += 1
+        elif kind == 'collision_request':
+            if not pending:
+                raise ValueError('captured tool request outside Prepare')
+            has_tool = True
+        elif kind == 'prepare_response':
+            if not pending:
+                raise ValueError('unmatched captured Prepare response')
+            responses.append(index)
+            pending -= 1
+            if not pending:
+                if not has_tool:
+                    tool_free.update(responses)
+                responses.clear()
+                has_tool = False
+    if pending:
+        raise ValueError('captured Prepare response required')
+    return tool_free
+
+
 def capture_model(folder, rows, scene_tf, model_dir, sources, *, heading=False):
     """Bind all native boundaries in one selected Prepare span or heading capture."""
     from luggage_msgs.srv import CheckGraspLocalPaths, CheckPlacementToolV2, PreparePlacementPriorV2
@@ -71,12 +101,11 @@ def capture_model(folder, rows, scene_tf, model_dir, sources, *, heading=False):
     identities = set()
     prepared = None
     tools = []
-    pending_prepares = 0
-    tool_observed = False
-    for row in rows:
+    if heading:
+        rows = tuple(rows)
+    tool_free = _tool_free_responses(rows) if heading else set()
+    for index, row in enumerate(rows):
         kind = row['boundary']
-        if kind == 'prepare_request':
-            pending_prepares += 1
         if kind not in types:
             continue
         path = folder / row['file']
@@ -85,11 +114,7 @@ def capture_model(folder, rows, scene_tf, model_dir, sources, *, heading=False):
         message = deserialize_message(raw, types[kind])
         if kind == 'prepare_response':
             scene = message.surface.identity.scene_revision
-            without_tool = pending_prepares > 0 and not tool_observed
-            pending_prepares = max(0, pending_prepares - 1)
-            if not pending_prepares:
-                tool_observed = False
-            if (heading and without_tool and not message.success and message.reason
+            if (index in tool_free and not message.success and message.reason
                     and not message.choices and not message.model_sha256 and not scene):
                 continue
             if scene != revision:
@@ -97,7 +122,6 @@ def capture_model(folder, rows, scene_tf, model_dir, sources, *, heading=False):
             if prepared is None:
                 prepared = message
         elif kind == 'collision_request' and (heading or not tools):
-            tool_observed = True
             tools.append((path, message))
         identities.add(message.model_sha256)
     if not heading and prepared is None:

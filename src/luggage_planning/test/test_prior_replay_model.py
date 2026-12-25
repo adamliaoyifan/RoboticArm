@@ -183,6 +183,30 @@ def test_heading_requires_identity_through_overlapping_prepares(tmp_path, pair, 
         capture_model(root, rows, SITE, folder, {}, heading=True)
 
 
+@pytest.mark.parametrize('explicit', [True, False])
+@pytest.mark.parametrize('position', [0, 3, 4, 6])
+def test_heading_rejects_unassigned_or_ambiguous_tool(tmp_path, pair, explicit, position):
+    folder, archived, installed = pair
+    model_dir, digest = (folder, archived) if explicit else (None, installed)
+    root = tmp_path / 'boundaries'
+    rows = overlapping_capture(root, digest, ('cancelled', 'tool' if position == 3 else 'refused'))
+    boundaries = [row for row in rows if row['boundary'].startswith('prepare_')]
+    tool = next(row for row in rows if row['boundary'] == 'collision_request')
+    boundaries.insert(position, tool)
+    with pytest.raises(ValueError, match='prior scene|outside Prepare'):
+        capture_model(root, boundaries, SITE, model_dir, {}, heading=True)
+
+
+@pytest.mark.parametrize('missing', ['prepare_request', 'prepare_response'])
+def test_heading_requires_balanced_prepare_records(tmp_path, pair, missing):
+    folder, digest, _ = pair
+    root = tmp_path / 'boundaries'
+    rows = heading_capture(root, digest, ['tool', 'refused'])
+    rows = [row for i, row in enumerate(rows) if i < 4 or row['boundary'] != missing]
+    with pytest.raises(ValueError, match='Prepare response'):
+        capture_model(root, rows, SITE, folder, {}, heading=True)
+
+
 def test_heading_permits_independent_refusal_after_overlapping_prepares(tmp_path, pair):
     folder, digest, _ = pair
     root = tmp_path / 'boundaries'
