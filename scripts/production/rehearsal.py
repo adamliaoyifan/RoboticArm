@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-"""Rehearse the production simulation under a wall-clock budget, without motion.
+"""Check one MuJoCo startup under a wall deadline without authorizing motion.
 
-The one-shot simulation.py owns capture and teardown. This coordinator only
-retries the documented pre-scoring URDF/controller-manager symptom after its
-evidence is durable. Run via production/run.sh; it grants no product retries.
+The simulation runner owns capture and teardown. Recheck its sealed readiness
+receipt and bind the controller, driver and launch records to this attempt.
 """
 import argparse
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -15,63 +13,59 @@ import subprocess
 import sys
 import time
 
+from accept_simulation import evaluate, read, require
+from luggage_newton import assets
+from luggage_newton.operation import resolved_configuration
+from luggage_planning.joint_operation.box_ledger import BoxLedger
+from luggage_sim_runtime.driver_command import newton_driver_command
+from luggage_sim_runtime.supervision import driver_facts
+from run_signals import RunSignals
+import simulation
+from simulation_receipt import RECEIPT, SEAL, atomic_json, digest, valid_receipt
+
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def read_json(path):
-    return json.loads(path.read_text())
+INPUT_ERRORS = (OSError, ValueError, TypeError, AttributeError, KeyError, IndexError,
+                RuntimeError, OverflowError, EOFError)
 
 
 def input_identity(args):
-    """Build sources and coordinator inputs; full install/deps proof stays in CP0/1."""
-    receipt = read_json(args.build_receipt)
-    if receipt.get('passed') is not True or not receipt.get('source_after'):
-        raise ValueError('PASSING_BUILD_WITH_SOURCE_IDENTITY_REQUIRED')
-    expected = {ROOT / name: digest for name, digest in receipt['source_after'].items()}
+    """Verify the build source set and asset package before and after the run."""
+    receipt = read(args.build_receipt)
+    require(receipt.get('passed') is True and receipt.get('source_after')
+            and receipt.get('revision') and receipt.get('newton'),
+            'PASSING_BUILD_WITH_SOURCE_IDENTITY_REQUIRED')
+    expected = {ROOT / name: sha for name, sha in receipt['source_after'].items()}
     if receipt.get('packages'):
         current = {p for row in receipt['packages']
                    for p in (ROOT / row.split()[1]).rglob('*')
                    if p.is_file() and p.suffix != '.pyc'
                    and not {'__pycache__', '.pytest_cache'} & set(p.parts)}
-        if current != set(expected):
-            raise ValueError('SOURCE_SET_CHANGED_SINCE_BUILD')
-    paths = set(expected) | {args.build_receipt, args.profile_config,
-                             args.semantic_deps / 'DEPLOYED.json'}
-    from luggage_planning.deploy.ranker_launch import simulation_ranker
-    selection = simulation_ranker(args.profile_config, args.position_ranker, args.policy_weights)
-    if selection.policy_weights:
-        weights = Path(selection.policy_weights)
-        paths.update((weights, weights.with_name('model.json')))
-    paths.update(Path(__file__).parent.rglob('*.py'))
-    paths = {p.resolve() for p in paths if '__pycache__' not in p.parts}
-    identity = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
-    if any(identity[str(p.resolve())] != digest for p, digest in expected.items()):
-        raise ValueError('SOURCE_CHANGED_SINCE_BUILD')
+        require(current == set(expected), 'SOURCE_SET_CHANGED_SINCE_BUILD')
+    paths = set(expected) | {args.build_receipt, args.profile_config}
+    paths.update((ROOT/'scripts/production').rglob('*.py'))
+    identity = {str(p): digest(p) for p in sorted(paths)}
+    require(all(identity[str(p)] == sha for p, sha in expected.items()), 'SOURCE_CHANGED_SINCE_BUILD')
+    identity[str(args.newton_assets/assets.MANIFEST)] = assets.require_release(
+        args.newton_assets, receipt['newton_assets_sha256'])
     return identity
 
 
 def attempt_command(args, folder):
-    # Deliberate allowlist: no --start, scored-work flags or arbitrary argv tail.
-    command = [sys.executable, str(Path(__file__).with_name('simulation.py')),
-               '--evidence', str(folder), '--semantic-deps', str(args.semantic_deps),
-               '--build-receipt', str(args.build_receipt),
-               '--profile-config', str(args.profile_config), '--domain', str(args.domain),
-               '--occupancy-backend', args.occupancy_backend,
-               '--observation-sources', args.observation_sources, '--capture-suction-inputs']
-    if getattr(args, 'record_position_decisions', False):
-        command.append('--record-position-decisions')
-    if args.position_ranker is not None:
-        command.extend(['--position-ranker', args.position_ranker])
-    if args.policy_weights is not None:
-        command.extend(['--policy-weights', args.policy_weights])
-    return command
+    # Construct the entire argument list here. The caller cannot append a workload.
+    return [sys.executable, str(ROOT/'scripts/production/simulation.py'),
+            '--domain', str(args.domain), '--newton-arm', '--newton-cycle', '--newton-sensors', 'both',
+            '--newton-assets', str(args.newton_assets), '--newton-clock-steps', str(args.newton_clock_steps),
+            '--evidence', str(folder), '--build-receipt', str(args.build_receipt),
+            '--profile-config', str(args.profile_config)]
 
 
-def run_attempt(command, log, remaining, cleanup_s):
-    with log.open('w') as stream:
+def run_attempt(command, log, deadline, cleanup_s):
+    with log.open('x') as stream, RunSignals() as signals:
+        if time.monotonic() >= deadline:
+            return None, 'WALL_TIME_EXHAUSTED'
         process = subprocess.Popen(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
         try:
-            return process.wait(timeout=remaining), None
+            return signals.wait(process, max(0., deadline - time.monotonic())), None
         except (subprocess.TimeoutExpired, KeyboardInterrupt) as error:
             reason = ('WALL_TIME_EXHAUSTED' if isinstance(error, subprocess.TimeoutExpired)
                       else 'INTERRUPTED')
@@ -80,7 +74,7 @@ def run_attempt(command, log, remaining, cleanup_s):
             process.send_signal(signal.SIGINT)
             try:
                 return process.wait(timeout=cleanup_s), reason
-            except subprocess.TimeoutExpired:
+            except (subprocess.TimeoutExpired, KeyboardInterrupt):
                 process.kill()
                 process.wait()
                 # The owned runner's cleanup is unproven. Its pidfile/evidence
@@ -88,61 +82,112 @@ def run_attempt(command, log, remaining, cleanup_s):
                 return process.returncode, 'CLEANUP_INCOMPLETE'
 
 
-def classify_attempt(folder, returncode):
-    manifest = read_json(folder / 'manifest.json')
-    stages = manifest.get('stages', [])
+def check_session(args, folder, manifest):
+    build = read(args.build_receipt)
+    require(manifest['engine'] == 'mujoco' and manifest['domain'] == args.domain
+            and manifest['sensors'] == 'both' and manifest['stage'] == '12'
+            and manifest['size_source'] == 'measured' and manifest['box_count'] == 1
+            and manifest['session_budget']['boxes'] == 0
+            and 0 < manifest['steps'] <= args.newton_clock_steps, 'UNEXPECTED_SESSION')
+    require(manifest['revision'] == build['revision']
+            and manifest['build_sha256'] == digest(args.build_receipt)
+            and manifest['profile_sha256'] == digest(args.profile_config)
+            and manifest['asset_schema'] == assets.SCHEMA and manifest['release'] == assets.RELEASE
+            and manifest['newton_assets_sha256'] == build['newton_assets_sha256'], 'INPUT_MISMATCH')
+    command = manifest['command']
+    require(command[:4] == ['/usr/bin/python3', '-u', '-m', 'luggage_newton.bridge']
+            and command[5:] == [str(folder), str(args.newton_assets), build['newton']['python'],
+                                str(manifest['dt_ms']), str(args.newton_clock_steps),
+                                'mujoco', 'cycle', 'off', 'both', 'observe', '1'],
+            'BACKEND_COMMAND_MISMATCH')
+
+
+def check_driver(args, folder, manifest, facts):
+    runtime = folder/'operation'
+    driver = manifest['driver']
+    require(driver['command'] == newton_driver_command(runtime, start=False)
+            and (folder/'driver_terminal').is_file(), 'DRIVER_COMMAND_MISMATCH')
+    result = driver_facts(facts, driver['exit_code'], start=False)
+    require(result == manifest['operation'] == read(folder/'operation.json')
+            and result['status'] == 'STARTUP_READY' and facts['capture_complete'] is True and not result['reason']
+            and not result['stop_classification'] and facts['replay_possible'] is True
+            and facts['size_source'] == 'measured'
+            and [(s['stage'], s['outcome']) for s in facts['stages']] == [('readiness', 'pass')],
+            'DRIVER_MISMATCH')
+    launch = read(runtime/'launch.json')
+    config = resolved_configuration(args.profile_config, runtime)
+    require(launch['engine'] == 'mujoco' and launch['startup_authorizes_motion'] is False
+            and launch['resolved'] == dict(config)
+            and manifest['operation_config_sha256'] == config.digest, 'LAUNCH_MISMATCH')
+    ready = read(runtime/'driver/readiness.json')
+    admission = read(folder/'startup_admission.json')
+    require(admission == manifest['startup_admission'] and admission['ok'] is True
+            and math.isfinite(admission['elapsed_s']) and admission['elapsed_s'] >= 0
+            and admission == dict(ready['controllers'], elapsed_s=admission['elapsed_s'])
+            and ready['ready_monotonic_s'] == driver.get('ready_monotonic_s', ready['ready_monotonic_s'])
+            and ready['map_source'] == 'observed-only' and ready['sensors'] == ['depth', 'info', 'rgb'],
+            'STARTUP_MISMATCH')
+
+
+def classify_attempt(args, folder, returncode):
+    require(not folder.is_symlink(), 'FOREIGN_ATTEMPT')
+    manifest = read(folder/'manifest.json')
     audit = manifest.get('suction_input_capture', {}).get('audit', {})
-    if (manifest.get('start_authorized') is not False or manifest.get('three_box') is not False
-            or any(s.get('stage') == 'driver' for s in stages)
-            or audit.get('selected_count', 0) != 0):
+    if (manifest.get('start_authorized') is not False or manifest.get('until_saturation')
+            or manifest.get('three_box') or audit.get('selected_count', 0) != 0
+            or any(s.get('stage') == 'driver' for s in manifest.get('stages', []))
+            or '--start' in manifest.get('driver', {}).get('command', [])):
         return 'SCORED_WORK_DETECTED'
-    if manifest.get('residuals_after') != []:
+    if (manifest.get('residuals_after') != [] or manifest.get('teardown_exit_code') != 0
+            or manifest.get('teardown_error')):
         return 'RESIDUALS_OR_MISSING_TEARDOWN'
-    if manifest.get('capture_complete') is not True or manifest.get('missing') != []:
+    if (manifest.get('capture_complete') is not True or manifest.get('replay_possible') is not True
+            or manifest.get('missing') != []):
         return 'INCOMPLETE_CAPTURE'
-    if returncode == 0 and manifest.get('outcome') == 'STARTUP_READY':
-        return 'STARTUP_READY'
-    if manifest.get('outcome') != 'INCOMPLETE':
+    if (returncode != 0 or manifest.get('outcome') != 'STARTUP_READY' or manifest.get('first_failure')
+            or manifest.get('failure') or (folder/'failure.json').exists()
+            or manifest.get('backend_exit_code') != 0):
         return 'UNRELATED_STARTUP_FAILURE'
-    probe = read_json(folder / 'startup/controller_manager/result.json')
-    log_path = folder / 'launch.log'
-    log = log_path.read_text(errors='replace') if log_path.is_file() else ''
-    # The repaired reader already shares bounded discovery/read retries. A
-    # terminal refusal is evidence to repair, not the historical unbounded
-    # future signature that could justify another unchanged-artifact launch.
-    if ('URDF_READ outcome=' in log and 'URDF_READ outcome=URDF_RECEIVED' not in log):
-        return 'URDF_READER_REFUSED'
-    if (returncode != 0
-            and probe.get('outcome', {}).get('reason') == 'CONTROLLER_MANAGER_SERVICE_UNAVAILABLE'
-            and 'connected to service!!' in log and 'Received URDF' not in log):
-        return 'RETRYABLE_URDF_STARTUP_SYMPTOM'
-    return 'UNRELATED_STARTUP_FAILURE'
+    check_session(args, folder, manifest)
+    runtime = folder/'operation'
+    facts = read(runtime/'driver/manifest.json')
+    if (facts['cycles'] != [] or facts['completed_boxes'] != [] or facts.get('until_saturation')
+            or facts['arrival_ledger'] != BoxLedger().report() or any(runtime.rglob('*goal.cdr'))
+            or any((runtime/'execution').glob('*')) or (folder/'vacuum.jsonl').stat().st_size):
+        return 'SCORED_WORK_DETECTED'
+    check_driver(args, folder, manifest, facts)
+    receipt = read(folder/RECEIPT)
+    pin = digest(folder/SEAL)
+    require(receipt['mode'] == 'ready' and valid_receipt(receipt, manifest, pin, returncode)
+            and receipt == evaluate(folder, manifest, expected=pin), 'UNVERIFIED_READINESS_RECEIPT')
+    return 'STARTUP_READY'
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def parse_args(argv):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--evidence', required=True, type=Path)
-    parser.add_argument('--semantic-deps', required=True, type=Path)
     parser.add_argument('--build-receipt', required=True, type=Path)
-    parser.add_argument('--profile-config', required=True, type=Path)
-    parser.add_argument('--record-position-decisions', action='store_true',
-                        help='Keep a bounded decision journal inside this simulation run')
-    parser.add_argument('--position-ranker', choices=('native', 'learned', 'hybrid'))
-    parser.add_argument('--policy-weights', help='Absolute model.safetensors path for learned or hybrid ordering')
+    parser.add_argument('--newton-assets', required=True, type=Path)
+    parser.add_argument('--newton-clock-steps', required=True, type=int)
+    parser.add_argument('--profile-config', type=Path, default=simulation.CONFIG/'observed_cpp_vertical.yaml')
     parser.add_argument('--wall-time-s', required=True, type=float)
     parser.add_argument('--cleanup-time-s', default=90., type=float)
-    parser.add_argument('--domain', default=7, type=int)
-    parser.add_argument('--occupancy-backend', default='observer', choices=('observer', 'grid_g'))
-    parser.add_argument('--observation-sources', default='rgbd', choices=('rgbd', 'lidar', 'rgbd_lidar'))
-    args = parser.parse_args()
+    parser.add_argument('--domain', default=88, type=int)
+    args = parser.parse_args(argv)
     if not all(math.isfinite(v) and v > 0 for v in (args.wall_time_s, args.cleanup_time_s)):
         parser.error('wall and cleanup time must be finite and positive')
-    for field in ('evidence', 'semantic_deps', 'build_receipt', 'profile_config'):
+    for field in ('evidence', 'newton_assets', 'build_receipt', 'profile_config'):
         setattr(args, field, getattr(args, field).resolve())
+    simulation.parse_args(attempt_command(args, args.evidence/'attempt01')[2:])
     try:
         args.evidence.mkdir(parents=True, exist_ok=False)
     except FileExistsError:
         parser.error('FRESH_EVIDENCE_DIRECTORY_REQUIRED')
+    return args
+
+
+def main(argv=None):
+    args = parse_args(argv)
     started = time.monotonic()
     deadline = started + args.wall_time_s
     summary = dict(outcome='INCOMPLETE', reason='WALL_TIME_EXHAUSTED',
@@ -152,33 +197,25 @@ def main():
     def write():
         summary['elapsed_s'] = time.monotonic() - started
         summary['attempt_count'] = len(summary['attempts'])
-        summary['ready_count'] = sum(a['reason'] == 'STARTUP_READY' for a in summary['attempts'])
+        summary['ready_count'] = int(summary['outcome'] == 'STARTUP_READY')
         summary['failed_attempt_count'] = summary['attempt_count'] - summary['ready_count']
-        (args.evidence / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
+        atomic_json(args.evidence/'summary.json', summary)
 
     try:
         frozen = input_identity(args)
-        (args.evidence / 'identity.json').write_text(json.dumps(frozen, indent=2) + '\n')
-        while time.monotonic() < deadline:
-            if input_identity(args) != frozen:
-                summary['reason'] = 'ARTIFACT_DRIFT'
-                break
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                break
-            index = len(summary['attempts']) + 1
-            folder = args.evidence / ('attempt%02d' % index)
-            command = attempt_command(args, folder)
+        atomic_json(args.evidence/'identity.json', frozen)
+        folder = args.evidence/'attempt01'
+        command = attempt_command(args, folder)
+        if time.monotonic() < deadline:
             record = dict(command=command, evidence=str(folder), reason='RUNNING')
             summary['attempts'].append(record)
             write()
             begin = time.monotonic()
-            code, stop = run_attempt(command, args.evidence / ('attempt%02d.log' % index),
-                                     remaining, args.cleanup_time_s)
+            code, stop = run_attempt(command, args.evidence/'attempt01.log', deadline, args.cleanup_time_s)
             record.update(exit_code=code, elapsed_s=time.monotonic() - begin)
             try:
-                reason = classify_attempt(folder, code)
-            except (OSError, ValueError, TypeError, AttributeError) as error:
+                reason = classify_attempt(args, folder, code)
+            except INPUT_ERRORS as error:
                 reason = 'INVALID_ATTEMPT_EVIDENCE'
                 record['evidence_error'] = str(error)
             if reason == 'SCORED_WORK_DETECTED':
@@ -186,19 +223,24 @@ def main():
             try:
                 if input_identity(args) != frozen:
                     reason = 'ARTIFACT_DRIFT'
-            except (OSError, ValueError, TypeError, AttributeError) as error:
+            except INPUT_ERRORS as error:
                 reason = 'ARTIFACT_DRIFT'
                 record['identity_error'] = str(error)
-            record['reason'] = stop or reason
-            summary['reason'] = record['reason']
-            if stop or reason != 'RETRYABLE_URDF_STARTUP_SYMPTOM':
-                if not stop and reason == 'STARTUP_READY':
-                    summary['outcome'] = 'STARTUP_READY'
-                break
-            write()
-            summary['reason'] = 'WALL_TIME_EXHAUSTED'
-    except (OSError, ValueError, TypeError, AttributeError) as error:
-        summary.update(reason='INVALID_OR_CHANGED_INPUT', error=str(error))
+            if reason == 'STARTUP_READY' and time.monotonic() >= deadline:
+                reason = 'WALL_TIME_EXHAUSTED'
+            record['reason'] = summary['reason'] = stop or reason
+            if summary['reason'] == 'STARTUP_READY':
+                summary['outcome'] = 'STARTUP_READY'
+    except (KeyboardInterrupt, *INPUT_ERRORS) as error:
+        if isinstance(error, KeyboardInterrupt):
+            reason = 'INTERRUPTED'
+        elif summary['attempts']:
+            reason = 'RUNNER_ERROR'
+        else:
+            reason = 'INVALID_OR_CHANGED_INPUT'
+        summary.update(reason=reason, error=str(error))
+        if summary['attempts']:
+            summary['attempts'][0]['reason'] = reason
     finally:
         write()
     print(json.dumps(summary))

@@ -1,6 +1,5 @@
-"""Same observed operation for single-cycle and persistent three-box diagnostics."""
+"""One observed operation per arrival in the simulation session."""
 from dataclasses import asdict
-from luggage_sim_runtime.pickup_protocol import GAZEBO
 from luggage_planning.joint_operation import cycle
 import uuid
 
@@ -54,12 +53,10 @@ def execute_result_failure(response):
 
 def run_observed_cycle(driver, *, task_mode=None, prefix=''):
     def stage(name,call,**kwargs):return driver.stage(prefix+name,call,**kwargs)
-    protocol = getattr(driver, "pickup_protocol", GAZEBO)
+    protocol = driver.pickup_protocol
     spawned=stage('physics_spawn',lambda:driver.call(driver.spawn,protocol.spawn.Request(),'physics_spawn',30.))
     if not spawned.success:raise RuntimeError('SPAWN_FAILED')
-    identity = protocol.receipt(spawned)
-    if identity:
-        driver.cycles[-1]["pickup_identity"] = identity
+    driver.cycles[-1]["pickup_identity"] = protocol.receipt(spawned)
     # One task per externally authorized box cycle, including prepare retries.
     # A changed detector ID never allocates a fresh recovery budget.
     driver.pickup_task_id = 'pickup-'+uuid.uuid4().hex

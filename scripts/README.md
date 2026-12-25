@@ -33,10 +33,10 @@ stays under `docs/status/evidence`; the sources remain in git history
 | Purpose | Tools |
 |---|---|
 | Evidence retention | `evidence_inventory.py`, `evidence_retention.py` (policy in `evidence_retention.md`), `evidence_cold_archive.py` |
-| Simulation lifecycle | `stop_sim.sh`, `sim_startup_rehearsal.py`, `sim_startup_rehearsal.sh`, `check_gpu_renderer.sh` |
+| Simulation lifecycle | `stop_sim.sh`, `production/rehearsal.py`, `production/simulation.py`, `check_gpu_renderer.sh` |
 | Diagnostics | `occ_motion_diagnostics.py`, `replay_collision_attribution.py`, `stage_perf_probe.py`, `occ_consumer_compat.py` |
 | Frame contracts and migration | `check_frame_contracts.py`, `frame_migration_st09_*.py`, `frame_migration_st09_*.sh` |
 | Atlas and deploy assets | `build_reachability_atlas_humble.py`, `certify_atlas_seeds.py`, `build_deploy_assets_campaign.sh`, `generate_deploy_asset_manifest.py` |
 | Evidence figures | `figure_geom.py` (read-only geometry helpers shared by the figure skills), `occ_view.py` (3D occupancy viewer for archived runs) |
-| Perception evaluation drivers | `detection_gt_gate_run.py`, `yolo_two_class_window.py`, `gate5_bag_readiness.py`, `platform_free_height_gate4_eval.py` |
+| Perception evaluation and recorded data scoring | `detection_gt_gate_run.py`, `yolo_two_class_window.py`, `gate5_bag_readiness.py` |
 | Retired public CLIs | `todo3_pick_driver.py`, `select_place_path_probe.py` refuse before loading ROS; guarded by `test_retired_wire_tools.py` |

@@ -36,7 +36,6 @@ def test_writer_limit_refuses_without_fabricating_a_record(tmp_path):
 
 
 def test_official_cli_records_original_joints_feedback_and_clocks(tmp_path,monkeypatch):
-    from simulation import runtime_metrics_command
     import rclpy
     from rclpy.context import Context
     from rclpy.qos import qos_profile_sensor_data
@@ -58,9 +57,9 @@ def test_official_cli_records_original_joints_feedback_and_clocks(tmp_path,monke
     (tmp_path/'R01').mkdir()
     (tmp_path/'R01/closed').write_bytes(b'x'*100)
     output=run/'metrics'
-    command=runtime_metrics_command(run, os.getpid(), SimpleNamespace(
-        campaign_root=tmp_path, campaign_disk_limit_gib=21, case_disk_limit_gib=8,
-        box_count=1, boundary_resource_stop=False))
+    command=['/usr/bin/python3', str(Path(__file__).with_name('runtime_metrics.py')),
+             '--output', str(output), '--launch-pid', str(os.getpid()), '--run-root', str(run),
+             '--disk-limit-gib', '8', '--campaign-disk-limit-gib', '21', '--campaign-root', str(tmp_path)]
     env=dict(os.environ,ROS_DOMAIN_ID='185',ROS_LOCALHOST_ONLY='1')
     with (tmp_path/'collector.log').open('w') as log:
         process=subprocess.Popen(command,env=env,stdout=log,stderr=subprocess.STDOUT)
@@ -101,47 +100,6 @@ def test_official_cli_records_original_joints_feedback_and_clocks(tmp_path,monke
                for row in rows if row['kind']=='joints')
     assert all(row['effort']==[{'nonfinite_float':'nan'}] for row in rows if row['kind']=='joints')
     assert all(row['goal_uuid']==[7]*16 for row in rows if row['kind']=='fjt_feedback')
-
-
-def test_readiness_requires_received_data_and_current_loaded_libraries():
-    import importlib.util
-    spec=importlib.util.spec_from_file_location('metrics_runner',Path(__file__).with_name('simulation.py'))
-    runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(runner)
-    expected={'/production/libign_ros2_control-system.so':'one',
-              '/production/libgz_hardware_plugins.so':'two'}
-    healthy={'last_sim_ns':0,'counts':{'joints':1},'loaded_control_libraries':expected}
-    assert runner.runtime_metrics_ready(healthy,expected)
-    assert not runner.runtime_metrics_ready(dict(healthy,counts={}),expected)
-    assert not runner.runtime_metrics_ready(dict(healthy,last_sim_ns=None),expected)
-    assert not runner.runtime_metrics_ready(dict(healthy,errors=['storage']),expected)
-    assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries={}),expected)
-    assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries={
-        **expected,'/opt/ros/libign_ros2_control-system.so':'old'}),expected)
-
-
-def test_readiness_requires_actual_renderer_and_sensor_not_system_fallback():
-    import importlib.util
-    spec=importlib.util.spec_from_file_location('renderer_runner',Path(__file__).with_name('simulation.py'))
-    runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(runner)
-    control={'/production/libign_ros2_control-system.so':'control',
-             '/production/libgz_hardware_plugins.so':'hardware'}
-    renderer={'/production/libignition-rendering6.so.6.6.4':'core',
-              '/production/libignition-rendering6-ogre.so.6.6.4':'patched',
-              '/production/libignition-sensors6-gpu_lidar.so.6.9.0':'indexed'}
-    expected={**control,**renderer}
-    healthy=dict(last_sim_ns=1,counts={'joints':1},loaded_control_libraries=expected)
-    assert runner.runtime_metrics_ready(healthy,expected)
-    for missing in renderer:
-        loaded={path:sha for path,sha in expected.items() if path!=missing}
-        assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries=loaded),expected)
-    stale={**expected,'/usr/lib/libignition-rendering6-ogre.so.6.6.4':'distro'}
-    assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries=stale),expected)
-    changed={**expected,'/production/libignition-rendering6-ogre.so.6.6.4':'different'}
-    assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries=changed),expected)
-    stale_sensor={**expected,'/usr/lib/libignition-sensors6-gpu_lidar.so.6.9.0':'distro'}
-    assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries=stale_sensor),expected)
-    changed_sensor={**expected,'/production/libignition-sensors6-gpu_lidar.so.6.9.0':'different'}
-    assert not runner.runtime_metrics_ready(dict(healthy,loaded_control_libraries=changed_sensor),expected)
 
 
 def test_campaign_storage_does_not_revisit_closed_history(tmp_path):

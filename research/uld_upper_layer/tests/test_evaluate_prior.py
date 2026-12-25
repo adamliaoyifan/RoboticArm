@@ -80,6 +80,7 @@ class MatrixContracts(unittest.TestCase):
         self.assertIn('EVIDENCE_MUST_BE_PRIMARY_ABSOLUTE', result.stderr)
 
 
+@unittest.skipUnless(ARCHIVE, 'archive live request unavailable')
 class GoalDerivationContracts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -88,13 +89,11 @@ class GoalDerivationContracts(unittest.TestCase):
         cls.live = json.loads(LIVE.read_text())
         cls.request = request_from_record(cls.live)
 
-    @unittest.skipUnless(ARCHIVE, 'archive live request unavailable')
     def test_base_size_reproduces_proven_archived_target(self):
         goal, derivation = ep.derive_goal(self.request.snapshot, self.request.support_source_ids,
                                           (.550, .400, .250), self.config)
         np.testing.assert_allclose(goal[:3, 3], [-0.398, -0.4905, 1.850999], atol=1e-9)
 
-    @unittest.skipUnless(ARCHIVE, 'archive live request unavailable')
     def test_goal_tracks_dimensions_and_clearance(self):
         for dims, expected_z in (((.550, .400, .200), 1.825999), ((.550, .400, .300), 1.875999)):
             goal, _ = ep.derive_goal(self.request.snapshot, self.request.support_source_ids,
@@ -112,7 +111,6 @@ class GoalDerivationContracts(unittest.TestCase):
                               (.550, .400, .250), self.config)
         self.assertAlmostEqual(wider[0][0, 3] - base[0][0, 3], .005, delta=1e-9)
 
-    @unittest.skipUnless(ARCHIVE, 'archive live request unavailable')
     def test_requests_share_occ_and_carry_synthetic_marking(self):
         request, derivation, bottom = ep.build_request(self.live, (.550, .400, .250), 8.0,
                                                        self.config)

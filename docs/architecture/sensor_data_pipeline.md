@@ -8,7 +8,7 @@ the [OCC source policy](#occ-source-modes-and-depth-cadence).
 
 ```mermaid
 flowchart TD
-  camera["D555 or Gazebo RGB-D"] --> adapter["Backend conversion and acquisition clock"]
+  camera["D555 or simulated RGB-D"] --> adapter["Backend conversion and acquisition clock"]
   adapter --> pre["RGB-D pair, intrinsics and motion gate"]
   joints["Joints and TF"] --> pre
   pre --> seg["YOLO segmentation"]
@@ -240,28 +240,18 @@ exact join are separate checks, described [below](#the-snapshot-internal-and-the
 Missing aligned depth blocks emission. Invalid dimensions, frame identity
 or calibration block geometry.
 
-The Fortress Ogre2 simulated RGBD camera reports the projection actually used
-by its renderer, independently of the real D555 calibration. With the current
-640x360, HFOV 1.56005 profile, pixel-index coordinates use
-`fx=fy=320/tan(HFOV/2)`, `cx=319.5`, `cy=179.5`; both K and P describe this grid.
-Rendering6 6.6.4 depth cameras ignore custom projection matrices, so copying
-the hardware's off-centre K into SDF produces false geometry. The simulated K
-remains within the existing 2% hardware-profile tolerance; hardware calibration
-and fixed sensor transforms are unchanged. Changes to the backend must rerun
-`scripts/placement_prior/check_depth_projection.py --output <new-directory>`:
-all nine pixels on a native rendered tilted plane must agree with the expanded
-camera configuration within 0.1 mm, and the previous hardware-K negative control
-must fail. This isolated renderer gate does not replace live CameraInfo and
-whole-scene acquisition verification.
-The gate also loads the expanded camera through native sdformat's Camera DOM:
-projection uses `p_fx/p_fy/p_cx/p_cy`, whereas intrinsics uses `fx/fy/cx/cy`.
-Checking XML text alone misses ignored fields and silently selected defaults.
+The MuJoCo session publishes a 640×360 image pair at 15 Hz from the
+acknowledged physical state. Colour, aligned depth and both calibration
+messages share the exposure stamp and `camera_depth_optical_frame`. The
+renderer supplies the intrinsic matrix for that grid. The recorded camera
+receipt binds the image hashes, exposure and intrinsics. Hardware uses the
+site calibration.
 
 Backend bindings are configuration, never algorithm constants:
 
 | Backend | Colour | Canonical depth | Optical frame |
 |---|---|---|---|
-| Gazebo | `/camera/color/image_raw` | `/camera/depth/image_raw` | configured common optical frame |
+| MuJoCo | `/camera/color/image_raw` | `/camera/depth/image_raw` | `camera_depth_optical_frame` |
 | D555 on Orin | `/camera/d555/color/image_raw` | `/camera/d555/aligned_depth_to_color/image_raw` | `d555_color_optical_frame` |
 | D555 compressed site profile | `/camera/d555/color/image_raw/compressed` | `/camera/d555/aligned_depth_to_color/image_raw/compressed` (lossless PNG) | `d555_color_optical_frame` |
 
@@ -363,14 +353,9 @@ lists the full topic sets.
 
 Four details affect how readers interpret the registry.
 
-1. **gz Fortress `rgbd_camera` is self-inconsistent.** Images and `camera_info`
-   follow the optical convention and are labelled correctly, but `points` are
-   published in the sensor (`camera_link`, +X forward) axes while carrying the
-   optical `frame_id`. `gz_frame_id` relabels every topic at once, so it cannot
-   be "fixed" in the xacro without breaking the image labels. This is the
-   historical reason the transported camera cloud was removed from the
-   pipeline. Gazebo provides co-stamped colour and depth images for local
-   deprojection. See the [RGB-D migration plan](../archive/plans/platform_free_perception/pf_r9_g2_payload_depth_primary_execution.md).
+1. **Deproject aligned images locally.** Use the optical frame, image stamp
+   and intrinsics of the same acquisition. The [RGB-D migration plan](../archive/plans/platform_free_perception/pf_r9_g2_payload_depth_primary_execution.md)
+   describes the frame mismatch in historical transported clouds.
 2. **Far-plane misses arrive as `inf`, not NaN.** `read_points(skip_nans=True)`
    does not remove them and downstream RANSAC/PCA silently produces `nan`.
    Filter with `np.isfinite(pts).all(axis=1)`.
@@ -379,7 +364,8 @@ Four details affect how readers interpret the registry.
    means the conversion is missing.
 4. **`/luggage/semantic/cargo_points` is the pickup track**, not interior
    occupancy. `CargoInstanceTracker` rejects clutter beyond 0.15 m, republishes
-   `hold_track` on misses, and goes `frozen_empty` after `ClearCurrentBox`.
+   `hold_track` on misses, and goes `frozen_empty` when the active
+   generation has no instance ID.
    Cargo-map integrate consumes `/luggage/semantic/cargo_points_untracked`
    (label-filtered, pre-tracker; default off except when the cargo map is
    launched).
@@ -387,10 +373,11 @@ Four details affect how readers interpret the registry.
 Mid-360 URDF publishes `livox_frame` and `livox_imu_frame` (measured
 optical seat and handbook IMU offset in
 [mid360_origin.xacro](../../src/luggage_description/config/mid360_origin.xacro)).
-Simulation publishes a Fortress `gpu_lidar` raster on `/livox/lidar` (no
-per-point times, no `/livox/imu`). Real hardware still uses
-`mid360.launch.py`. The preprocessor must not attach lidar to a snapshot
-until deskew exists (`enable_lidar_output` stays false).
+The simulated LiDAR samples a 10 Hz dense raster and publishes the selected
+rays on `/livox/lidar` with per-point simulation timestamps. The capacity
+profile checks per-ray motion and double-precision geometry on replay.
+Hardware uses `mid360.launch.py`. Keep the shared preprocessor's
+`enable_lidar_output` disabled until it can supply deskewed snapshots.
 
 ## Per-stream structures
 
@@ -468,7 +455,7 @@ Rules:
   **that product's** stamp (colour info on `rgb_stamp`, depth info on
   `depth_stamp`), not against the RGB clock for both.
 - A `CameraInfo` slot is never filled from the other product. A backend that
-  publishes only one info (the Gazebo `rgbd_camera`) declares
+  publishes only one calibration message declares
   `camera_info_shared: true`, and the resulting observation reports
   `info_aliased`; otherwise a missing colour or depth info fails closed with
   `missing_color_camera_info` / `missing_depth_camera_info`. Calibration is

@@ -11,6 +11,23 @@ from pathlib import Path
 import threading
 
 
+def capture_budget_error(output, policy):
+    """Account for all stored streams while reserving the failure window."""
+    limit = policy.max_case_bytes - policy.failure_capture_reserve_bytes
+    if limit <= 0:
+        raise ValueError('INVALID_CAPTURE_BUDGET_OR_RESERVE')
+    used = 0
+    for path in Path(output).rglob('*'):
+        try:
+            if path.is_file():
+                used += path.stat().st_size
+        except FileNotFoundError:
+            continue  # A log rotated during the scan.
+    if used > limit:
+        return 'CASE_CAPTURE_RESERVE_REACHED:' + str(used)
+    return None
+
+
 class BoundedTrace:
     def __init__(self,path,period_s=0.,pre_s=0.,post_s=0.,lag_s=0.):
         self.path=Path(path);self._period=period_s;self._pre=pre_s;self._post=post_s;self._lag=lag_s

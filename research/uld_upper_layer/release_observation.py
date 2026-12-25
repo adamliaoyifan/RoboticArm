@@ -4,7 +4,15 @@ The tool link is the source suction_contact_frame, unlike the arm's link6.
 Joint displacement is in metres, ordered container X/Z. This input cannot be
 passed off as the six-joint arm observation or a reachability certificate.
 """
+from collections import deque
+from copy import deepcopy
 from dataclasses import dataclass
+import json
+import math
+from pathlib import Path
+import threading
+import time
+
 import numpy as np
 from scipy.spatial.transform import Rotation
 
@@ -119,3 +127,99 @@ class ReleaseObservationReader:
             tuple(lower), contacts, native['attached'], native['attachment_joint_component_present'],
             native['attachment_create_count'], native['attachment_detach_count'],
             native['processed_commands'], tuple(relation.ravel()), tuple(tool_contacts), bool(self._tool_collisions))
+
+
+class ReleaseObservationBuffer:
+    """Check ordering and freshness for timestamped native and clock records."""
+
+    def __init__(self, output, policy, physics_step_s):
+        self.output = Path(output)
+        self.policy = policy
+        self._lock = threading.Lock()
+        self._queue = deque()
+        self._armed = False
+        self._limit = math.ceil(policy.observation_max_age_s / physics_step_s) * 2
+        self.latest = self.clock = self.clock_wall = self.native_wall = None
+        self.max_backlog_s = 0.
+        self.last_delivered = None
+        self.freshness_failure = None
+
+    def _save(self, name, value):
+        (self.output / name).write_text(json.dumps(value, indent=2, allow_nan=False) + '\n')
+
+    def accept_native(self, row):
+        try:
+            native = json.loads(row['data']); stamp = native['sim_time_s']
+            with self._lock:
+                if self.latest is not None and stamp <= self.latest['sim_time_s']:
+                    raise ValueError('RELEASE_NATIVE_TIME_NOT_INCREASING')
+                self.latest = native; self.native_wall = time.monotonic()
+                if self._armed:
+                    if len(self._queue) >= self._limit:
+                        raise RuntimeError('RELEASE_NATIVE_QUEUE_OVERFLOW')
+                    self._queue.append(native)
+        except Exception:
+            self._save('bad_native.json', row)
+            raise
+        return stamp
+
+    def accept_clock(self, row):
+        sim = row['sim']; stamp = float(sim.get('sec', 0)) + float(sim.get('nsec', 0))*1e-9
+        with self._lock:
+            self.clock = stamp; self.clock_wall = time.monotonic()
+        return stamp
+
+    def arm(self):
+        with self._lock:
+            if self.latest is None:
+                raise ValueError('RELEASE_NATIVE_NOT_READY')
+            self._queue.clear(); self._queue.append(self.latest); self._armed = True
+            self.last_delivered = None
+
+    def current_native(self):
+        """Return an owned snapshot; callers cannot mutate transport state."""
+        with self._lock:
+            return deepcopy(self.latest)
+
+    @property
+    def discovered(self):
+        with self._lock:
+            return self.latest is not None and self.clock is not None
+
+    def next_native(self, *, check_fresh=True):
+        with self._lock:
+            # observation_max_age_s is in simulation stamp time. A physics
+            # pause advances neither cargo nor that clock; use the separate
+            # condition-wait WALL budget to detect a stalled transport/server.
+            wall_now = time.monotonic()
+            if check_fresh and self._armed and (
+                    self.clock_wall is None or self.native_wall is None
+                    or wall_now-self.clock_wall > self.policy.condition_wait_budget_s
+                    or wall_now-self.native_wall > self.policy.condition_wait_budget_s):
+                self.freshness_failure = dict(reason='RELEASE_STREAM_WALL_TIMEOUT',
+                    clock_silence_wall_s=None if self.clock_wall is None else wall_now-self.clock_wall,
+                    native_silence_wall_s=None if self.native_wall is None else wall_now-self.native_wall,
+                    condition_wait_budget_wall_s=self.policy.condition_wait_budget_s,
+                    queue_count=len(self._queue), clock_stamp_s=self.clock,
+                    latest_native_stamp_s=self.latest['sim_time_s'] if self.latest else None)
+                self._save('freshness_failure.json', self.freshness_failure)
+                raise RuntimeError('RELEASE_STREAM_WALL_TIMEOUT')
+            row = self._queue.popleft() if self._armed and self._queue else None
+            if not self._armed and self.latest and self.latest['sim_time_s'] != self.last_delivered:
+                row = self.latest
+            if row is None:
+                return None
+            if check_fresh:
+                if self.clock is None or self.clock_wall is None:
+                    raise RuntimeError('RELEASE_CLOCK_MISSING')
+                lag = max(self.clock, self.latest['sim_time_s'])-row['sim_time_s']
+                self.max_backlog_s = max(self.max_backlog_s, lag)
+                if lag > self.policy.observation_max_age_s:
+                    self.freshness_failure = dict(reason='RELEASE_OBSERVATION_STALE',
+                        processing_backlog_sim_s=lag, observation_max_age_sim_s=self.policy.observation_max_age_s,
+                        clock_stamp_s=self.clock, native_stamp_s=row['sim_time_s'],
+                        latest_native_stamp_s=self.latest['sim_time_s'], queue_count=len(self._queue))
+                    self._save('freshness_failure.json', self.freshness_failure)
+                    raise RuntimeError('RELEASE_OBSERVATION_STALE')
+            self.last_delivered = row['sim_time_s']
+            return row

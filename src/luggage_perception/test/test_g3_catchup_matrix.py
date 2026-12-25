@@ -112,7 +112,7 @@ class CatchupMatrix(unittest.TestCase):
         parked_seq = int(self.replica.manifest['seq'])
         for _ in range(count):
             commit(self.store, self.mapper, next_seed())
-        self.hook.wait_pending(60.0)
+            self.assertTrue(self.hook.wait_pending(60.0))
         return parked_seq
 
     def _source_fp(self):

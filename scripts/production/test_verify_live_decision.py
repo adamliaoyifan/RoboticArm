@@ -10,6 +10,7 @@ import importlib.util
 import json
 import os
 import shutil
+from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -472,6 +473,177 @@ def test_vertical_policy_swap_rejected(tmp_path):
     edit_manifest(dst, 'runtime/launch.json', swap)
     with pytest.raises(ValueError, match='VERTICAL_INPUT_MISMATCH'):
         vld.audit(dst)
+
+
+# Launch digests from C3 and W1 R05, independent of the installed policy.
+VERTICAL_DIGEST = {
+    1: '4b87d6a7ddd5882e53b539daee8a16739af8fc7ff68bec281c934e505a5ebb48',
+    2: 'e012bcf59910f138e47d924a4a1eee4fba8f644630b0435dbe00e49ccfd5d06e',
+}
+DROP = 'max_combined_release_drop_m'
+
+
+@pytest.mark.skipif(not os.getenv('NEWTON_HISTORY'), reason='requires archived NEWTON_HISTORY')
+@pytest.mark.parametrize('version,case', [
+    (1, '19-architecture/eb438740/C3'),
+    (2, '../sim-mainline/w1_capacity_10r.20261223_f58c67d8/R05')])
+def test_vertical_first_completed_box(version, case):
+    runtime = Path(os.environ['NEWTON_HISTORY'])/case/'world/operation'
+    driver = runtime/'driver'
+    report = json.loads((driver/'manifest.json').read_bytes())
+    cycle = report['cycles'][0]
+    folder = runtime/'prepare/cpp'/vld.sha256(cycle['request_id'].encode())
+    response, = [r for r in report['records'] if r['file'] in cycle['prepare_records']
+                 and r['file'].endswith('_prepare_response.cdr')]
+    plan = vld.load_cdr(driver/response['file'], response, PrepareJointOperationV2.Response).plan
+    keys = json.loads((folder/'identity.json').read_bytes())['operation']
+    identity = vld.OperationIdentity(**{k: getattr(plan, k) for k in keys})
+    issued = vld.operation_plan_from_message(plan, identity, cycle['plan_digest'])
+    execution = vld.single(runtime/'execution', '*_'+plan.plan_digest[:16])
+    event = json.loads(gzip.decompress(vld.single(execution, '*_vertical_selection.json.gz').read_bytes()))
+    launch = json.loads((runtime/'launch.json').read_bytes())
+    data = json.loads((folder/'input.json').read_bytes())
+    result = json.loads((folder/'result.json').read_bytes())
+    assert event['policy_digest'] == VERTICAL_DIGEST[version]
+    assert vld.verify_vertical_binding(launch, data, result, issued, lambda name: [event]) == event
+
+
+@pytest.fixture(params=(1, 2), ids=('v1', 'v2'))
+def vertical_case(request):
+    version = request.param
+    digest = VERTICAL_DIGEST[version]
+    profiles = [dict(name=name, crossing_above_settled_m=height, entry_above_release_m=.02,
+                     retreat_above_release_m=.02) for name, height in [('low', .01), ('lower', .005)]]
+    vertical = dict(mode='adaptive', guide_family='adaptive',
+                    release_gap_candidates_m=[.05, .015, .01], profiles=profiles)
+    if version == 2:
+        vertical[DROP] = .07
+    collision = dict(collision_margin_m=0., vertical_collision_margin_m=0.)
+    receipt = dict(version=version, source='builtin_adaptive', digest=digest, vertical=vertical,
+                   collision=dict(collision, tool_arm_planning_margin_m=.002))
+    launch = dict(vertical_policy=receipt, collision_policy=collision,
+                  resolved=dict(operation_vertical_policy_file='builtin_adaptive'))
+    origin = dict(translation=[0., 0., 0.], quaternion_xyzw=[0., 0., 0., 1.])
+    data = dict(vertical_policy=deepcopy(vertical), policy_digest=digest, tool_arm_planning_margin_m=.002,
+                geometry=dict(world_from_container=origin))
+    for row in data['vertical_policy']['profiles']:
+        row.pop('name')
+    chosen = dict(release_gap_m=.01, guide_id='p0', **data['vertical_policy']['profiles'][0])
+    selected = dict(chosen_vertical=chosen, placement=dict(admissible_gaps_m=[.015, .01]))
+    result = dict(policy_digest=digest, selected=selected)
+    issued = SimpleNamespace(world_from_settled_box=vld.Transform(**origin),
+                             world_from_place_box=vld.Transform([0., 0., .01], origin['quaternion_xyzw']))
+    applied = [dict(policy_digest=digest, **chosen)]
+    return launch, data, result, issued, applied
+
+
+def test_vertical_replay_is_read_only_and_live_requires_v2(vertical_case, tmp_path):
+    from luggage_planning.joint_operation.vertical_policy import resolve_runtime_policy
+
+    launch, data, result, issued, applied = vertical_case
+    before = deepcopy((launch, data, result, applied))
+    assert vld.verify_vertical_binding(launch, data, result, issued, lambda name: applied) == applied[0]
+    assert (launch, data, result, applied) == before
+    receipt = launch['vertical_policy']
+    path = tmp_path/'vertical.yaml'
+    path.write_text(json.dumps({key: receipt[key] for key in ('version', 'vertical', 'collision')}))
+    config = dict(operation_vertical_policy_file=str(path), operation_cpp_decision=True,
+                  occupancy_backend='observer', operation_atlas_mode='disabled',
+                  trajectory_postprocess_backend='off')
+    if receipt['version'] == 1:
+        with pytest.raises(ValueError, match='VERTICAL_POLICY_VERSION_UNSUPPORTED'):
+            resolve_runtime_policy(config)
+    else:
+        assert resolve_runtime_policy(config).digest == receipt['digest']
+
+
+@pytest.mark.parametrize('target', ['launch', 'input', 'result', 'execution', 'all'])
+def test_vertical_rejects_other_version_digest(vertical_case, target):
+    launch, data, result, issued, applied = vertical_case
+    receipt = launch['vertical_policy']
+    other = VERTICAL_DIGEST[3 - receipt['version']]
+    for name, record, key in [('launch', receipt, 'digest'), ('input', data, 'policy_digest'),
+                              ('result', result, 'policy_digest'), ('execution', applied[0], 'policy_digest')]:
+        if target in (name, 'all'):
+            record[key] = other
+    with pytest.raises(ValueError):
+        vld.verify_vertical_binding(launch, data, result, issued, lambda name: applied)
+
+
+@pytest.mark.parametrize('change', [
+    lambda r, d, s, a: r.pop('version'),
+    lambda r, d, s, a: r.update(version=True),
+    lambda r, d, s, a: r.update(version=1.0),
+    lambda r, d, s, a: r.update(version='2'),
+    lambda r, d, s, a: r.update(version=3),
+    lambda r, d, s, a: r.pop('source'),
+    lambda r, d, s, a: r.update(extra=0),
+    lambda r, d, s, a: r['vertical'].pop('guide_family'),
+    lambda r, d, s, a: r['vertical']['profiles'][0].pop('name'),
+    lambda r, d, s, a: r['vertical']['profiles'][0].update(name='low '),
+    lambda r, d, s, a: r['collision'].update(collision_margin_m=False),
+    lambda r, d, s, a: d.pop('tool_arm_planning_margin_m'),
+    lambda r, d, s, a: d['vertical_policy']['profiles'][0].update(name='low'),
+    lambda r, d, s, a: s['selected'].pop('chosen_vertical'),
+    lambda r, d, s, a: s['selected']['placement'].pop('admissible_gaps_m'),
+    lambda r, d, s, a: s['selected']['placement'].update(admissible_gaps_m=[.05]),
+    lambda r, d, s, a: s['selected']['chosen_vertical'].update(guide_id='p1'),
+    lambda r, d, s, a: a.clear(),
+    lambda r, d, s, a: a[0].update(guide_id='p1'),
+], ids=['missing-version', 'bool', 'float', 'string', 'future', 'missing-source', 'extra-field',
+        'missing-family', 'missing-name', 'padded-name', 'bool-margin', 'missing-margin',
+        'named-kernel-profile', 'missing-choice', 'missing-gaps', 'excluded-gap', 'wrong-guide',
+        'missing-execution', 'wrong-execution'])
+def test_vertical_rejects_malformed_evidence(vertical_case, change):
+    launch, data, result, issued, applied = vertical_case
+    change(launch['vertical_policy'], data, result, applied)
+    with pytest.raises(ValueError):
+        vld.verify_vertical_binding(launch, data, result, issued, lambda name: applied)
+
+
+@pytest.mark.parametrize('marker', ['engine', 'settlement'])
+def test_vertical_current_evidence_requires_v2(vertical_case, marker):
+    launch, data, result, issued, applied = vertical_case
+    if marker == 'engine':
+        launch['engine'] = 'mujoco'
+    else:
+        result['selected']['placement']['predicted_settlement_interval_m'] = [0., 0.]
+    if launch['vertical_policy']['version'] == 1:
+        with pytest.raises(ValueError, match='VERTICAL_POLICY_VERSION_UNSUPPORTED'):
+            vld.verify_vertical_binding(launch, data, result, issued, lambda name: applied)
+    else:
+        assert vld.verify_vertical_binding(launch, data, result, issued, lambda name: applied) == applied[0]
+
+
+def test_vertical_no_policy_cannot_hide_a_digest():
+    receipt = dict(source='builtin_default', version=1,
+                   digest='55ed586191fb48271261af0f2503d9f4ed2e4a7eac3a0364d102131e250015da',
+                   vertical=dict(mode='legacy', guide_family='legacy', release_gap_candidates_m=[.05],
+                                 profiles=[]),
+                   collision=dict(tool_arm_planning_margin_m=.002, collision_margin_m=0.,
+                                  vertical_collision_margin_m=0.))
+    for launch in ({}, dict(vertical_policy=receipt)):
+        assert vld.verify_vertical_binding(launch, {}, dict(selected={}), None, lambda name: []) is None
+        with pytest.raises(ValueError, match='UNEXPECTED_VERTICAL_CHOICE'):
+            vld.verify_vertical_binding(launch, {}, dict(selected={}, policy_digest=VERTICAL_DIGEST[1]),
+                                        None, lambda name: [])
+    receipt['vertical']['release_gap_candidates_m'] = [.01]
+    with pytest.raises(ValueError):
+        vld.verify_vertical_binding(dict(vertical_policy=receipt), {}, dict(selected={}), None, lambda name: [])
+
+
+@pytest.mark.parametrize('target', ['receipt', 'input', 'both'])
+def test_vertical_drop_field_is_version_specific(vertical_case, target):
+    launch, data, result, issued, applied = vertical_case
+    receipt = launch['vertical_policy']
+    for name, vertical in [('receipt', receipt['vertical']), ('input', data['vertical_policy'])]:
+        if target in (name, 'both'):
+            if receipt['version'] == 1:
+                vertical[DROP] = .07
+            else:
+                vertical.pop(DROP)
+    with pytest.raises(ValueError):
+        vld.verify_vertical_binding(launch, data, result, issued, lambda name: applied)
 
 
 @needs_single

@@ -164,9 +164,10 @@ def test_observed_only_runs_exact_requested_views_before_actual_cycle(tmp_path,m
 def driver_module():
     import os
     from ament_index_python.packages import get_package_prefix
-    path=(Path(get_package_prefix('luggage_sim_runtime'))/'lib/luggage_sim_runtime/joint_operation_sim_driver.py'
-        if os.environ.get('G_INGRESS_TEST_MODE')=='installed' else
-        Path(__file__).parents[1]/'scripts/joint_operation_sim_driver.py')
+    if os.environ.get('G_INGRESS_TEST_MODE') == 'installed':
+        path = Path(get_package_prefix('luggage_sim_runtime'))/'lib/luggage_sim_runtime/joint_operation_sim_driver.py'
+    else:
+        path = Path(__file__).parents[1]/'scripts/joint_operation_sim_driver.py'
     spec=importlib.util.spec_from_file_location('operation_client_test',path)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     return module
@@ -255,7 +256,8 @@ def test_explicit_start_declares_empty_without_mandatory_portal_motion(tmp_path,
         return SimpleNamespace(result=SimpleNamespace(success=not refused,outcome='CARRY_FAULT' if held_failure else 'STOPPED',
             motion_terminal=True,may_have_payload=held_failure,reason='BOUND_NATIVE_ADMISSION_REQUIRED',
             final_map_source=SimpleNamespace(epoch=2,map_revision=len(actions))))
-    probe=SimpleNamespace(args=SimpleNamespace(run_dir=str(tmp_path/'runtime'),start=True,views=None,prepick_replans=int(replan),capture_operation=capture,failure_hold_s=0.),
+    probe=SimpleNamespace(args=SimpleNamespace(run_dir=str(tmp_path/'runtime'),start=True,views=None,
+        map_initialization='declared-empty',prepick_replans=int(replan),capture_operation=capture,failure_hold_s=0.),
         failure_capture=SimpleNamespace(dropped=0,trigger=lambda:capture_events.append('trigger'),close=lambda:capture_events.append('close')),
         extra_views={},folder=tmp_path,completed_boxes=[],stages=[],sensor_diagnostics={},joint=None,record=lambda *a:None,
         launch={'resolved':{'observe_pose_name':'pickup'},'map_owner':{
@@ -515,7 +517,7 @@ def test_three_cycles_keep_observed_map_and_finalize_before_next_spawn(tmp_path,
         return measured_plan('plan'+str(index)),result
     monkeypatch.setattr(module,'run_observed_cycle',cycle)
     probe=SimpleNamespace(args=SimpleNamespace(run_dir=str(tmp_path/'runtime'),start=True,views=None,three_box=count==3,
-        box_count=1 if count==3 else count,failure_hold_s=0.),
+        map_initialization='declared-empty',box_count=1 if count==3 else count,failure_hold_s=0.),
         failure_capture=None,extra_views={},folder=tmp_path,completed_boxes=[],stages=[],
         launch={'resolved':{'observe_pose_name':'pickup'},'map_owner':{'geometry_file':str(geometry),'config_file':str(config_file)}},
         validity='validity',initialize='initialize',finalize='finalize',call=call,readiness=lambda:None,

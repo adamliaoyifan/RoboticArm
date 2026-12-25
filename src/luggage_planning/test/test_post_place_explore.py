@@ -62,6 +62,7 @@ def test_new_view_must_integrate_after_settle_and_release(monkeypatch, fresh):
     explorer.connection=NS(connect=lambda *a,**k:NS(success=True,constraint_spans=(),positions=((0.,)*6,(.01,0.,0.,0.,0.,0.))))
     explorer.checkpoint=lambda stage:None;explorer.settled=lambda:10
     explorer.record=lambda name,data:records.append(name)
+    explorer.motion = NS(exploration_guard=None)
     explorer.move=lambda leg,spans:motion.append(leg) or True
     monkeypatch.setattr(module.time,'monotonic',lambda:0.)
     monkeypatch.setattr(module,'generate_interior_downward_views',lambda config:[dict(
@@ -71,6 +72,7 @@ def test_new_view_must_integrate_after_settle_and_release(monkeypatch, fresh):
         with pytest.raises(ValueError,match='POST_PLACE_FRESH_OBSERVATION_UNAVAILABLE'):explorer.observe(initial,2)
     assert len(motion)==1 and motion[0].name=='post_place_explore'
     assert records.count('explore_view_observation.json')==(1 if fresh else 0)
+    assert 'explore_proposal_scene.cdr' not in records
 
 
 def test_lidar_only_post_place_explore_scores_without_camera_info(monkeypatch):
@@ -115,12 +117,15 @@ def test_lidar_only_post_place_explore_scores_without_camera_info(monkeypatch):
     explorer.connection = NS(connect=lambda *a, **k: NS(success=True, constraint_spans=(), positions=((0.,)*6, (.01, 0., 0., 0., 0., 0.))))
     explorer.checkpoint = lambda stage: None
     explorer.settled = lambda: 10
-    explorer.record = lambda name, data: records.append(name)
+    explorer.motion = NS(exploration_guard=object())
+    explorer.record = lambda name, data: records.append((name, data))
     explorer.move = lambda leg, spans: motion.append(leg) or True
     monkeypatch.setattr(module.time, 'monotonic', lambda: 0.)
     monkeypatch.setattr(module, 'generate_interior_downward_views', lambda config: [dict(
         name='lidar_view', valid_geometry=True, camera_xyz=(0., 0., 2.), orientation_quat=(1., 0., 0., 0.))])
     assert explorer.observe(initial, 2) is latest
+    proposal = next(i for i, (name, _) in enumerate(records) if name == 'explore_proposal.json')
+    assert records[proposal-1] == ('explore_proposal_scene.cdr', b'pin')
     assert len(motion) == 1 and motion[0].name == 'post_place_explore'
 
 
@@ -204,7 +209,8 @@ def _carry_fallback_explorer(monkeypatch, *, ik_fails_carry_names=(), expected_c
     explorer.postprocessor = None
     ports.model.model_sha256 = 'model'
     explorer._certificates = lambda leg, deadline: ('native', 'clearance')
-    explorer.motion = NS(execute_observation=lambda *a, **kw: MotionOutcome(True, True, True, 'ok'))
+    explorer.motion = NS(exploration_guard=None,
+                         execute_observation=lambda *a, **kw: MotionOutcome(True, True, True, 'ok'))
     monkeypatch.setattr(module.time, 'monotonic', lambda: 0.)
     if real_probes:
         return explorer, checkpoints

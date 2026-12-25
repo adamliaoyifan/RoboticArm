@@ -13,7 +13,6 @@ import subprocess
 import pytest
 
 from capture_readiness import recorded_history
-from simulation import sensor_capture_topics, sensor_recorder_command
 
 
 @pytest.fixture(scope='module')
@@ -32,8 +31,7 @@ def native_cache(tmp_path_factory):
 @pytest.mark.parametrize('damage', ['healthy', 'old_capacity', 'missing_topic', 'gap'])
 def test_native_cache_bytes_decide_real_history_gate(tmp_path, native_cache, damage):
     binary, compiler = native_cache
-    command = sensor_recorder_command(tmp_path, sensor_capture_topics(observation_sources='rgbd_lidar'))
-    capacity = int(command[command.index('--max-cache-size')+1])
+    capacity = 2 * 1024**3
     if damage == 'old_capacity':
         capacity = 512*1024**2
     native = subprocess.run([str(binary), str(capacity)], capture_output=True, text=True, timeout=10)
@@ -63,7 +61,7 @@ def test_native_cache_bytes_decide_real_history_gate(tmp_path, native_cache, dam
         destination.mkdir(parents=True, exist_ok=True)
         (destination/(damage+'.json')).write_text(json.dumps(dict(
             compiler=compiler, binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
-            recorder_command=command, native_command=native.args, native=result,
+            capacity_bytes=capacity, native_command=native.args, native=result,
             readiness=audit, scope='native retention and timestamp consumer only'), indent=2)+'\n')
 
 

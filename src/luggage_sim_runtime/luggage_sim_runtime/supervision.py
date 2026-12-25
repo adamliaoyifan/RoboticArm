@@ -15,7 +15,7 @@ class SessionBudget:
     execute_s: float = 0.
     retries_s: float = 0.
     recovery_s: float = 0.
-    boxes: int = 0
+    boxes: int | None = 0
     override_s: float | None = None
     driver_stop_s: float = 20.
     graph_stop_s: float = 60.
@@ -25,16 +25,20 @@ class SessionBudget:
     def resolve(cls, *, start=False, three_box=False, prepick_replans=0, recovery_receipt=None,
                 box_count=1, driver_timeout_s=None, entry_survey_receipt=None,
                 preparation_budget_s=300., execution_budget_s=600.):
-        if driver_timeout_s is not None and (not math.isfinite(driver_timeout_s) or driver_timeout_s <= 0):
+        if box_count is None and three_box:
+            raise ValueError('CONFLICTING_BOX_WORKLOADS')
+        if (box_count is None or driver_timeout_s is not None) and (
+                type(driver_timeout_s) not in (int, float)
+                or not math.isfinite(driver_timeout_s) or driver_timeout_s <= 0):
             raise ValueError('FINITE_POSITIVE_DRIVER_TIMEOUT_REQUIRED')
-        if not start:
+        if not start and box_count is not None:
             return cls()
         recovery = (recovery_receipt['total_recovery_budget_s'] if recovery_receipt and
                     recovery_receipt['max_extra_view_motions'] > 0 else 0.)
         survey = entry_survey_receipt['total_budget_s'] if entry_survey_receipt else 0.
         if (any(not math.isfinite(v) or v <= 0 for v in (preparation_budget_s, execution_budget_s))
                 or any(not math.isfinite(v) or v < 0 for v in (survey, recovery))
-                or box_count < 1 or prepick_replans < 0):
+                or (box_count is not None and box_count < 1) or prepick_replans < 0):
             raise ValueError('FINITE_POSITIVE_OPERATION_BUDGETS_REQUIRED')
         return cls(survey_s=survey, prepare_s=preparation_budget_s, execute_s=execution_budget_s,
                    retries_s=(preparation_budget_s + 350.) * prepick_replans, recovery_s=recovery,
@@ -42,14 +46,18 @@ class SessionBudget:
 
     @property
     def driver_s(self):
-        if not self.boxes:
+        if self.boxes == 0:
             return self.startup_s
+        if self.override_s is not None:
+            return self.override_s
+        if self.boxes is None:
+            raise ValueError('FINITE_POSITIVE_DRIVER_TIMEOUT_REQUIRED')
         per_box = self.prepare_s + self.execute_s + self.retries_s + self.recovery_s
-        return self.override_s or self.survey_s + self.boxes * per_box
+        return self.survey_s + self.boxes * per_box
 
     @property
     def total_s(self):
-        return (self.startup_s + (self.driver_s if self.boxes else 0.)
+        return (self.startup_s + (self.driver_s if self.boxes != 0 else 0.)
                 + self.driver_stop_s + self.graph_stop_s + self.cleanup_s)
 
     def receipt(self):
@@ -159,7 +167,9 @@ def driver_facts(manifest, exit_code, *, start):
     outcome = manifest.get('outcome')
     complete = bool(manifest.get('capture_complete'))
     classification = manifest.get('stop_classification')
-    if exit_code == 0 and complete and not start and outcome == 'READY_ONLY':
+    if exit_code == 0 and manifest.get('until_saturation'):
+        status = 'INCOMPLETE'
+    elif exit_code == 0 and complete and not start and outcome == 'READY_ONLY':
         status = 'STARTUP_READY'
     elif (exit_code == 0 and complete and start and outcome == 'FULL_CYCLE_PASS'
           and len(manifest.get('completed_boxes') or []) == 1):

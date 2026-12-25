@@ -2,38 +2,16 @@
 
 A prior is a read-only speculative hint, never an execution certificate. The
 nominal orchestration cycle and operator/motion/vacuum authority are unchanged.
-The simulation driver's explicit `--prior-functional-rehearsal` mode reports
-unscored prior motion/OCC coverage for exactly the requested number of cycles.
-It requires frame-runtime, placement-prior, rehearsal, motion and route
-verification; acquisition-only and injected-fault runs remain separate. The
-legacy fixed two-box rehearsal document is preserved. The dedicated
-`prior-functional-evidence.json` controls this mode's exit status and requires
-every cycle's typed route verification, successful submitted legs, authorized
-pick, retained payload, settled placement and confirmed measured occupancy.
-Missing cycles or any failed cycle reject the rehearsal. This report never
-passes the frozen F3 campaign or performance gates.
-The isolated `rehearse_scene.py --prefetch-template <json>` option supplies
-explicit hypothetical `box_wdh` and `grasps_flat` to the background sidecar.
-The input is validated before launching and preserved with its hash. It does
-not wait for prefetch or delay pickup to manufacture overlap. Measured detection,
-grasp checks and foreground planning proceed normally. Opt-in prior/typed-service
-boundary journals include host monotonic and wall timestamps taken after
-serialization, before artifact writes, so preparation and foreground intervals
-can be joined on the same host. These are capture boundaries, not controller
-execution timestamps or clean performance measurements.
-The prior worker owns only private copies and bounded temporary computation.
+The prior worker owns private copies and bounded temporary computation.
 It must not call ApplyPlanningScene, modify OCC, commit cargo or issue motion.
 
-The rehearsal-only `--capture-release` switch records raw Gazebo pose/contact
-streams around release, with a 90-second and 8-MiB-per-stream bound. Driver
-events identify vacuum-off, pre-recreation pose, delete/create responses,
-post-release motion and settled verification. The pre-recreation sample is not
-a post-spawn observation. Entity IDs and simulation stamps remain in raw topic
-bytes; host timestamps and byte offsets allow joining capture chunks to events.
-Reader readiness is not publisher readiness. Empty contacts do not prove absence;
-early EOF, limits and intervals outside capture must remain incomplete evidence.
-These truth observations are never planning inputs, and diagnostic timings are
-not eligible for the clean performance comparison.
+The offline [prior evaluator](../../scripts/placement_prior/simulation_eval.py)
+can summarize recorded functional rehearsals. Every requested cycle needs
+typed route verification, successful submitted legs, authorized pickup,
+retained payload, settled placement and confirmed measured occupancy. A
+missing cycle rejects the rehearsal. Historical release streams contain
+recreation events and raw simulator truth. Keep them separate from planning
+inputs and current performance measurements.
 
 ### Packing and historical placement interfaces
 
@@ -69,14 +47,10 @@ pickup detection must not overwrite that transform or its acquisition stamp.
 Only a new attach attempt resets the estimate; successful release clears it.
 Vacuum success without a measured attachment cannot authorize place planning.
 
-The simulation controller separately freezes the physical tool-to-model relation
-using a fresh named Gazebo model pose and the admitted attach TCP. It checks
-the current model/generation before and after observation. This relation drives
-only the simulated actuator; measured attachment, scene dimensions and returned
-grasp remain unchanged. Perception body axes need not equal mesh model axes.
-The production simulation provider refuses unavailable physical pose/identity
-before scene attachment; it must not fall back to applying measured body pose
-directly to a physical mesh. Hardware never installs this simulation provider.
+The MuJoCo vacuum actuator binds each attach and release to the current
+arrival and physical step. Its rigid hold uses the measured tool transform.
+The planner receives the measured attachment through the V2 contract.
+Hardware has its own actuator and interlocks.
 
 Allowed symmetric placement targets may have different TCP positions for an
 off-centre grasp. If the first target cannot seed the required portal/approach/
@@ -204,8 +178,8 @@ all affect a geometric result. No new connection-result cache is introduced.
 
 ## Grasp and tool boundary
 
-Unscored rehearsal may enable `--capture-suction` to preserve exact evaluator
-inputs via `ELFIN_SUCTION_INPUT_CAPTURE`. The detector records depth, intrinsics,
+Unscored diagnostics may preserve exact evaluator inputs via
+`ELFIN_SUCTION_INPUT_CAPTURE`. The detector records depth, intrinsics,
 acquisition TF, instance region, fitted top/labels, effective contact model and
 accepted/rejected candidates with the original nanosecond acquisition stamp.
 An eight-frame private input buffer owns copies of the latest evaluator inputs;
@@ -478,10 +452,6 @@ This is a diagnostic for whether a directed grasp alternative merits integration
 it neither modifies measured contact records nor authorizes alternate pickup,
 IK, complete trajectories or execution.
 
-The non-scored `scripts/placement_prior/rehearse_scene.py` checks actual scene
-objects, static synchronization, selector/validator discovery and a single clock
-publisher; it spawns no box and is not a functional pick/place acceptance test.
-
 Prior experiments may opt into `evidence_dir` on the sidecar. It captures exact
 prepare requests/responses, baseline scene, and native collision boundaries in a
 new directory with a 256 MiB limit. Exhaustion refuses adoption and must be
@@ -528,11 +498,6 @@ fallback. The strict observed-support domain is not yet the live geometric
 boundary policy: treating every sensor dropout as a physical hole requires a
 separate acceptance decision before adoption. Existing surface-quality gates
 remain necessary under either policy.
-
-`--prior-acquisition-only` in the motion/OCC driver requires a non-scored
-rehearsal and prior enabled. It returns at the detected-input hook before pickup;
-it is an input capture tool, not a successful cycle. `--dump-dir` also captures
-exact typed service requests/responses before client-side slot-index remapping.
 
 ### Independent complete-operation preparation
 

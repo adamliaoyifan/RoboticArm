@@ -10,6 +10,8 @@ link poses. Textures follow research/newton_scene/cell_rays.py: real
 suitcase.png on the carryon, flat palette colours elsewhere. First returns
 only; this never authorizes motion.
 """
+from copy import copy
+from functools import partial
 import io
 import json
 from pathlib import Path
@@ -98,6 +100,8 @@ class _Part:
 class LiveScene:
     """Sensor-first-return renderer bound to one Newton asset package root."""
 
+    dynamic = False
+
     def __init__(self, assets, fixture=None, run=None, *, precision=False):
         assets = Path(assets)
         if (fixture is None) == (run is None):
@@ -124,6 +128,10 @@ class LiveScene:
             raise ValueError("run fixture pins a different release")
         if platform["parent_sha256"] != release["n01_candidate_sha256"]:
             raise ValueError("run fixture pins a different candidate")
+        self.dynamic = platform.get("until_saturation") is True
+        if (hello.get("until_saturation", False) is not self.dynamic or
+                self.dynamic and (hello["bodies"] != 1 or "poses" in platform)):
+            raise ValueError("inconsistent sensor roster")
         self._check_static_frames(report["frames"], scene_yaml, platform)
 
         self.base = np.asarray(report["frames"]["elfin_base_link"])
@@ -220,26 +228,12 @@ class LiveScene:
         carryon = trimesh.Trimesh(
             self.mapping["vertices"], self.mapping["faces"], process=False)
 
-        def carryon_pose(index):
-            def pose(state):
-                rows = state.get("bodies")
-                values = np.asarray(state["pose"] if rows is None else rows[index][:7],
-                                    dtype=float)
-                if values.shape != (7,) or not np.isfinite(values).all():
-                    raise ValueError("invalid carryon pose")
-                pose = live_mesh.quat_matrix(values[3:])
-                pose[:3, 3] = values[:3]
-                return self.container @ pose
-            return pose
-        # One render part per staged instance; a single-body world keeps the
-        # legacy top-level pose field.
-        self._carryon_parts = list(range(
-            len(self._parts), len(self._parts) + len(platform.get("instances") or ["carryon-0"])))
-        self._carryon_index = self._carryon_parts[0]
-        for index in self._carryon_parts:
-            self._parts.append(part_type(
-                f"carryon-{index - self._carryon_index}", carryon, COLORS["carryon"],
-                pose=carryon_pose(index - self._carryon_index)))
+        self._carryon_index = len(self._parts)
+        self._carryon_parts = [self._carryon_index]
+        self._parts.append(part_type("carryon-0", carryon, COLORS["carryon"],
+                                     pose=partial(self._carryon_pose, 0)))
+        if not self.dynamic:
+            self._ensure_parts(len(platform.get("instances") or ["carryon-0"]))
 
         for index, (uri, entry) in enumerate(manifest["assets"].items()):
             offset = np.asarray(entry["link_from_mesh"], dtype=float)
@@ -267,6 +261,42 @@ class LiveScene:
                 self._parts.append(part_type(
                     name, mesh, COLORS[name], pose=self._robot_pose(name, np.eye(4))))
 
+    def _carryon_pose(self, index, state):
+        rows = state.get("bodies")
+        values = np.asarray(state["pose"] if rows is None else rows[index][:7], dtype=float)
+        if values.shape != (7,) or not np.isfinite(values).all():
+            raise ValueError("invalid carryon pose")
+        pose = live_mesh.quat_matrix(values[3:])
+        pose[:3, 3] = values[:3]
+        return self.container @ pose
+
+    def _ensure_parts(self, size):
+        for index in range(len(self._carryon_parts), size):
+            part = copy(self._parts[self._carryon_parts[0]])
+            part.name = f"carryon-{index}"
+            part.pose = partial(self._carryon_pose, index)
+            self._carryon_parts.append(len(self._parts))
+            self._parts.append(part)
+
+    def visible_carryons(self, states):
+        capacity = len(self._carryon_parts)
+        if not self.dynamic and capacity <= 1:
+            return [capacity] * len(states)
+        visible = []
+        for state in states:
+            generation = state["arrival"]["generation"]
+            if type(generation) is not int or not 0 < generation < 2**31 or generation % 2 != 1:
+                raise ValueError("invalid staged motion generation")
+            count = (generation + 1) // 2
+            size = count if self.dynamic else capacity
+            if (count > size or len(state["bodies"]) != size
+                    or visible and count - visible[-1] not in (0, 1)):
+                raise ValueError("invalid staged motion roster")
+            visible.append(count)
+        if self.dynamic:
+            self._ensure_parts(visible[-1])
+        return visible
+
     def _cast_all(self, state, pos, directions, near, far):
         """First-return euclidean range per ray plus per-part hit records."""
         unit = directions.astype(float)
@@ -274,6 +304,7 @@ class LiveScene:
         ends = pos + far * unit
         box_lo = np.minimum(origins, ends).min(axis=0)
         box_hi = np.maximum(origins, ends).max(axis=0)
+        visible, = self.visible_carryons([state])
         best = np.full(len(unit), np.inf)
         winner = np.full(len(unit), len(self._parts), dtype=np.int64)
         answers = {}
@@ -283,13 +314,6 @@ class LiveScene:
             best[closer] = t[closer]
             winner[closer] = index
 
-        visible = len(self._carryon_parts)
-        if visible > 1:
-            generation = state["arrival"]["generation"]
-            if (type(generation) is not int or generation % 2 != 1
-                    or not 0 < generation < 2 * visible or len(state["bodies"]) != visible):
-                raise ValueError("invalid staged sensor identity")
-            visible = (generation + 1) // 2
         parked = self._carryon_parts[visible:]
         for index, part in enumerate(self._parts):
             if index in parked:
@@ -404,6 +428,14 @@ class LiveScene:
         from scipy.spatial.transform import Rotation
 
         index = position.astype(np.int64)
+        counts = self.visible_carryons(states)
+        if self.dynamic:
+            from .live_motion import cast_interval
+            best = np.empty(len(position))
+            for i in np.unique(index):
+                selected = index == i
+                best[selected] = cast_interval(self, states[i:i+2], unit[selected], position[selected]-i)
+            return best
         f = (position-index)[:, None]
 
         def interpolate(poses,selected=slice(None)):
@@ -422,14 +454,7 @@ class LiveScene:
         origin = np.broadcast_to(origin, directions.shape)
         best = np.full(len(f), np.inf)
         # Staged arrivals become visible at their measured step, never earlier.
-        visible = None
-        if len(self._carryon_parts)>1:
-            generations = [s["arrival"]["generation"] for s in states]
-            if (any(type(g) != int or g%2 != 1 or not 0 < g < 2*len(self._carryon_parts)
-                    for g in generations) or not np.isin(np.diff(generations), [0,2]).all()
-                    or any(len(s["bodies"])!=len(self._carryon_parts) for s in states)):
-                raise ValueError("invalid staged motion")
-            visible = (np.asarray(generations)[index]+1)//2
+        visible = np.asarray(counts)[index]
         for part_index,part in enumerate(self._parts):
             if part.name == "mid360_mount_frame":
                 continue
@@ -452,7 +477,7 @@ class LiveScene:
             # _cast converts the rays to float32. Expand at grazing incidence.
             radius = radius + 32*np.finfo(np.float32).eps*(1.+np.sqrt(norm2)+radius)
             possible = norm2-np.maximum(0.,dot)**2 <= radius**2
-            if visible is not None and part_index in self._carryon_parts:
+            if part_index in self._carryon_parts:
                 possible &= visible > self._carryon_parts.index(part_index)
             if not possible.any():
                 continue

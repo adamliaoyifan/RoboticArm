@@ -15,6 +15,9 @@ rule are in [frame_contracts.md](frame_contracts.md).
 - [Collision policy](collision_policy.md): shared geometric contact tolerance and separate support/unknown/control rules.
 - [Connection backends](connection_backends.md): V2/V3 connection services,
   EIT* production selection, and experimental graph reuse.
+- [MuJoCo simulation](../../scripts/production/SIMULATION.md) runs one headless world.
+  A capacity trial ends on a verified planner refusal after all completed
+  placements pass replay. Historical manifests are read-only inputs.
 - [Measured C++ decisions in simulation](live_decision.md) covers opt-in
   profiles, vertical policy and adoption through PrepareJointOperationV2.
   The [observed C++ vertical simulation profile](production_orchestration.md#observed-c-vertical-simulation-profile)
@@ -65,11 +68,11 @@ injected into every agent session:
 |---|---|---|
 | `ros2-node-structure.mdc` | `src/**/*.py` | [perception_architecture.md](perception_architecture.md) |
 | `perception-data-pipeline.mdc` | `luggage_perception`, `luggage_planning` | [sensor_data_pipeline.md](sensor_data_pipeline.md) |
-| `sensor-frames-and-timing.mdc` | perception, description, gazebo | [motion_compensation.md](motion_compensation.md), [eef_sensor_frames.md](eef_sensor_frames.md) |
-| `container-geometry.mdc` | description, perception, packing, planning, bringup, gazebo | [container_geometry.md](container_geometry.md) |
-| `placement.mdc` | packing, perception cargo map, gazebo place eval | [placement.md](placement.md) |
-| `real-scenario.mdc` | packing, perception, planning, gazebo, bringup | [real_scenario.md](real_scenario.md) |
-| `production-orchestration.mdc` | planning, bringup, msgs, gazebo | [production_orchestration.md](production_orchestration.md) |
+| `sensor-frames-and-timing.mdc` | perception, description, simulation runtime and MuJoCo | [motion_compensation.md](motion_compensation.md), [eef_sensor_frames.md](eef_sensor_frames.md) |
+| `container-geometry.mdc` | description, perception, packing, planning, bringup, simulation runtime and MuJoCo | [container_geometry.md](container_geometry.md) |
+| `placement.mdc` | packing, perception cargo map, simulation runtime | [placement.md](placement.md) |
+| `real-scenario.mdc` | packing, perception, planning, simulation runtime and MuJoCo, bringup | [real_scenario.md](real_scenario.md) |
+| `production-orchestration.mdc` | planning, bringup, msgs, simulation runtime and MuJoCo | [production_orchestration.md](production_orchestration.md) |
 
 The rule files carry only the hard "must / must not" lines. Rationale, tables,
 sizing numbers, and vendor protocol details stay here. When the two disagree,
@@ -98,8 +101,6 @@ joint-operation path and remain open defects until closed with evidence.
 | Deviation | Location | Target |
 |---|---|---|
 | `SemanticSegmenter.segment()` takes no stamp, returns no frame, and exposes `instance_map` as an internal reference | [semantic_segmenter.py](../../src/luggage_perception/luggage_perception/semantic_segmenter.py) | `update(rgb, stamp, frame_id)` + `copy_output()` |
-| Mid-360 URDF has `livox_frame` / `livox_imu_frame`; sim publishes a raster `gpu_lidar` on `/livox/lidar` with no per-point times (`deskewed=false`). Real driver is `mid360.launch.py`. Preprocessor still does not attach lidar until deskew exists. | [eef_sensor_mount.urdf.xacro](../../src/luggage_description/urdf/eef_sensor_mount.urdf.xacro) | per-point deskew, then `enable_lidar_output` |
-| Wrist camera visual/collision is D555 167×42×48 mm, but Gazebo still uses the historical D435 `rgbd_camera` FOV plugin on `camera_link`. | [realsense_d435.urdf.xacro](../../src/luggage_description/urdf/realsense_d435.urdf.xacro) | D555 sim camera, or keep the deviation explicit |
 | Algorithm class imports `rospy` and implements a latest-TF fallback, both forbidden | [robot_self_point_filter.py](../../src/luggage_perception/luggage_perception/robot_self_point_filter.py) `_lookup_transform` | node resolves transforms at the data stamp and passes them in; delete `allow_latest_tf_fallback` |
 | Algorithm class builds `Marker` / `ColorRGBA` via deferred imports | [cargo_volume_mapper.py](../../src/luggage_perception/luggage_perception/cargo_volume_mapper.py) | return geometry; assemble messages in the node |
 | Humble `cargo_volume_mapper_node` integrates settled untracked cargo views; planned `AddPlacedBox` remains a `SOURCE_GEOMETRY` lock, and no production orchestrator calls `IntegrateCargoView` (`RS-2`, `RS-7`). | [cargo_volume_mapper_node.py](../../src/luggage_perception/scripts/cargo_volume_mapper_node.py) | measured/verify-gated commit; production caller |

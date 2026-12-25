@@ -1,7 +1,6 @@
 """Optional simulation capture preserves actual pinned perception inputs."""
 import gzip
 import hashlib
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -178,55 +177,21 @@ def test_actual_domain_receipts_expose_missing_windows_and_deduplicate(tmp_path,
         assert any(row.get('reason') == 'SELECTED_RAW_ACQUISITION_MISSING' for row in result['selected'])
 
 
-def test_real_runner_finally_tears_down_owned_stub_launch_when_audit_raises(tmp_path, monkeypatch):
-    # Exercise runner main/finally, replacing only ROS/OS process boundaries.
-    spec = importlib.util.spec_from_file_location('capture_simulation_runner', Path(__file__).with_name('simulation.py'))
-    runner = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(runner)
-    root = tmp_path/'workspace'
-    root.mkdir()
-    config = root/'config'
-    config.mkdir()
-    profile = config/'joint_operation.profile.yaml'
-    profile.write_text('operation_mode: joint_operation\n')
-    semantic = tmp_path/'semantic'
-    semantic.mkdir(); (semantic/'DEPLOYED.json').write_text('{}')
-    receipt = tmp_path/'build.json'
-    receipt.write_text(json.dumps(dict(passed=True, source_after={},packages=[])))
-    output = tmp_path/'run'
-    calls = []
-    node = SimpleNamespace(count_publishers=lambda topic: 0,destroy_node=lambda: calls.append('destroy_node'))
-    fake_ros = SimpleNamespace(init=lambda: None, create_node=lambda name: node,
-        spin_once=lambda *a,**k: None, shutdown=lambda: calls.append('shutdown'))
-    import rclpy
-    for name, value in vars(fake_ros).items():
-        monkeypatch.setattr(rclpy, name, value)
-    monkeypatch.setattr(runner, 'ROOT', root)
-    monkeypatch.setattr(runner, 'Path', lambda path: tmp_path/'absent.pid' if str(path)=='/tmp/elfin_humble_sim.pid' else Path(path))
-    monkeypatch.setattr(runner, 'get_package_share_directory', lambda package: str(root))
-    monkeypatch.setattr(runner, 'residuals', lambda: [])
-    ticks = iter(range(100))
-    monkeypatch.setattr(runner.time, 'monotonic', lambda: float(next(ticks)))
-    monkeypatch.setattr(runner.subprocess, 'check_output', lambda *a,**k: 'a076314\n')
-    fake_launch = SimpleNamespace(pid=12345,poll=lambda: 1,returncode=1,wait=lambda **k: 1)
-    def launch(command, **kwargs):
-        calls.append(('launch_env', kwargs['env']['ELFIN_SUCTION_INPUT_CAPTURE']))
-        return fake_launch
-    monkeypatch.setattr(runner.subprocess, 'Popen', launch)
-    def teardown(command, **kwargs):
-        calls.append(('teardown', command))
-        return SimpleNamespace(returncode=0,stdout='owned fixture stopped',stderr='')
-    monkeypatch.setattr(runner.subprocess, 'run', teardown)
-    monkeypatch.setattr(runner, 'audit_selected_inputs', lambda folder: (_ for _ in ()).throw(ValueError('audit fixture failure')))
-    monkeypatch.setattr(sys, 'argv', ['simulation.py','--evidence',str(output),'--semantic-deps',str(semantic),
-        '--build-receipt',str(receipt),'--profile-config',str(profile),'--capture-suction-inputs'])
-    assert runner.main() == 1
-    result = json.loads((output/'manifest.json').read_text())
-    assert result['suction_input_capture']['audit_error'] == 'ValueError:audit fixture failure'
-    assert ('launch_env', str(output/'suction_inputs')) in calls
-    teardown_call = next(row for row in calls if isinstance(row, tuple) and row[0]=='teardown')
-    assert teardown_call[1][teardown_call[1].index('--owned-pgid')+1] == '12345'
-    assert result['teardown_exit_code'] == 0 and 'shutdown' in calls and 'destroy_node' in calls
+def test_capture_error_still_reaps_the_owned_session(tmp_path):
+    from simulation import finish_owned_launch
+    session = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(30)'],
+                               start_new_session=True)
+    pidfile = tmp_path/'launch.pid'
+    pidfile.write_text(str(session.pid))
+    manifest = dict(missing=[])
+    with pytest.raises(ValueError, match='audit fixture failure'):
+        try:
+            raise ValueError('audit fixture failure')
+        finally:
+            finish_owned_launch(session, pidfile, tmp_path, manifest)
+    assert session.poll() is not None and not pidfile.exists()
+    assert manifest['teardown_exit_code'] == 0 and not manifest['missing']
+    assert str(session.pid) in (tmp_path/'teardown.log').read_text()
 
 
 def test_incomplete_acquisition_is_one_selection_with_retained_failure(tmp_path):

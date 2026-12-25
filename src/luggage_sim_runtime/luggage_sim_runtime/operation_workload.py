@@ -1,4 +1,4 @@
-"""Bounded autonomous workloads and descriptive stops, without capacity claims."""
+"""Autonomous arrivals and descriptive stops, without capacity claims."""
 from pathlib import Path
 
 
@@ -10,7 +10,8 @@ def require_capacity_resource_headroom(run_dir, record):
         raise RuntimeError('CAPACITY_RESOURCE_LIMIT')
 
 
-def workload_count(args):
+def workload_count(args) -> int | None:
+    """None requests arrivals until refusal or cancellation."""
     return 3 if getattr(args, 'three_box', False) else getattr(args, 'box_count', 1)
 
 

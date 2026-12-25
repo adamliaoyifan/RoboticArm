@@ -2,7 +2,7 @@
 
 Live pickup is ``sensor_preprocessor`` → ``semantic_segmenter`` →
 ``semantic_point_filter`` → ``luggage_detector``. Modules here are only
-imported by N-trial drivers and their pytest files:
+used by offline reports and their tests:
 
 - ``detection_accuracy`` — meas vs GetCurrentBox
 - ``detection_gate_sampling`` — stamp join, failure dumps, summaries
@@ -16,5 +16,6 @@ imported by N-trial drivers and their pytest files:
 - ``table_patch_icp`` — frozen D555 table vs Livox balanced-corners ICP
 - ``sim_texture`` — PF-R10 generation-6 eval-only texture waiver / spawn-flip / C1-G6
 
-Drivers: ``scripts/detection_gt_gate_run.py``, ``scripts/yolo_two_class_window.py``.
+Use ``scripts/detection_gt_gate_run.py`` and ``scripts/yolo_two_class_window.py``
+to summarize recorded trials.
 """

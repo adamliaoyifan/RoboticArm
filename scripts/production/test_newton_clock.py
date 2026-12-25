@@ -53,7 +53,7 @@ def record(folder, name, message):
     return row
 
 
-def startup(world, manifest):
+def startup(world, manifest, *, profile=None):
     runtime = world/'operation'
     folder = runtime/'startup/controller_manager'
     folder.mkdir(parents=True)
@@ -66,11 +66,13 @@ def startup(world, manifest):
     receipt = controller_probe.read_probe_receipt(folder)
     manifest['startup_admission'] = dict(receipt, elapsed_s=1.)
     write(world/'startup_admission.json', manifest['startup_admission'])
-    profile = FrozenOperation(dict(operation_run_dir=str(runtime), observe_pose_name='pickup_observe_sim',
-                                   operation_post_place_views='1', post_place_min_coverage_ratio='0.6'), {})
+    if profile is None:
+        profile = FrozenOperation(dict(operation_run_dir=str(runtime), observe_pose_name='pickup_observe_sim',
+                                       operation_post_place_views='1', post_place_min_coverage_ratio='0.6'), {})
     manifest['operation_config_sha256'] = profile.digest
     write(world/'operation_profile.json', profile.receipt())
     write(runtime/'launch.json', dict(resolved=dict(profile), scene_revision='scene', model_sha256='model',
+                                      config_digest=profile.digest, setting_sources=dict(profile.sources),
                                       map_owner=dict(backend='observer'), operation_config_sha256=profile.digest))
     write(runtime/'driver/readiness.json', dict(engine='mujoco', controllers=receipt, clock_updates=2,
           joints=list(range(6)), scene_revision='scene', model_sha256='model', map_backend='observer',
@@ -113,6 +115,27 @@ def observer(driver):
     write(folder/'summary.json', dict(stored_bytes=len(rows)*len(block), complete=True, immutable=True,
           writer_active=False, dropped_records=0, pending_records=0, writer_error=None, index_bytes=(folder/'index.jsonl').stat().st_size))
     return window.coverage(10**9, 6*10**9)
+
+
+def graph_teardown(world, manifest):
+    from luggage_newton.operation import GRAPH_PROCESSES
+
+    hello = json.loads((world/'hello.json').read_bytes())
+    hello['pid'] = 700
+    write(world/'hello.json', hello)
+    start = int(manifest['driver']['terminal_monotonic_s'] * 1e9) + 100
+    processes = [dict(name=name, pid=600+i, exit_code=0, exited_ns=start + (20 if i else -50))
+                 for i, name in enumerate(GRAPH_PROCESSES)]
+    write(world/'operation/graph_teardown.json', dict(
+        epoch=hello['epoch'], bridge=hello['bridge'], pid=555, requested_ns=start, shutdown_ns=start+10,
+        stopped_ns=start+30, exit_code=0, forced=False, processes=processes))
+    roles = ('physics', 'controller_manager', 'controller_spawner', 'camera', 'lidar', 'robot_state_publisher')
+    children = {role: dict(pid=700+i, requested_ns=start+40+i*10, stopped_ns=start+45+i*10,
+                           exit_code=0, forced=False) for i, role in enumerate(roles)}
+    children['physics'].update(requested_ns=start-20, stopped_ns=start-10)
+    children['controller_spawner'].update(requested_ns=None, stopped_ns=start-60)
+    (world/'manager.pid').write_text(str(children['controller_manager']['pid']))
+    write(world/'child_teardown.json', dict(epoch=hello['epoch'], bridge=hello['bridge'], children=children))
 
 
 def refusal(world, reason=STOPPED):
@@ -640,4 +663,4 @@ def test_watchdog_only_resets_on_published_steps(tmp_path, monkeypatch, publishe
     with pytest.raises(TimeoutError, match='PHYSICS_PROGRESS_TIMEOUT'):
         newton_clock.supervise_operation(None, tmp_path, args, {},
             SimpleNamespace(startup_s=180, driver_s=300), None, dict(launch_monotonic_s=0.),
-            lambda: None, SimpleNamespace(poll=lambda: None))
+            lambda: None, SimpleNamespace(poll=lambda: None), newton_clock.RunSignals())

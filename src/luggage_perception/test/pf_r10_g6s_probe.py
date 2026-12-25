@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """PF-R10 C2 / PF-G6S lifecycle probe.
 
-Runs alongside a `platform_free_height_gate4_eval.py` run and records, with
-wall-clock timestamps, every quantity the C2 rules make decidable:
+Records wall-clock timestamps and C2 metrics from the perception graph.
 
 - per-stage P50/P95/max and active rates on the accepted semantic path
   (raw colour -> preprocessed colour -> detection frame), plus the

@@ -36,6 +36,27 @@ def test_recovery_retries_and_diagnostic_override():
         SessionBudget.resolve(start=True, preparation_budget_s=float('nan'))
 
 
+@pytest.mark.parametrize('options', [{}, {'start': True, 'prepick_replans': 2}])
+def test_uncapped_budget_uses_independent_wall_time(options):
+    budget = SessionBudget.resolve(box_count=None, driver_timeout_s=21600., **options)
+    receipt = budget.receipt()
+    assert receipt['boxes'] is None
+    assert receipt['driver_s'] == receipt['override_s'] == 21600.
+    assert receipt['total_s'] == budget.startup_s + 21600. + budget.driver_stop_s + budget.graph_stop_s + budget.cleanup_s
+    assert receipt['clock'] == 'monotonic'
+
+
+@pytest.mark.parametrize('timeout', [None, 0., -1., float('inf'), float('nan'), True, '21600'])
+def test_uncapped_budget_requires_finite_positive_driver_timeout(timeout):
+    with pytest.raises(ValueError, match='FINITE_POSITIVE_DRIVER_TIMEOUT_REQUIRED'):
+        SessionBudget.resolve(start=True, box_count=None, driver_timeout_s=timeout)
+
+
+def test_uncapped_budget_cannot_also_be_three_box():
+    with pytest.raises(ValueError):
+        SessionBudget.resolve(start=True, three_box=True, box_count=None, driver_timeout_s=21600.)
+
+
 @pytest.mark.parametrize('reason,code', [
     ('held payload collision {}', 'HELD_PAYLOAD_COLLISION'),
     ('motion collision {}', 'MOTION_COLLISION'),

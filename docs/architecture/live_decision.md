@@ -1,10 +1,19 @@
 # Measured joint decisions in simulation
 
-The [standard simulation profile](../../src/luggage_gazebo/config/joint_operation.profile.yaml)
-leaves `operation_cpp_decision` off. The [adaptive C++ profile](../../scripts/production/config/observed_cpp_vertical.yaml) selects
-it with canonical geometry, LiDAR-only occupancy and event pickup. It disables
-packing trajectory postprocessing to preserve the exact timed knots. Hardware
-has no C++ decision selector. A refusal ends the request without switching planners.
+[Production simulation](../../scripts/production/SIMULATION.md) runs one
+headless MuJoCo world on ROS 2 domain 88, localhost only. Its
+[observed profile](../../scripts/production/config/observed_cpp_vertical.yaml)
+inherits [shared arm settings](../../src/luggage_description/config/arm_operation_shared.yaml).
+It enables `operation_cpp_decision`, canonical geometry, event pickup and
+LiDAR-only occupancy. The atlas and packing trajectory postprocessing are
+disabled. The controller receives the certified timed knots. Hardware has
+no C++ decision selector. A refusal ends the request without switching planners.
+
+This page covers **measured pickup**. The separate
+[pickup-truth trial](../../scripts/production/SIMULATION.md#operational-saturation)
+uses simulated pickup geometry. Its next Prepare refusal remains a raw driver
+failure. Only the sealed judge can establish operational saturation for that
+world, policy, observation history and bounded search.
 
 Each Prepare sees one incoming box. For a second box, take a fresh observation
 after the first release and include the committed cargo in the next scene.
@@ -24,16 +33,16 @@ Forecasts and preloaded fixture truth never enter the observed map.
 
 ## Vertical policy
 
-The measured C++ profile sets `runtime.operation_vertical_policy_file` to `builtin_adaptive` to load
-the installed `luggage_planning/config/vertical_adaptive.yaml`. An explicit
-policy path uses the same schema. All distances are in metres. Restart the
-stack after a change. The launch receipt records the
-effective configuration and its digest. The experimental selector requires
-the observer, C++ decision owner, disabled atlas and disabled postprocessing.
+The profile sets `runtime.operation_vertical_policy_file` to `builtin_adaptive`.
+This loads the installed [vertical policy](../../src/luggage_planning/config/vertical_adaptive.yaml).
+Check the resolved settings, collision margins, policy and digest in
+`operation/launch.json`. The policy resolver also understands explicit paths
+with the same schema. The production runner accepts only the observed profile.
+Use a fresh launch after a change.
 
-Fixed-gap selection is retired. Enabling C++ without a custom policy uses
-the installed adaptive policy. Supply two to eight distinct, positive gaps
-up to 50 mm. The installed version 2 profile tries 50, 15 and 10 mm.
+The policy stores distances in metres and accepts two to eight distinct
+positive release gaps up to 50 mm. The installed version 2 policy tries 50,
+15 and 10 mm. Fixed-gap selection is retired.
 For positive predicted settlement, Prepare and fresh Execute enforce
 the same 70 mm ceiling on the gap plus maximum predicted settlement.
 The independent 30 mm settlement bound still applies. Neither limit
@@ -58,11 +67,132 @@ predicted coverage to close the deficit. This consumes a carry attempt. Check
 each proposed motion against the current scene with the existing IK, connection
 and certification ports. After one measured carry view, configured views can
 compete again. Keep the three-view cap. Only measured coverage can pass.
-The offline audit `scripts/production/verify_vertical.py` checks both boxes,
-their individual receipts, map progression and prior cargo identity.
-`replay_vertical.py` measures only kernel and native verification.
 
-## Review units and verification
+## Continuous support in the observed profile
+
+Prepare and Execute use `continuous_plane_contact_v2` with observer elevation
+statistics. Both endpoints receive the frozen support policy, thresholds
+and `min_support_ratio`. Inspect `operation_profile.json` and the launch
+receipt. The minimum support ratio and post-place coverage ratio each
+default to 0.60. The runner accepts independent overrides in [0.60, 1.00]
+through `--min-support-ratio` and `--post-place-min-coverage-ratio`.
+
+Prepare pins the support settings, minimum ratio and measured bearing in
+the sealed candidate identity, together with the elevation evidence digest.
+Refresh reads a complete lease before reusing a support decision and
+re-evaluates the target when rebinding a lease. Execute checks the
+settings and re-admits against each captured lease even with a reusable
+collision scene. An unchanged lease cannot acquire a different elevation
+digest. Missing statistics or a mixed policy refuse admission. The
+collision content hash continues to identify native geometry alone.
+
+The default limits are 30 mm maximum predicted drop, 1 mm upper contact
+allowance, 10 mm total coplanarity span, 3 mm RMS including temporal
+variance and one degree tilt. They classify measured support. Higher native
+occupancy still vetoes the pose.
+
+## LiDAR observations
+
+The observed profile uses `operation_lidar_ray_policy: bounded_surface` with
+measured endpoints and LiDAR only. Local surface attenuation and discretized
+endpoints conflict with this policy. The owner and readers hash the same
+frozen configuration. Checkpoint and restore omit ray history and are
+unavailable with this policy.
+
+Under `bounded_surface`, a cargo return that lands in the same cell column
+below the recorded voxel's bottom face proves a same-column traversal. It
+does not count as grazing, so a stale high surface without current
+same-plane returns clears like any other traversed cell. Grazing protection
+still applies when the endpoint lands in a neighbouring column just below
+the voxel floor, when it stays inside the voxel band, or when current
+same-plane returns support the recorded height. No other ray policy is
+affected, and timeouts and neighbour-only clearing remain unavailable.
+
+## Engineering run capture
+
+Use a fresh case directory per world. For the engineering run below, limit
+the case to 32 GiB and the campaign to 64 GiB. Keep build outputs and external
+logs outside the campaign. A new sibling writer invalidates resource
+accounting. Preserve failed evidence and measure capture cost separately
+before making any performance claim.
+
+| Boundary | T1 | Trigger | T2 window and format | Inspection |
+|---|---|---|---|---|
+| LiDAR and pickup | sensor receipt, revision, observation | missed join or rejected contact | retained request and sensor ring, compressed inputs | inspect survey and pickup records |
+| Prepare | request, scene digest and graph transitions | refusal, timeout, stale source | one complete request through terminal response, JSON and CDR | inspect core input, result and certification messages |
+| Execute and commit | plan, barriers, release and map identity | controller or verification refusal | one cycle with physics recording and driver log | compare recorded events and resulting map |
+
+A missing join, incomplete replay or failed cleanup blocks acceptance.
+
+## Run one measured review
+
+Complete the [build and fixture checks](../../scripts/production/SIMULATION.md#build-and-select-the-installed-fixture)
+from the workspace root first. Continue in the same Bash session with `P`,
+`OUT`, `BUILD`, `ASSETS`, `PROFILE` and `LUGGAGE_SEMANTIC_PYDEPS` from
+that guide. Use a new `OUT` for this review. Keep the verified receipt and
+installed assets together.
+
+```bash
+set -eo pipefail
+export ROS_DOMAIN_ID=88 ROS_LOCALHOST_ONLY=1
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+run=("$P/run.sh" /usr/bin/python3)
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "${run[@]}" -m pytest -q -p no:cacheprovider \
+  src/luggage_decision_core/test/test_live_decision.py
+common=(--domain 88 --build-receipt "$BUILD" --newton-assets "$ASSETS"
+        --profile-config "$PROFILE")
+mkdir -p "$OUT/cases"
+```
+
+Before each launch follow the [lifecycle rules](../../.cursor/rules/sim-lifecycle.mdc).
+Wait for a free slot, no residual processes or pidfile and zero clock
+publishers. The [one-shot rehearsal](../../scripts/production/SIMULATION.md#readiness-without-motion)
+supplies the arm, cycle and both sensors. It cannot authorize motion.
+
+```bash
+"${run[@]}" "$P/rehearsal.py" "${common[@]}" --evidence "$OUT/ready" \
+  --newton-clock-steps 40000 --wall-time-s 600 --cleanup-time-s 90
+jq -e '.outcome == "STARTUP_READY" and .scored_units == 0' "$OUT/ready/summary.json"
+```
+
+Require the sealed `ready` pass and matching `READY_ONLY` driver in
+`ready/attempt01/`. Check [owned teardown](../../scripts/production/SIMULATION.md#one-owner-and-one-clock)
+and a free slot again. Only when authorized to run one measured box,
+use the following command. It requests a single sweep and scopes the optional
+detector support capture to this world.
+
+```bash
+case_dir="$OUT/cases/carryon"
+ELFIN_SUPPORT_CAPTURE="$case_dir/support_inputs" \
+  "${run[@]}" "$P/simulation.py" "${common[@]}" --evidence "$case_dir" \
+  --newton-arm --newton-cycle --newton-sensors both --newton-clock-steps 60000 \
+  --start --box-count 1 --entry-survey-config "$P/config/entry_survey_single_sweep.json" \
+  --case-disk-limit-gib 32 --campaign-disk-limit-gib 64 --campaign-root "$OUT/cases"
+```
+
+After teardown inspect `manifest.json`, `operation/launch.json`,
+`operation/prepare/cpp/<request ID SHA-256>/`, `operation/driver/manifest.json`
+and `teardown.log`. Retain the original process exit, `evidence.json` seal
+and `acceptance.json`. For a successful run require exit 0 and both offline
+checks below. Give both readers the world root. Write new results outside
+the sealed world.
+
+```bash
+review=$(mktemp -d "$OUT/review.XXXXXXXX")
+jq -e '.engine == "mujoco" and .mode == "environment_execution" and .verdict == "PASS"' \
+  "$case_dir/acceptance.json"
+"${run[@]}" "$P/accept_simulation.py" "$case_dir" --output "$review/recheck.json"
+cmp "$case_dir/acceptance.json" "$review/recheck.json"
+"${run[@]}" "$P/verify_live_decision.py" "$case_dir" > "$review/decision.json"
+```
+
+This functional review covers a single measured box. It cannot qualify
+a workload, a capacity limit or hardware.
+
+## Historical review units and verification
+
+The original integration used the following review matrix. Keep these
+targets with their recorded revisions and layouts.
 
 | PR | Deliverable | Verification and refusal controls |
 |---|---|---|
@@ -74,98 +204,21 @@ their individual receipts, map progression and prior cargo identity.
 | 06 | Planning after PR 02 | Replay A and B to 10 certificates each, G404 under 5 s preferred and 10 s hard. Compare A08 duration and independent controller samples without changing margins. |
 | 07 | Integrated verification | Repeat current-site simulation with the selected revisions. Separate historical replay and measured results. |
 
-## Engineering run capture
+For archived two-box runs with `driver/manifest.json` and `runtime/launch.json`,
+`scripts/production/verify_vertical.py` checks both receipts, map progression
+and prior cargo identity. `replay_vertical.py` measures only kernel and
+native verification. Preserve original support settings, including any
+`ELFIN_SUPPORT_POLICY` and `ELFIN_SUPPORT_THRESHOLDS` inputs. The archived
+`native_horizontal_contact_v1` policy at 0.6 retains the legacy candidate ID.
 
-Run one headless stack. Use a fresh case directory and inspection of
-manifest.json, prepare records, launch log and driver result before teardown.
-The initial run is functional and unscored. Bound one case at 32 GiB and
-the campaign at 64 GiB. Preserve failed evidence. Measure capture cost
-separately before any performance claim.
+For the [archived G surveys](../../scripts/production/uld_scan_audit.md),
+the whole-operation result was `not_evaluated`. The survey audit scored
+the frozen return map against the fixture after execution. It compared the
+highest measured occupied cell with the reference top within one 20 mm
+layer on 1,612 interior columns and measured the known fraction of 570,825
+active cells. Keep each launch and its original audit separate.
 
-| Boundary | T1 | Trigger | T2 window and format | Inspection |
-|---|---|---|---|---|
-| LiDAR and pickup | sensor receipt, revision, observation | missed join or rejected contact | retained request and sensor ring, compressed inputs | inspect survey and pickup records |
-| Prepare | request, scene digest and graph transitions | refusal, timeout, stale source | one complete request through terminal response, JSON and CDR | inspect core input, result and certification messages |
-| Execute and commit | plan, barriers, release and map identity | controller or verification refusal | one cycle with physics recording and driver log | compare recorded events and resulting map |
-
-A missing join, incomplete replay or failed cleanup blocks acceptance.
-
-## Run the review units
-
-Use a fresh evidence directory, outside the build prefix. Source the workspace
-first. The semantic dependency directory must match the local inventory.
-Keep logs and build outputs outside the simulation campaign directory. A
-sibling writer during capture invalidates the resource accounting.
-
-```bash
-set -eo pipefail
-source scripts/setup/env.sh
-export ROS_DOMAIN_ID=183 ROS_LOCALHOST_ONLY=1
-export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
-out="$PWD/docs/status/evidence/live_decision/$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$out/cases"
-bash scripts/production/build.sh --evidence "$out/build"
-run=(scripts/production/run.sh /usr/bin/python3)
-"${run[@]}" scripts/production/check_install.py --output "$out/install.json"
-PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "${run[@]}" -m pytest -q -p no:cacheprovider \
-  src/luggage_decision_core/test/test_live_decision.py
-common=(--build-receipt "$out/build/manifest.json" --domain "$ROS_DOMAIN_ID"
-  --semantic-deps "$HOME/.cache/elfin-semantic/20261112-operation-g1"
-  --profile-config "$PWD/scripts/production/config/observed_cpp_vertical.yaml"
-  --occupancy-backend observer --observation-sources lidar)
-```
-
-Before **each** launch apply the exclusive stack and clean-room checks in
-[the simulation lifecycle](../../.cursor/rules/sim-lifecycle.mdc). Stop
-the previous owned launch and inspect the teardown result. The production
-runner uses the owned process group. An existing foreign stack must finish
-before taking the slot. Run startup first.
-
-```bash
-"${run[@]}" scripts/production/rehearsal.py --evidence "$out/ready" \
-  --wall-time-s 350 --cleanup-time-s 90 "${common[@]}"
-```
-
-After startup passes and the slot is clean, run one box. A successful
-control requires both the simulation result and the audit.
-
-```bash
-case_dir="$out/cases/carryon"
-export ELFIN_SUPPORT_CAPTURE="$case_dir/support_inputs"
-survey=(--start --map-initialization observed-only
-  --entry-survey-config scripts/production/config/entry_survey_single_sweep.json
-  --case-disk-limit-gib 32 --campaign-disk-limit-gib 64)
-"${run[@]}" scripts/production/simulation.py --evidence "$case_dir" \
-  --box-count 1 --capture-physics --capture-suction-inputs "${survey[@]}" "${common[@]}"
-"${run[@]}" scripts/production/verify_live_decision.py "$case_dir"
-```
-
-For the G survey repeat separately with a fresh case name per launch. Use
-`--entry-survey-only --stack14-case G` in place of the box and capture flags.
-Run `scripts/production/uld_scan_audit.py --run "$case_dir" --output "$out/scan"`
-with the same production runner. The whole-operation audit reports
-`not_evaluated` for survey-only runs. Score only the frozen return map,
-using the fixture after execution. Report the highest measured occupied
-cell within one 20 mm layer of the reference top on the 1,612 interior
-columns, and the fraction of 570,825 active cells which are known.
-
-The experimental profile selects `operation_lidar_ray_policy: bounded_surface`
-with measured endpoints and LiDAR only. Local surface attenuation and
-discretized endpoints conflict with this policy. The owner and readers hash
-the same frozen configuration. Checkpoint and restore are unavailable with
-this policy because they omit its ray history. Ordinary launches continue
-to use the recorded policy.
-
-Under `bounded_surface`, a cargo return that lands in the same cell column
-below the recorded voxel's bottom face proves a same-column traversal: it
-does not count as grazing, so a stale high surface without current
-same-plane returns clears like any other traversed cell. Grazing protection
-still applies when the endpoint lands in a neighbouring column just below
-the voxel floor, when it stays inside the voxel band, or when current
-same-plane returns support the recorded height. No other ray policy is
-affected, and timeouts and neighbour-only clearing remain unavailable.
-
-## Empty-container validation on 2026-12-15
+## Historical empty-container validation on 2026-12-15
 
 The [mixed-load report](../../plans/2026-12-15-occ-closure.md) covers the
 adaptive C++ profile at `39397e56`. The five scored Gazebo sequences completed
@@ -179,7 +232,7 @@ replays with the release-edge search from `9cf7ff01`. The live run used a
 different, stacked placement. The historical map change between revisions
 5283 and 5957 still needs a separate release check at the original pose.
 
-## Local review ledger for 2026-12-14
+## Historical local review ledger for 2026-12-14
 
 These entries record the initial integration at the listed revisions. See
 the [adaptive vertical results](../../plans/2026-12-14-adaptive-vertical-results.md)
@@ -211,26 +264,4 @@ The five G01–G05 return maps gave median correct top 86.85% and known
 volume 70.69%. The historical single-sweep medians were 85.73% and
 72.02%. One separate two-view run G21 gave 86.17% and 64.29%. The
 single-box top ratio measures only the released payload and cannot qualify
-the ten-box scene. Retain the opt-in profile while coverage is unresolved.
-
-### Opt-in continuous support
-
-The measured C++ simulation path reads `ELFIN_SUPPORT_POLICY` at startup
-(default `native_horizontal_contact_v1`). Both endpoints must select
-`continuous_plane_contact_v2` and enable observer elevation statistics.
-Prepare pins the support settings, minimum ratio and measured bearing in
-the sealed candidate identity, together with the elevation evidence digest.
-Refresh reads a complete lease before reusing a support decision and
-re-evaluates the target when rebinding a lease. Execute checks the
-settings and re-admits against each captured lease even with a reusable
-collision scene. An unchanged lease cannot acquire a different elevation
-digest. Missing statistics or a mixed policy refuse admission. The
-collision content hash continues to identify native geometry alone.
-
-Both processes may supply the same JSON object in `ELFIN_SUPPORT_THRESHOLDS`.
-Unspecified limits default to 30 mm maximum predicted drop, 1 mm upper
-contact allowance, 10 mm total coplanarity span, 3 mm RMS including
-temporal variance, and one degree tilt. These experimental limits only
-classify measured support. Higher native occupancy still vetoes the pose.
-The ROS `min_support_ratio` must match on both processes. The default
-native policy at 0.6 retains the legacy candidate ID.
+the ten-box scene. At that revision the profile remained opt-in pending coverage review.

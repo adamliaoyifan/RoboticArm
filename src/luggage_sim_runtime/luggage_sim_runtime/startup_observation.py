@@ -20,6 +20,7 @@ from luggage_description.scene_tf_config_utils import (load_scene_tf_config, wor
     container_opening_aperture_corners_in_container, container_opening_axes_in_container)
 from luggage_mapping.observer import ObserverConfiguration
 from luggage_planning.motion.settle_criterion import SettleTracker
+from luggage_sim_runtime import DEFAULT_MAP_INITIALIZATION
 from luggage_sim_runtime.startup_joint_target import StartupViewJointModel, named_positions
 from luggage_sim_runtime.startup_view_intent import select_startup_intent
 
@@ -64,11 +65,12 @@ def stationary_startup_joints(host, joint_names, target, tolerance, detail, *, c
 
 def initial_view_names(args, extra_views):
     explicit = getattr(args, 'views', None)
+    policy = getattr(args, 'map_initialization', DEFAULT_MAP_INITIALIZATION)
     if explicit is not None:
         names = tuple(name.strip() for name in explicit.split(',') if name.strip())
     elif extra_views:
         names = tuple(extra_views)
-    elif getattr(args, 'map_initialization', 'declared-empty') in ('observed-only', 'verified-empty'):
+    elif policy in ('observed-only', 'verified-empty'):
         names = (APERTURE_VIEW,)
     else:
         names = ()
@@ -76,7 +78,7 @@ def initial_view_names(args, extra_views):
         raise ValueError('RESERVED_INITIAL_OBSERVATION_NAME')
     if len(names) > 3 or len(set(names)) != len(names):
         raise ValueError('INITIAL_OBSERVATION_REQUIRES_AT_MOST_THREE_DISTINCT_VIEWS')
-    if getattr(args, 'map_initialization', 'declared-empty') in ('observed-only', 'verified-empty') and not names:
+    if policy in ('observed-only', 'verified-empty') and not names:
         raise ValueError('OBSERVED_ONLY_REQUIRES_ULD_VIEW')
     return names
 
@@ -182,7 +184,7 @@ def aperture_joint_values(host, joint_names, *, initialization=None, scene=None,
     budget_s = 10. if deadline is None else min(10., max(0., deadline-refinement_began))
     try:
         selector = select_startup_intent
-        extra = dict(policy=getattr(host.args, 'map_initialization', 'declared-empty'))
+        extra = dict(policy=getattr(host.args, 'map_initialization', DEFAULT_MAP_INITIALIZATION))
         from luggage_sim_runtime.entry_survey import EntryViewContext
         if isinstance(initialization, EntryViewContext):
             from luggage_sim_runtime.entry_view_intent import select_entry_intent

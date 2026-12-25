@@ -2,6 +2,7 @@
 VERSION = 1
 CARGO_ENGINES = ('mujoco', 'isaaclab')
 STEP_ENGINES = ('newton', *CARGO_ENGINES)
+SATURATION_REASON = 'RuntimeError:PREPARE:CPP_DECISION_REFUSED:NO_CERTIFIED_PLAN_IN_BOUNDED_CANDIDATES'
 
 STAGES = ('infrastructure', 'perception', 'planning', 'execution', 'physics',
           'recording', 'audit', 'teardown')
@@ -13,6 +14,7 @@ REQUIRED = {
     'production': STAGES,
     'newton_pickup_truth': STAGES,
     'environment_pickup_truth': COMMON + ('perception', 'planning', 'execution'),
+    'mujoco_saturation': STAGES,
     'environment_execution': COMMON + ('perception', 'planning', 'execution'),
     'gazebo_execution': COMMON + ('perception', 'planning', 'execution'),
     'gazebo_declared_size': COMMON + ('perception', 'planning', 'execution'),
@@ -22,6 +24,8 @@ REQUIRED = {
 
 
 def mode_of(manifest):
+    if manifest.get('until_saturation') is True:
+        return 'mujoco_saturation'
     if manifest.get('engine') in STEP_ENGINES:
         sensors = manifest.get('sensors')
         if sensors != 'both':

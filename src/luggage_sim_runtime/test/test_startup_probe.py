@@ -1,40 +1,14 @@
-"""Behavioural regressions for the sim_world startup chain.
-
-These exercise the failure modes that actually occurred, replayed against the
-captured launch logs. PF-R7 generation 9 shipped only source-text assertions
-over the launch file ("contains four OnProcessExit edges, contains no
-_on_exit_zero"); that suite passed three consecutive times and the live run
-still stopped at the same stage, because grepping the spelling of a fix cannot
-catch a blocked-call race or a marker emitted by teardown.
-"""
-import json
-import sys
-from pathlib import Path
-
+"""Offline stage sequencing, service polling and archived scene binding."""
 import pytest
 
-REPO = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO / "src" / "luggage_sim_runtime"))
-
-from luggage_sim_runtime.startup_probe import (  # noqa: E402
+from luggage_sim_runtime.startup_probe import (
     DEFAULT_STAGE_DEADLINE,
     STAGE_TIMEOUT_REASON,
     STAGES,
-    marker_order_ok,
-    plugin_received_urdf,
-    robot_spawn_started,
+    cell_binding,
     run_stages,
-    spawn_marker_count,
     wait_for_service,
 )
-
-EVIDENCE = (REPO / "docs" / "status" / "evidence" / "platform_free_height")
-G9_READY = (
-    EVIDENCE / "2026-09-15_pfr7_g9"
-    / "rev_3b0189e2eaf75cc9e4d32498195998c977fcb224"
-    / "live" / "startup" / "attempt_1" / "ready.json"
-)
-BASELINE = EVIDENCE / "2026-09-16_startup_rehearsal" / "baseline_master_e686808"
 
 
 class FakeClock:
@@ -66,13 +40,12 @@ def _checks(**overrides):
     return checks
 
 
-# --- stage sequencing -------------------------------------------------------
-
 def test_all_stages_ok_reports_ok():
     result = run_stages(_checks(), _deadlines(), poll_sec=0)
     assert result.ok
     assert result.reason == "ok"
-    assert [s.stage for s in result.stages] == list(STAGES)
+    assert [s.stage for s in result.stages] == [
+        "robot_description", "controller_manager", "controllers_active", "joint_states"]
 
 
 @pytest.mark.parametrize("stage", STAGES)
@@ -86,39 +59,26 @@ def test_each_stage_timeout_maps_to_its_own_reason(stage, monkeypatch):
     assert result.stages[-1].stage == stage
 
 
-def test_late_but_successful_stage_does_not_shorten_the_next_deadline(
-        monkeypatch):
-    """The G9 defect: two probes, two clocks, a deadline that started early.
-
-    robot_description succeeds only at t=25s. robot_spawn must still get its
-    full 20s budget measured from *that* moment, not from launch.
-    """
+def test_late_but_successful_stage_does_not_shorten_the_next_deadline(monkeypatch):
     clock = FakeClock()
     monkeypatch.setattr("time.sleep", clock.sleep)
-
-    def slow_rsp():
-        return clock() >= 25.0
-
-    def spawn_after_rsp_plus_10():
-        return clock() >= 35.0
-
     result = run_stages(
-        _checks(robot_description=slow_rsp, robot_spawn=spawn_after_rsp_plus_10),
-        _deadlines(robot_description=30.0, robot_spawn=20.0),
+        _checks(robot_description=lambda: clock() >= 25., controller_manager=lambda: clock() >= 35.),
+        _deadlines(robot_description=30., controller_manager=20.),
         clock=clock, poll_sec=0.2, global_deadline_sec=1e6)
     assert result.ok, result.reason
-    spawn = [s for s in result.stages if s.stage == "robot_spawn"][0]
-    assert spawn.duration_sec == pytest.approx(10.0, abs=0.5)
+    assert result.as_dict()["stage_durations_sec"]["controller_manager"] == pytest.approx(10., abs=.5)
 
 
 def test_stage_deadline_is_not_consumed_by_a_slow_predecessor(monkeypatch):
-    """A stage that needs longer than the *global* budget still fails as itself."""
     clock = FakeClock()
     monkeypatch.setattr("time.sleep", clock.sleep)
     result = run_stages(
-        _checks(plugin_urdf=_always(False)), _deadlines(),
+        _checks(robot_description=lambda: clock() >= 25., controller_manager=_always(False)),
+        _deadlines(robot_description=30., controller_manager=20.),
         clock=clock, poll_sec=0.2, global_deadline_sec=1e6)
-    assert result.reason == "plugin_urdf_not_received"
+    assert result.reason == "controller_manager_service_absent"
+    assert result.elapsed_sec == pytest.approx(45., abs=.5)
 
 
 def test_abort_wins_over_a_pending_stage(monkeypatch):
@@ -140,81 +100,6 @@ def test_global_timeout_is_reported_distinctly(monkeypatch):
     assert result.reason == "startup_global_timeout"
 
 
-# --- launch-log markers -----------------------------------------------------
-
-def test_scene_creates_alone_are_not_a_robot_spawn():
-    """Exactly the G8/G9 state: three scene creates, no S20."""
-    log = "\n".join("[INFO] [create-%d]: process started with pid [1]" % n
-                    for n in (18, 19, 20))
-    assert not robot_spawn_started(log)
-
-
-def test_fourth_create_counts_as_the_robot_spawn():
-    log = "\n".join("[INFO] [create-%d]: process started with pid [1]" % n
-                    for n in (18, 19, 20, 22))
-    assert robot_spawn_started(log)
-
-
-def test_explicit_marker_is_enough_without_counting_creates():
-    assert robot_spawn_started("[INFO] [launch]: spawn_robot: create S20")
-
-
-def test_plugin_receipt_without_a_preceding_spawn_marker_is_rejected():
-    """A marker emitted during teardown must not read as startup success."""
-    log = "Received URDF from param server\nspawn_robot: create S20\n"
-    assert not marker_order_ok(log)
-
-
-def test_marker_order_accepted_when_spawn_precedes_receipt():
-    log = "spawn_robot: create S20\nReceived URDF from param server\n"
-    assert marker_order_ok(log)
-
-
-def test_spawn_marker_is_emitted_exactly_once_per_launch():
-    log = "spawn_robot: create S20\nReceived URDF from param server\n"
-    assert spawn_marker_count(log) == 1
-
-
-# --- replay of the captured failures ---------------------------------------
-
-@pytest.mark.skipif(not G9_READY.exists(), reason="G9 evidence not present")
-def test_g9_captured_log_replays_as_robot_spawn_missing():
-    log = json.loads(G9_READY.read_text())["launch_log_text"]
-    assert not robot_spawn_started(log)
-    assert not plugin_received_urdf(log)
-    assert spawn_marker_count(log) == 0
-
-
-@pytest.mark.skipif(not BASELINE.exists(), reason="baseline evidence absent")
-def test_baseline_failure_replays_as_plugin_urdf_not_received():
-    """The stock-master failure: S20 spawned, plugin connected, then silence.
-
-    Neither the success line nor the plugin's own retry line is present, which
-    matches the plugin waiting indefinitely for its parameter future.
-    """
-    summary = json.loads((BASELINE / "rehearsal_summary.json").read_text())
-    failures = [r for r in summary["iteration_records"] if not r["ok"]]
-    assert failures, "baseline recorded no failure to replay"
-    for record in failures:
-        log = (BASELINE / ("iter_%02d" % record["iteration"])
-               / "launch.log").read_text(errors="replace")
-        assert robot_spawn_started(log), "S20 create did start"
-        assert not plugin_received_urdf(log)
-        assert "connected to service!!" in log
-        assert "waiting for model URDF" not in log
-        assert record["reason"] == "plugin_urdf_not_received"
-
-
-@pytest.mark.skipif(not BASELINE.exists(), reason="baseline evidence absent")
-def test_baseline_robot_description_was_never_the_late_stage():
-    """Refutes the G7/G8/G9 premise that RSP needed more time."""
-    summary = json.loads((BASELINE / "rehearsal_summary.json").read_text())
-    rsp = summary["stage_durations_sec"]["robot_description"]
-    assert rsp["max_sec"] < 5.0, rsp
-
-
-# --- watchdog ---------------------------------------------------------------
-
 def test_watchdog_returns_true_once_the_service_appears():
     clock = FakeClock()
     seen = {"n": 0}
@@ -228,7 +113,7 @@ def test_watchdog_returns_true_once_the_service_appears():
     assert ok
 
 
-def test_watchdog_times_out_when_the_plugin_never_builds_the_manager():
+def test_watchdog_times_out_when_the_service_stays_unavailable():
     clock = FakeClock()
     ok = wait_for_service(lambda: False, timeout_sec=5.0, poll_sec=0.25,
                           clock=clock, sleep=clock.sleep)
@@ -248,3 +133,25 @@ def test_watchdog_does_not_poll_past_its_deadline():
                      sleep=clock.sleep)
     # 4 polls inside the window plus the one final re-check after it.
     assert calls["n"] <= 6
+
+
+@pytest.mark.parametrize('stale', [None, 'identity', 'capture'])
+def test_offline_scene_binding_checks_archived_revisions(tmp_path, stale):
+    import yaml
+    from luggage_description.runtime_identity import scene_revision_from_path
+
+    description = tmp_path/'luggage_description/share/luggage_description/config'
+    planning = tmp_path/'luggage_planning/share/luggage_planning/config'
+    description.mkdir(parents=True)
+    planning.mkdir(parents=True)
+    scene = description/'scene_tf_deploy.yaml'
+    scene.write_text('scene: archived\n')
+    revision = scene_revision_from_path(scene)
+    poses = description/'robot_poses.sim_deploy.yaml'
+    poses.write_text(yaml.safe_dump(dict(
+        identity=dict(scene_revision='old' if stale == 'identity' else revision),
+        poses=dict(pickup_observe_sim=dict(scene_revision_at_capture='old' if stale == 'capture' else revision)))))
+    (planning/'atlas_runtime_deploy_sim.yaml').touch()
+    binding = cell_binding(tmp_path)
+    assert binding['scene_file_revision'] == revision
+    assert binding['bound'] is (stale is None)

@@ -30,6 +30,7 @@ from luggage_packing.placement_solver import (
     CODE_BIN_FULL,
     CODE_OBSERVATION_REQUIRED,
     CODE_PLACE_CANDIDATE_EXHAUSTED,
+    REASON_CORRIDOR_BLOCKED,
     solve_placement,
 )
 
@@ -42,10 +43,7 @@ SMALLEST = [0.35, 0.25, 0.20]
 CARRYON_AABB = (-0.70, -0.90, 0.0, -0.30, -0.60, 0.28)
 # Deep-region blocker: spans the deep third.
 DEEP_BLOCKER_AABB = (0.20, -0.985, 0.0, 0.745, 0.60, 0.30)
-# Corridor wall: full hull Y span at the carry z band, mid-lane. Shallow
-# candidates in front of it keep a free corridor; everything behind is
-# walled off.
-CORRIDOR_WALL_AABB = (-0.05, -0.985, 0.0, 0.00, 0.60, 0.30)
+CORRIDOR_WALL_AABB = (-0.025, -0.985, 0.0, 0.025, 0.55, 0.30)
 
 
 def deep_state_surface(state):
@@ -99,17 +97,20 @@ class TestDeepMatrix(object):
                 assert selected["verdict"] == "legal", label + " deep_occupied"
 
                 result = solve(
-                    deep_state_surface("free"), yaw, scene,
+                    chamfered_surface(resolution=0.01), yaw, scene,
                     extra=[CORRIDOR_WALL_AABB])
                 assert result["success"] is True, label + " cannot_retreat"
+                assert any(
+                    c["capacity_feasible"] and c["depth_m"] > 0.9
+                    and c["reason"] == REASON_CORRIDOR_BLOCKED
+                    for c in result["candidates"]
+                ), label + " cannot_retreat: no deep slot lost to the corridor"
                 selected = result["selected"]
-                # everything behind the wall (x > -0.05) is unreachable; the
-                # winner must sit in front of it
                 front_x = (
                     selected["center_container"][0]
                     + 0.5 * selected["footprint"][0])
-                assert front_x <= -0.045, (
-                    label + " cannot_retreat: winner sits behind the wall")
+                assert front_x <= CORRIDOR_WALL_AABB[0] - 0.05, (
+                    label + " cannot_retreat: winner violates the wall gap")
                 assert selected["verdict"] == "legal", label + " cannot_retreat"
 
                 result = solve(deep_state_surface("unknown"), yaw, scene)

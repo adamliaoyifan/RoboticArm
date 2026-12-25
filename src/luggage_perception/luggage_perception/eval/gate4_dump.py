@@ -591,7 +591,7 @@ def write_index(dump_root, records, extra=None):
         "`mask_cargo.ply`, and `pca_replay/pca_replay.json` (RANSAC/PCA on",
         "world clouds). `meta.json` has `deproject` counts, `mask_hist`,",
         "detector `stream_stats` (`timing_ms.pipeline`), and GT.",
-        "`gz_pose.json` is the live Gazebo pose.",
+        "`gz_pose.json` contains the recorded simulation pose.",
         "",
         "| trial | folder | result | box | pca_reason | n_cargo | t_valid_s | t_full3d_s |",
         "|---|---|---|---|---|---|---|---|",

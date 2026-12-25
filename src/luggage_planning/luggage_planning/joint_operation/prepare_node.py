@@ -59,7 +59,7 @@ from luggage_planning.motion.planning_scene_client import BOX_OBJECT_ID
 from luggage_planning.motion.trajectory_timing import cartesian_joint_limits
 from luggage_planning.joint_operation.preparation_profile import (
     CPP_PREPARE_LIMIT_S, DEFAULT_MAX_PREPARATION_BUDGET_S, PreparationBudget, StageTimings,
-    PREPARATION_TERMINAL_EVIDENCE_BYTES,
+    DEFAULT_ACCELERATION_SCALE, DEFAULT_VELOCITY_SCALE, PREPARATION_TERMINAL_EVIDENCE_BYTES,
 )
 from luggage_planning.place.waypoint_generator import PLACE_RELEASE_GAP_M, DEFAULT_PLACE_CLEARANCE_Z
 
@@ -172,7 +172,8 @@ class JointOperationPrepareNode(Node):
             hull=descriptor_from_scene_config(scene_config),
             max_points=param('aperture_max_points_per_heading',6),
             max_seeds=param('aperture_max_ik_seeds',3),connection_repair=connection_repair)
-        velocity,acceleration = float(param('velocity_scale',.2)),float(param('acceleration_scale',.1))
+        velocity = float(param('velocity_scale', DEFAULT_VELOCITY_SCALE))
+        acceleration = float(param('acceleration_scale', DEFAULT_ACCELERATION_SCALE))
         self._postprocess_record = recorder('postprocess')
         vmax,amax = cartesian_joint_limits(velocity, acceleration,
             use_sim_time=self.get_parameter('use_sim_time').value)

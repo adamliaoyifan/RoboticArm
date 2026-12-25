@@ -70,7 +70,7 @@ Every failure bundle under `docs/status/evidence/<topic>/<run>/` must include:
 - a bounded ROS/IPC capture when independent messages must be time-aligned.
 
 Write truth/reference data separately from online inputs so a replay cannot
-accidentally feed Gazebo or evaluation truth into production logic. Flush and
+accidentally feed simulator or evaluation truth into production logic. Flush and
 verify the manifest before teardown, overwrite, or rerun.
 
 ## Perception boundary payloads

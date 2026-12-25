@@ -32,24 +32,3 @@ def test_actual_contract_cli(tmp_path, selection, override, mode, start, passed,
     assert receipt['selected_sources'] == (override or selection)
     assert receipt['map_consumer_enabled'] is start
     assert receipt['reasons'] == ([] if passed else ['LIDAR_EVIDENCE_REQUIRES_OBSERVED_OR_VERIFIED_MAP'])
-
-
-@pytest.mark.parametrize('mode,expected', [
-    ('declared-empty', 'CAPTURE_CONTRACT_REFUSED'),
-    ('observed-only', 'DEPENDENCY_PREFIX_MISSING'),
-])
-def test_simulation_cli_checks_capture_before_dependencies_or_nodes(tmp_path, mode, expected):
-    profile = tmp_path/'profile.yaml'
-    profile.write_text('runtime:\n  operation_o_sources: rgbd_lidar\n')
-    output = tmp_path/'run'
-    result = subprocess.run([sys.executable, str(TOOLS/'simulation.py'), '--start',
-        '--profile-config', str(profile), '--map-initialization', mode,
-        '--evidence', str(output), '--semantic-deps', str(tmp_path/'absent-deps'),
-        '--build-receipt', str(tmp_path/'absent-build')], capture_output=True, text=True)
-    assert result.returncode == 2, result.stdout+result.stderr
-    receipt = json.loads((output/'manifest.json').read_text())
-    assert receipt['outcome'] == expected
-    assert receipt['nodes_started'] == 0 and receipt['stages'] == []
-    assert not (output/'runtime').exists()
-    assert (output/'input_profile.yaml').read_bytes() == profile.read_bytes()
-    assert receipt['capture_contract']['verdict'] == ('FAIL' if mode == 'declared-empty' else 'PASS')

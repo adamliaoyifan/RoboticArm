@@ -9,19 +9,26 @@ import argparse
 import os
 import signal
 import hashlib
+from itertools import count
 import json
 import copy
 import math
 from pathlib import Path
+import sys
 import threading
 import time
-from luggage_sim_runtime.operation_workload import workload_count, failure_classification
+from luggage_sim_runtime import DEFAULT_MAP_INITIALIZATION, SIM_ENGINE
+from luggage_sim_runtime.driver_command import require_saturation_hold
+from luggage_sim_runtime.operation_workload import (
+    failure_classification, require_capacity_resource_headroom, workload_count)
 from luggage_sim_runtime.operation_initialization import (
     ObservedStartup, begin_initialization, finish_initialization)
 from luggage_sim_runtime.startup_observation import (
     APERTURE_GOAL_TOLERANCE_RAD, SITE_GOAL_TOLERANCE_RAD,
     initial_view_names, site_view, unknown_interior_scene, APERTURE_VIEW, aperture_joint_values)
-from luggage_sim_runtime.sensor_window_progress import SensorWindowProgress, wait_for_window, POST_SECONDS
+from luggage_sim_runtime.sensor_window_progress import (
+    FAILURE_HOLD_SECONDS, FAILURE_SENSOR_TOPICS, POST_SECONDS, RELEASED_STAGE,
+    SensorWindowProgress, wait_for_window)
 
 import rclpy
 from rclpy.action import ActionClient
@@ -60,6 +67,7 @@ from scipy.spatial.transform import Rotation
 
 
 JOINTS = ['elfin_joint%d'%i for i in range(1,7)]
+RECORD_BYTES_PER_BOX = 256 * 1024**2
 
 
 from luggage_sim_runtime.operation_cycle import can_reprepare_before_pick, confirmed_return, run_observed_cycle, transition
@@ -118,8 +126,32 @@ class DeclaredSizeWitness:
         self.received_at = time.monotonic()
 
 
+def _freeze_observer(driver):
+    clock = getattr(driver, '_capture_clock', None)
+    if clock is not None and workload_count(driver.args) is None:
+        stamp = clock.clock.sec * 10**9 + clock.clock.nanosec
+        kind = Clock.__module__ + '.' + Clock.__name__
+        driver.failure_capture.trigger(source_clock=(stamp, kind, serialize_message(clock)))
+    else:
+        driver.failure_capture.trigger()
+
+
+class _RefusalProgress:
+    """Keep the same wait and deadline, including the tick in flight at receipt."""
+
+    def __init__(self, progress):
+        self.progress = progress
+
+    def coverage(self, start_ns, end_ns):
+        result = self.progress.coverage(start_ns, end_ns)
+        if result['complete']:
+            result['complete'] = all(row['last_ns'] > end_ns for row in result['topics'].values())
+        return result
+
+
 class OperationSimDriver(Node):
     def __init__(self, args):
+        self.pickup_protocol = JOINT_PROTOCOLS[args.sim_engine]
         super().__init__('joint_operation_sim_driver', parameter_overrides=[])
         self.set_parameters([rclpy.parameter.Parameter('use_sim_time',value=True)])
         self.args = args
@@ -128,16 +160,16 @@ class OperationSimDriver(Node):
         self.folder = Path(args.evidence)
         self.folder.mkdir(parents=True, exist_ok=False)
         self.launch = json.loads(Path(args.run_dir,'launch.json').read_text())
+        if self.launch.get('engine', SIM_ENGINE) != args.sim_engine:
+            raise ValueError('SIMULATION_ENGINE_MISMATCH')
         self.map_backend = self.launch['map_owner']['backend']
         map_receipt_type, map_receipt_topic = ((UpdateReceipt, '/uld_occ_observer/receipts')
             if self.map_backend == 'observer' else (String, '/cargo_map/physical_input_status'))
         self.extra_views=load_diagnostic_views(args.view_poses,self.launch)
         self.records, self.stages, self.joint, self.domain = [], [], None, None
         self._record_bytes=0
-        # Keep the existing single-case allowance across a declared multi-box
-        # workload. A lifetime256MiB cap would stop a long run on instrumentation
-        # size and could be mistaken for a packing capacity limit.
-        self.record_limit_bytes=256*1024*1024*workload_count(args)
+        box_count = workload_count(args)
+        self.record_limit_bytes = RECORD_BYTES_PER_BOX * (1 if box_count is None else box_count)
         self._record_lock=threading.RLock()
         self.images = {}
         self.sensor_diagnostics = {}
@@ -153,9 +185,7 @@ class OperationSimDriver(Node):
         self.completed_boxes=[]
         # Every authorized observed cycle needs its selected raw acquisition.
         # Single-box and multi-box modes share the same preparation lifecycle.
-        self.pickup_protocol = JOINT_PROTOCOLS[getattr(args, "sim_engine", "gazebo")]
-        self.truth_pickup = (getattr(args, 'sim_engine', 'gazebo') in ('newton','isaaclab','mujoco')
-                             and os.environ.get('ELFIN_SIM_PICKUP_TRUTH') == '1')
+        self.truth_pickup = os.environ.get('ELFIN_SIM_PICKUP_TRUTH') == '1'
         self.pickup_capture=AcquisitionCapture() if getattr(args,'start',False) and not self.truth_pickup else None
         self.pickup_capture_active=self.pickup_capture is not None
         self.pickup_capture_count=0
@@ -167,11 +197,11 @@ class OperationSimDriver(Node):
                 (self.pickup_capture_required[5],PointCloud2),
                 ('/luggage/preprocessed/camera/color/camera_info',CameraInfo),
                 ('/luggage/perception/detection_frame',DetectionFrame)])
-            self.subscribe_pickup_inputs(inputs, reliable_color=self.pickup_protocol is JOINT_PROTOCOLS["newton"])
+            self.subscribe_pickup_inputs(inputs)
         if getattr(args, 'failure_hold_s', 0.) > 0:
             self.failure_capture = ObserverFailureCapture(self.folder/'observer_failure',
                 memory_limit=512*1024*1024,
-                disk_limit=(768 if getattr(args,'capture_operation',False) else (384 if workload_count(args)>1 else 256))*1024*1024)
+                disk_limit=(768 if getattr(args,'capture_operation',False) else (256 if box_count == 1 else 384))*1024*1024)
             for topic,cls in [('/joint_states',JointState),('/tf',TFMessage),
                     ('/tf_static',TFMessage),(map_receipt_topic,map_receipt_type),
                     ('/luggage/observation/optical_points',PointCloud2),
@@ -180,8 +210,7 @@ class OperationSimDriver(Node):
                     ('/luggage/observation/self_mask_status',String),
                     ('/camera/color/image_raw',Image),('/camera/depth/image_raw',Image),
                     ('/camera/depth/camera_info',CameraInfo)]:
-                reliable_images = (self.pickup_protocol is JOINT_PROTOCOLS["newton"]
-                                   and topic in ('/camera/color/image_raw', '/camera/depth/image_raw'))
+                reliable_images = topic in ('/camera/color/image_raw', '/camera/depth/image_raw')
                 qos = (QoSProfile(depth=1,durability=DurabilityPolicy.TRANSIENT_LOCAL)
                        if topic=='/tf_static' else QoSProfile(depth=5) if reliable_images
                        else qos_profile_sensor_data)
@@ -247,15 +276,16 @@ class OperationSimDriver(Node):
         stamp = (message.transforms[0].header.stamp if topic=='/tf' and message.transforms
                  else message.header.stamp if hasattr(message,'header') else None)
         stamp_ns = stamp.sec*10**9+stamp.nanosec if stamp is not None else None
-        self.sensor_window_progress.add(topic, stamp_ns)
         raw=serialize_message(message);kind=cls.__module__+'.'+cls.__name__
         key=tuple(sorted(v.child_frame_id for v in message.transforms)) if topic=='/tf_static' else False
         if key:self._static_tf_blocks[key]=(topic,kind,raw)
         capture_stamp_ns = stamp_ns if stamp_ns is not None else (self.sensor_window_progress.boundary_ns() or 0)
         with self._capture_lock:
-            self.failure_capture.add(topic,kind,raw,persistent=key,stamp_ns=capture_stamp_ns)
+            admitted = self.failure_capture.add(topic, kind, raw, persistent=key, stamp_ns=capture_stamp_ns)
             if self._operation_capture is not None:
                 self._operation_capture.add(topic,kind,raw,persistent=key,stamp_ns=capture_stamp_ns)
+        if admitted:
+            self.sensor_window_progress.add(topic, stamp_ns)
         if self.pickup_capture_active and topic in ('/tf','/joint_states'):
             stamp=(message.transforms[0].header.stamp if topic=='/tf' and message.transforms
                    else message.header.stamp if hasattr(message,'header') else None)
@@ -264,25 +294,33 @@ class OperationSimDriver(Node):
 
     def capture_clock(self, message):
         stamp = message.clock.sec*10**9 + message.clock.nanosec
+        self._capture_clock = message
         if stamp > self.last_clock_ns:
             self.clock_count += 1
             self.last_clock_ns = stamp
         self.sensor_window_progress.clock(stamp)
 
     def hold_failure_capture(self):
-        start_ns = self.sensor_window_progress.boundary_ns()
+        capture = getattr(self, 'failure_capture', None)
+        start_ns = getattr(capture, 'trigger_source_ns', None)
+        if start_ns is None:
+            start_ns = self.sensor_window_progress.boundary_ns()
         if start_ns is None:
             result = dict(complete=False, reason='FAILURE_CAPTURE_CLOCK_MISSING')
         else:
-            result = wait_for_window(self.sensor_window_progress, start_ns, POST_SECONDS,
-                                     self.args.failure_hold_s)
+            progress = self.sensor_window_progress
+            if getattr(self, '_prepare_received', None) is not None:
+                progress = _RefusalProgress(progress)
+            result = wait_for_window(progress, start_ns, POST_SECONDS, self.args.failure_hold_s)
+            if getattr(capture, 'trigger_clock_ns', None) is not None:
+                result['trigger_clock_ns'] = capture.trigger_clock_ns
         self.record('failure_capture_wait.json',json.dumps(result).encode())
         return result
 
-    def subscribe_pickup_inputs(self, inputs, *, reliable_color=False):
+    def subscribe_pickup_inputs(self, inputs, *, reliable_color=True):
         from luggage_sim_runtime.acquisition_capture import RGB_TOPIC
         # Exact-input recording must not wait behind domain/service callbacks.
-        # Newton mirrors RGB reliably so the selected exposure survives DDS fragmentation.
+        # MuJoCo mirrors RGB reliably so the selected exposure survives DDS fragmentation.
         for topic, cls in inputs:
             group = MutuallyExclusiveCallbackGroup()
             self._sensor_callback_groups.append(group)
@@ -312,6 +350,12 @@ class OperationSimDriver(Node):
             # disk cap. Explicit --capture-operation remains a separate stream.
             earlier.trigger(post_window_s=(None if getattr(self.args,'capture_operation',False)
                                           else earlier.window_s))
+
+    def require_release_capture(self, *, started=None):
+        if self._operation_capture is None:
+            raise RuntimeError('RELEASE_CAPTURE_MISSING')
+        return self._operation_capture.wait_for_post_brackets(
+            FAILURE_SENSOR_TOPICS, self.args.failure_hold_s, started=started)
 
     def close_captures(self):
         errors = []
@@ -358,6 +402,8 @@ class OperationSimDriver(Node):
         self._record_bytes+=len(raw)
         self.records.append(dict(file=file,ros_type='raw_bytes' if isinstance(message,bytes) else type(message).__module__+'.'+type(message).__name__,
             bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest(),wall_monotonic=time.monotonic()))
+        if name == 'prepare_response' and getattr(self, '_prepare_received', None) is not None:
+            self.records[-1]['received_monotonic_s'] = self._prepare_received
         self.flush()
         return file
 
@@ -366,6 +412,8 @@ class OperationSimDriver(Node):
             # A late lease-release callback may append evidence after the
             # terminal result. Keep that result when refreshing the index.
             self._final_status={**getattr(self,'_final_status',{}),**result}
+            if workload_count(getattr(self, 'args', None)) is None:
+                self._final_status['until_saturation'] = True
             pending = self.folder/'manifest.pending'
             pending.write_text(json.dumps(dict(records=self.records,
                 stages=self.stages,completed_boxes=self.completed_boxes,
@@ -396,6 +444,14 @@ class OperationSimDriver(Node):
         wait = timeout if deadline is None else min(timeout,max(0.,deadline-time.monotonic()))
         if wait <= 0:raise TimeoutError(name+'_TIMEOUT')
         result = self.future(client.call_async(request),wait,name+'_TIMEOUT')
+        if (isinstance(request, PrepareJointOperationV2.Request) and not result.success
+                and result.reason.startswith('CPP_DECISION_REFUSED:')
+                and getattr(self, '_capture_clock', None) is not None and workload_count(self.args) is None):
+            try:
+                _freeze_observer(self)
+                self._prepare_received = self.failure_capture.trigger_time
+            except Exception as error:
+                self._capture_trigger_error = str(error)
         response_file = self.record(name+'_response',result)
         if isinstance(request, PrepareJointOperationV2.Request):
             # The wire plan has a revision but no epoch. Retain the pinned
@@ -415,11 +471,16 @@ class OperationSimDriver(Node):
             from luggage_sim_runtime.skip_diagnostic import LoadedBoundaryCancellation
             skip_control=LoadedBoundaryCancellation(self.record)
         if name.startswith('execute'):
+            count = workload_count(self.args)
             def feedback(message):
                 stage=message.feedback.stage
                 if skip_control is not None:skip_control.feedback(message)
-                if getattr(self.args,'capture_operation',False) or (workload_count(self.args)>1
-                        and stage.startswith('post_place_explore:')):
+                if count is None:
+                    capture = stage == RELEASED_STAGE
+                else:
+                    capture = getattr(self.args,'capture_operation',False) or (
+                        count != 1 and stage.startswith('post_place_explore:'))
+                if capture:
                     self.trigger_operation_capture()
             options['feedback_callback']=feedback
         admission = 10. if deadline is None else min(10.,max(0.,deadline-time.monotonic()))
@@ -543,7 +604,7 @@ class OperationSimDriver(Node):
             required_acm_pairs=DECLARED_STRUCTURE_PAIRS if 'robot_pedestal' in required_static_object_ids(config) else ())
 
         self.uld_guard = None
-        if self.args.sim_engine != 'gazebo' and self.args.start:
+        if self.args.start:
             from luggage_newton.uld_guard import UldGuard
             self.uld_guard = UldGuard(Path(os.environ['ELFIN_SIM_ASSETS']), xyz, rpy)
             self.view_execution = ActionClient(self, ExecuteTrajectory, '/execute_trajectory')
@@ -683,7 +744,7 @@ class OperationSimDriver(Node):
             else:
                 initialization = self.stage('map_initialization',lambda:begin_initialization(self))
                 views=initial_view_names(self.args,self.extra_views)
-                policy = getattr(self.args, 'map_initialization', 'declared-empty')
+                policy = self.args.map_initialization
                 protected = policy in ('observed-only', 'verified-empty')
                 startup = ObservedStartup(initialization) if policy == 'observed-only' else None
                 # Resolve every intent before executing the first motion.
@@ -697,26 +758,28 @@ class OperationSimDriver(Node):
                     protect_unknown_interior=protected, startup=startup))
                 self.stage('qualify_initial_observation',lambda:finish_initialization(
                     self, initialization, startup=startup))
-            box_count=workload_count(self.args)
-            modes=(getattr(self.args, 'first_placement_task', None),) + (None,)*(box_count-1)
+            box_count = workload_count(self.args)
+            arrivals = count(1) if box_count is None else range(1, box_count + 1)
             epoch=None
-            for index,mode in enumerate(modes):
-                from luggage_sim_runtime.operation_workload import require_capacity_resource_headroom
+            for index in arrivals:
                 require_capacity_resource_headroom(self.args.run_dir,self.record)
-                if index:
+                if box_count is None:
+                    self.record_limit_bytes = RECORD_BYTES_PER_BOX * index
+                if index > 1:
                     self.stage('capture_rotation',self.rotate_capture)
-                prefix=('box'+str(index+1)+'_') if (mode is not None or box_count>1) else ''
+                mode = getattr(self.args, 'first_placement_task', None) if index == 1 else None
+                prefix = f'box{index}_' if mode is not None or box_count != 1 else ''
                 self.pickup_task_id = None
-                self.current_arrival_id='arrival-'+str(index+1).zfill(3)
-                self.current_arrival_index=index+1
+                self.current_arrival_id = f'arrival-{index:03d}'
+                self.current_arrival_index = index
                 self.last_skip_result=None
-                current_cycle = dict(index=index+1, prefix=prefix,
+                current_cycle = dict(index=index, prefix=prefix,
                     begin=time.monotonic(), status='running', placed=None)
                 self.cycles.append(current_cycle)
                 self.flush()
                 cycle_result=run_observed_cycle(self,task_mode=mode,prefix=prefix)
                 if isinstance(cycle_result,SkippedCycle):
-                    receipt=skipped_receipt(self,index+1,cycle_result.result)
+                    receipt=skipped_receipt(self,index,cycle_result.result)
                     transition(self, cycle.ConfirmedSkip(receipt.arrival_id, receipt.removal_receipt))
                     record_receipt(self,current_cycle,receipt)
                     current_cycle.update(status='skipped',placed=False,task_id=self.pickup_task_id,end=time.monotonic())
@@ -728,7 +791,7 @@ class OperationSimDriver(Node):
                     current_cycle['end']=time.monotonic();self.flush()
                     continue
                 plan,outcome=cycle_result
-                self.box_ledger.present(self.current_arrival_id,index+1)
+                self.box_ledger.present(self.current_arrival_id,index)
                 source=outcome.final_map_source
                 if epoch is None:epoch=source.epoch
                 if source.epoch!=epoch:raise RuntimeError('PERSISTENT_MAP_EPOCH_CHANGED')
@@ -739,26 +802,27 @@ class OperationSimDriver(Node):
                     map_epoch=source.epoch, map_revision=source.map_revision)
                 capture_errors=self.capture_failure_state() or []
                 if capture_errors:raise RuntimeError("CYCLE_BOUNDARY_CAPTURE_INCOMPLETE:"+",".join(capture_errors))
-                protocol = JOINT_PROTOCOLS[getattr(self.args, "sim_engine", "gazebo")]
-                if mode is not None or box_count>1 or protocol is JOINT_PROTOCOLS["newton"]:
-                    identity = current_cycle.get("pickup_identity")
-                    request = protocol.request(protocol.finalize, identity)
-                    final = self.call(self.finalize, request, 'physics_finalize')
-                    protocol.verify(final, identity)
-                    if not final.success:raise RuntimeError('PHYSICS_FINALIZE_REFUSED')
+                identity = current_cycle.get("pickup_identity")
+                request = self.pickup_protocol.request(self.pickup_protocol.finalize, identity)
+                final = self.call(self.finalize, request, 'physics_finalize')
+                self.pickup_protocol.verify(final, identity)
                 # Complete the same physical cycle even for the final box.
                 # A release alone is not readiness to accept the next box.
                 self.stage(prefix+'return_pick_ready',lambda:self.return_to_pick_observation(
                     plan,pickup_present=False))
                 confirmed_return(self,source)
+                if box_count is None:
+                    ready = self.stages[-1]
+                    current_cycle['release_wait'] = self.require_release_capture(
+                        started=ready['begin'] + ready['elapsed_s'])
                 # A return-motion failure needs recent prehistory, not a stream
                 # already frozen at release. Keep this terminal ring rolling
                 # until the full cycle has actually reached next-ready.
                 if self.failure_capture is not None:self.failure_capture.trigger()
-                record_receipt(self,current_cycle,loaded_receipt(self,index+1,plan))
+                record_receipt(self,current_cycle,loaded_receipt(self,index,plan))
                 transition(self, cycle.Recorded(self.current_arrival_id))
                 current_cycle.update(status='complete', end=time.monotonic())
-                self.completed_boxes.append(dict(index=index+1,task_mode=mode,plan_digest=plan.plan_digest,
+                self.completed_boxes.append(dict(index=index,task_mode=mode,plan_digest=plan.plan_digest,
                     map_epoch=source.epoch,map_revision=source.map_revision,success=True))
                 self.flush()
             if getattr(self,'failure_capture',None) is not None:
@@ -799,7 +863,10 @@ class OperationSimDriver(Node):
             capture_close_errors=[]
             if getattr(self,'failure_capture',None) is not None:
                 try:
-                    self.failure_capture.trigger()
+                    if hasattr(self, '_capture_trigger_error'):
+                        raise RuntimeError(self._capture_trigger_error)
+                    if getattr(self, '_prepare_received', None) is None:
+                        _freeze_observer(self)
                     post_capture=self.stage('failure_stationary_capture',self.hold_failure_capture)
                 except Exception as capture_error:
                     post_capture={'complete':False,'reason':type(capture_error).__name__+':'+str(capture_error)}
@@ -827,12 +894,12 @@ class OperationSimDriver(Node):
             return 1
 
 
-def main():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sim-engine", choices=tuple(JOINT_PROTOCOLS), default="gazebo")
-    parser.add_argument('--start',action='store_true',help='Explicitly authorize one simulation cycle')
+    parser.add_argument("--sim-engine", choices=tuple(JOINT_PROTOCOLS), default=SIM_ENGINE)
+    parser.add_argument('--start',action='store_true',help='Explicitly authorize the simulation workload')
     parser.add_argument('--map-initialization',choices=('declared-empty','observed-only','verified-empty'),
-        default='observed-only',help='Observed-only aims through the aperture (or uses explicit views) without declaring free space')
+        default=DEFAULT_MAP_INITIALIZATION,help='Observed-only aims through the aperture (or uses explicit views) without declaring free space')
     parser.add_argument('--run-dir',required=True)
     parser.add_argument('--evidence',required=True)
     parser.add_argument('--views',help='Up to three explicit initial views; observed-only defaults to geometry-derived aperture aim')
@@ -847,8 +914,11 @@ def main():
         help='Explicit bounded new complete plans after terminal pre-pick map/native refusal (0..2)')
     parser.add_argument('--safe-skip-control',choices=('prepick','held-return','held-binding-refusal'),help='Explicit non-scored skip control; never enables automatic retries.')
     parser.add_argument('--safe-skip',action='store_true',help='Use the shared terminal/empty/recovery/feeder skip protocol on failure.')
-    parser.add_argument('--box-count',type=int,default=1,
-        help='Autonomous cycles in one map epoch (>= 1), finalizing each placed body before the next spawn.')
+    workload = parser.add_mutually_exclusive_group()
+    workload.add_argument('--box-count', type=int,
+        help='Autonomous cycles in one map epoch (>= 1, default 1).')
+    workload.add_argument('--until-saturation', action='store_true',
+        help=f'Continue until refusal or cancellation. Requires --start and --failure-hold-s {FAILURE_HOLD_SECONDS}.')
     parser.add_argument('--three-box',action='store_true',help='Three autonomous placements in one map epoch; requires failure capture')
     parser.add_argument('--first-placement-task', choices=('floor', 'stack'),
                         help='First observed placement layer for the two-box G1 survey workload')
@@ -858,7 +928,20 @@ def main():
         help='Eval fixture only: witness that detections carry the spawner\'s declared size '
              '(the launch argument eval_declared_size must be on); requires start, receipts are labelled '
              'eval_perfect_geometry and the run is never a perception result')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if args.until_saturation:
+        if args.capture_operation:
+            parser.error('--until-saturation uses bounded per-release capture and excludes --capture-operation')
+        if not args.start or args.three_box or args.safe_skip:
+            parser.error('--until-saturation requires --start and excludes --three-box and --safe-skip')
+        try:
+            require_saturation_hold(sys.argv[1:] if argv is None else argv)
+        except ValueError as error:
+            parser.error(str(error))
+    elif args.box_count is None:
+        args.box_count = 1
+    elif args.box_count < 1:
+        parser.error('box count must be >= 1')
     if args.first_placement_task and (not args.start or args.three_box or args.box_count != 2
             or args.map_initialization != 'observed-only' or not args.entry_survey_config
             or args.entry_survey_only or args.eval_declared_size):
@@ -876,12 +959,17 @@ def main():
     if not 0 <= args.failure_hold_s <= 60:parser.error('failure hold must be within 0..60 seconds')
     if not 0 <= args.prepick_replans <= 2:parser.error('prepick replans must be within 0..2')
     if args.capture_operation and args.failure_hold_s<=0:parser.error('operation capture requires failure hold')
-    if args.box_count < 1:parser.error('box count must be >= 1')
     if args.eval_declared_size and not args.start:parser.error('declared-size fixture requires start')
-    if args.box_count>2 and args.failure_hold_s<=0:parser.error('capacity workload requires failure capture')
+    if (args.until_saturation or args.box_count > 2) and args.failure_hold_s <= 0:
+        parser.error('capacity workload requires failure capture')
     if args.three_box and args.box_count!=1:parser.error('three-box sets its own placement count')
     if args.three_box and (args.failure_hold_s<=0 or args.capture_operation):
         parser.error("three-box requires failure hold and uses bounded per-box exploration capture")
+    return args
+
+
+def main():
+    args = parse_args()
     from rclpy.signals import SignalHandlerOptions
     rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     signal.signal(signal.SIGINT, interrupt_driver)

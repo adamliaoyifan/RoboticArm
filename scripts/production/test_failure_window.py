@@ -88,13 +88,12 @@ def test_malformed_journal_cannot_manufacture_a_trigger(tmp_path):
 
 
 @pytest.mark.parametrize('damage',['healthy','pre'])
-def test_actual_parent_consumes_official_coverage_verdict(tmp_path,damage):
+def test_archived_window_coverage_verdict(tmp_path,damage):
     run=tmp_path/'run';fixture_window(run,damage)
-    spec=importlib.util.spec_from_file_location('runner',Path(__file__).with_name('simulation.py'));module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    manifest=dict(missing=[],capture_complete=True,residuals_after=[])
-    module.finish_failure_window(run,manifest)
-    assert bool(manifest['missing'])==(damage=='pre')
-    assert manifest['failure_window']['verdict']==('PASS' if damage=='healthy' else 'INCOMPLETE')
+    from failure_window import audit_window
+    report = audit_window(run)
+    assert report['verdict']==('PASS' if damage=='healthy' else 'INCOMPLETE')
+
 
 @pytest.mark.parametrize('state,verdict,reason',[
     ('no_refusal','not_evaluated','NO_REFUSED_STAGE_REACHED'),

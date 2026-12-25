@@ -3,6 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 import tempfile
 import json
+import shutil
 import subprocess
 import unittest
 import xml.etree.ElementTree as ET
@@ -112,6 +113,18 @@ class ReleaseFixtureContracts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / 'model.sdf'
             ET.ElementTree(root).write(path)
+            document = ET.parse(path).getroot()
+            self.assertEqual((document.tag, document.get('version')), ('sdf', '1.8'))
+            carriage = document.find("world[@name='carriage_contract']/model")
+            self.assertEqual(carriage.get('name'), model.get('name'))
+            links = {link.get('name') for link in carriage.findall('link')}
+            joints = {joint.get('name'): joint for joint in carriage.findall('joint')}
+            self.assertEqual(set(joints), {'world_anchor', 'release_x', 'release_z'})
+            for joint in joints.values():
+                self.assertIn(joint.findtext('parent'), links | {'world'})
+                self.assertIn(joint.findtext('child'), links)
+            if not shutil.which('ign') or not any(Path('/usr/share/ignition').glob('sdformat*.yaml')):
+                return
             result = subprocess.run(['ign', 'sdf', '-k', str(path)], capture_output=True,
                                     text=True, timeout=20)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

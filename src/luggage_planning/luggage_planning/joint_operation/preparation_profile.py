@@ -15,6 +15,8 @@ from luggage_description.operation_timing import (
 
 DEFAULT_MAX_PREPARATION_BUDGET_S = 300.
 CPP_PREPARE_LIMIT_S = 10.
+DEFAULT_VELOCITY_SCALE = .2
+DEFAULT_ACCELERATION_SCALE = .1
 DEFAULT_PREPARATION_EVIDENCE_BYTES = 256 * 1024 * 1024
 # A search must not consume the space needed to record its terminal response.
 PREPARATION_TERMINAL_EVIDENCE_BYTES = 16 * 1024 * 1024

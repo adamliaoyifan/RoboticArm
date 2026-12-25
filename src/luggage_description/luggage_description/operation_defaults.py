@@ -156,9 +156,6 @@ def operation_defaults(share):
         "random_seed": "-1",
         "spawn_at_observe": "true",
         "observe_pose_name": "observe",
-        # Seconds to wait for /controller_manager after the S20 create before
-        # declaring the gz_ros2_control URDF fetch lost and shutting down.
-        # Successful startups build it in about 2-4 s; 0 disables the gate.
         "startup_watchdog_sec": "45.0",
         "robot_poses_config": os.path.join(
             share,

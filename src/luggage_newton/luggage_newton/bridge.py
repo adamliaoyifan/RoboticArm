@@ -16,12 +16,13 @@ from std_srvs.srv import SetBool
 
 from . import control
 from .inputs import RELEASE, digest, fixture, worker_script
-from .runtime_audit import check_counts
+from .operation import require_graph_teardown, stop_child
 from .session import Session, receive, send
 from .step_trace import StepTraceWriter
 
 
-def stream(node, channel, worker, output, session, limit, controller, scene, dispatch=None, cycle=None, sense=None, operation=None):
+def stream(node, channel, worker, output, session, limit, controller, scene, dispatch=None, cycle=None,
+           sense=None, operation=None, *, children=None):
     paused = dispatch is not None
     target = None
     publisher = node.create_publisher(Clock, "/clock", 100)
@@ -98,14 +99,31 @@ def stream(node, channel, worker, output, session, limit, controller, scene, dis
                 next_step = start + dt
     if operation is not None and not (output / 'driver_terminal').exists():
         raise TimeoutError("operation did not finish in the admitted simulation window")
+    if children is not None:
+        stop_child(children, 'physics', worker, lambda: send(channel, session.packet("stop", session.seq)), 15)
+        return
     send(channel, session.packet("stop", session.seq))
     if worker.wait(timeout=15):
         raise RuntimeError("physics worker exited abnormally")
 
 
+def _finish_children(output, hello, children, worker):
+    if 'physics' not in children:
+        stop_child(children, 'physics', worker, None, 5)
+    pending = output/'child_teardown.tmp'
+    pending.write_text(json.dumps(dict(epoch=hello['epoch'], bridge=hello['bridge'], children=children)))
+    pending.replace(output/'child_teardown.json')
+
+
 def run(node, root, output, assets, python, ms, limit, mode, record, sensor_mode=None,
-        action="observe", survey=None, boxes=1, engine="newton"):
-    info, kernels = fixture(assets, ms)
+        action="observe", survey=None, boxes=1):
+    dynamic = boxes is None
+    if mode not in ("clock", "arm", "cycle") or record != "off":
+        raise ValueError("unsupported MuJoCo operation")
+    if dynamic and (mode != "cycle" or sensor_mode != "both" or action != "start"
+                    or os.environ.get("ELFIN_SIM_PICKUP_TRUTH") != "1"):
+        raise ValueError("until-saturation requires a started MuJoCo truth cycle")
+    info, _ = fixture(assets, ms)
     scene = None
     if mode in ("arm", "cycle"):
         from research.newton_scene.motion_replay import ArmScene
@@ -124,21 +142,13 @@ def run(node, root, output, assets, python, ms, limit, mode, record, sensor_mode
         cmd = [python, "-I", "-u", str(worker_script()),
                str(child.fileno()), assets, str(session.identity["epoch"]), str(ms),
                json.dumps(control.accelerations(root) if mode in ("arm", "cycle") else None),
-               str(output), str(output / "contacts.bin") if record == "record" else ""]
-        if engine != "newton":
-            if engine not in ("mujoco", "isaaclab") or record != "off" or mode == "entities":
-                raise ValueError("unsupported physics configuration")
-            cmd.append(engine)
-        if mode in ("entities", "cycle"):
+               str(output), "", "mujoco"]
+        if mode == "cycle":
             from research.newton_scene.pickup_support import prepare
-            platform, _ = prepare(assets, output, ms, bodies=boxes if mode == "cycle" else 1,
-                                  allow_unregistered=engine == "mujoco")
-            cmd.append(json.dumps(platform))
-            if mode == "cycle":
-                cmd.append("cycle")
-                info = platform
-                kernels = platform.get("staged_kernels", kernels)
-            (output / "platform.json").write_text(json.dumps(platform, indent=2))
+            info, _ = prepare(assets, output, ms, bodies=boxes, allow_unregistered=True)
+            cmd.extend([json.dumps(info), "cycle"])
+            (output / "platform.json").write_text(json.dumps(info, indent=2))
+
         def record_failure(error):
             path = output / 'failure.json'
             if path.exists():
@@ -161,27 +171,23 @@ def run(node, root, output, assets, python, ms, limit, mode, record, sensor_mode
                     or hello["assets_sha256"] != digest(assets / "manifest.json")
                     or hello["loaded"] != info["sha256"]):
                 raise ValueError("wrong physics assets")
-            if engine == "newton":
-                if hello["solver"] != "SolverKamino" or hello["kernels"] != kernels:
-                    raise ValueError("wrong Kamino startup receipt")
-            elif hello["solver"] != engine or not hello["version"]:
+            if hello["solver"] != "mujoco" or not hello["version"]:
                 raise ValueError("wrong physics engine")
-            pickup = nullcontext()
             cycle = None
             if mode == "cycle":
-                if hello["bodies"] != boxes:
+                if (hello.get("until_saturation", False) is not dynamic
+                        or type(hello["bodies"]) is not int
+                        or hello["bodies"] != (1 if dynamic else boxes)):
                     raise ValueError("solver body count differs from the requested scene")
                 from .vacuum import Vacuum
                 cycle = Vacuum(node, session, host, output, scene, assets, ms, hello)
-            if mode == "entities":
-                from .lifecycle import open_services
-                if hello.get("pickup_loaded") != platform["sha256"]:
-                    raise ValueError("pickup platform receipt mismatch")
-                pickup = open_services(node, session, host, output, info, platform)
             hello.update(pid=worker.pid, bridge=os.getpid())
             (output / "hello.json").write_text(json.dumps(hello, indent=2))
-            controller = control.manager(assets, output) if mode in ("arm", "cycle") else nullcontext()
+            children = {} if dynamic else None
+            controller = control.manager(assets, output, children=children) if mode in ("arm", "cycle") else nullcontext()
             with ExitStack() as stack:
+                if dynamic:
+                    stack.callback(_finish_children, output, hello, children, worker)
                 sense = operation = None
                 if sensor_mode:
                     from .sensors import sensors
@@ -197,7 +203,7 @@ def run(node, root, output, assets, python, ms, limit, mode, record, sensor_mode
                     scene_config = Path(config['scene_tf_config'])
                     if digest(scene_config) != model_inputs(assets)[1]["scene_sha256"]:
                         raise ValueError("sensor scene differs from solver")
-                    cargo = Cargo(hello["epoch"], capacity=hello.get("bodies", 1))
+                    cargo = Cargo(hello["epoch"], capacity=boxes)
                     if sensor_mode != "both" and cargo.spawn() != cycle.arrival:
                         raise ValueError("sensor box differs from solver")
                     def exchange(operation, arrival, pending):
@@ -242,7 +248,7 @@ def run(node, root, output, assets, python, ms, limit, mode, record, sensor_mode
                         from luggage_sim_runtime.operation_launch import operation_evidence_lifetime_s
                         from .truth_pickup import register
                         register(node, cycle, output, lifetime_s=operation_evidence_lifetime_s(config))
-                    sense = stack.enter_context(sensors(node, output, assets, hello, sensor_mode))
+                    sense = stack.enter_context(sensors(node, output, assets, hello, sensor_mode, children=children))
                     if not truth and sensor_mode in ("camera", "both"):
                         from .camera_pipeline import open_camera
                         stack.enter_context(open_camera(output, config, hello["arrival"]))
@@ -250,7 +256,6 @@ def run(node, root, output, assets, python, ms, limit, mode, record, sensor_mode
                         from .map_pipeline import open_map
                         stack.enter_context(open_map(output, assets, hello["arrival"], config))
                 cm = stack.enter_context(controller)
-                dispatch = stack.enter_context(pickup)
                 if sensor_mode == "both":
                     from .operation import open_operation
                     from .vacuum import payload_barrier
@@ -260,19 +265,16 @@ def run(node, root, output, assets, python, ms, limit, mode, record, sensor_mode
                     from luggage_planning.attachment.attachment_geometry_policy import load_attachment_geometry_policy
                     cycle.geometry_policy = load_attachment_geometry_policy(config['attachment_geometry_config'])
                     operation = stack.enter_context(open_operation(
-                        output / "operation", assets, hello["arrival"], config))
+                        output / "operation", assets, hello["arrival"], config,
+                        epoch=hello['epoch'] if dynamic else None))
                 try:
-                    stream(node, host, worker, output, session, limit, cm, scene, dispatch, cycle,
-                           sense, operation)
+                    stream(node, host, worker, output, session, limit, cm, scene,
+                           cycle=cycle, sense=sense, operation=operation, children=children)
                 except Exception as error:
                     record_failure(error)
                     raise
-            arrivals = 0
-            if (output/"entities.jsonl").exists():
-                with (output/"entities.jsonl").open() as log:
-                    arrivals = sum(json.loads(row)["operation"] == "spawn" for row in log)
-            if engine == "newton":
-                check_counts(output, hello, arrivals)
+            if dynamic:
+                require_graph_teardown(output)
         except Exception as exc:
             record_failure(exc)
             raise
@@ -287,14 +289,28 @@ def run(node, root, output, assets, python, ms, limit, mode, record, sensor_mode
                     worker.wait()
 
 
-if __name__ == "__main__":
-    root, output, assets, python, ms, limit, engine, mode, record, *options = sys.argv[1:]
-    boxes = int(options.pop()) if len(options) >= 3 and options[-1].isdecimal() else 1
+def main(argv):
+    root, output, assets, python, ms, limit, engine, mode, record, *options = argv
+    if engine != "mujoco":
+        raise ValueError("MuJoCo is the only production physics engine")
+    boxes = 1
+    if options and options[-1] == "until-saturation":
+        options.pop()
+        boxes = None
+    elif len(options) >= 3 and options[-1].isdecimal():
+        boxes = int(options.pop())
+    if (len(options) > 3 or ms not in ("5", "10") or int(limit) <= 0
+            or boxes is not None and boxes <= 0):
+        raise ValueError("invalid simulation arguments")
     rclpy.init(args=[])
     node = rclpy.create_node("newton_world")
     try:
         run(node, Path(root), Path(output), Path(assets), python, int(ms), int(limit), mode,
-            record, *options[:3], boxes=boxes, engine=engine)
+            record, *options, boxes=boxes)
     finally:
         node.destroy_node()
         rclpy.try_shutdown()
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -62,6 +62,12 @@ def test_new_selection_accepts_single_explicit_owner(tmp_path):
     assert validate_operation_selection(config(tmp_path)) is True
 
 
+@pytest.mark.parametrize('engine', ['gazebo', 'newton', 'isaaclab'])
+def test_launch_refuses_retired_engines(tmp_path, engine):
+    with pytest.raises(ValueError, match='UNKNOWN_SIMULATION_ENGINE'):
+        validate_operation_selection(dict(config(tmp_path), sim_engine=engine))
+
+
 @pytest.mark.parametrize('key,value',[
     ('planning_pipeline','v4'),('use_cargo_map','true'),('use_packing','true'),
     ('start_placement_prior','true'),('frame_runtime','true'),('use_moveit','false'),
@@ -117,6 +123,7 @@ def test_composition_binds_one_owner_and_identical_native_model(tmp_path,monkeyp
         assert evaluated['observer_geometry_file']==runtime['observer_geometry_file']
         assert evaluated['observer_config_file']==runtime['observer_config_file']
     manifest=json.loads((Path(settings['operation_run_dir'])/'launch.json').read_text())
+    assert manifest['engine'] == 'mujoco'
     assert manifest['model_sha256']==hashlib.sha256((xml+semantic).encode()).hexdigest()
     assert manifest['startup_authorizes_motion'] is False
     observer=next(node for node in nodes if node['package']=='uld_occ_observer')

@@ -32,7 +32,7 @@ def test_every_section_present():
 
 
 def test_joint_limits_match_urdf():
-    urdf = ROOT / "robot_assets" / "elfin_description" / "urdf" / "S20.urdf.xacro"
+    urdf = ROOT / "third_party" / "robot_assets" / "elfin_description" / "urdf" / "S20.urdf.xacro"
     tree = ET.parse(urdf)
     limits = {}
     for joint in tree.iter():

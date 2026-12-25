@@ -18,8 +18,21 @@ Eval code lives in
 (`detection_accuracy`, `detection_gate_sampling`, `yolo_window_stats`).
 Its tests are in
 [test/eval/](../../src/luggage_perception/test/eval/).
-Drivers (`scripts/detection_gt_gate_run.py`, `scripts/yolo_two_class_window.py`)
-import that package. `DetectLuggage` must not.
+The offline report scripts read saved records. They have no ROS clients.
+`DetectLuggage` must never import the evaluation package.
+
+| Command | Recorded inputs and output |
+|---|---|
+| `scripts/detection_gt_gate_run.py --summarize-only --trials PATH` | Reads trial JSONL with `measured`, `gt`, `result`, `detect_message`, and `diag`. Recomputes accuracy, excludes ground-truth fallbacks, and writes `summary.json` beside the input. Use a copy to preserve an existing summary. |
+| `scripts/yolo_two_class_window.py --trials PATH [PATH ...]` | Reads one `trials.jsonl` per visual directory. Prints per-visual JSON to stdout. The first row at each `image_stamp` counts. `raw_cargo`, `held`, `detections`, and saved `gt_iou` and `gt_aligned` fields distinguish raw hits, temporal holds, and projection matches. |
+| `src/luggage_perception/test/pf_r8_recall_capture.py --score PATH` | Reads `raw.jsonl` with generation, instance identity, and accepted detections. Replays the temporal gate and prints recall. Add `--detection-frames PATH` to count zero-cargo frames from the matching `detection_frames.json`. |
+
+Run these commands from the workspace root with `/usr/bin/python3` after
+`source scripts/setup/env.sh`. Gate 4 scoring also works with saved
+`frames.jsonl` or per-trial `scores.jsonl`. Use the trial reference for the
+expected box ID and generation. Keep warmup separate and apply the coverage,
+recovery, and negative-control checks to their original inputs. Missing
+reference data cannot establish a passing accuracy result.
 
 The package must stay importable without a ROS environment. That is what makes
 `test/test_*.py` runnable under plain `pytest`, and it is why
@@ -139,10 +152,10 @@ Any value that leaves an algorithm class and describes the world must carry:
 The `now()` prohibition applies to derived and forwarded data: a mask, a cloud,
 a detection, or a republished image inherits the stamp of the measurement it
 came from. A node that **originates** data with no upstream measurement may
-stamp with the current clock; `zero_joint_state_publisher` synthesising a
-`JointState` is the legitimate case. Republishers do not qualify:
-[depth_image_republisher.py](../../src/luggage_gazebo/scripts/depth_image_republisher.py)
-correctly copies `msg.header` through.
+stamp with the current clock. For example, `zero_joint_state_publisher`
+synthesises a `JointState`. A unit conversion must preserve acquisition
+identity. The [simulation camera](../../src/luggage_newton/luggage_newton/camera.py)
+uses the same header for depth in metres and millimetres.
 
 For 2D results (masks, bounding boxes) the frame is the image's optical frame
 and the stamp is the image stamp. For 3D results the frame must be the frame
@@ -169,9 +182,9 @@ references and retains a status channel. Both transports enforce the same
 pairing and identity checks. See [pickup and recording](pickup_recording.md)
 for request windows, failure handling and the local writer's responsibilities.
 
-Backend adapters (for example the Gazebo depth metre-to-millimetre
-republisher) may rewrite a **single** stream. Cross-stream pairing stays in
-the preprocessor.
+A backend adapter may convert a **single** stream. The
+[depth adapter](../../src/luggage_sim_runtime/luggage_sim_runtime/depth_image_adapter.py)
+converts metres to millimetres. Cross-stream pairing stays in the preprocessor.
 
 ## Task epoch versus visual track id
 
@@ -198,9 +211,9 @@ must not rebuild from `out.stats` plus stamp and frame_id.
 
 - Declare every parameter with `declare_parameter` and a default; read it once
   into a private field in `__init__`.
-- Expose backend-dependent behavior as parameters. For Gazebo camera inputs,
-  use aligned depth and local deprojection. The [sensor registry](sensor_data_pipeline.md#sensor-registry)
-  explains the legacy camera cloud's frame mismatch.
+- Expose backend-dependent behavior as parameters. For MuJoCo camera inputs,
+  use aligned depth and local deprojection. See the
+  [sensor registry](sensor_data_pipeline.md#sensor-registry).
 
 ## Source-bound cargo observation partitions
 
@@ -231,18 +244,19 @@ held detections are not independent pose accuracy or physical identity evidence.
 
 ## Observed O robot-return adapter
 
-The explicit Gazebo `joint_operation` composition routes both stationary optical
-and LiDAR endpoints through `observer_self_mask_node` before the sole O owner.
-This C++ node is an adapter to MoveIt's existing `ShapeMask`; it introduces no
-custom geometric classifier. It loads the identical expanded URDF/SRDF used by
-planning, including every collision shape and its collision-origin transform.
-Scale is 1; additional padding defaults to 0. The explicit Gazebo composition
-derives a simulation-only bound from half the URDF sensor's declared range
-resolution (currently5mm for a1cm bin), records its source and rejects invalid
-metadata. Saved full-model replay shows sub-mm positive own-surface residuals
-that exact containment misses. Mesh containment follows MoveIt's body
-representation; neither this bound nor that representation is a measured
-real-sensor error calibration.
+The [MuJoCo operation launch](../../src/luggage_sim_runtime/luggage_sim_runtime/operation_launch.py)
+routes the selected observation sources through `observer_self_mask_node`
+before the sole O owner. LiDAR-only operation omits the optical adapter.
+The C++ node uses MoveIt's `ShapeMask` and loads the same expanded URDF and
+SRDF as planning, including every collision shape and collision-origin transform.
+
+The scale is 1. The simulator uses half the largest declared LiDAR range
+resolution as extra padding, or zero when the URDF has no range bin.
+A 1 cm bin gives 5 mm of padding. Invalid resolutions fail preflight.
+The launch manifest records the source of this bound. Saved full-model
+replay shows that exact mesh containment misses some own-surface returns
+with submillimetre residuals. The simulation bound supplies no calibration
+for a physical sensor.
 
 Every body transform must resolve at the cloud's original acquisition stamp in
 the original physical cloud frame before invoking the mask. Missing/invalid TF

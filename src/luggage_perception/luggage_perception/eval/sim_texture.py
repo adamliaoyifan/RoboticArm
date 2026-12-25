@@ -62,6 +62,35 @@ REQUIRED_TRIAL_FILES = (
 )
 
 
+def _detections_from_sample(sample):
+    extras = (sample or {}).get("extras") or {}
+    stats = extras.get("seg_stats") or {}
+    dets = list(stats.get("detections") or [])
+    if not dets:
+        dets = list(extras.get("detections") or [])
+    dets.extend(extras.get("eval_low_conf_detections") or [])
+    return dets
+
+
+def merge_sample_detections(samples):
+    """Deduplicate detector and low-confidence proposals across recorded snapshots."""
+    out = []
+    seen = set()
+    for sample in samples or []:
+        for det in _detections_from_sample(sample):
+            bbox = tuple(int(v) for v in (det.get("bbox") or [])[:4])
+            key = (
+                bbox,
+                round(float(det.get("confidence") or 0.0), 4),
+                int(det.get("label") or -1),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(det)
+    return out
+
+
 def catalog_size_from_box_id(box_id):
     text = str(box_id or "").lower()
     for name in CATALOG_SIZES:

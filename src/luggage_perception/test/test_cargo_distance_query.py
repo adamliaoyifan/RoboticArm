@@ -1,5 +1,6 @@
 """Independent brute-force voxel-volume oracle and bounded failure contracts."""
 from dataclasses import FrozenInstanceError
+import gc
 
 import numpy as np
 import pytest
@@ -9,6 +10,11 @@ from luggage_perception.cargo_distance_query import DistanceBudget
 from luggage_perception.cargo_map_query import QueryError
 from luggage_perception.cargo_volume_mapper import CargoVolumeMapper
 from luggage_perception.occupancy_map_store import MapUpdate, OccupancyMapStore, UpdateKind
+
+
+@pytest.fixture(scope='module', autouse=True)
+def collect_prior_test_cycles_before_timed_queries():
+    gc.collect()
 
 
 def store(resolution=.02, size=.34, hull=None):

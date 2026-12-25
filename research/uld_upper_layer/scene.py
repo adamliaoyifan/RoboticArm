@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Build a deterministic research fixture; truth never enters production perception.
-
-The overlay world is consumed by sim_world.launch.py, which supplies the original
-container, platforms and controlled robot. The standalone world adds those static
-scene assets for an independent gravity-settling check (no robot motion).
-"""
+"""Export deterministic SDF fixtures for offline geometry and pose checks."""
 import argparse
 from copy import deepcopy
 import json

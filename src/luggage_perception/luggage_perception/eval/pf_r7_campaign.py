@@ -5,9 +5,8 @@ State machine:
 ``PRECHECK -> PRIME -> SPAWN -> OBSERVE -> CLASSIFY -> FLUSH -> CASE_RESET``
 with ``STACK_RESET`` and terminal ``PASS`` / ``FAIL`` / ``INCONCLUSIVE``.
 
-A live ROS backend was injected by the retired ``pf_r7_bounded_acceptance`` driver.
-Unit tests use ``ScriptedBackend``. This module never launches a second
-Gazebo world; occupancy is checked before a live spawn.
+The scripted backend replays trial outcomes and injected occupancy
+conditions without launching a simulation.
 """
 
 from __future__ import division
@@ -15,7 +14,6 @@ from __future__ import division
 import json
 import os
 import signal
-import subprocess
 import time
 from collections import defaultdict
 
@@ -197,20 +195,6 @@ def append_jsonl(path, payload):
     return path
 
 
-def gazebo_launch_running():
-    try:
-        proc = subprocess.run(
-            ["pgrep", "-af",
-             "/usr/bin/python3 /opt/ros/humble/bin/ros2 launch luggage_gazebo"],
-            capture_output=True, text=True, check=False)
-        lines = [line for line in (proc.stdout or "").splitlines()
-                 if "launch luggage_gazebo" in line
-                 and "pgrep" not in line]
-        return bool(lines)
-    except OSError:
-        return False
-
-
 def pidfile_live(pidfile):
     try:
         if not os.path.isfile(pidfile):
@@ -223,11 +207,6 @@ def pidfile_live(pidfile):
         return True
     except (OSError, ValueError):
         return False
-
-
-def sim_slot_busy(pidfile="/tmp/elfin_humble_sim.pid"):
-    """True when a luggage_gazebo launch or live pidfile already owns the GPU."""
-    return gazebo_launch_running() or pidfile_live(pidfile)
 
 
 class FakeClock(object):

@@ -37,7 +37,6 @@ if(BUILD_TESTING)
   ament_add_pytest_test(native_attachment_controls_pytest test/test_native_attachment_controls.py)
   ament_add_pytest_test(rigid_attachment_pytest test/test_rigid_attachment.py)
   ament_add_pytest_test(attachment_worker_pytest test/test_attachment_worker.py)
-  ament_add_pytest_test(pose_text_pytest test/test_pose_text.py)
   ament_add_pytest_test(frame_migration_tools_pytest test/test_gazebo_frame_tools.py
     APPEND_ENV "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/../luggage_description/test")
   ament_add_pytest_test(gazebo_startup_watchdog_pytest test/test_gazebo_startup_watchdog.py)

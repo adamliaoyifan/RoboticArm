@@ -126,7 +126,20 @@ def register(node, cycle, output, *, lifetime_s=None):
                                             model_provider=lambda: model, lifetime_s=lifetime_s)
 
 
-def verify_sample(world, request, domain, arrival, hello):
+def settled_pickup_step(steps, seq):
+    window = PickupWindow()
+    for state in steps:
+        if state['seq'] > seq:
+            break
+        ready = window.observe(state)
+        if state['seq'] == seq:
+            if not ready:
+                raise ValueError('TRUTH_SOURCE_MISMATCH')
+            return state
+    raise ValueError('TRUTH_STEP_MISSING')
+
+
+def verify_sample(world, request, domain, arrival, hello, *, steps=None):
     """Recompute from the pinned mesh and the actual submitted step."""
     from ament_index_python.packages import get_package_share_directory
     from luggage_description.suction_contact_model import load_suction_contact_model
@@ -138,14 +151,8 @@ def verify_sample(world, request, domain, arrival, hello):
 
     with (world/'truth_pickup.jsonl').open() as stream:
         row, = [r for r in map(json.loads, stream) if r['domain'] == request.observation_id]
-    window = PickupWindow()
-    for state in iter_steps(world):
-        ready = window.observe(state)
-        if state['seq'] == row['seq']:
-            break
-    else:
-        raise ValueError('TRUTH_STEP_MISSING')
-    if (not ready or state['arrival'] != arrival or row['arrival'] != arrival or row['sim_ns'] != state['sim_ns']
+    state = settled_pickup_step(iter_steps(world) if steps is None else steps, row['seq'])
+    if (state['arrival'] != arrival or row['arrival'] != arrival or row['sim_ns'] != state['sim_ns']
             or row['epoch'] != hello['epoch'] or row['pose'] != state['pose']
             or (world/'camera_inputs.json').exists()):
         raise ValueError('TRUTH_SOURCE_MISMATCH')

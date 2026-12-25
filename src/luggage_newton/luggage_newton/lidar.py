@@ -1,7 +1,7 @@
-"""Newton Mid-360 LiDAR source (PR11).
+"""Mid-360 LiDAR source for controlled simulation.
 
 Data shape: each 10 Hz frame is one stratum of the dense virtual 720x128
-sphere that the Gazebo path bridges onto /livox/sim_raw_points. Dense ray i
+sphere published on /livox/sim_raw_points. Dense ray i
 acquires at offset tau_i = ((i+0.5)/N) * period inside the 100 ms window
 (row-major order, azimuth sweeping fastest). .step(state) amortizes casting:
 each measured 5/10 ms interval traces the rays whose tau falls inside it,
@@ -19,8 +19,7 @@ absolute sim ns; header stamp is the window end and stays strictly monotonic;
 misses stay inf as scene.scan reports them. /livox/sim_raw_points carries the
 organized dense frame on sensor-data QoS; /livox/lidar is the exact
 Mid360ScanPatternSampler (cycle_frames=5, seed=360) of that frame on the same
-RELIABLE depth-5 QoS the launch-owned node uses. For Newton runs that node
-must not also be launched: Lidar owns the sampling. The ROS node is owned by
+RELIABLE depth-5 QoS. Lidar owns the sampling. The ROS node is owned by
 the caller; Lidar only creates publishers on it. All stamps derive from state
 sim_ns, so replay is deterministic.
 """

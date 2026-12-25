@@ -2,8 +2,7 @@
 
 Eval-only (``luggage_perception.eval``). Turns a list of per-frame records
 into hit rate, miss/hit streaks, latency percentiles, and post-processing
-hints. The live driver only records; this module is the authority for the
-summary JSON.
+hints for the offline window report.
 """
 
 from __future__ import division

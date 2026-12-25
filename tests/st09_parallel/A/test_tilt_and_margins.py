@@ -8,6 +8,7 @@ candidate's detail (static walls incl. the chamfer face / top clearance /
 support contact), each with its own parameter source.
 """
 
+import math
 import os
 import sys
 
@@ -21,6 +22,7 @@ from helpers import (
 )
 
 from luggage_packing.placement_solver import (
+    REASON_OUTSIDE_HULL,
     REASON_SUPPORT_TILT_UNSUPPORTED,
     generate_candidates,
     solve_placement,
@@ -103,18 +105,27 @@ class TestNamedMargins(object):
         illegal with a 2 cm wall margin — the recorded margin is the one the
         kernel enforced."""
         surface = chamfered_surface()
-        # center the deepest window band so the +X face touches the wall:
-        # yaw0 footprint half-length 0.325, wall at +0.745 -> center 0.42
+        wall_x = surface["inner_size"][0] / 2
+        pitch = surface["resolution"]
+        cells_x = math.ceil(BOX_WDH[0] / pitch)
+        last_center = (surface["nx"] - cells_x / 2) * pitch
+        surface["origin_local"][0] = wall_x - BOX_WDH[0] / 2 - last_center
         exact = solve_placement(
-            surface, [0.646, 0.409, 0.277], allowed_yaws=[0.0],
+            surface, list(BOX_WDH), allowed_yaws=[0.0],
             params=dict(PARAMS_FULL, hull_margin=0.0))
         assert exact["success"] is True
+        touching = exact["selected"]
+        assert math.isclose(
+            touching["center_container"][0] + touching["footprint"][0] / 2,
+            wall_x, rel_tol=0.0, abs_tol=1e-9)
         widened = solve_placement(
-            surface, [0.646, 0.409, 0.277], allowed_yaws=[0.0],
+            surface, list(BOX_WDH), allowed_yaws=[0.0],
             params=dict(PARAMS_FULL, hull_margin=0.02))
-        # with a 2 cm inset the deepest band no longer fits; the solver must
-        # still succeed (shallower) or, if nothing fits, say so honestly
-        if widened["success"]:
-            assert widened["selected"]["depth_m"] < exact["selected"]["depth_m"]
+        assert widened["success"] is True
+        assert widened["selected"]["depth_m"] < touching["depth_m"]
+        rejected = next(c for c in widened["candidates"]
+                        if c["candidate_id"] == touching["candidate_id"])
+        assert rejected["feasible"] is False
+        assert rejected["reason"] == REASON_OUTSIDE_HULL
         assert widened["candidates"][0]["detail"]["margins"][
             "hull_static_wall_and_chamfer_m"] == 0.02

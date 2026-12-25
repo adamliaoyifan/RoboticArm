@@ -7,6 +7,7 @@ no planner, vacuum, scene or occupancy write capability. Use outside the node's
 executor callbacks (or with independently spinning callback groups).
 """
 from dataclasses import dataclass, field
+import hashlib
 import json
 import math
 import threading
@@ -20,6 +21,13 @@ from luggage_planning.planning_contract.attachment_geometry import AttachmentGeo
 
 
 ENDPOINT_JOINT_TOLERANCE_RAD = 0.01
+
+
+def view_response_digest(response):
+    from rosidl_runtime_py.convert import message_to_ordereddict
+
+    data = json.dumps(message_to_ordereddict(response), sort_keys=True, separators=(',', ':'))
+    return hashlib.sha256(data.encode()).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -58,6 +66,7 @@ class _Submission:
     stop_overdue_recorded: bool = False
     on_accept: object = None
     ticket: object = None
+    send_timing: dict = field(default_factory=dict)
     changed: threading.Event = field(default_factory=threading.Event)
 
 
@@ -286,9 +295,16 @@ class StrictOperationMotionPort:
             from rclpy.serialization import deserialize_message
             if (clearance is None or snapshot is None or snapshot.model_hash != model_sha256
                     or snapshot.scene_revision != request.scene_revision
+                    or request.request_id != leg.trajectory_request_id
+                    or request.scene_digest != hashlib.sha256(snapshot.scene_cdr).hexdigest()
+                    or request.route_digest != hashlib.sha256(
+                        json.dumps(leg.trajectory_record(), sort_keys=True).encode()).hexdigest()
                     or deserialize_message(snapshot.scene_cdr, PlanningScene) != request.load_state_scenes[0]
                     or self.exploration_guard.verify(clearance, request.legs[0].knots, snapshot) is not True):
                 raise ValueError('EXPLORATION_CLEARANCE_REQUIRED')
+            if type(clearance.expires) not in (int, float) or not math.isfinite(clearance.expires):
+                raise ValueError('INVALID_OR_EXPIRED_ULD_CLEARANCE')
+            return clearance.expires
 
         return self._execute_empty_view(leg,model_sha256=model_sha256,
             validate_current=validate_current,source_current=source_current,
@@ -309,7 +325,6 @@ class StrictOperationMotionPort:
         from rclpy.serialization import serialize_message
         from luggage_description.frame_sequence_contracts import validate_joint_trajectory
         from luggage_planning.joint_operation.certification import _wire_leg,_valid_response
-        import hashlib
         with self._lock:
             if self._active is not None:
                 return MotionOutcome(False,False,False,'MOTION_SUBMISSION_UNRESOLVED')
@@ -335,28 +350,43 @@ class StrictOperationMotionPort:
             if reason:raise ValueError(reason)
             goal=self.action.Goal();goal.trajectory.joint_trajectory=wire.knots
             self._record('observation_motion_goal',serialize_message(goal))
-            self._record('observation_motion_admission.json',json.dumps(dict(
-                route_digest=request.route_digest,scene_digest=request.scene_digest,
-                native_validation_id=hashlib.sha256(serialize_message(response)).hexdigest())).encode())
+            admission = dict(route_digest=request.route_digest, scene_digest=request.scene_digest)
+            if verify_clearance is not None and self.exploration_guard is not None:
+                admission.update(robot_state_stamp_ns=leg.robot_state_stamp_ns,
+                                 native_validation_id=view_response_digest(response))
+            else:
+                admission['native_validation_id'] = hashlib.sha256(serialize_message(response)).hexdigest()
+            self._record('observation_motion_admission.json', json.dumps(admission).encode())
             if source_current() is not True:raise ValueError('CURRENT_SOURCE_CHANGED')
             self._joints(read_joints,leg.knots[0].positions,self.start_tolerance_rad)
             if cancelled() or time.monotonic()>=deadline:raise ValueError('CANCELLED_OR_DEADLINE')
             if not self.client.server_is_ready():raise ValueError('CONTROLLER_NOT_READY')
             ticket = self._ticket(goal, leg, request.request_id, request.route_digest, 0,
                 (request.joint_velocity_limits, request.joint_acceleration_limits), deadline)
+            expires = None
             if verify_clearance is not None:
-                verify_clearance(request)
+                expires = verify_clearance(request)
                 if cancelled() or time.monotonic() >= deadline:
                     raise ValueError('CANCELLED_OR_DEADLINE')
             on_dispatch()
             submitted=True
-            return self._send_checked_goal(goal,leg,read_joints,deadline,cancelled,ticket=ticket)
+            return self._send_checked_goal(goal,leg,read_joints,deadline,cancelled,ticket=ticket,
+                                           clearance_expires=expires)
         except Exception as error:
             return MotionOutcome(False,not submitted,submitted,str(error) or type(error).__name__)
         finally:
             if not submitted:self.motion_lock.release()
 
-    def _send_checked_goal(self,goal,leg,read_joints,deadline,cancelled,on_accept=None,*,ticket):
+    def _record_dispatch(self, goal, deadline):
+        trajectory = goal.trajectory.joint_trajectory
+        end = trajectory.points[-1].time_from_start
+        self._record('motion_dispatch.json', json.dumps(dict(
+            monotonic_ns=time.monotonic_ns(), deadline_monotonic_s=deadline,
+            joint_names=list(trajectory.joint_names),
+            planned_duration_ns=end.sec*10**9 + end.nanosec)).encode())
+
+    def _send_checked_goal(self,goal,leg,read_joints,deadline,cancelled,on_accept=None,*,ticket,
+                           clearance_expires=None):
         """Transport shared by certified operation and post-release view paths.
 
         Caller owns the motion lock and has checked the exact timed goal. This
@@ -382,22 +412,41 @@ class StrictOperationMotionPort:
                     session.rejected = True
                     self._stop(session, 'AUTHORIZATION_UNCERTAIN')
                     return MotionOutcome(False, False, False, str(exc))
+        guarded = clearance_expires is not None and not self.hardware
+        if guarded:
+            try:
+                self._record_dispatch(goal, deadline)
+                refusal = 'CANCELLED' if cancelled() else ''
+            except Exception as exc:
+                refusal = str(exc) or type(exc).__name__
         with self._lock:
+            if guarded:
+                refusal = session.stop_reason or refusal
+                begin = time.monotonic_ns()
+                if begin / 10**9 >= clearance_expires:
+                    refusal = refusal or 'INVALID_OR_EXPIRED_ULD_CLEARANCE'
+                if begin / 10**9 >= deadline:
+                    refusal = refusal or 'DEADLINE'
+                if refusal:
+                    self._active = None
+                    self.motion_lock.release()
+                    return MotionOutcome(False, True, False, refusal)
             # Even a synchronous send failure can mean transmission happened.
             try:
-                trajectory=goal.trajectory.joint_trajectory
-                self._record('motion_dispatch.json',json.dumps(dict(
-                    monotonic_ns=time.monotonic_ns(),deadline_monotonic_s=deadline,
-                    joint_names=list(trajectory.joint_names),
-                    planned_duration_ns=(trajectory.points[-1].time_from_start.sec*10**9+
-                        trajectory.points[-1].time_from_start.nanosec))).encode())
+                if not guarded:
+                    self._record_dispatch(goal, deadline)
                 if self.hardware and (session.stop_reason or self.watchdog.check() or cancelled() or
                                       time.monotonic_ns() >= ticket.request.expires_monotonic_ns):
                     session.rejected = True
                     self._stop(session, 'CANCELLED_BEFORE_SEND')
                     return MotionOutcome(False, False, False, session.stop_reason)
-                self.client.send_goal_async(goal).add_done_callback(
-                    lambda future: self._accepted(session, future))
+                future = self.client.send_goal_async(goal)
+                if guarded:
+                    returned = time.monotonic_ns()
+                    session.send_timing = dict(send_begin_monotonic_ns=begin, send_return_monotonic_ns=returned)
+                future.add_done_callback(lambda accepted: self._accepted(session, accepted))
+                if guarded and returned / 10**9 >= clearance_expires:
+                    self._stop(session, 'INVALID_OR_EXPIRED_ULD_CLEARANCE')
             except Exception as exc:
                 session.uncertainty = 'GOAL_TRANSPORT_UNCERTAIN:' + type(exc).__name__
         while True:
@@ -417,7 +466,7 @@ class StrictOperationMotionPort:
             if outcome is not None:
                 return outcome
             with self._lock:
-                if stop or session.uncertainty or (self.hardware and session.stop_reason):
+                if stop or session.uncertainty or ((self.hardware or guarded) and session.stop_reason):
                     return MotionOutcome(False, False, True,
                         session.uncertainty or session.stop_reason)
             session.changed.wait(min(.01, max(0., deadline-time.monotonic())))
@@ -468,7 +517,8 @@ class StrictOperationMotionPort:
                 session.handle, session.rejected = handle, not handle.accepted
                 try:
                     self._record('motion_acceptance', json.dumps({
-                        'accepted': handle.accepted, 'goal_uuid': list(bytes(handle.goal_id.uuid))}).encode())
+                        'accepted': handle.accepted, 'goal_uuid': list(bytes(handle.goal_id.uuid)),
+                        **session.send_timing}).encode())
                 except Exception as exc:
                     session.capture_error = 'ACCEPTANCE:' + type(exc).__name__ + ':' + str(exc)
                     self._stop(session, 'ACCEPTANCE_CAPTURE_FAILED')

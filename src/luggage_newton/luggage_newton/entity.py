@@ -44,7 +44,7 @@ class Cargo:
     def __init__(self, epoch, capacity=3):
         if type(epoch) is not int or epoch <= 0:
             raise ValueError("invalid world epoch")
-        if type(capacity) is not int or not 0 < capacity < 2**31:
+        if capacity is not None and (type(capacity) is not int or not 0 < capacity < 2**31):
             raise ValueError("invalid world capacity")
         self.epoch = epoch
         self.capacity = capacity
@@ -68,8 +68,10 @@ class Cargo:
     def spawn(self):
         if self.phase is not Phase.EMPTY:
             raise ValueError("pickup occupied")
-        if len(self.placed) >= self.capacity or self.generation >= 2**31 - 2:
+        if self.capacity is not None and len(self.placed) >= self.capacity:
             raise ValueError("world capacity")
+        if self.generation >= 2**31 - 2:
+            raise ValueError("pickup generation exhausted")
         generation = self.generation + 1
         self.current = Arrival(f"carryon_{self.epoch}_{generation}", generation)
         self.generation = generation

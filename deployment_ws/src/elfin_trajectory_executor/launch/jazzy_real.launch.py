@@ -1,13 +1,12 @@
 """
-实机代码 (site / real-cell). Not part of the Gazebo simulation stack.
-Jazzy real-robot execution graph. No Gazebo, no MoveIt, no mock joints.
+Jazzy real-cell execution graph with direct hardware feedback.
 
 The only motion server is the Huayan TCP executor. Planning / test clients
 send FollowJointTrajectory and must wait for the action result before the
 next step.
 
 Do not combine this launch with:
-  - luggage_gazebo/sim_world.launch.py
+  - simulation or MoveIt
   - zero_joint_state_publisher
   - elfin_ros_control / EtherCAT
   - a Humble overlay sourced in the same shell

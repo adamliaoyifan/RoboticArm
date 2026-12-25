@@ -471,35 +471,6 @@ def cmd_stability(args) -> int:
     return PASS if overall else FAIL
 
 
-def cmd_simulate(args) -> int:
-    script = ROOT / "scripts" / "g3" / "occ_observer_sensor_sim.py"
-    cmd = [
-        sys.executable,
-        str(script),
-        "--install",
-        args.install,
-        "--out",
-        args.out,
-        "--fixtures",
-        args.fixtures or "",
-        "--cases",
-        args.cases,
-        "--repeat",
-        str(args.repeat),
-        "--duration-wall",
-        str(args.duration_wall),
-    ]
-    env = os.environ.copy()
-    try:
-        env.update(_source_install(Path(args.install)))
-    except Exception as exc:  # noqa: BLE001
-        return _die(NOT_EVAL, "simulate install env: %s" % exc)
-    r = subprocess.run(cmd, cwd=str(ROOT), env=env, check=False)
-    if r.returncode in (PASS, FAIL, NOT_EVAL):
-        return r.returncode
-    return FAIL
-
-
 def cmd_unsupported(args) -> int:
     install = Path(args.install)
     cli = _cli(install)
@@ -684,15 +655,11 @@ def build_parser() -> argparse.ArgumentParser:
     o6.add_argument("--rehearsal-groups", default="")
     o6.add_argument("--groups", default="")
     o6.add_argument("--groups-file", default="")
-    for name in ("stability", "simulate"):
-        s = sub.add_parser(name)
-        s.add_argument("--install", required=True)
-        s.add_argument("--out", required=True)
-        s.add_argument("--fixtures", default="")
-        s.add_argument("--duration-wall", type=int, default=120)
-        s.add_argument("--repeat", type=int, default=3)
-        s.add_argument("--boxes", default="0,5,20")
-        s.add_argument("--cases", default="static,moving-camera,occluded")
+    stability = sub.add_parser("stability")
+    stability.add_argument("--install", required=True)
+    stability.add_argument("--out", required=True)
+    stability.add_argument("--fixtures", default="")
+    stability.add_argument("--repeat", type=int, default=3)
     cap = sub.add_parser("capture-overhead")
     cap.add_argument("--repeat", type=int, default=30)
     cap.add_argument("--install", required=True)
@@ -743,8 +710,6 @@ def main() -> int:
             return cmd_o6(args)
         if args.cmd == "stability":
             return cmd_stability(args)
-        if args.cmd == "simulate":
-            return cmd_simulate(args)
         if args.cmd == "replay":
             return cmd_replay(args)
         if args.cmd == "unsupported":

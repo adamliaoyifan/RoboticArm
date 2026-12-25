@@ -7,7 +7,9 @@ import pytest
 import yaml
 from collections import Counter
 
+from luggage_sim_runtime.driver_command import client_command
 from luggage_sim_runtime.operation_workload import failure_classification
+from luggage_sim_runtime.supervision import client_timeout_s, driver_facts
 
 
 def test_capacity_resource_stop_is_preserved_and_never_called_a_full_bin(tmp_path):
@@ -49,13 +51,14 @@ def test_capacity_replays_same_catalog_sequence_and_preserves_runtime(tmp_path):
 
 
 def test_capacity_command_budget_and_terminal_cap_have_same_count():
-    runner=load('simulation')
-    command=runner.client_command('/run','/evidence',start=True,box_count=64)
+    command=client_command('/run','/evidence',start=True,box_count=64)
     assert command[command.index('--box-count')+1]=='64'
-    assert '--box-count' not in runner.client_command('/run','/evidence',box_count=64)
-    assert runner.client_timeout_s(start=True,box_count=64)==64*900.
-    assert runner.final_result(dict(capture_complete=True,residuals_after=[]),0,
-        start=True,three_box=False,box_count=64)==('BOX_LIMIT_REACHED',0)
+    assert '--box-count' not in client_command('/run','/evidence',box_count=64)
+    assert client_timeout_s(start=True,box_count=64)==64*900.
+    count = int(command[command.index('--box-count') + 1])
+    facts = driver_facts(dict(capture_complete=True, outcome='BOX_LIMIT_REACHED',
+                              completed_boxes=[dict(index=i+1) for i in range(count)]), 0, start=True)
+    assert facts['outcome'] == 'BOX_LIMIT_REACHED' and facts['status'] == 'DRIVER_COMPLETED'
 
 
 def test_exploration_profile_preserves_prefix_safety_and_expands_outer_timeout(tmp_path):
@@ -72,11 +75,10 @@ def test_exploration_profile_preserves_prefix_safety_and_expands_outer_timeout(t
     assert runtime['operation_connection_max_edge_s']==5.
     assert (runtime['operation_candidate_limit'],runtime['operation_max_native_candidates'],
         runtime['operation_max_branch_attempts'])==(32,64,32)
-    runner=load('simulation')
-    assert runner.client_timeout_s(start=True,box_count=64,
+    assert client_timeout_s(start=True,box_count=64,
         preparation_budget_s=runtime['operation_prepare_budget_s'],
         execution_budget_s=runtime['operation_execution_budget_s'])==64*2400.
-    assert runner.client_timeout_s(start=True,driver_timeout_s=43200.,box_count=64,
+    assert client_timeout_s(start=True,driver_timeout_s=43200.,box_count=64,
         preparation_budget_s=1200.,execution_budget_s=1200.)==43200.
 
 

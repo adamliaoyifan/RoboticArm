@@ -35,7 +35,9 @@ from luggage_decision_tools.evidence import sha256
 from luggage_planning.joint_operation.adapters import operation_plan_from_message
 from luggage_planning.joint_operation.contracts import OperationIdentity
 
-from verify_live_decision import require, single, verify_certificate, verify_vertical_binding
+from verify_live_decision import (
+    index_certificates, require, single, verify_certificate, verify_vertical_binding,
+)
 
 STAGES = ('draft', 'native', 'issued', 'executed', 'settled', 'map')
 AUDITED = ('FULL_CYCLE_CONFIRMED', 'PREPARE_REFUSED')
@@ -66,38 +68,18 @@ def message(driver, report, name, schema, path):
     return deserialize_message(raw, schema)
 
 
-def certificate_files(folder, certificate_id):
-    """Names of the certification request/response pair with this id.
-
-    verify_certificate has already checked the capture digests; this walk
-    only recovers the file addresses for the report.
-    """
-    path = folder/'boundaries.jsonl'
-    if not path.is_file():
-        raise Blocked(f'MISSING_ARCHIVE:{path}')
-    pending = None
-    for line in path.read_text().splitlines():
+def certificate_files(folder, pair):
+    """Locate the exact CDR pair whose capture digests index_certificates verified."""
+    request_digest, response_digest = map(sha256, pair)
+    request_file = None
+    for line in (folder/'boundaries.jsonl').read_text().splitlines():
         entry = json.loads(line)
-        kind = entry['boundary']
-        if kind not in ('certification_request', 'certification_response'):
-            continue
-        if kind == 'certification_request':
-            pending = (entry['file'], entry['encoding'])
-            continue
-        if pending is None:
-            continue
-        raw = (folder/entry['file']).read_bytes()
-        pending_file, pending_encoding = pending
-        pending_raw = (folder/pending_file).read_bytes()
-        if entry['encoding'] == 'gzip':
-            raw = gzip.decompress(raw)
-        if pending_encoding == 'gzip':
-            pending_raw = gzip.decompress(pending_raw)
-        matched = sha256(pending_raw + raw) == certificate_id
-        pending = None
-        if matched:
-            return [pending_file, entry['file']]
-    return None
+        if entry['boundary'] == 'certification_request' and entry['sha256'] == request_digest:
+            request_file = entry['file']
+        elif request_file and entry['boundary'] == 'certification_response':
+            require(entry['sha256'] == response_digest, 'CERTIFICATE_CAPTURE')
+            return [request_file, entry['file']]
+    raise ValueError('MISSING_NATIVE_CERTIFICATE')
 
 
 def attempts_summary(result):
@@ -130,7 +112,7 @@ def box_inputs(folder):
 
 
 def audit_prepared(root, report, i, cycle, request_path, response_path, goal_path, result_path,
-                   last_prepared, launch):
+                   last_prepared, launch, certificates):
     """Full audit of one prepared cycle, migrated from the swarm audit."""
     driver = root/'driver'
     runtime = root/'runtime'
@@ -165,8 +147,9 @@ def audit_prepared(root, report, i, cycle, request_path, response_path, goal_pat
                 issued.candidate_id and issued.certificate_id, 'ISSUED_ROUTE_MISMATCH')
         check_binding(issued, result['selected'])
         stages['issued'] = dict(ok=True, candidate_id=issued.candidate_id)
-        samples = verify_certificate(runtime/'prepare', issued)
-        files = certificate_files(runtime/'prepare', issued.certificate_id)
+        pair = certificates.get(issued.certificate_id)
+        samples = verify_certificate(issued, certificates)
+        files = certificate_files(runtime/'prepare', pair)
         stages['native'] = dict(ok=True, samples=samples, certificate_files=files)
         goal = message(driver, report, 'execute_goal', ExecuteJointOperationV2.Goal, goal_path)
         require(goal.plan == plan, 'EXECUTION_HANDOFF')
@@ -376,10 +359,17 @@ def audit_case(case, expect_boxes):
         responses = captures('*_prepare_response.cdr', len(cycles), 'PREPARE_RESPONSE_COUNT')
         goals = captures('*_execute_goal.cdr', len(prepared), 'EXECUTE_GOAL_COUNT')
         results = captures('*_execute_result.cdr', len(prepared), 'EXECUTE_RESULT_COUNT')
-    except Blocked as item:
-        report_out['blocked'].append(str(item))
+        certificates = index_certificates(root/'runtime'/'prepare', len(prepared))
+    except (Blocked, FileNotFoundError) as item:
+        reason = str(item) if isinstance(item, Blocked) else f'MISSING_ARCHIVE:{item.filename}'
+        report_out['blocked'].append(reason)
         report_out['verdict'] = 'BLOCKED'
         report_out['audit_elapsed_s'] = time.monotonic() - started
+        return report_out
+    except (ValueError, KeyError, TypeError, OSError, EOFError) as item:
+        reason = str(item) if isinstance(item, ValueError) else 'EVIDENCE_INTEGRITY:'+str(item)
+        report_out['reasons'].append(reason)
+        report_out.update(verdict='FAILED', audit_elapsed_s=time.monotonic() - started)
         return report_out
     boxes = report_out['boxes']
     k = 0
@@ -390,7 +380,7 @@ def audit_case(case, expect_boxes):
                 goal_path, result_path = goals[k], results[k]
                 k += 1
                 boxes.append(audit_prepared(root, report, i, cycle, requests[i], responses[i],
-                                            goal_path, result_path, last_prepared, launch))
+                                            goal_path, result_path, last_prepared, launch, certificates))
             else:
                 boxes.append(audit_refused(root, report, i, cycle, requests[i], responses[i]))
         except _BoxFailure as failure:
@@ -405,6 +395,8 @@ def audit_case(case, expect_boxes):
     report_out['completed'] = len([b for b in boxes if b.get('status') == 'FULL_CYCLE_CONFIRMED'])
     if len(audited) == len(cycles):
         report_out['reasons'].extend(chain_reasons(audited))
+        if certificates:
+            report_out['reasons'].append('UNBOUND_CERTIFICATE')
     if report.get('outcome') == 'TWO_BOX_PASS' and len(cycles) != 2:
         report_out['reasons'].append('OUTCOME_MISMATCH')
     stages_by_index = {s['stage']: s['outcome'] for s in report['stages']}

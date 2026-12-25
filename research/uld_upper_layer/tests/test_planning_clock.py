@@ -1,29 +1,35 @@
-"""Clock-control waits must drain observation callbacks instead of blocking them."""
+"""Recorded clock waits retain all observations and the first monitor failure."""
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import patch
-import sys,tempfile,unittest,json
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from runtime_io import RuntimeIO
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from planning_pause import verify_pause_record
 
 
 class PlanningClock(unittest.TestCase):
     def test_control_response_wait_keeps_monitoring_and_preserves_failure(self):
-        for failure in (None,'NATIVE_CHECK_FAILED'):
-            with self.subTest(failure=failure),tempfile.TemporaryDirectory() as d:
-                runtime=RuntimeIO.__new__(RuntimeIO)
-                runtime.launch=SimpleNamespace(poll=lambda:None);runtime.world_name='test';runtime.env={}
-                runtime.output=Path(d);runtime.node=object();runtime._capture_policy=SimpleNamespace(monitor_period_s=.01)
-                runtime.snapshot=lambda:dict(vacuum=dict(sim_time_s=2.))
-                observations=[];polls=iter([None,None,0])
-                process=SimpleNamespace(poll=lambda:next(polls),communicate=lambda:('data: true\n',''),returncode=0)
-                def observe(row):observations.append(row);return failure
-                with patch('runtime_io.subprocess.Popen',return_value=process),patch('rclpy.spin_once') as spin:
-                    if failure:
-                        with self.assertRaisesRegex(RuntimeError,failure):runtime.set_physics_paused(True,observe)
-                    else:runtime.set_physics_paused(True,observe)
-                self.assertEqual(len(observations),2);self.assertEqual(spin.call_count,2)
-                record=json.loads((Path(d)/'planning_clock_control.jsonl').read_text())
-                self.assertTrue(record['accepted']);self.assertTrue(record['pause'])
+        record = dict(accepted=True, pause=True)
+        samples = [dict(sim_time_s=2.), dict(sim_time_s=2.001)]
+        for failure in (None, 'NATIVE_CHECK_FAILED'):
+            with self.subTest(failure=failure):
+                observed = []
 
-if __name__=='__main__':unittest.main()
+                def observe(row):
+                    observed.append(row)
+                    if failure:
+                        return failure if len(observed) == 1 else 'LATER_FAILURE'
+
+                if failure:
+                    with self.assertRaisesRegex(RuntimeError, failure):
+                        verify_pause_record(record, samples, observe)
+                else:
+                    verify_pause_record(record, samples, observe)
+                self.assertEqual(observed, samples)
+        with self.assertRaisesRegex(RuntimeError, 'PLANNING_CLOCK_CONTROL_REJECTED'):
+            verify_pause_record(dict(accepted=False), [], lambda row: None)
+
+
+if __name__ == '__main__':
+    unittest.main()

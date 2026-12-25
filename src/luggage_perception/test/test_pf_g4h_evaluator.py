@@ -7,6 +7,7 @@ the documented rule; stale instance frames are ignored; spawn gaps do
 not dilute the active-window rate.
 """
 
+from types import SimpleNamespace
 import unittest
 
 from luggage_perception.eval import gate4_scoring as s
@@ -165,6 +166,29 @@ class TestNegativeControlVerdict(unittest.TestCase):
 
 class TestExpectedIdentityFromEvalSide(unittest.TestCase):
 
+    def test_saved_reference_does_not_relabel_stale_measurement(self):
+        pose = SimpleNamespace(position=SimpleNamespace(x=0., y=0., z=.9))
+        top = SimpleNamespace(position=SimpleNamespace(z=1.))
+        box = SimpleNamespace(pose=pose, width=.6, depth=.4, height=.2,
+                              top_surface_pose=top, top_surface_valid=True,
+                              height_valid=True, height_source=1)
+        frame = SimpleNamespace(
+            header=SimpleNamespace(stamp=SimpleNamespace(sec=4, nanosec=500000000),
+                                   frame_id="world"),
+            box=box, instance_id="old", generation=2, pca_valid=True,
+            pca_source="pca", pca_reason="ok", n_cargo_points=300,
+            geometry_level=1, support_z=.8, support_valid=True, support_reason="ok")
+        reference = SimpleNamespace(box=box, success=True)
+        row = s.detection_row(frame, reference, trial=1, box_id="new")
+        self.assertEqual(row["stamp_sec"], 4.5)
+        self.assertAlmostEqual(row["err_support_m"], 0.)
+        self.assertEqual(row["err_top_m"], 0.)
+        self.assertEqual(s.filter_expected_instance([row], row["box_id"]), ([], 1))
+        missing = s.detection_row(frame, None, trial=1, box_id="old")
+        self.assertIsNone(missing["err_height_m"])
+        self.assertFalse(s.gate_pass(s.aggregate([_trial([missing], warmup=0)]))["gate4_pass"])
+
+
     def test_stale_frames_are_not_adopted_as_the_new_instance(self):
         """Only stale frames arrive after a spawn: they stay stale.
 
@@ -191,6 +215,17 @@ class TestExpectedIdentityFromEvalSide(unittest.TestCase):
 
 
 class TestCoverageGate(unittest.TestCase):
+
+    def test_mesh_variants_cannot_inflate_catalog_coverage(self):
+        rows = [dict(gt_width=w, gt_depth=.4, gt_height=.2, gt_xy=[.1, .2], gt_yaw=0.)
+                for w in (.54, .56)]
+        coverage = s.matrix_coverage(rows, [(.55, .4, .2), (.70, .4, .2)])
+        self.assertEqual(coverage["n_trials"], 2)
+        self.assertEqual(coverage["n_sizes"], 1)
+        self.assertEqual(coverage["n_xy_offsets"], 1)
+        self.assertEqual(coverage["n_yaws"], 1)
+        self.assertTrue(s.coverage_gate(coverage))
+
 
     def _coverage(self, n_sizes=3, n_xy=4, n_yaws=3, trials=30,
                  per_size=(10, 10, 10)):

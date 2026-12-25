@@ -101,8 +101,6 @@ class UpperPlacementPlanner:
         hashes={}
         for p in Path(__file__).parent.glob('*.py'):
             shutil.copy2(p,source/p.name);hashes[p.name]=sha256(p)
-        for p in Path(__file__).with_name('native').iterdir():
-            if p.is_file():shutil.copy2(p,source/p.name);hashes['native/'+p.name]=sha256(p)
         import yaml
         for name,obj in (('upper_config',config),('selection_policy',selection),('execution_policy',execution)):
             p=source/(name+'.yaml');p.write_text(yaml.safe_dump(asdict(obj)));hashes[p.name]=sha256(p)

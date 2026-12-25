@@ -1,7 +1,7 @@
-"""Planning-host half of the production operation graph for the Newton world.
+"""Planning-host half of the production operation graph for MuJoCo.
 
 The world side supplies the clock, controllers, TF, vacuum and detector.
-The planning host adds the shared operation graph and Newton motion settings.
+The planning host adds the shared operation graph and simulation motion settings.
 """
 import math
 import os

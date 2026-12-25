@@ -9,6 +9,7 @@ import subprocess
 import time
 
 import psutil
+from run_signals import RunSignals
 
 
 class ProcessInfo(C.Structure):
@@ -149,7 +150,7 @@ def replay(folder):
     receipt = json.loads((folder/'process.json').read_text())
     rows = list(stream(folder/'samples.jsonl'))
     summary = stats(rows)
-    ok = (receipt['exit']==0 and not receipt['residuals'] and summary['max_gap_s']<=.2
+    ok = (receipt['exit']==0 and not receipt.get('signal') and not receipt['residuals'] and summary['max_gap_s']<=.2
           and summary['missed']<=len(rows)*.01 and rows[-1]['t']>=receipt['end']-.2
           and rows[0]['t']<=receipt['start']+.2 and all(r['procs'] for r in rows[:-1]))
     return dict(process=receipt, totals=summary, capture_ok=ok,
@@ -161,13 +162,13 @@ def run(folder, command, enabled, *, env=None):
     board = Board() if enabled else None
     seen = {}
     start = time.monotonic()
-    with (folder/'console.log').open('w') as log, (folder/'samples.jsonl').open('w') as trace:
+    with (folder/'console.log').open('w') as log, (folder/'samples.jsonl').open('w') as trace, RunSignals() as signals:
         p = psutil.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT)
         try:
-            while p.poll() is None:
+            while p.poll() is None and not signals.requested:
                 if not enabled:
-                    p.wait()
-                    break
+                    time.sleep(.1)
+                    continue
                 row = sample(p, board, seen)
                 print(json.dumps(row), file=trace, flush=True)
                 time.sleep(max(.001, .1 + row['t'] - time.monotonic()))
@@ -179,8 +180,10 @@ def run(folder, command, enabled, *, env=None):
     residuals = [k for k,v in seen.items() if v.is_running()]
     receipt = dict(command=command, start=start, end=end, seconds=end-start,
                    exit=p.returncode, residuals=residuals, sampled=enabled)
+    if signals.requested:
+        receipt['signal'] = signals.requested.name
     (folder/'process.json').write_text(json.dumps(receipt,indent=2))
-    return p.returncode
+    return 130 if signals.requested else p.returncode
 
 
 def main():
@@ -207,7 +210,7 @@ def main():
     if not args.command:
         parser.error('command required')
     code = run(args.folder,args.command,not args.off)
-    if args.off:
+    if args.off or code == 130:
         return code
     result = replay(args.folder)
     (args.folder/'summary.json').write_text(json.dumps(result,indent=2))

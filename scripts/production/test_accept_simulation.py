@@ -102,10 +102,12 @@ def test_runner_cannot_accept_an_unbound_judge_response(tmp_path, monkeypatch, f
                                      mode='production', exit_code=0, verdict='PASS',
                                      first_failure=None, secondary_failures=[], stages={}))
         if fault in ('foreign', 'partial'):
-            (tmp_path/'acceptance.json').write_text(output)
+            provisional = Path(cmd[cmd.index('--output')+1])
+            assert not provisional.is_relative_to(tmp_path)
+            provisional.write_text(output)
         return subprocess.CompletedProcess(cmd, -11 if fault == 'crash' else 0, output, '')
 
-    monkeypatch.setattr(subprocess, 'run', judge)
+    monkeypatch.setattr('simulation_receipt._run_judge', judge)
     assert adjudicate(tmp_path, manifest) == 1
     row = json.loads((tmp_path/'acceptance.json').read_bytes())
     assert row['verdict'] == 'FAIL'
@@ -143,6 +145,23 @@ def test_seal_argument_cannot_publish_into_legacy_world(tmp_path):
                               capture_output=True)
         assert proc.returncode != 0
         assert [p.name for p in tmp_path.iterdir()] == ['manifest.json']
+
+
+def test_pinned_judge_always_leaves_sealed_world_untouched(tmp_path):
+    from simulation_receipt import seal
+
+    root = tmp_path/'world'
+    root.mkdir()
+    (root/'manifest.json').write_text(json.dumps(dict(run_id='ready')))
+    pin = seal(root, 'ready')
+    original = {path.name: path.read_bytes() for path in root.iterdir()}
+    result = invoke(root, '--seal-sha256', pin)
+    assert result['seal_sha256'] == pin
+    assert original == {path.name: path.read_bytes() for path in root.iterdir()}
+    output = tmp_path/'external.json'
+    assert invoke(root, '--seal-sha256', pin, '--output', output) == result
+    assert json.loads(output.read_bytes()) == result
+    assert original == {path.name: path.read_bytes() for path in root.iterdir()}
 
 
 @pytest.mark.skipif(not HISTORY, reason='requires archived NEWTON_HISTORY')

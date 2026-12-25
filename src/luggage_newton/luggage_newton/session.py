@@ -1,7 +1,12 @@
-"""One Unix seqpacket per command and one receipt per completed physical step."""
+"""Ordered Unix seqpacket commands and one receipt per completed physical step."""
 from contextlib import contextmanager
 import json
 import socket
+
+
+# Stay below the Unix socket send buffer. JSON never contains a raw NUL,
+# so it can mark a continuation while ordinary packets keep their wire format.
+_CHUNK_BYTES = 128 * 1024
 
 
 @contextmanager
@@ -16,15 +21,25 @@ def exclusive_world():
 
 def send(channel, packet):
     data = json.dumps(packet, allow_nan=False, separators=(",", ":")).encode()
-    if channel.send(data) != len(data):
-        raise ConnectionError("partial command")
+    for start in range(0, len(data), _CHUNK_BYTES):
+        end = start + _CHUNK_BYTES
+        chunk = data[start:end]
+        if end < len(data):
+            chunk = b"\0" + chunk
+        if channel.send(chunk) != len(chunk):
+            raise ConnectionError("partial command")
 
 
 def receive(channel):
-    data, _, flags, _ = channel.recvmsg(262144)
-    if not data or flags & socket.MSG_TRUNC:
-        raise ConnectionError("missing or truncated receipt")
-    return json.loads(data)
+    chunks = []
+    while True:
+        data, _, flags, _ = channel.recvmsg(262144)
+        if not data or flags & socket.MSG_TRUNC:
+            raise ConnectionError("missing or truncated receipt")
+        if not data.startswith(b"\0"):
+            chunks.append(data)
+            return json.loads(b"".join(chunks))
+        chunks.append(data[1:])
 
 
 class Session:

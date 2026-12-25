@@ -35,6 +35,22 @@ class RequestContracts(unittest.TestCase):
 
     def generate(self,request,config=None):return target_actions(self.assets,request,config or self.config)
 
+    def test_current_fixture_goal_tracks_dimensions_and_clearance(self):
+        from evaluate_prior import build_request
+
+        record = asdict(self.request())
+        base, _, bottom = build_request(record, (.55, .4, .25), 8., self.config)
+        wider = replace(self.config, collision_margin_m=self.config.collision_margin_m + .005)
+        other, _, _ = build_request(record, (.60, .4, .30), 8., wider)
+        for request in (base, other):
+            self.assertEqual(request.snapshot.snapshot_id, self.snapshot.snapshot_id)
+            self.assertFalse(request.start_attached)
+            self.assertIsNone(request.confirmed_box_T_tool)
+            self.assertIn('eval-synthetic-fixture-unattached', request.request_id)
+            self.assertAlmostEqual(request.box.container_T_box[11] - request.box.dimensions[2] / 2, bottom)
+        delta = np.subtract(other.final_box_poses[0], base.final_box_poses[0]).reshape(4, 4)
+        np.testing.assert_allclose(delta[:3, 3], [.03, 0., .025], atol=1e-9)
+
     def test_exact_targets_and_changed_dimensions_drive_geometry(self):
         for size in ((.55,.4,.25),(.57,.4,.25)):
             for x in (-.1,.03):

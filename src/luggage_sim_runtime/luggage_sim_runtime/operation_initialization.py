@@ -85,7 +85,7 @@ def _observed_capture(host, validity, *, deadline=None, startup=None, check_live
 def begin_initialization(host, *, deadline=None):
     if deadline is not None:
         deadline = min(deadline, time.monotonic()+10.)
-    policy = getattr(host.args, 'map_initialization', 'declared-empty')
+    policy = host.args.map_initialization
     if policy == 'declared-empty':
         host.stage('initialize_empty', lambda: host.map_session.initialize_empty(
             'initial-empty-'+host.folder.name, 'explicit_operator_start'))

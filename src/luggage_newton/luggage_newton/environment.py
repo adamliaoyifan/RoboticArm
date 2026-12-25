@@ -1,4 +1,4 @@
-"""Staged carryon physics with the same S20, ownership and step protocol as Kamino."""
+"""Fixed and growing carryon scenes with a shared S20 ownership and step protocol."""
 from contextlib import contextmanager
 import os
 from pathlib import Path
@@ -16,16 +16,46 @@ class CargoStepper:
         self.channel = channel
         self.release = info["release"]
         self.states = [[pose, [0.] * 6] for pose in info.get("poses", [self.release])]
+        self.capacity = None if info.get("until_saturation") else len(self.states)
         self.floor_contacts = [0] * len(self.states)
+        if self.capacity is None:
+            self.support_contacts = [0]
+            self.support_pairs = []
         self.needs_reset = False
 
     def state(self, row):
         return self.states[row]
 
-    def advance(self, active=1):
+    def spawn(self, index):
+        if self.capacity is not None or index != len(self.states):
+            raise ValueError("invalid next cargo row")
+        previous = self.channel.gettimeout()
+        self.channel.settimeout(30)
+        try:
+            send(self.channel, dict(spawn=index))
+            receipt = receive(self.channel)
+        finally:
+            self.channel.settimeout(previous)
+        if receipt != dict(spawned=index, state=[self.release, [0.] * 6]):
+            raise ValueError("invalid physical spawn")
+        self.states.append(receipt["state"])
+        self.floor_contacts = [*self.floor_contacts, 0]
+        self.support_contacts = [*self.support_contacts, 0]
+
+    def advance(self, active=1, *, held=None):
         reset = self.states[active - 1] if self.needs_reset else None
-        send(self.channel, {"active": active, "reset": reset})
-        states, count, floor = receive(self.channel)
+        request = dict(active=active, reset=reset)
+        if held is not None:
+            request["held"] = held
+        send(self.channel, request)
+        reply = receive(self.channel)
+        if self.capacity is None:
+            states, count, floor, support, pairs = reply
+            if len(support) != active:
+                raise ValueError("missing cargo support")
+            self.support_contacts, self.support_pairs = support, pairs
+        else:
+            states, count, floor = reply
         if len(states) != active or len(floor) != active:
             raise ValueError("missing free cargo state")
         self.floor_contacts = floor + [0] * (len(self.states) - active)
@@ -35,23 +65,39 @@ class CargoStepper:
 
 
 class StagedCargo(Switches):
-    def _place(self):
-        self.body.states[self.index] = [self.body.release, [0.] * 6]
+    def observation(self):
+        state = super().observation()
+        if self.cargo.capacity is None:
+            state.update(support_contacts=self.body.support_contacts,
+                         support_pairs=self.body.support_pairs)
+        return state
+
+    def _place(self, index):
+        if self.cargo.capacity is None:
+            return self.body.spawn(index)
+        self.body.states[index] = [self.body.release, [0.] * 6]
         self.body.needs_reset = True
 
     def read(self):
         pose, twist = self.body.state(self.index)
         return dict(pose=pose, twist=twist, held=self.cargo.phase is Phase.HELD)
 
-    def set_twist(self, value):
+    def apply_attach_twist(self, value):
+        if self.cargo.capacity is None:
+            send(self.body.channel, dict(attach=self.index, twist=value))
+            if receive(self.body.channel) != dict(attached=self.index):
+                raise ValueError("invalid physical attach")
+        else:
+            self.body.needs_reset = True
         self.body.states[self.index][1] = value
-        self.body.needs_reset = True
 
     def advance_free(self):
         return self.body.advance(self.index + 1)
 
     def advance_held(self, sample, joints):
         # Only released bodies participate in the solve during a rigid hold.
+        if self.cargo.capacity is None:
+            return self.body.advance(self.index + 1, held=[sample["pose"], sample["twist"]])
         self.body.needs_reset = False
         if self.index:
             self.body.advance(self.index)
@@ -63,6 +109,8 @@ class StagedCargo(Switches):
 
 @contextmanager
 def physics(engine, info):
+    if info.get("until_saturation") and engine != "mujoco":
+        raise ValueError("until-saturation requires MuJoCo")
     env = dict(os.environ)
     for name in ("LD_LIBRARY_PATH", "PYTHONPATH", "PYTHONHOME", "PYTHONEXE"):
         env.pop(name, None)
@@ -116,7 +164,7 @@ def run_world(engine, channel, session, assets, ms, info, acceleration, platform
     with physics(engine, info) as (stepper, hello):
         constraint = None
         if platform_sha:
-            constraint = StagedCargo(stepper, session, len(stepper.states))
+            constraint = StagedCargo(stepper, session, stepper.capacity)
             hello.update(arrival=vars(constraint.arrival), bodies=constraint.bodies, platform_sha256=platform_sha)
         send(channel, dict(session.packet("hello", 0), release=RELEASE,
                            assets_sha256=digest(assets / "manifest.json"),

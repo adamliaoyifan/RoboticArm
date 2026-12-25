@@ -360,7 +360,9 @@ def test_post_release_view_requires_exact_native_unloaded_path_and_current_sourc
     scene=deserialize_message(issued[1].scenes.pick.scene_cdr,PlanningScene)
     wire=_wire_leg(leg);wire.load_state_index=0;wire.carrying=False
     request=ValidateRouteV2.Request(request_id=leg.trajectory_request_id,
-        scene_revision=leg.trajectory_scene_revision,route_digest='view-path',scene_digest='view-scene',
+        scene_revision=leg.trajectory_scene_revision,
+        route_digest=hashlib.sha256(json.dumps(leg.trajectory_record(),sort_keys=True).encode()).hexdigest(),
+        scene_digest=hashlib.sha256(issued[1].scenes.pick.scene_cdr).hexdigest(),
         load_state_scenes=[scene],legs=[wire],max_sample_dt_ns=50_000_000.,max_sample_step_m=.01,
         joint_velocity_limits=[.314]*6,joint_acceleration_limits=[.314]*6,
         distance_stride=2**30,budget_s=3.)
@@ -377,7 +379,7 @@ def test_post_release_view_requires_exact_native_unloaded_path_and_current_sourc
     pinned = issued[1].scenes.pick
     if damage == 'scene':
         request.load_state_scenes[0].name = 'other'
-    token = object()
+    token = SimpleNamespace(expires=time.monotonic()+5.)
     def verify(receipt, trajectory, snapshot):
         return (receipt is token and snapshot is pinned and trajectory == wire.knots
                 and damage != 'expired_guard')

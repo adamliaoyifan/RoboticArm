@@ -1,6 +1,6 @@
 ---
 description: Sensor frames, units, stamped TF lookups, and motion compensation for eye-in-hand sensors
-globs: src/luggage_perception/**,src/luggage_description/**,src/luggage_gazebo/**
+globs: src/luggage_perception/**,src/luggage_description/**,src/luggage_sim_runtime/**,src/luggage_newton/**
 alwaysApply: false
 ---
 

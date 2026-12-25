@@ -21,10 +21,9 @@ def floor_geometry(hello):
     return vertices(CARGO_MESH), vertices(FLOOR_MESH)
 
 
-def settlement(states, floor_contacts, geometry, tail):
-    """Check all sampled floor gaps, then measure stability across the final window."""
+def floor_gaps(states, geometry):
     values = np.asarray(states, dtype=float)
-    if (values.shape != (len(floor_contacts), 13) or len(values) < tail or tail < 2
+    if (values.ndim != 2 or values.shape[1] != 13
             or not np.isfinite(values).all()
             or np.any(abs(np.linalg.norm(values[:, 3:7], axis=1) - 1) > 1e-5)):
         raise ValueError('INVALID_CARGO_SEQUENCE')
@@ -37,11 +36,27 @@ def settlement(states, floor_contacts, geometry, tail):
     gaps = values[:, 2] - deck[:, 2].max() + bottom
     if gaps.min() < -PENETRATION_TOLERANCE_M:
         raise ValueError(f'FLOOR_PENETRATION at sample {gaps.argmin()} gap={gaps.min()}')
+    return gaps
+
+
+def settlement(states, floor_contacts, geometry, tail, *, support_contacts=None):
+    """Check all sampled floor gaps, then measure stability across the final window."""
+    if len(states) != len(floor_contacts) or len(states) < tail or tail < 2:
+        raise ValueError('INVALID_CARGO_SEQUENCE')
+    gaps = floor_gaps(states, geometry)
+    values = np.asarray(states, dtype=float)
+    points, deck = geometry
+    rotation = Rotation.from_quat(values[-tail:, 3:7])
+    axes = rotation.as_matrix()
     for i in (0, 1):
         horizontal = axes[-tail:, i] @ points.T + values[-tail:, i, None]
         if horizontal.min() < deck[:, i].min() or horizontal.max() > deck[:, i].max():
             raise ValueError('OUTSIDE_FLOOR')
-    if any(type(c) is not int or c <= 0 for c in floor_contacts[-tail:]):
+    if support_contacts is not None:
+        if len(support_contacts) != len(states) or any(
+                type(c) is not int or c <= 0 for c in support_contacts[-tail:]):
+            raise ValueError('NO_LOAD_BEARING_SUPPORT')
+    elif any(type(c) is not int or c <= 0 for c in floor_contacts[-tail:]):
         raise ValueError('NO_FLOOR_SUPPORT')
     linear = np.linalg.norm(values[-tail:, 7:10], axis=1).max()
     angular = np.linalg.norm(values[-tail:, 10:], axis=1).max()

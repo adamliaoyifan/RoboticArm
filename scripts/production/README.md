@@ -1,5 +1,11 @@
 # Production build and runtime boundary
 
+For a new whole-operation simulation, follow the [MuJoCo guide](SIMULATION.md)
+from [fixture selection](SIMULATION.md#build-and-select-the-installed-fixture)
+through teardown and receipt verification. For an existing recording, use
+the reader for its original layout. [Policy experiments](POLICY.md) include
+both offline replay and separate Newton research tools.
+
 Use the [Orin perception probe](orin_perception_probe.md) to inspect retained
 three-box inputs, compare pickup events and count passive DDS traffic.
 
@@ -26,19 +32,21 @@ copy-only success does not establish Python syntax validity. Install checks also
 reject `.pre_current_*` backup prefixes; rollback archives belong outside the
 active installation. Native control libraries must match build output bytes.
 
-`runtime_metrics.py` passively records all received joint states, actual FJT
-feedback UUIDs, host timestamps, ROS stamps, process CPU/RSS, GPU samples and
-real-time factor. `simulation.py` starts it before readiness and audits it after
-teardown. It sends no goal and feeds no perception or map data. MoveIt's
-ExecuteTrajectory goal UUID and its internally created FJT UUID are different:
-associate them only with an unambiguous observed execution interval and matching
-desired joint path, retaining both identities; ambiguity is not_evaluated.
+For new runs use the [resource and timing tools](SIMULATION.md#timing-resources-and-compatibility-tools).
+Archived `runtime_metrics.py` traces contain joint states, actual FJT
+feedback UUIDs, host timestamps, ROS stamps, process CPU/RSS, GPU samples
+and real-time factor. The passive recorder sent no goals or perception
+inputs. MuJoCo runs do not start it automatically. MoveIt's ExecuteTrajectory
+goal UUID differs from its internal FJT UUID. Associate them only when the
+observed execution interval and desired joint path match unambiguously.
+Retain both identities and mark ambiguity `not_evaluated`.
 
-For the approved balanced workload use `freeze_capacity_workload.py --count 30
---balanced-ids inch20 carryon inch28 standard large --seed 0` (then seeds1,2).
-This changes generator inputs only. Frozen future order is not planner input.
+The historical balanced workload used `freeze_capacity_workload.py --count 30
+--balanced-ids inch20 carryon inch28 standard large --seed 0`, then seeds 1
+and 2. The generator set inputs only. Keep the frozen future order private
+from the planner.
 
-The offline three-box O diagnosis is `scripts/production/run.sh python3
+The offline three-box O diagnosis is `scripts/production/run.sh /usr/bin/python3
 scripts/production/diagnose_packing.py --run RUN --output NEW_OUT --archive-dir
 NEW_ARCHIVE --result-json NEW_RESULT --render`. It imports kernels only from
 this run's verified source archive, requires its effective XY/Z collision policy
@@ -92,12 +100,14 @@ Use `scripts/production/run.sh COMMAND [ARGS...]` for all production commands.
 It clears inherited Python/library/workspace overlays, sources ROS Humble and
 only the named production local setup. It does not authorize robot movement.
 
-Packing uses `hardware_packing.launch.py operation_run_dir:=/absolute/fresh/path`
-on the real cell and the default joint-operation simulation profile. Launch
-starts services only; an explicit Prepare/Execute request is still required.
-The real-cell entry retains the existing hardware collision-policy defaults
-(0.05 m lateral/vertical); the measured simulation profile explicitly uses
-0.02 m lateral/0 vertical. This interface refactor does not tune those values.
+Real-cell packing uses `hardware_packing.launch.py operation_run_dir:=/absolute/fresh/path`.
+Launch starts services only. An explicit Prepare/Execute request is still
+required. The real-cell collision margins remain 0.05 m lateral and vertical.
+The [MuJoCo vertical policy](../../src/luggage_planning/config/vertical_adaptive.yaml)
+adds zero lateral and vertical expansion to the occupancy geometry and uses
+a separate 0.002 m tool/arm planning margin. Use each archive's own launch
+receipt for replay, including older 0.02 m lateral / 0 vertical cases.
+
 `hardware_pick.launch.py` and `hardware_pick_driver.py` are isolated pickup/debug
 tools. `planning_diagnostics.launch.py model_parameters:=...` is read-only,
 against the existing exact O/MoveIt scene. Leave its native-backend option off
@@ -127,47 +137,59 @@ replacement source and installed file to exist. The checker imports all relocate
 modules and requires their old paths to be unimportable; stale installed files
 cannot silently preserve an obsolete route implementation.
 
-For installed-route startup rehearsal with a wall-clock budget, use
-`rehearsal.py` as documented in [SIMULATION.md](SIMULATION.md). It invokes the
-same one-shot runner without motion and retains every failed startup.
+## MuJoCo simulation and readiness
 
-`simulation.py --occupancy-backend observer|grid_g` selects the map owner.
-Optional `--observation-sources rgbd|lidar|rgbd_lidar` forwards the existing
-`operation_o_sources` launch setting for either owner. Omission preserves the
-installed profile, which selects LiDAR occupancy. The run manifest records the requested override and
-the actual resolved source selection. In mixed mode its existing bounded sensor
-snapshot also includes raw Livox, unmasked/masked LiDAR and optical-point topics.
-Topic selection alone does not qualify sensor integration: a mixed-sensor run
-must retain accepted measured observations from both modalities. The snapshot
-cache remains 512 MiB, so its retained time window depends on actual traffic.
-The capture includes the self-mask node's existing per-cloud status and, in
-mixed mode, the LiDAR preprocessing status. These distinguish upstream refusal,
-missing acquisition-time TF and unresolved payload barriers when a point-cloud
-output disappears. Recorder ordering can suggest a TF arrival race; the actual
-node status is needed before attributing a missing output to that cause.
+[Rehearsal](SIMULATION.md#readiness-without-motion) checks one headless
+MuJoCo startup on domain 88 with `ROS_LOCALHOST_ONLY=1`. It never requests
+motion or retries. Require `STARTUP_READY`, a matching sealed `ready` pass,
+driver `READY_ONLY` and clean teardown before reusing the slot. Preserve
+failed attempts. Follow the [owner and stop rules](SIMULATION.md#one-owner-and-one-clock).
+
+Only `simulation.py` with explicit `--start` authorizes simulated motion.
+A [bounded operation](SIMULATION.md#bounded-operations) defaults to one
+measured pickup. The [uncapped research trial](SIMULATION.md#operational-saturation)
+uses pickup truth. It retains the next Prepare refusal as `INCOMPLETE`.
+Only the independent sealed verdict can establish operational saturation.
+Neither mode grants hardware authorization.
+
+The [observed profile](config/observed_cpp_vertical.yaml) uses the LiDAR
+observer for occupancy and RGB-D for measured pickup. The camera publishes
+reliable color. Inspect `operation_profile.json`, `operation/launch.json`,
+`operation/driver/manifest.json` and the [sealed world receipt](SIMULATION.md#check-a-completed-simulation).
+Use the [historical readers](SIMULATION.md#historical-evidence-and-offline-readers)
+for other engine identities.
+
+### Archived mixed-sensor snapshots
+
+Earlier runners recorded the requested map owner and observation sources
+alongside their resolved settings. Mixed snapshots included raw Livox,
+unmasked and masked LiDAR and optical-point topics. Check that both
+modalities supplied accepted observations. The 512 MiB cache covered a
+traffic-dependent interval. Use per-cloud self-mask and LiDAR preprocessing
+status to distinguish upstream refusal, missing acquisition-time TF and
+unresolved payload barriers. Recorder ordering alone cannot establish a TF
+arrival race.
 
 ## Recheck selected pickup inputs
 
-For a simulation diagnostic that needs exact suction-input replay, add
-`--capture-suction-inputs` to `simulation.py`. This enables the detector's existing
-bounded input capture under that run's `suction_inputs/`; it records the actual
-consumed acquisition transform instead of reconstructing it from a truncated TF
-window. It adds no observation or motion. At teardown the runner audits selected
-instance/generation/stamp and original depth bytes. Missing or mismatched selected
-inputs make the diagnostic capture incomplete; an operation's own Action result
-remains separately retained. Startup without a selected pickup is
-`NOT_EVALUATED`. This optional capture has overhead and is not a timing benchmark.
+Use the following offline audit for recordings with the historical
+`driver/manifest.json` and `suction_inputs/` layout. The old capture stored
+the detector's consumed acquisition transform, selected instance, generation,
+stamp and original depth bytes. It added no observation or motion. Keep any
+incomplete capture separate from the operation's Action result. A startup
+with no selected pickup is `NOT_EVALUATED`. Capture overhead precludes a
+timing claim. Current measured MuJoCo runs keep pickup evidence in `pickup/`
+and use the [world audit](SIMULATION.md#check-a-completed-simulation).
 
 The driver identifies selected inputs by instance, generation and acquisition
 stamp. Count each selection once. Malformed, duplicate or orphan records fail
 the audit. The optional `post_freeze.jsonl` and receiver counters help diagnose
 late arrivals. They cannot repair a frozen selection.
 
-- **In-process event pickup.** With `--capture-suction-inputs`, the runner
-  requires an exact local decision record under `pickup_records/`. A missing
-  passive RGB remains in the driver manifest. The local RGB must agree with
-  any exact passive copy. Neither a nearby frame nor a later callback can
-  replace a missing local record.
+- **In-process event pickup.** The audit requires an exact local decision
+  record under `pickup_records/`. The driver manifest retains any missing
+  passive RGB. Local RGB must match any exact passive copy. Neither a nearby
+  frame nor a later callback can replace a missing local record.
 - **Passive-only capture.** The default `rgb-nearest-15hz-v1` policy accepts
   the nearest retained RGB within 67 ms of the selected stamp, inclusive.
   Ties use the earlier frame. This RGB is context. The audit records the
@@ -198,45 +220,43 @@ is an invocation/output error. Historical campaign verdicts remain unchanged.
 Exact input slots are selected when planning successfully retains a frozen
 observation or reads an explicitly named pickup view. A post-view acquisition
 is therefore preserved even if subsequent association refuses. Read-only
-detection checks do not spend slots;bound view checks deduplicate their stamp.
-Repeated retention checks deduplicate the same acquisition; missing exact staged
-inputs are recorded without choosing another frame or changing the operation.
-Raw selected windows are recorded for every explicitly started observed cycle,
-including single-box runs. The audit also reads actual selected-domain receipts:
-a missing window is incomplete evidence even if no window directory exists.
+detection checks do not spend slots. Bound view checks and repeated retention
+checks deduplicate the same acquisition. Missing exact staged inputs stay
+missing. The earlier capture included raw selected windows on explicitly
+started observed cycles, including single-box runs. The audit checks the
+selected-domain receipts even when a window directory is absent.
 
-For an explicit simulated sensor-loss experiment, add `--depth-dropout-fixture
-CONFIG.json` together with `--start --capture-suction-inputs`. The runner freezes
-the exact configuration, checks its model hash and scene revision against the
-actual launch, and binds only the Gazebo depth adapter. Configuration schema
-`simulation_depth_dropout_v1` requires model/scene identities, reference
-observation and input SHA256, world/optical frames, unit `reference_axis_world`,
-`pitch_pixels`, `square_side_pixels` and `active_axis_cone_rad`. These are experiment
-parameters, with no production defaults or hardware calibration claim.
+### Archived depth-dropout evidence
 
-Within that optical-axis cone the adapter changes only periodic pixel squares
-to unknown depth0. Outside it, actual rendered depth passes unchanged; optical
-roll alone cannot clear the cone. Exact stamped TF is required. Its bounded
-nonblocking TF wait forwards the original frame on timeout/overflow and records
-why no fault was injected. `depth_dropout/` owns a bounded original/output ring,
-pins exact frames selected by suction capture, and flushes its summary on owned
-teardown. Missing/truncated selected evidence makes the diagnostic incomplete;
-it does not rewrite operation results. With the flag absent the normal callback
-has no fixture TF subscription, timer or queue. This capture is not a latency
-benchmark. The diagnostic caller includes any explicitly enabled recovery time
-budget once per box; producer planning and recovery deadlines remain unchanged.
+The Gazebo depth adapter used the frozen `simulation_depth_dropout_v1`
+configuration. Check its model hash and scene revision against the original
+launch. Preserve the reference observation and input SHA256, world and
+optical frames, unit `reference_axis_world`, `pitch_pixels`,
+`square_side_pixels` and `active_axis_cone_rad`. These experiment parameters
+carry no hardware calibration claim.
 
-The explicit depth-fault mode also enables the detector's existing same-stamp
-ambiguity capture under `detector_inputs/` and records semantic masks, detections
-and tracked/untracked cargo clouds, color intrinsics and segmenter decision
-statistics in the bounded sensor bag. Its anomaly receipts pin exact
-original/output depth without selecting a grasp. Up to four unselected tail
-frames survive teardown; they are marked as such and cannot stand in for an
-actual selected acquisition. All saved frame roles share sixteen payload slots
-of at most2MiB;trace is limited to31MiB,leaving metadata within64MiB retained.
-Missing exact anomaly inputs are explicit;no nearest image is substituted.
-Failure/invalid domain diagnostics are excluded from selected-pick inventories.
-These additions affect only explicitly enabled diagnostic capture.
+Inside the optical-axis cone the adapter set periodic pixel squares to
+unknown depth 0. Outside it, rendered depth passed unchanged. Optical roll
+alone could not clear the cone. On a timeout or overflow waiting for exact
+stamped TF, the adapter forwarded the original frame and recorded why no
+fault was injected. The bounded `depth_dropout/` ring pinned the original
+and output frames selected by suction capture and flushed its summary at
+teardown. A missing or truncated selection makes the diagnostic incomplete.
+Keep the operation result unchanged. The capture cannot establish latency.
+The caller counted any recovery allowance once per box and retained the
+producer's planning and recovery deadlines.
+
+The fault capture included same-stamp ambiguity records under
+`detector_inputs/`. The bounded sensor bag held semantic masks, detections,
+tracked and untracked cargo clouds, color intrinsics and segmenter statistics.
+Anomaly receipts pinned exact depth pairs without selecting a grasp. Up to
+four marked unselected tail frames could survive teardown. All roles shared
+sixteen payload slots of at most 2 MiB each, a 31 MiB trace limit and a
+64 MiB total including metadata. Keep missing anomaly inputs explicit.
+Never substitute a tail frame or nearest image. Exclude failed or invalid
+domain diagnostics from selected-pick inventories.
+
+## Measured pickup and workspace
 
 Selected pickup camera inputs are retained with the task's frozen observation,
 inside its existing record/byte/lifetime bounds. View preparation forwards the
@@ -246,42 +266,54 @@ retained bytes. Missing camera inputs leave ordinary quality checks usable;
 bound view reads refuse without a latest-frame fallback. Generated services and
 all consumers must be rebuilt together after this interface change.
 
-The Gazebo segmenter reads pickup workspace center, half extents, top-plane Z
+The MuJoCo segmenter reads pickup workspace center, half extents, top-plane Z
 and world frame from the selected `scene_tf_config` platform. These override the
 historical semantic YAML region; confidence and workspace margin stay unchanged.
 The existing plane predicate requires a horizontal platform. With the platform
 disabled, its acceptance predicate is disabled. This uses known static scene
 geometry, not box geometry or planned occupancy; hardware entry is unaffected.
 
+## Archived reference and startup evidence
+
 ### Physical reference pose transport
 
-`physics_reference.py` owns one persistent `ign topic -e` pose subscriber.
-`reference_pose_stream.py` retains bounded original complete messages and
-requires a newly received frame for each periodic/phase sample. It never
-restarts a failed subscriber or accepts old cached bytes as a fresh sample.
-The 16 MiB frame and 1 MiB stderr bounds are capture resource limits, not
-collision parameters. Final records preserve process exit, PID/sequence,
-raw stderr, partial tail and latest frame; `reference_capture_audit.py`
-checks their hashes and independently parses each sampled Pose_V. Unexpected
-exit, malformed/unfinished sample, stale stream or resource limit makes
-capture incomplete. Historical one-shot records retain their old exit-code
-semantics, including rejection of a crashed producer with nonempty stdout.
+For archived Gazebo reference captures, [accept_simulation.py](accept_simulation.py)
+calls the read-only [reference audit](historical_reference.py).
+The earlier `physics_reference.py` held one persistent `ign topic -e` pose
+subscriber. `reference_pose_stream.py` retained bounded complete messages.
+Each periodic or phase sample required a new frame. Subscriber failure
+was terminal. The 16 MiB frame and 1 MiB stderr bounds limited capture
+resources. Preserve exit, PID, sequence, raw stderr, partial tail and latest
+frame. The original
+`reference_capture_audit.py` checked hashes and independently parsed each
+sampled Pose_V. An unexpected exit, malformed or unfinished sample, stale
+stream or resource limit makes capture incomplete. Earlier one-shot records
+retain their exit-code semantics, including rejection of a crashed producer
+with nonempty stdout.
 
 ### Startup capture prehistory
 
-Admission requires the newest contiguous 16 seconds of recorded history for
-all five failure-window topics, gaps at most 1 second, and a fresh final stamp.
-The live gate follows a current window through sensor warmup; an early startup
-gap cannot permanently anchor the test to discarded samples. The SQLite guard
-checks each topic's newest contiguous suffix and retains the discarded-prefix
-count. Missing, short, stale, future or persistently gapped data still refuses.
-`capture_readiness.py --run RUN --latest-sim-ns NS --output NEW.json` replays
-that exact recorded-byte guard. The owner retains final per-topic subscription
-coverage and, on failure before an admission snapshot, requests one diagnostic
-snapshot with a 15-second cleanup allowance. Diagnostic success never admits a
-failed startup or changes its original failure reason.
+For a historical `sensor_window/*.db3` capture, set `RUN` to the original
+run directory, `LATEST_SIM_NS` to the recorded admission clock in integer
+nanoseconds and `NEW_RESULT` to an unused JSON path outside the run.
+Replay the recorded-byte guard in the matching installation.
 
-### Frozen connection replay inputs
+```bash
+scripts/production/run.sh /usr/bin/python3 scripts/production/capture_readiness.py \
+  --run "$RUN" --latest-sim-ns "$LATEST_SIM_NS" --output "$NEW_RESULT"
+```
+
+The guard required the newest contiguous 16 seconds on all five failure-window
+topics, gaps at most 1 second and a fresh final stamp. Warmup advanced the
+window past early gaps. Check each topic's suffix and discarded-prefix
+count. Missing, short, stale, future or persistently gapped data refused
+admission. Preserve final per-topic subscription coverage and any diagnostic
+snapshot requested after early failure with the 15-second cleanup allowance.
+A successful diagnostic cannot admit a failed startup. Current MuJoCo
+[failure windows](SIMULATION.md#storage-and-failure-windows) have separate
+triggers and retention limits.
+
+## Frozen connection replay inputs
 
 `connection_replay_inputs.py --evidence NEW_DIRECTORY` accepts three explicit
 source options. `--runs` reads native preparation queries; `--postplace-runs`
@@ -354,11 +386,11 @@ use EIT*, ordered aperture routing, identical direct-check/repair settings and
 1200-second requests. The current clean build and installed check are mandatory;
 private per-unit caches and fresh native processes prevent experience transfer.
 The coordinator preserves failed/incomplete units and names unstarted units.
-Its offline disk reserve is separate from the unchanged148GiB live-simulation
-entry gate. Placement quality uses the retained actual layout policy and score,
-not trajectory duration or a newly invented ranking.
+Keep its offline disk reserve separate from the [MuJoCo storage limits](SIMULATION.md#storage-and-failure-windows).
+The 148 GiB entry gate belonged to earlier simulation campaigns. Judge
+placement quality with the retained layout policy and score.
 
-### Site preview and recorded packing sessions
+## Site preview and recorded packing sessions
 
 Use the installed Humble environment. The default H4 command reads one H2
 handoff, shows the recorded operator, control status, map identity, current

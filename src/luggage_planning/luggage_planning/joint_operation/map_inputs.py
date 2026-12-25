@@ -7,7 +7,7 @@ from luggage_description.cargo_grid_parameters import resolve_resolution
 from luggage_description.container_geometry import descriptor_from_scene_config
 from luggage_mapping.grid_g import GridGSnapshotPort
 from luggage_mapping.grid_g_snapshot import GridGConfiguration
-from luggage_mapping.observer import ObserverConfiguration, ObserverSnapshotPort
+from luggage_mapping.observer import DEFAULT_OBSERVER_MAX_AGE_MS, ObserverConfiguration, ObserverSnapshotPort
 
 
 def operation_map_port(node, *, backend, scene_config, param, call, recorder, canonical_geometry=None, pipeline_mode=None):
@@ -24,7 +24,7 @@ def operation_map_port(node, *, backend, scene_config, param, call, recorder, ca
             param('observer_config_file',''))
         return ObserverSnapshotPort(node, configuration=configuration, call=call,
             prefix=str(param('observer_prefix','/uld_occ_observer')),
-            max_age_ms=int(param('observer_max_age_ms',1000)), recorder=recorder,
+            max_age_ms=int(param('observer_max_age_ms', DEFAULT_OBSERVER_MAX_AGE_MS)), recorder=recorder,
             static_environment=static_environment, canonical_geometry=canonical_geometry, content_reuse=pipeline.reuse)
     if backend == 'grid_g':
         if canonical_geometry:

@@ -3,7 +3,7 @@ import io
 import json
 import unittest
 
-from release_trial import record_event
+from release_execution import record_event
 
 
 class TrialEventContracts(unittest.TestCase):

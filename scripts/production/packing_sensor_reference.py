@@ -28,7 +28,7 @@ from research.packing_newton.sensors.wrist.measurement import pickup_receipt
 class MountedSensors:
     """The same six-joint order and base-relative FK interface as P12 S20."""
     def __init__(self, scene):
-        path = ROOT / scene['path']
+        path = ROOT / 'research/packing_newton/fixtures/scene_tf_c2.yaml'
         if digest(path.read_bytes()) != scene['sha256']:
             raise ValueError('WRIST_SCENE_MISMATCH')
         self.urdf = load_urdf(scene_tf_config=str(path))

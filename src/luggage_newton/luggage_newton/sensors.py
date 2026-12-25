@@ -1,5 +1,6 @@
 """Bounded ordered transport of measured poses to a local sensor publisher."""
 from contextlib import contextmanager, ExitStack
+from functools import partial
 import os
 from pathlib import Path
 import socket
@@ -14,6 +15,7 @@ from tf2_ros import StaticTransformBroadcaster
 import yaml
 
 from .entity import Arrival
+from .operation import stop_child
 from .session import receive, send, Session
 
 
@@ -44,7 +46,7 @@ def stop(child):
 
 
 @contextmanager
-def sensors(node, output, assets, hello, mode):
+def sensors(node, output, assets, hello, mode, *, children=None):
     from research.newton_scene.motion_replay import model_inputs
     root, report = model_inputs(assets)
     static_frames(node, report)
@@ -54,8 +56,14 @@ def sensors(node, output, assets, hello, mode):
     params.write_text(yaml.safe_dump({"robot_state_publisher": {"ros__parameters": config}}))
     rsp = Path(get_package_prefix("robot_state_publisher")) / "lib/robot_state_publisher/robot_state_publisher"
     with ExitStack() as stack:
+        def supervise(name, process, request, timeout):
+            if children is None:
+                stack.callback(stop, process)
+            else:
+                stack.callback(stop_child, children, name, process, request, timeout)
+
         tf = subprocess.Popen([rsp, "--ros-args", "--params-file", params])
-        stack.callback(stop, tf)
+        supervise('robot_state_publisher', tf, tf.terminate, 10)
         workers = []
         for kind in (("camera", "lidar") if mode == "both" else (mode,)):
             parent, child = socket.socketpair(type=socket.SOCK_SEQPACKET)
@@ -64,7 +72,7 @@ def sensors(node, output, assets, hello, mode):
                 command = [sys.executable, "-u", "-m", "luggage_newton.sensors",
                            str(child.fileno()), kind, str(output), str(assets)]
                 worker = subprocess.Popen(command, pass_fds=(child.fileno(),), env=dict(os.environ, OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="4"))
-                stack.callback(stop, worker)
+                supervise(kind, worker, partial(send, parent, {"stop": True}), 30)
             parent.settimeout(180)
             send(parent, hello)
             if receive(parent) != {"ready": kind, "epoch": hello["epoch"]}:
@@ -75,7 +83,7 @@ def sensors(node, output, assets, hello, mode):
         spawner = Path(get_package_prefix("controller_manager")) / "lib/controller_manager/spawner"
         controllers = subprocess.Popen([spawner, "joint_state_broadcaster", "elfin_arm_controller",
                                         "--controller-manager-timeout", "60"])
-        stack.callback(stop, controllers)
+        supervise('controller_spawner', controllers, None, 10)
 
         def dispatch(state):
             if controllers.poll() not in (None, 0):
@@ -94,6 +102,8 @@ def sensors(node, output, assets, hello, mode):
                 except OSError as error:
                     raise ConnectionError(f"{kind} stopped: {error}") from error
         yield dispatch
+        if children is not None:
+            return
         for channel, worker, kind in workers:
             send(channel, {"stop": True})
             if worker.wait(timeout=30):

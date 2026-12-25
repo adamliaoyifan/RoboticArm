@@ -108,7 +108,7 @@ def case(monkeypatch):
     leg = OperationLeg('post_place_explore', 'retreat', 'view', 'scene', 1, OPERATION_JOINTS,
                        (JointKnot(zero, zero, zero, (), 0),
                         JointKnot((.1,)*6, zero, zero, (), 2000000000)))
-    state = NS(proofs=[], native=[], outcomes=[], records=[], sent=[], leg=leg)
+    state = NS(proofs=[], native=[], outcomes=[], records=[], refresh_scenes=[], sent=[], leg=leg)
     explorer = object.__new__(PostPlaceExplorer)
     ports = NS(deadline=time.monotonic()+300., cancelled=lambda:False,
                snapshot=NS(scene_cdr=b'pin'), model=NS(model_sha256='model'),
@@ -119,7 +119,13 @@ def case(monkeypatch):
     explorer.ports = ports
     explorer.refresh_attempts = 2
     explorer.view_reads = 1
-    explorer.record = lambda name, data:state.records.append(json.loads(data))
+    def record(name, data):
+        if name == 'explore_refresh_scene.cdr':
+            state.refresh_scenes.append(data)
+        else:
+            state.records.append(json.loads(data))
+
+    explorer.record = record
     explorer.postprocessor = None
 
     def prove(trajectory, snapshot, **kwargs):
@@ -226,6 +232,7 @@ def test_source_refresh_after_invalidated_optimization_still_checks_quality(case
     leg = timed_leg(case.leg, (0., 4., 0.), 50_000_000_000)
     assert not explorer.move(leg, ('span',))
     assert [s.scene_cdr for s, _ in case.native] == [b'pin', b'replaced']
+    assert case.refresh_scenes == [b'replaced']
     assert case.records[-1]['reason'] == 'EXPLORATION_EXCESSIVE_JOINT_TRAVEL'
     assert not case.sent
 
@@ -272,6 +279,36 @@ def test_valid_source_replacement_repeats_both_checks(case):
     assert case.explorer.move(case.leg)
     for calls in (case.native, case.proofs):
         assert [s.scene_cdr for s, _ in calls] == [b'pin', b'replaced']
+    assert case.refresh_scenes == [b'replaced']
+
+
+def test_refresh_must_be_recorded_before_recertification(case):
+    case.explorer.ports.retryable_change = True
+    case.outcomes.append(MotionOutcome(False, True, False, 'CURRENT_SOURCE_CHANGED'))
+    record = case.explorer.record
+
+    def reject_refresh(name, data):
+        if name == 'explore_refresh_scene.cdr':
+            raise ValueError('OPERATION_EVIDENCE_CAP')
+        record(name, data)
+
+    case.explorer.record = reject_refresh
+    with pytest.raises(ValueError, match='OPERATION_EVIDENCE_CAP'):
+        case.explorer.move(case.leg)
+    assert len(case.sent) == len(case.native) == len(case.proofs) == 1
+
+
+def test_second_refresh_replaces_the_first_evidence(case):
+    case.explorer.refresh_attempts = 3
+    case.explorer.ports.retryable_change = True
+    scenes = iter([b'first', b'second'])
+    case.explorer.ports.capture = lambda: setattr(case.explorer.ports, 'snapshot', NS(scene_cdr=next(scenes)))
+    case.outcomes.extend([MotionOutcome(False, True, False, 'CURRENT_SOURCE_CHANGED'),
+                          MotionOutcome(False, True, False, 'CURRENT_SOURCE_REFUSED'),
+                          MotionOutcome(True, True, True, 'ok')])
+    assert case.explorer.move(case.leg)
+    assert case.refresh_scenes == [b'first', b'second']
+    assert [s.scene_cdr for s, _ in case.proofs] == [b'pin', *case.refresh_scenes]
 
 
 @pytest.mark.parametrize('terminal', [True, False])

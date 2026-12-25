@@ -11,6 +11,8 @@ from luggage_packing.horizontal_contact_support import HorizontalContactSupport
 from luggage_planning.joint_operation.admission_replay import replay
 from packing_policy_reference import compare_rows, evaluate, run_schedule, specification
 from research.packing_newton.policy.geometry import cpu
+from research.packing_newton.policy.reference import fixtures
+from research.packing_newton.policy.reference.decision import admit
 from research.packing_newton.policy.reference.fixtures import grid_for, schedule, translate
 
 
@@ -27,7 +29,7 @@ def test_decision_digest_excludes_wall_time(tmp_path):
     ('free', 'insufficient_support', 0.), ('unknown', 'unknown_above_floor', 0.),
     ('minus', 'insufficient_support', 17/30), ('equal', None, 18/30),
     ('plus', None, 19/30), ('offcentre', 'insufficient_support', 10/30),
-    ('structure', 'insufficient_support', 0.),
+    ('structure', 'unknown_above_floor', 0.),
 ])
 def test_controls(name, reason, ratio):
     spec = specification()
@@ -46,6 +48,8 @@ def test_controls(name, reason, ratio):
         assert row['search'] == 'canonical'
         assert row['candidates'][7]['first_rejection_stage'] == 'coarse'
         if name == 'structure':
+            assert upper['first_rejection_stage'] == 'support_or_constraints'
+            assert not upper['volume_checked']
             assert floor['reason'] == 'volume_occupied'
         if name == 'unknown':
             assert not row['order']
@@ -55,6 +59,40 @@ def test_controls(name, reason, ratio):
     if name == 'equal':
         assert reference[0]['order'] == ['c6', 'c4', 'c5', 'c3', 'c0']
         assert reference[1]['order'] == ['c4', 'c6', 'c5', 'c3', 'c0']
+
+
+def test_replay_checks_lifted_volume_before_oriented_envelope(monkeypatch):
+    spec, key = specification(), ('flat', 0, 0)
+    grid = grid_for('flat')
+    x, y, bottom, _ = spec['candidate_x_y_bottom_cells_quarter_turns'][0]
+    height = spec['measured_dimensions'][2] / spec['resolution_m']
+    settled_top = bottom + height
+    lifted_top = settled_top + spec['release_gap_m'] / spec['resolution_m']
+    layer = int(settled_top) + 1
+    assert settled_top < layer < lifted_top
+    grid[layer, int(grid.shape[1] / 2 + y), int(grid.shape[2] / 2 + x)] = 0
+    monkeypatch.setattr(fixtures, 'grid_for', lambda name: grid.copy())
+    reference, _, states, active, bounds, _ = evaluate((spec, key, None, None))
+    codes = cpu(states[None], active[None], bounds[None])[0]
+    assert codes[0] == 0
+    replayed = evaluate((spec, key, codes, None))[0]
+    assert replayed == reference
+    for row in replayed:
+        upper = row['candidates'][0]
+        assert upper['reason'] == 'release_envelope_volume_unknown'
+        assert upper['first_rejection_stage'] == 'release_envelope'
+        assert upper['release_centre_container'] is None
+
+
+def test_replay_refuses_unbound_volume_query():
+    spec = specification()
+    snapshot = fixtures.capture(spec, 'free', 0, 0)
+    slots = fixtures.candidates(spec, 0, 0)
+    codes = admit(spec, snapshot, slots)[-1]
+    gate, geometry, *_ = admit(spec, snapshot, slots, replay=codes)
+    shifted = fixtures.candidates(spec, 1, 0)[1]
+    with pytest.raises(ValueError, match='UNBOUND_VOLUME_QUERY'):
+        gate.check(geometry, shifted.container_from_box, candidate_id=shifted.candidate_id)
 
 
 def test_offcentre_patch_is_outside_even_before_area_rule():

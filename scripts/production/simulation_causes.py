@@ -77,7 +77,7 @@ def _refusal(root, reason, manifest):
         if json.loads((driver/trace).read_bytes()) != json.loads(result.trace_json):
             raise ValueError('unbound prepare response')
         if prior:
-            from verify_live_decision import index_cycles, verify_newton_cycle
+            from verify_live_decision import index_cycles, verify_newton_cycles
             previous, failed = facts['cycles'][:-1], facts['cycles'][-1]
             if (failed['index'] != prior + 1 or failed['reason'] != reason
                     or failed['pickup_identity']['expected_generation'] != prepared.generation
@@ -92,7 +92,7 @@ def _refusal(root, reason, manifest):
                         prepared.generation != 2*prior+1 or
                         facts['completed_boxes'][index]['plan_digest'] != attempt['cycle']['plan_digest']):
                     raise ValueError('unbound dispatch')
-                verify_newton_cycle(root, attempt, manifest)
+            verify_newton_cycles(root, attempts, manifest)
             event['counts'] = dict(execute_goals=0, vacuum_requests=0, completed_boxes=prior,
                                    prior_execute_goals=prior, prior_vacuum_requests=2*prior)
     except (ValueError, KeyError, RuntimeError, OSError, TypeError, IndexError):
@@ -235,6 +235,15 @@ def _teardown_event(root, manifest):
     return {'stage': 'teardown', 'code': 'TEARDOWN_FAILED', 'detail': detail, 'evidence': evidence}
 
 
+def check_teardown(manifest, events, checks):
+    if 'preflight_exit_code' in manifest or any(e['stage'] == 'teardown' for e in events):
+        return
+    if manifest.get('teardown_exit_code') == 0 and manifest.get('residuals_after') == []:
+        checks['teardown'] = dict(evidence=['manifest.json'])
+    else:
+        events.append(failure('teardown', 'TEARDOWN_INCOMPLETE', 'Missing cleanup or residuals'))
+
+
 def failure_events(root: Path, manifest: dict) -> list:
     root = Path(root)
     manifest = manifest or {}
@@ -249,6 +258,17 @@ def failure_events(root: Path, manifest: dict) -> list:
     if primary and (not device or primary['code'] not in
                     ('CAUSE_UNKNOWN', 'SESSION_ERROR', 'OPERATION_INCOMPLETE', 'INCOMPLETE', device['code'])):
         events.append(primary)
+    secondary = manifest.get('secondary_failures', [])
+    if isinstance(secondary, list) and all(
+            isinstance(item, dict) and isinstance(item.get('code'), str)
+            and isinstance(item.get('detail'), str) for item in secondary):
+        for extra in secondary:
+            event = failure(_stage_from_first_failure(extra), extra['code'], extra['detail'])
+            events.append(_timed(event, extra))
+    else:
+        events.append(failure('recording', 'INVALID_SECONDARY_FAILURES', 'Invalid session error records'))
+    if manifest.get('until_saturation') and manifest.get('missing'):
+        events.append(failure('recording', 'SATURATION_CAPTURE_INCOMPLETE', str(manifest['missing'])))
     if events and all(e.get('clock_domain') == 'monotonic' for e in events):
         events.sort(key=lambda e: e['monotonic_s'])
 

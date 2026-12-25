@@ -75,18 +75,192 @@ def semantic_for(robot_xml):
     return semantic
 
 
-def stop_process(process):
-    if process.poll() is not None:
-        return
-    process.send_signal(signal.SIGINT)
+GRAPH_PROCESSES = (
+    'controller_manager_probe.py', 'observer_node', 'observer_self_mask_node',
+    'placement_planner_node.py', 'grasp_local_check_node', 'snapshot_joint_path_node',
+    'joint_operation_prepare_node.py', 'move_group', 'scene_manager_node.py',
+    'motion_planner_node.py', 'validate_route_node',
+)
+
+
+def stop_child(children, name, process, request, timeout):
+    row = children[name] = dict(pid=process.pid, requested_ns=None, forced=False)
+    code = None
     try:
-        process.wait(timeout=15.)
-    except subprocess.TimeoutExpired:
-        process.kill()
-        process.wait()
+        code = process.poll()
+        if code is None and request is not None:
+            row['requested_ns'] = time.monotonic_ns()
+            request()
+            if name == 'robot_state_publisher' and type(getattr(process, 'returncode', None)) is int:
+                row['requested_ns'] = None
+            code = process.wait(timeout=timeout)
+    except ProcessLookupError:
+        row['requested_ns'] = None
+        code = process.wait()
+    except (OSError, subprocess.TimeoutExpired) as error:
+        row['error'] = str(error)
+    if code is None:
+        row['forced'] = True
+        try:
+            if name != 'robot_state_publisher':
+                process.terminate()
+                code = process.wait(timeout=5 if name in ('physics', 'controller_manager') else 10)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            row.setdefault('error', str(error))
+        if code is None:
+            try:
+                process.kill()
+                code = process.wait()
+            except ProcessLookupError:
+                code = process.wait()
+            except OSError as error:
+                row['error'] = str(error)
+    row.update(stopped_ns=time.monotonic_ns(), exit_code=code)
 
 
-def launch_graph(assets, output):
+def _require_children(folder, hello, graph, pids):
+    receipt = json.loads((folder/'child_teardown.json').read_bytes())
+    children = receipt['children']
+    if (type(receipt['epoch']) is not int or receipt['epoch'] != hello['epoch']
+            or type(receipt['bridge']) is not int or receipt['bridge'] != hello['bridge']
+            or not isinstance(children, dict)
+            or set(children) != {'physics', 'controller_manager', 'controller_spawner',
+                                 'camera', 'lidar', 'robot_state_publisher'}):
+        raise ValueError('bridge child inventory')
+    for name, row in children.items():
+        pid, start, end = row['pid'], row['requested_ns'], row['stopped_ns']
+        codes = (0, -signal.SIGTERM) if name == 'robot_state_publisher' else (0,)
+        if (type(pid) is not int or pid <= 0 or pid in pids or row['forced'] is not False or 'error' in row
+                or type(row['exit_code']) is not int or row['exit_code'] not in codes
+                or type(end) is not int or end <= 0
+                or (start is not None if name == 'controller_spawner' else
+                    type(start) is not int or not 0 < start <= end)):
+            raise ValueError(f'{name}: {row}')
+        pids.add(pid)
+    worker, manager = children['physics'], children['controller_manager']
+    tf = children['robot_state_publisher']
+    if (type(hello['pid']) is not int or worker['pid'] != hello['pid']
+            or manager['pid'] != int((folder/'manager.pid').read_text())
+            or worker['stopped_ns'] > graph['requested_ns'] or manager['requested_ns'] < graph['stopped_ns']
+            or children['controller_spawner']['stopped_ns'] > tf['requested_ns']
+            or any(children[name]['requested_ns'] < manager['stopped_ns']
+                   or children[name]['stopped_ns'] > tf['requested_ns'] for name in ('camera', 'lidar'))):
+        raise ValueError('bridge child identity or lifetime')
+    return children
+
+
+def stop_process(process, *, record=None):
+    code = process.poll()
+    requested = None
+    forced = False
+    if code is None:
+        requested = time.monotonic_ns()
+        try:
+            process.send_signal(signal.SIGINT)
+            if type(getattr(process, 'returncode', None)) is int:
+                requested = None
+            code = process.wait(timeout=15.)
+        except ProcessLookupError:
+            requested = None
+            code = process.wait()
+        except (subprocess.TimeoutExpired, OSError):
+            forced = True
+            try:
+                process.kill()
+            except ProcessLookupError:
+                pass
+            code = process.wait()
+    if record is not None:
+        record.update(requested_ns=requested, stopped_ns=time.monotonic_ns(), exit_code=code, forced=forced)
+    if requested is None or forced or code != 0:
+        raise RuntimeError(f'GRAPH_TEARDOWN:requested={requested is not None} forced={forced} exit_code={code}')
+
+
+def _graph_events(service, epoch):
+    from launch.event_handler import BaseEventHandler
+    from launch.events import Shutdown
+    from launch.events.process import ProcessExited, SignalProcess
+
+    facts = dict(epoch=epoch, bridge=os.getppid(), pid=os.getpid(), shutdown_ns=None,
+                 forced=False, processes=[])
+
+    class GraphEvents(BaseEventHandler):
+        def handle(self, event, context):
+            super().handle(event, context)
+            if isinstance(event, Shutdown):
+                if event.due_to_sigint:
+                    facts['shutdown_ns'] = time.monotonic_ns()
+                else:
+                    facts['forced'] = True
+            elif isinstance(event, SignalProcess):
+                if event.signal_name != 'SIGINT':
+                    facts['forced'] = True
+            else:
+                facts['processes'].append(dict(name=Path(event.cmd[0]).name, pid=event.pid,
+                                               exit_code=event.returncode, exited_ns=time.monotonic_ns()))
+
+    service.context.register_event_handler(GraphEvents(
+        matcher=lambda event: isinstance(event, (Shutdown, SignalProcess, ProcessExited))))
+    return facts
+
+
+def _close_graph(process, output, epoch):
+    status = {}
+    try:
+        stop_process(process, record=status)
+    except RuntimeError as error:
+        if not status:
+            raise
+        status['error'] = str(error).removeprefix('GRAPH_TEARDOWN:')
+    if epoch is None:
+        return
+    pending = output/'graph_teardown.tmp'
+    try:
+        facts = json.loads(pending.read_bytes())
+        if facts['pid'] != process.pid:
+            raise ValueError('launcher identity')
+        status['forced'] = status['forced'] or facts['forced']
+    except (KeyError, TypeError, ValueError, OSError) as error:
+        facts = dict(epoch=epoch, bridge=os.getpid(), pid=process.pid, error=str(error))
+    facts.update(status)
+    pending.write_text(json.dumps(facts))
+    pending.replace(output/'graph_teardown.json')
+
+
+def require_graph_teardown(folder):
+    try:
+        data = json.loads((folder/'operation/graph_teardown.json').read_bytes())
+        hello = json.loads((folder/'hello.json').read_bytes())
+        if 'error' in data:
+            raise ValueError(data['error'])
+        start, shutdown, end = data['requested_ns'], data['shutdown_ns'], data['stopped_ns']
+        if (any(type(n) is not int or n <= 0 for n in
+                (start, shutdown, end, data['pid'], data['bridge'], data['epoch']))
+                or not start <= shutdown <= end or data['forced'] is not False
+                or type(data['exit_code']) is not int or data['exit_code'] != 0
+                or data['epoch'] != hello['epoch'] or data['bridge'] != hello['bridge']
+                or data['pid'] == data['bridge']):
+            raise ValueError('launcher')
+        children = data['processes']
+        if sorted(child['name'] for child in children) != sorted(GRAPH_PROCESSES):
+            raise ValueError('process inventory')
+        pids = {data['bridge'], data['pid']}
+        for child in children:
+            pid, exited = child['pid'], child['exited_ns']
+            probe = child['name'] == GRAPH_PROCESSES[0]
+            if (type(pid) is not int or pid <= 0 or pid in pids
+                    or type(child['exit_code']) is not int or child['exit_code'] != 0
+                    or type(exited) is not int or not 0 < exited <= end
+                    or not (exited <= start if probe else exited >= shutdown)):
+                raise ValueError(str(child))
+            pids.add(pid)
+        data['children'] = _require_children(folder, hello, data, pids)
+        return data
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        raise ValueError(f'GRAPH_TEARDOWN:{error}') from error
+
+
+def launch_graph(assets, output, epoch=None):
     from launch import LaunchDescription, LaunchService
     from luggage_sim_runtime.newton_operation_launch import newton_operation_composition
     config = frozen_configuration(output)
@@ -99,29 +273,33 @@ def launch_graph(assets, output):
     # The supervisor signals only this process. Forward SIGINT to
     # launched children instead of assuming a terminal signalled the group.
     service = LaunchService(argv=[], noninteractive=True)
+    facts = _graph_events(service, epoch) if epoch is not None else None
     service.include_launch_description(LaunchDescription(nodes))
     (output / 'graph_ready').write_text(runtime['frame_scene_revision'])
-    return service.run()
+    code = service.run()
+    if facts is not None:
+        (output/'graph_teardown.tmp').write_text(json.dumps(facts))
+    return code
 
 
 @contextmanager
-def open_operation(output, assets, arrival, configuration):
+def open_operation(output, assets, arrival, configuration, *, epoch=None):
     output = Path(output).resolve()
     if os.environ.get('ROS_DOMAIN_ID') != '88':
         raise ValueError('NEWTON_OPERATION_REQUIRES_DOMAIN_88')
     if output.exists():
         raise ValueError('operation_run_dir must be a fresh evidence directory')
     identity = Arrival(**arrival)
-    from contextlib import ExitStack
     from luggage_description.runtime_identity import scene_revision_from_path
 
     if os.environ.get('ROS_LOCALHOST_ONLY') != '1':
         raise ValueError('NEWTON_OPERATION_REQUIRES_LOCALHOST')
     revision = scene_revision_from_path(configuration['scene_tf_config'])
-    with ExitStack() as stack:
-        graph = subprocess.Popen([sys.executable, '-m', __name__, str(Path(assets).resolve()),
-                                  str(output)])
-        stack.callback(stop_process, graph)
+    command = [sys.executable, '-m', __name__, str(Path(assets).resolve()), str(output)]
+    if epoch is not None:
+        command.append(str(epoch))
+    graph = subprocess.Popen(command)
+    try:
         deadline = time.monotonic() + 60.
         ready = output / 'graph_ready'
         while not ready.is_file() or not ready.stat().st_size:
@@ -135,9 +313,17 @@ def open_operation(output, assets, arrival, configuration):
                                            binding='next_spawn'), indent=2))
         pending.replace(output / 'arrival.json')
         yield graph
+    except BaseException as primary:
+        try:
+            _close_graph(graph, output, epoch)
+        except Exception as cleanup:
+            raise primary from cleanup
+        raise
+    else:
+        _close_graph(graph, output, epoch)
 
 
 if __name__ == '__main__':
     if os.environ.get('ROS_DOMAIN_ID') != '88' or os.environ.get('ROS_LOCALHOST_ONLY') != '1':
         raise SystemExit('isolated simulation only')
-    raise SystemExit(launch_graph(*map(Path, sys.argv[1:])))
+    raise SystemExit(launch_graph(Path(sys.argv[1]), Path(sys.argv[2]), *map(int, sys.argv[3:])))

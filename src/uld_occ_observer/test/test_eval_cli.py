@@ -25,7 +25,7 @@ def test_help_exits_zero():
     assert result.returncode == 0, result.stderr
     assert "fixtures" in result.stdout
     assert "correctness" in result.stdout
-    assert "simulate" in result.stdout
+    assert "simulate" not in result.stdout
     assert "replay" in result.stdout
 
 
@@ -37,7 +37,6 @@ def test_subcommand_help_exits_zero():
         "concurrency",
         "stability",
         "capture-overhead",
-        "simulate",
         "replay",
         "unsupported",
     ):
@@ -46,6 +45,7 @@ def test_subcommand_help_exits_zero():
 
 
 def test_invalid_command_exits_three():
+    assert _run(["simulate", "--help"]).returncode == 3
     result = _run(["not-a-gate"])
     assert result.returncode == 3
 

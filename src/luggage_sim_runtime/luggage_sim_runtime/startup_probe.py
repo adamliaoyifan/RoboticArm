@@ -1,114 +1,28 @@
-"""Stage sequencing and launch-log predicates for the sim_world startup chain.
-
-ROS-free predicates consumed by the workspace-root diagnostic scripts
-``scripts/sim_startup_rehearsal.py`` and ``scripts/frame_migration_st09_rehearsal.py``.
-Installed production readiness uses ``scripts/production/rehearsal.py``.
-
-The sequencing rule here exists because of the PF-R7 generation 9 defect: two
-probes ran on two clocks, so a spawn deadline started from an eval-side
-parameter read while the launch action that owned the edge was still blocked
-in its own call, and expired before that action could exit. Each stage's
-deadline is therefore measured from the moment its predecessor completed, and
-one caller owns every stage.
-"""
+"""Offline startup timing, service availability and ST09 scene checks."""
 from __future__ import annotations
 
-import re
 import time
 from dataclasses import dataclass, field
 
-#: Ordered startup stages. A stage may only be entered after its predecessor
-#: reported ``ok``; the deadline for a stage is measured from the monotonic
-#: timestamp at which its predecessor completed, never from an outside probe.
-STAGES = (
-    "robot_description",
-    "robot_spawn",
-    "plugin_urdf",
-    "controller_manager",
-    "controllers_active",
-    "joint_states",
-)
+DEFAULT_STAGE_DEADLINE = {
+    "robot_description": 30.0,
+    "controller_manager": 40.0,
+    "controllers_active": 40.0,
+    "joint_states": 20.0,
+}
+STAGES = tuple(DEFAULT_STAGE_DEADLINE)
 
-#: Failure reason recorded when a stage does not complete before its deadline.
 STAGE_TIMEOUT_REASON = {
     "robot_description": "robot_state_publisher_get_parameters_timeout",
-    "robot_spawn": "robot_spawn_missing",
-    "plugin_urdf": "plugin_urdf_not_received",
     "controller_manager": "controller_manager_service_absent",
     "controllers_active": "controllers_not_active",
     "joint_states": "joint_states_absent_after_controller_startup",
 }
 
-#: Default per-stage deadline in seconds, measured from the previous stage.
-DEFAULT_STAGE_DEADLINE = {
-    "robot_description": 30.0,
-    "robot_spawn": 20.0,
-    "plugin_urdf": 20.0,
-    "controller_manager": 40.0,
-    "controllers_active": 40.0,
-    "joint_states": 20.0,
-}
-
-#: Emitted by ``sim_world.launch.py`` immediately before the S20 create action.
-SPAWN_MARKER = "spawn_robot: create S20"
-
-#: Emitted by the ``gz_ros2_control`` plugin once it holds the model URDF.
-PLUGIN_URDF_MARKER = "Received URDF from param server"
-
-#: Fallback for a launch file that predates ``SPAWN_MARKER``: the robot create
-#: is the fourth ``create`` process (pedestal, platform, container, then S20).
-_CREATE_STARTED = re.compile(r"\[create-(\d+)\]: process started")
-
-SCENE_CREATE_COUNT = 3
-
-REQUIRED_CONTROLLERS = ("joint_state_broadcaster", "elfin_arm_controller")
-
-EXPECTED_JOINT_COUNT = 6
-
-
-def robot_spawn_started(launch_log: str) -> bool:
-    """True once the launch actually scheduled the S20 ``create`` action.
-
-    Prefers the explicit marker. Falls back to counting ``create`` processes so
-    a stock launch file without the marker is still measurable.
-    """
-    if SPAWN_MARKER in launch_log:
-        return True
-    started = {int(n) for n in _CREATE_STARTED.findall(launch_log)}
-    return len(started) > SCENE_CREATE_COUNT
-
-
-def plugin_received_urdf(launch_log: str) -> bool:
-    return PLUGIN_URDF_MARKER in launch_log
-
-
-def marker_order_ok(launch_log: str) -> bool:
-    """The spawn marker must precede the plugin URDF receipt.
-
-    A plugin receipt with no preceding spawn marker means the marker was
-    emitted by teardown rather than by the startup edge.
-    """
-    spawn = launch_log.find(SPAWN_MARKER)
-    plugin = launch_log.find(PLUGIN_URDF_MARKER)
-    if plugin < 0:
-        return True
-    if spawn < 0:
-        return False
-    return spawn < plugin
-
-
-def spawn_marker_count(launch_log: str) -> int:
-    return launch_log.count(SPAWN_MARKER)
-
 
 def wait_for_service(available, timeout_sec, poll_sec=0.25,
                      clock=time.monotonic, sleep=time.sleep):
-    """Poll ``available`` until it is true or ``timeout_sec`` elapses.
-
-    Used by the controller-manager watchdog. ``available`` must be a cheap
-    check against an already-constructed node; building one per poll is what
-    made the generation-9 helper unable to answer in time.
-    """
+    """Poll an existing service client using a single monotonic deadline."""
     deadline = clock() + float(timeout_sec)
     while clock() < deadline:
         if available():
@@ -211,3 +125,44 @@ def run_stages(checks, deadlines, clock=time.monotonic, poll_sec=0.2,
                                    now - t_start)
             time.sleep(poll_sec)
     return ProbeResult(True, "ok", stages, clock() - t_start)
+
+
+def cell_binding(install):
+    """Check the pose and capture revisions of an archived ST09 installation."""
+    from pathlib import Path
+    import yaml
+    from luggage_description.runtime_identity import scene_revision_from_path
+
+    observe_pose = "pickup_observe_sim"
+    root = Path(install)
+    desc = root / "luggage_description/share/luggage_description/config"
+    planning = root / "luggage_planning/share/luggage_planning/config"
+    scene = desc / "scene_tf_deploy.yaml"
+    poses = desc / "robot_poses.sim_deploy.yaml"
+    atlas = planning / "atlas_runtime_deploy_sim.yaml"
+    for path in (scene, poses, atlas):
+        if not path.is_file():
+            raise FileNotFoundError(path)
+    data = yaml.safe_load(poses.read_text(encoding="utf-8")) or {}
+    identity = data.get("identity") or {}
+    pose_revision = str(identity.get("scene_revision") or "")
+    captures = {
+        str(name): str((entry or {}).get("scene_revision_at_capture") or "")
+        for name, entry in (data.get("poses") or {}).items()
+        if isinstance(entry, dict)
+    }
+    scene_revision = scene_revision_from_path(scene)
+    bound = (pose_revision == scene_revision
+             and bool(captures)
+             and all(value == scene_revision for value in captures.values())
+             and observe_pose in (data.get("poses") or {}))
+    return {
+        "scene_path": str(scene),
+        "pose_path": str(poses),
+        "atlas_path": str(atlas),
+        "pose_name": observe_pose,
+        "scene_file_revision": scene_revision,
+        "pose_file_revision": pose_revision,
+        "capture_revisions": captures,
+        "bound": bound,
+    }

@@ -1,6 +1,6 @@
 ---
 description: Real-scenario packing: no GT/catalog/planned pose as perception
-globs: src/luggage_packing/**,src/luggage_perception/**,src/luggage_planning/**,src/luggage_gazebo/**,src/luggage_bringup/**
+globs: src/luggage_packing/**,src/luggage_perception/**,src/luggage_planning/**,src/luggage_sim_runtime/**,src/luggage_newton/**,src/luggage_bringup/**
 alwaysApply: false
 ---
 
@@ -15,7 +15,7 @@ Full contract: `docs/architecture/real_scenario.md`. Defect IDs `RS-1` ..
   attach, and MoveIt collision from live perception plus allowed priors
   (container hull, empty-floor existence). Catalog suitcase WDH is
   spawn-only and must not fill those APIs.
-- Keep Gazebo, `GetCurrentBox`, catalog AABB, and `eval_perfect_geometry`
+- Keep simulator truth, `GetCurrentBox`, catalog AABB, and `eval_perfect_geometry`
   out of those APIs. Eval truth is a score numerator or dump only.
 - Do not stamp GT or catalog size as `height_valid=true` or
   `HEIGHT_SOURCE_MEASURED_SUPPORT`.
@@ -30,8 +30,8 @@ Full contract: `docs/architecture/real_scenario.md`. Defect IDs `RS-1` ..
 - Do not authorize pick, MoveIt pickup AABB, or `ComputePlacement` without
   `height_source=MEASURED_SUPPORT`. TOP_ONLY is a detection, not grasp
   authority. Fail closed or wait/reobserve; do not invent height.
-- Do not copy ROS1 `allow_gt_fallback`, `strict_perception=False`, gazebo
-  inspect, or GT OBB carving into Humble.
+- Do not copy ROS1 `allow_gt_fallback`, `strict_perception=False`, simulator
+  inspection, or GT OBB carving into Humble.
 - Do not branch production or production-API eval drivers on `sim_mode`,
   skip perception, or use a fake success path.
 - Do not plan place motion from URDF and `scene_manager` boxes alone.

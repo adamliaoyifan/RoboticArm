@@ -38,6 +38,10 @@ FORBIDDEN_TOPICS = (
 
 ACTIVE_FILES = (
     "src/luggage_newton/luggage_newton/camera_pipeline.py",
+    "src/luggage_newton/luggage_newton/camera.py",
+    "src/luggage_sim_runtime/luggage_sim_runtime/depth_image_adapter.py",
+    "src/luggage_perception/scripts/sensor_preprocessor_node.py",
+    "src/luggage_perception/scripts/observer_depth_node.py",
     "src/luggage_sim_runtime/luggage_sim_runtime/operation_launch.py",
     "src/luggage_description/config/realsense_d435.yaml",
     "src/luggage_perception/config/sensor_preprocessor.yaml",
@@ -45,8 +49,11 @@ ACTIVE_FILES = (
     "src/luggage_perception/test/pf_r9_b34_probe.py",
     "src/luggage_perception/test/pf_r9_g2_d1_probe.py",
     "src/luggage_perception/test/pf_r9_period_probe.py",
-    "scripts/platform_free_height_gate4_eval.py",
-    "research/pf_r6_ransac/pfr6bench/capture_sim.py",
+    "scripts/detection_gt_gate_run.py",
+    "scripts/yolo_two_class_window.py",
+    "src/luggage_perception/test/pf_r8_recall_capture.py",
+    "src/luggage_perception/luggage_perception/eval/gate4_scoring.py",
+    "research/pf_r6_ransac/pfr6bench/bench_offline.py",
     "docs/architecture/README.md",
 )
 

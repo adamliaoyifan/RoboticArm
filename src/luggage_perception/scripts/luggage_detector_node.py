@@ -170,7 +170,7 @@ def _transform_points_to_world(tf_buffer, points, source_frame, target_frame,
 
     The lookup retries a zero-timeout query on a *wall-clock* deadline:
     tf2 timeouts run on the node clock, and when the simulation clock
-    stalls (gz_ros2_control failure) a sim-time timeout never expires —
+    stalls a sim-time timeout never expires —
     concurrent lookups then block forever and starve the executor
     (observed as the recurring launch-context detector wedge).
     """

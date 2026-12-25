@@ -1,11 +1,8 @@
 """Eval-only ROS domain isolation for bag replay.
 
-The live Gazebo stack is an exclusive machine resource and conventionally
-uses ``ROS_DOMAIN_ID=7``. Bag replay must never join that graph: playing
-sensors onto the live sim (or the real arm) mixes clocks, TF, and
-``/joint_states``. This module does not launch anything; it only refuses
-the reserved domain and builds an env for an optional isolated MoveIt
-helper.
+Live simulation and site recording reserve ``ROS_DOMAIN_ID=7``. Replay on
+that domain would mix clocks, TF, and ``/joint_states``. This module refuses
+the reserved domain and builds an environment for an isolated MoveIt helper.
 """
 from __future__ import division
 

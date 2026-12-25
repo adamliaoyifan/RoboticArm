@@ -1,6 +1,6 @@
 """Full-operation simulation composition; no client and no startup motion.
 
-The caller supplies the exact already-expanded Gazebo model used by RSP and
+The caller supplies the exact already-expanded robot model used by RSP and
 move_group. This module selects one map and the plan-only native services.
 """
 import hashlib
@@ -21,6 +21,7 @@ from luggage_description.container_geometry import descriptor_from_scene_config
 from luggage_description.operation_defaults import operation_observer_options, operation_support
 from luggage_mapping.configuration import owner_configuration
 from luggage_packing.continuous_support import support_settings
+from luggage_sim_runtime import SIM_ENGINE
 from luggage_sim_runtime.operation_map_launch import selected_map_backend, selected_map_nodes
 from luggage_planning.deploy import production_nodes
 from luggage_planning.deploy.operation_parameters import (
@@ -34,14 +35,6 @@ def operation_vertical_policy(config):
     """One versioned vertical policy per launch; refuses before any consumer starts."""
     from luggage_planning.joint_operation.vertical_policy import resolve_runtime_policy
     return resolve_runtime_policy(config)
-
-
-def server_render_engine(config):
-    """Explicit simulator sensor backend; never a map or collision-policy knob."""
-    engine = str(config.get('server_render_engine', 'ogre2'))
-    if engine not in ('ogre', 'ogre2'):
-        raise ValueError('UNSUPPORTED_SIMULATION_RENDER_ENGINE')
-    return engine
 
 
 def operation_perception_parameters(config):
@@ -81,6 +74,8 @@ def check_operation_atlas(config):
 
 
 def validate_operation_selection(config):
+    if config.get('sim_engine', SIM_ENGINE) != SIM_ENGINE:
+        raise ValueError('UNKNOWN_SIMULATION_ENGINE')
     connection_selection(config)
     pipeline = config['planning_pipeline']
     if pipeline != 'joint_operation':
@@ -244,7 +239,7 @@ def operation_composition(config, robot_xml, semantic_xml, *, lidar_deskew=False
             **policy_consumption))))
     (folder/'robot.urdf').write_text(robot_xml)
     (folder/'robot.srdf').write_text(semantic_xml)
-    manifest = dict(pipeline='joint_operation', resolved=dict(config),
+    manifest = dict(engine=SIM_ENGINE, pipeline='joint_operation', resolved=dict(config),
         elevation_stats=elevation or {'enabled': False},
         support_policy=dict(policy=policy, thresholds=thresholds),
         scene_revision=revision, model_sha256=hashlib.sha256((robot_xml+semantic_xml).encode()).hexdigest(),

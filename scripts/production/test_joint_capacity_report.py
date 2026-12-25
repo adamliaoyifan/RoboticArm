@@ -62,22 +62,24 @@ def test_gain_requires_both_metrics_and_all_fixed_sequences_and_gates(damage):
 
 
 def test_runner_and_campaign_preserve_skip_outcome_without_claiming_full_loading(tmp_path):
-    from test_capacity_workload import load
+    from luggage_sim_runtime.supervision import driver_facts
     from qualification_campaign import classify_case,CampaignError
     import json
     _,driver=fixture({1,3})
     driver.update(outcome='BOX_SEQUENCE_PROCESSED_WITH_SKIPS',capture_complete=True,stop_classification='experiment_limit')
     run=dict(capture_complete=True,residuals_after=[],missing=[],box_count=30)
-    runner=load('simulation')
-    outcome,code=runner.final_result(run,0,start=True,three_box=False,box_count=30,driver=driver)
-    assert outcome=='BOX_SEQUENCE_PROCESSED_WITH_SKIPS' and code==0
-    run['outcome']=outcome
+    result = driver_facts(driver, 0, start=True)
+    assert result['outcome'] == 'BOX_SEQUENCE_PROCESSED_WITH_SKIPS'
+    assert result['status'] == 'INCOMPLETE'
+    run['outcome'] = result['outcome']
     (tmp_path/'driver').mkdir()
     (tmp_path/'manifest.json').write_text(json.dumps(run))
     (tmp_path/'driver/manifest.json').write_text(json.dumps(driver))
-    assert classify_case(tmp_path,0)['classification']=='sequence_processed_with_skips'
+    replay = classify_case(tmp_path, 0)
+    assert replay['classification'] == 'sequence_processed_with_skips'
+    assert replay['completed_boxes'] == 2
     driver['arrival_ledger']['receipts'][1]['pickup_clear_confirmed']=False
-    assert runner.final_result(run,0,start=True,three_box=False,box_count=30,driver=driver)==('INCOMPLETE',1)
+    assert driver_facts(driver, 0, start=True)['status'] == 'INCOMPLETE'
     (tmp_path/'driver/manifest.json').write_text(json.dumps(driver))
     with pytest.raises(CampaignError,match='CASE_SKIP_RECEIPTS_INCOMPLETE'):classify_case(tmp_path,0)
 

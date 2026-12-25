@@ -2,7 +2,6 @@
 from copy import copy
 
 import numpy as np
-import warp as wp
 
 from luggage_newton.entity import Arrival, Cargo, Measurement, Phase
 from luggage_newton.session import receive, send
@@ -11,15 +10,27 @@ from luggage_newton.session import receive, send
 class Switches:
     def __init__(self, stepper, session, bodies=1):
         self.body = stepper
-        self.bodies = bodies
         self.cargo = Cargo(session.identity["epoch"], capacity=bodies)
         self.arrival = self.cargo.spawn()
         self.index = 0
         self.cancelled = False
 
     @property
+    def bodies(self):
+        return self.index + 1 if self.cargo.capacity is None else self.cargo.capacity
+
+    @property
     def physical_phase(self):
         return Phase.RELEASED if self.cargo.phase is Phase.EMPTY else self.cargo.phase
+
+    def observation(self):
+        pose, twist = self.body.state(self.index)
+        state = dict(arrival=vars(self.arrival), phase=self.physical_phase.name,
+                     pose=pose, twist=twist)
+        if self.cargo.capacity is None or self.bodies > 1:
+            state["bodies"] = [p + v for p, v in
+                               (self.body.state(i) for i in range(self.bodies))]
+        return state
 
     def entity(self, session, request):
         session.check(request, "entity", session.seq)
@@ -36,16 +47,16 @@ class Switches:
             pending.finalize(arrival)
         else:
             raise ValueError("unsupported cycle entity operation")
-        bodies = [vars(a) for a in pending.bodies]
-        if bodies != request["bodies"]:
+        if tuple(Arrival(**a) for a in request["bodies"]) != pending.bodies:
             raise ValueError("invalid physical ownership")
-        self.cargo = pending
         if op == "spawn":
+            index = len(pending.placed)
+            self._place(index)
             self.arrival = arrival
-            self.index = len(pending.placed)
-            self._place()
+            self.index = index
+        self.cargo = pending
         return dict(session.packet("entity_ack", session.seq), operation=op,
-                    arrival=vars(arrival), bodies=bodies)
+                    arrival=vars(arrival), bodies=[vars(a) for a in pending.bodies])
 
     def switch(self, session, request):
         session.check(request, "switch", session.seq)
@@ -57,7 +68,7 @@ class Switches:
         before = prior
         if op == "attach":
             self.cargo.sync(self.arrival, Measurement(**request["measurement"]))
-            self.set_twist(request["twist"])
+            self.apply_attach_twist(request["twist"])
             before = self.read()
             self.cargo.attach(self.arrival)
         elif op == "cancel_held" and prior["held"] and not self.cancelled:
@@ -92,7 +103,7 @@ class Constraint(Switches):
         self.poses = None if poses is None else np.asarray(poses, dtype=np.float32)
         self.release_pose = np.asarray(stepper.current.body_q.numpy()[0], dtype=np.float32)
 
-    def set_twist(self, value):
+    def apply_attach_twist(self, value):
         twist = self.body.current.body_qd.numpy().copy()
         twist[self.index] = value
         self.body.current.body_qd.assign(twist)
@@ -103,20 +114,20 @@ class Constraint(Switches):
                     twist=current.body_qd.numpy()[self.index].tolist(),
                     held=self.cargo.phase is Phase.HELD)
 
-    def _place(self):
+    def _place(self, index):
         """Teleport the next staged body onto the pickup platform, at rest.
 
         Runs between acknowledged steps, like a switch. Other rows keep
         their device poses; the staged rows behind this one stay pinned to
         their parked scene poses by park().
         """
-        if self.index >= self.bodies:
+        if index >= self.bodies:
             raise ValueError("staged scene exhausted")
         body = self.body
         pose = body.pose.numpy().copy()
-        pose[self.index] = self.release_pose
+        pose[index] = self.release_pose
         twist = body.twist.numpy().copy()
-        twist[self.index] = 0.
+        twist[index] = 0.
         body.current.body_q.assign(pose)
         body.current.body_qd.assign(twist)
 
@@ -135,6 +146,8 @@ class Constraint(Switches):
         self.body.twist.numpy()[self.index + 1:self.bodies] = 0.
 
     def park(self):
+        import warp as wp
+
         self._pin_rows()
         if self.poses is not None and self.index + 1 < self.bodies:
             body = self.body
@@ -147,6 +160,8 @@ class Constraint(Switches):
         return count
 
     def advance_held(self, sample, joints):
+        import warp as wp
+
         body = self.body
         count = 0
         if self.index:

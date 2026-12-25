@@ -7,13 +7,16 @@ This is a wait condition, not proof of recorded bytes: the final bag audit is
 still authoritative. Wall time limits waiting even when simulation is paused.
 """
 from collections import deque
+import math
 import threading
 import time
 
+RELEASED_STAGE = 'apply_release_and_validate_retreat'
 FAILURE_SENSOR_TOPICS = ('/camera/color/image_raw', '/camera/depth/image_raw',
                          '/camera/depth/camera_info', '/joint_states', '/tf')
 PRE_SECONDS = 10.
 POST_SECONDS = 5.
+FAILURE_HOLD_SECONDS = 25.
 MAX_GAP_SECONDS = 1.
 MAX_STAMPS_PER_TOPIC = 65536
 
@@ -77,11 +80,23 @@ class SensorWindowProgress:
 
 def wait_for_window(progress, start_ns, duration_s, wall_budget_s, *,
                     step=time.sleep, clock=time.monotonic):
-    started = clock()
-    deadline = started+wall_budget_s
+    if type(wall_budget_s) not in (int, float) or not 0 <= wall_budget_s < math.inf:
+        raise ValueError('INVALID_FAILURE_HOLD')
+    end_ns = start_ns + int(duration_s * 1e9)
+    started = previous = clock()
     while True:
-        result = progress.coverage(start_ns, start_ns+int(duration_s*1e9))
-        if result['complete'] or result['clock_reset'] or clock() >= deadline:
-            result['elapsed_wall_s'] = clock()-started
+        result = progress.coverage(start_ns, end_ns)
+        # Coverage can become complete during a scheduler stall or a lock wait.
+        # Sample once after the snapshot for both the verdict and the receipt.
+        observed = clock()
+        if (type(previous) not in (int, float) or type(observed) not in (int, float)
+                or not 0 <= previous <= observed < math.inf):
+            raise ValueError('INVALID_FAILURE_WAIT_CLOCK')
+        elapsed = observed - started
+        if result['complete'] or result['clock_reset'] or elapsed >= wall_budget_s:
+            result.update(complete=result['complete'] and elapsed <= wall_budget_s,
+                          started_monotonic_s=started, finished_monotonic_s=observed,
+                          elapsed_wall_s=elapsed, wall_budget_s=wall_budget_s)
             return result
-        step(min(.05, max(0., deadline-clock())))
+        previous = observed
+        step(min(.05, wall_budget_s - elapsed))

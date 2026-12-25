@@ -94,6 +94,7 @@ class OperationRuntimePorts:
         self.margin = float(param('collision_margin_m',0.))
         self.vertical_margin = float(param('vertical_collision_margin_m',self.margin))
         from luggage_planning.joint_operation.preparation_profile import (
+            DEFAULT_ACCELERATION_SCALE, DEFAULT_VELOCITY_SCALE,
             DEFAULT_MAX_PREPARATION_BUDGET_S, execution_observation_age_limit_ns)
         self.contact_admission_max_age_ns = execution_observation_age_limit_ns(
             float(param('max_preparation_budget_s',DEFAULT_MAX_PREPARATION_BUDGET_S)))
@@ -139,7 +140,9 @@ class OperationRuntimePorts:
         self.scene_client = node.create_client(GetPlanningScene,'/get_planning_scene')
         self.apply_client = node.create_client(ApplyPlanningScene,'/apply_planning_scene')
         self.contacts = FrozenActualContactPort(node,recorder=record)
-        vmax,amax = cartesian_joint_limits(float(param('velocity_scale',.2)),float(param('acceleration_scale',.1)),
+        vmax, amax = cartesian_joint_limits(
+            float(param('velocity_scale', DEFAULT_VELOCITY_SCALE)),
+            float(param('acceleration_scale', DEFAULT_ACCELERATION_SCALE)),
             use_sim_time=param('use_sim_time',False))
         self.native = NativeOperationRevalidationPort(node,self.model,velocity_limits=(vmax,)*6,
             acceleration_limits=(amax,)*6,release_drop_m=PLACE_RELEASE_GAP_M,

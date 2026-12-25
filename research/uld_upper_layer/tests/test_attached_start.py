@@ -5,9 +5,10 @@ from unittest.mock import patch
 import sys,unittest
 import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from execution_policy import ExecutionPolicy
 from planning_types import UpperConfig
 from stage_planner import plan_action
-from physical_executor import expected_stages,STAGES,PhysicalExecutor
+from physical_executor import expected_stages,STAGES,validate_execution_start
 
 
 class AttachedStart(unittest.TestCase):
@@ -56,13 +57,28 @@ class AttachedStart(unittest.TestCase):
     def test_executor_stage_contract_and_missing_live_attachment_fail_closed(self):
         self.assertEqual(expected_stages(dict(start_attached=True)),STAGES[3:])
         self.assertEqual(expected_stages({}),STAGES)
-        executor=PhysicalExecutor.__new__(PhysicalExecutor)
-        executor._runtime=SimpleNamespace(snapshot=lambda:dict(vacuum=dict(attached=False)))
-        plan=dict(valid=True,start_attached=True,
-            stages=[dict(name=n,certificate=dict(valid=True)) for n in STAGES[3:]])
-        with self.assertRaisesRegex(ValueError,'CONFIRMED_LIVE_ATTACHMENT_REQUIRED'):executor.execute(plan)
-        plan['stages']=plan['stages'][1:]
-        with self.assertRaisesRegex(ValueError,'COMPLETE_NOMINAL_STAGE_CHAIN_REQUIRED'):executor.execute(plan)
+        config = UpperConfig.load()
+        policy = ExecutionPolicy.load()
+        sample = SimpleNamespace(q=np.zeros(6), container_T_box=tuple(np.eye(4).ravel()))
+        plan = dict(valid=True, start_attached=True, initial_q=list(sample.q),
+                    initial_box_pose=sample.container_T_box,
+                    stages=[dict(name=n, certificate=dict(valid=True)) for n in STAGES[3:]])
+        validate_execution_start(plan, sample, config, policy, attached=True)
+        with self.assertRaisesRegex(ValueError, 'CONFIRMED_LIVE_ATTACHMENT_REQUIRED'):
+            validate_execution_start(plan, sample, config, policy, attached=False)
+        with self.assertRaisesRegex(ValueError, 'EXECUTION_START_JOINTS_CHANGED'):
+            validate_execution_start(dict(plan, initial_q=[1.] * 6), sample, config, policy, attached=True)
+        shifted = np.eye(4)
+        shifted[0, 3] = .1
+        with self.assertRaisesRegex(ValueError, 'EXECUTION_START_BOX_CHANGED'):
+            validate_execution_start(dict(plan, initial_box_pose=tuple(shifted.ravel())),
+                                     sample, config, policy, attached=True)
+        plan['stages'][0]['certificate']['valid'] = False
+        with self.assertRaisesRegex(ValueError, 'UNPROVEN_NOMINAL_STAGE'):
+            validate_execution_start(plan, sample, config, policy, attached=True)
+        plan['stages'] = plan['stages'][1:]
+        with self.assertRaisesRegex(ValueError, 'COMPLETE_NOMINAL_STAGE_CHAIN_REQUIRED'):
+            validate_execution_start(plan, sample, config, policy, attached=False)
 
 
 if __name__=='__main__':unittest.main()

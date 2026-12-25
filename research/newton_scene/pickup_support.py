@@ -41,6 +41,15 @@ def platform_stl(triangles):
 
 
 def prepare(assets, out, ms, bodies=1, *, allow_unregistered=False):
+    spec, kernels, deck = platform_inputs(assets, out, ms, bodies, allow_unregistered=allow_unregistered)
+    with Path(spec["floor_path"]).open("xb") as stream:
+        stream.write(deck)
+    return spec, kernels
+
+
+def platform_inputs(assets, out, ms, bodies, *, allow_unregistered):
+    if bodies is None and not allow_unregistered:
+        raise ValueError("until-saturation requires MuJoCo")
     info, kernels = fixture(assets, ms)
     platform, bag, frame = read_platform(assets)
     points = bag.reshape(-1, 3)
@@ -50,14 +59,12 @@ def prepare(assets, out, ms, bodies=1, *, allow_unregistered=False):
     pose = [*(r @ centre + t), *Rotation.from_matrix(r).as_quat()]
     deck = platform_stl(platform @ r.T + t)
     path = out/"pickup_platform.stl"
-    with path.open("xb") as stream:
-        stream.write(deck)
     spec = {k: info[k] for k in ("frame", "dt", "gravity_m_s2", "floor_box", "mass_kg",
             "inertia_kg_m2", "mu", "gap_m", "solver", "device", "contact_max", "iterations",
             "instances", "static_first", "cargo_shapes", "common_anchors", "cargo",
             "swept_contacts", "keep_separated")}
     pins = {**info["sha256"], str(path): sha256(deck).hexdigest()}
-    if bodies > 1:
+    if bodies is not None and bodies > 1:
         from .candidate_inputs import registration, registered_kernels
         if not allow_unregistered:
             require(1 < bodies <= 6, "staged solver capacity is six registered bodies")
@@ -71,12 +78,14 @@ def prepare(assets, out, ms, bodies=1, *, allow_unregistered=False):
             pin_payload["kernels"] = spec["staged_kernels"]
         pin = sha256(json.dumps(pin_payload, sort_keys=True).encode()).hexdigest()
     else:
+        if bodies is None:
+            spec["until_saturation"] = True
         pin = sha256(json.dumps(pins, sort_keys=True).encode()).hexdigest()
     spec.update(world_from_container=np.linalg.inv(frame).tolist(),
                 case="pickup-support", steps=12000//ms, release=pose, uld=[*info["uld"],str(path)],
                 sha256=pins, candidate_sha256=pin, parent_sha256=info["candidate_sha256"],
                 n02_sha256=RELEASE, floor_path=str(path))
-    return spec, kernels
+    return spec, kernels, deck
 
 
 def mesh_vertices(path, pin):

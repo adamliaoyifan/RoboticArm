@@ -1,8 +1,6 @@
 """Behavior controls for layout changes; no build, ROS node or dependency install."""
-import ast
 import contextlib
 import io
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -58,38 +56,6 @@ class LayoutTests(unittest.TestCase):
                 'argument with spaces'], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout.strip().splitlines(), ['new', 'argument with spaces', str(root)])
-
-    def semantic_resolver(self, package_prefix):
-        # Execute the actual pure resolver, without importing ROS launch wiring.
-        source = ROOT/'src/luggage_gazebo/launch/sim_world.launch.py'
-        tree = ast.parse(source.read_text())
-        functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)
-                     and n.name in ('_workspace_root', '_semantic_pydeps_env')]
-        namespace = {'os': os, 'get_package_prefix': lambda _: str(package_prefix)}
-        exec(compile(ast.Module(body=functions, type_ignores=[]), str(source), 'exec'), namespace)
-        return namespace['_semantic_pydeps_env']
-
-    def test_semantic_default_uses_third_party(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            deps = root/'third_party/python/pydeps-frozen'
-            deps.mkdir(parents=True)
-            (deps/'DEPLOYED.json').write_text('{}')
-            library = deps/'nvidia/cublas/lib'
-            library.mkdir(parents=True)
-            resolve = self.semantic_resolver(production_path(root, 'install')/'luggage_gazebo')
-            self.assertEqual(resolve({}), (str(deps), [str(library)]))
-
-    def test_semantic_explicit_historical_prefix_and_missing_default(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            deps = root/'pydeps-frozen'
-            deps.mkdir()
-            (deps/'DEPLOYED.json').write_text('{}')
-            resolve = self.semantic_resolver(production_path(root, 'install')/'luggage_gazebo')
-            with self.assertRaisesRegex(RuntimeError, 'SEMANTIC_PYDEPS_MISSING'):
-                resolve({})
-            self.assertEqual(resolve({'semantic_pydeps_dir': str(deps)}), (str(deps), []))
 
     def test_historical_deploy_wrapper_preserves_arguments(self):
         with tempfile.TemporaryDirectory(prefix='deps space ') as tmp:

@@ -122,3 +122,28 @@ def test_installed_contact_config_matches_worker(tmp_path):
     shared.write_bytes(b'changed')
     with pytest.raises(ValueError, match='NEWTON_CONTACT_CONFIG_MISMATCH'):
         inputs.verify_contact_config(tmp_path, binding)
+
+
+def test_release_binds_local_runner_imports():
+    import ast
+
+    scripts = REPO / 'scripts'
+    bound = inputs.runner_hashes(REPO)
+    pending = {'production/' + command + '.py' for command in ('simulation', 'rehearsal', 'accept_simulation')}
+    visited = set()
+    while pending:
+        relative = pending.pop()
+        visited.add(relative)
+        source = scripts / relative
+        tree = ast.parse(source.read_bytes())
+        imported = {node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
+        imported.update(name.name for node in ast.walk(tree) if isinstance(node, ast.Import) for name in node.names)
+        for module in imported:
+            if module:
+                path = source.with_name(module.split('.')[0] + '.py')
+                name = path.relative_to(scripts).as_posix()
+                if path.is_file() and name not in visited:
+                    pending.add(name)
+    missing = visited - bound.keys()
+    assert not missing
+    assert all(inputs.digest(scripts / name) == bound[name] for name in visited)

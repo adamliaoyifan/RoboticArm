@@ -14,7 +14,7 @@ from luggage_planning.joint_operation.hull_boundary_voxels import HullBoundaryVo
 from luggage_planning.joint_operation.placement_admission import BoundPlacementAdmission
 from luggage_planning.joint_operation.placement_frontier import FrontierRanking
 from luggage_planning.joint_operation.position_batches import (
-    PositionOptions, layout_order, placement_position_key, ranking_id,
+    PositionOptions, layout_order, placement_position_key,
 )
 from luggage_planning.joint_operation.preparation_search_policy import CanonicalPreparationSearch
 from luggage_planning.joint_operation.priority_placement import PriorityRanking
@@ -50,18 +50,32 @@ def query_bounds(candidate, volume):
 
 
 class NominalReplay:
-    """Inject only detached nominal decisions. Keep oriented release checks native."""
+    """Inject only detached settled decisions. Keep both release checks native."""
 
-    def __init__(self, owner, bounds, codes):
+    def __init__(self, owner, queries, codes, release_gap_m):
         self.owner = owner
-        self.oriented_box = owner.oriented_box
         self.codes = {}
-        for key, code in zip(bounds, codes, strict=True):
+        self.lifted = set()
+        for query, code in zip(queries, codes, strict=True):
+            key = query_bounds(query, owner)
             if not 0 <= code < len(VOLUME_REASONS) or self.codes.setdefault(key, code) != code:
                 raise ValueError('INVALID_VOLUME_REPLAY')
+            x, y, z = query['center_container']
+            lifted = dict(query, center_container=(x, y, z + release_gap_m))
+            self.lifted.add(query_bounds(lifted, owner))
+        if self.lifted.intersection(self.codes):
+            raise ValueError('AMBIGUOUS_VOLUME_REPLAY')
+
+    def __getattr__(self, name):
+        return getattr(self.owner, name)
 
     def __call__(self, candidate):
-        return VOLUME_REASONS[self.codes[query_bounds(candidate, self.owner)]]
+        key = query_bounds(candidate, self.owner)
+        if key in self.lifted:
+            return self.owner(candidate)
+        if key not in self.codes:
+            raise ValueError('UNBOUND_VOLUME_QUERY')
+        return VOLUME_REASONS[self.codes[key]]
 
 
 def rejection_stage(verdict):
@@ -100,7 +114,7 @@ def admit(spec, snapshot, slots, replay=None, store=None):
         codes = [VOLUME_REASONS.index(gate.volume(q)) for q in queries]
     else:
         codes = replay
-        gate.volume = NominalReplay(gate.volume, bounds, codes)
+        gate.volume = NominalReplay(gate.volume, queries, codes, gate.release_gap_m)
     records = []
     for slot in slots:
         verdict = gate.check(geometry, slot.container_from_box, candidate_id=slot.candidate_id)
@@ -147,7 +161,7 @@ def rank(config, gate, geometry, slots, records, volume):
         candidates.append(dict(record, score=score))
     ordered = layout_order(positions, adjacent_regions=not priority,
                            area_tolerance_cells=ranker.layout_area_tolerance_cells)
-    order = [ranking_id(row) for row in ordered]
+    order = [row.ranking_id for row in ordered]
     stages = {}
     remaining = candidates
     for stage in ('coarse', 'support_or_constraints', 'nominal_volume', 'release_envelope'):

@@ -78,19 +78,28 @@ def test_missing_manifest_and_exception_stop_are_incomplete():
 def test_driver_command_authorizes_motion_only_with_start():
     base = driver_command('/tmp/run', start=False)
     assert '--start' not in base
-    assert base[base.index('--sim-engine') + 1] == 'newton'
+    assert base[base.index('--sim-engine') + 1] == 'mujoco'
     assert base[base.index('--map-initialization') + 1] == 'observed-only'
     assert base[base.index('--run-dir') + 1] == '/tmp/run'
     assert base[base.index('--evidence') + 1] == '/tmp/run/driver'
     assert '--start' in driver_command('/tmp/run', start=True)
 
 
-@pytest.mark.parametrize("engine", ["mujoco", "isaaclab"])
-def test_driver_keeps_engine_identity_and_v2_pickup(engine):
+def test_driver_keeps_engine_identity_and_v2_pickup():
+    from luggage_msgs.srv import ClearCurrentBoxV2, FinalizeCurrentBoxV2, SpawnNextBoxV2
     from luggage_sim_runtime.pickup_protocol import JOINT_PROTOCOLS
-    cmd = driver_command("/tmp/run", engine=engine, start=False)
-    assert cmd[cmd.index("--sim-engine") + 1] == engine
-    assert JOINT_PROTOCOLS[engine] is JOINT_PROTOCOLS["newton"]
+    cmd = driver_command('/tmp/run', engine='mujoco', start=False)
+    assert cmd[cmd.index('--sim-engine') + 1] == 'mujoco'
+    protocol = JOINT_PROTOCOLS['mujoco']
+    assert protocol.suffix == '_v2'
+    assert (protocol.spawn, protocol.clear, protocol.finalize) == (
+        SpawnNextBoxV2, ClearCurrentBoxV2, FinalizeCurrentBoxV2)
+
+
+@pytest.mark.parametrize('engine', ['newton', 'isaaclab', 'gazebo'])
+def test_driver_refuses_other_live_engines(engine):
+    with pytest.raises(ValueError, match='UNKNOWN_SIMULATION_ENGINE'):
+        driver_command('/tmp/run', engine=engine, start=True)
 
 
 def test_newton_driver_command_carries_box_counts_and_failure_capture():

@@ -1,10 +1,8 @@
-"""Simulation pickup clients. Only the spawn receipt may identify a Newton mutation."""
+"""Only the V2 spawn receipt may identify a MuJoCo pickup mutation."""
 from dataclasses import dataclass
 
-from luggage_msgs.srv import (
-    ClearCurrentBox, ClearCurrentBoxV2, FinalizeCurrentBox, FinalizeCurrentBoxV2,
-    SpawnNextBox, SpawnNextBoxV2,
-)
+from luggage_msgs.srv import ClearCurrentBoxV2, FinalizeCurrentBoxV2, SpawnNextBoxV2
+from luggage_sim_runtime import SIM_ENGINE
 
 
 @dataclass(frozen=True)
@@ -23,29 +21,20 @@ class PickupProtocol:
         return node.create_client(service, "/pickup_box_spawner/" + name + self.suffix, **kwargs)
 
     def receipt(self, spawned):
-        if self.spawn is SpawnNextBox:
-            return None
         if (not spawned.success or not spawned.model_name or spawned.box.id != spawned.model_name
                 or not 0 < spawned.generation < 2**31):
-            raise RuntimeError("invalid Newton spawn receipt")
+            raise RuntimeError("invalid MuJoCo spawn receipt")
         return dict(model_name=spawned.model_name, expected_generation=spawned.generation)
 
     def request(self, service, receipt):
-        if self.spawn is SpawnNextBox:
-            return service.Request()
-        if not receipt:
-            raise RuntimeError("missing Newton spawn receipt")
+        if not receipt or not receipt.get("model_name") or not receipt.get("expected_generation"):
+            raise RuntimeError("missing MuJoCo spawn receipt")
         return service.Request(**receipt)
 
     def verify(self, response, receipt):
-        if self.spawn is SpawnNextBox:
-            return
         if (response is None or not response.success or response.model_name != receipt["model_name"]
                 or response.generation != receipt["expected_generation"]):
-            raise RuntimeError("unconfirmed Newton pickup mutation")
+            raise RuntimeError("unconfirmed MuJoCo pickup mutation")
 
 
-GAZEBO = PickupProtocol(SpawnNextBox, ClearCurrentBox, FinalizeCurrentBox, "")
-NEWTON = PickupProtocol(SpawnNextBoxV2, ClearCurrentBoxV2, FinalizeCurrentBoxV2, "_v2")
-PROTOCOLS = {"gazebo": GAZEBO, "newton": NEWTON}
-JOINT_PROTOCOLS = {**PROTOCOLS, "mujoco": NEWTON, "isaaclab": NEWTON}
+JOINT_PROTOCOLS = {SIM_ENGINE: PickupProtocol(SpawnNextBoxV2, ClearCurrentBoxV2, FinalizeCurrentBoxV2, "_v2")}

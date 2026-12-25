@@ -29,6 +29,8 @@ def serve(channel, tmp, assets, epoch, ms, acceleration, reference, pickup, cycl
             raise ValueError("worker and sensor platform mismatch")
         if spec["parent_sha256"] != info["candidate_sha256"] or spec["dt"] != info["dt"]:
             raise ValueError("cycle model mismatch")
+        if spec.get("until_saturation") and engine != "mujoco":
+            raise ValueError("until-saturation requires MuJoCo")
         info, pickup = spec, None
     sys.path.insert(0, str(Path(__file__).parent))
     if engine != "newton":
@@ -131,8 +133,6 @@ def drive(channel, session, ms, stepper, arm, constraint, island=None, reference
         if constraint:
             index = arm.arm.links.index("suction_contact_frame")
             joints["tcp_velocity"] = arm.arm.state.body_qd.numpy()[index].tolist()
-            joints["arrival"] = vars(constraint.arrival)
-            joints["phase"] = constraint.physical_phase.name
             count = constraint.advance(channel, session, joints)
         elif island is not None and island.active is not None:
             from pickup_island import advance_pair
@@ -140,15 +140,13 @@ def drive(channel, session, ms, stepper, arm, constraint, island=None, reference
         else:
             count, pickup_count = stepper.advance(), 0
         session.seq += 1
-        row = constraint.index if constraint else 0
-        pose, twist = stepper.state(row)
-        state = dict(session.packet("state", session.seq), contacts=count,
-                     pose=pose, twist=twist, **joints)
+        state = dict(session.packet("state", session.seq), contacts=count, **joints)
+        if constraint is not None:
+            state.update(constraint.observation())
+        else:
+            state["pose"], state["twist"] = stepper.state(0)
         if hasattr(stepper, "floor_contacts"):
             state["floor_contacts"] = stepper.floor_contacts
-        if constraint is not None and constraint.bodies > 1:
-            state["bodies"] = [pose + twist for pose, twist in
-                               (stepper.state(i) for i in range(constraint.bodies))]
         if reference is not None:
             from luggage_newton.reference import capture
             import drop_newton as drop

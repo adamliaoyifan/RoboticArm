@@ -23,6 +23,7 @@ from research.newton_scene.motion_replay import model_inputs
 from .contact_surface import ContactSurface, SUCTION_GAP_TOLERANCE_M
 from .entity import Arrival, Measurement
 from .inputs import RELEASE
+from .pickup_departure import PickupDeparture
 from .rigid import RigidHold
 from .session import receive, send
 
@@ -93,6 +94,7 @@ class Vacuum:
     state = None
     brake = None
     pending = None
+    departure = None
     mask = 'empty'
 
     def __init__(self, node, session, channel, output, scene, assets, ms, hello):
@@ -108,6 +110,8 @@ class Vacuum:
         config = Path(get_package_share_directory('luggage_description'))/'config/suction_contact_model.yaml'
         self.contact_model = load_suction_contact_model(config)
         self.surface = ContactSurface.load(assets, ms, self.contact_model)
+        if hello.get('until_saturation'):
+            self.departure = PickupDeparture.load(output, hello, self.surface.points)
         geometry = {k:v for k,v in surfaces(*model_inputs(assets))
                     if k in ('uld', 'carryon', 'pedestal')}
         self.fixed = MeshDistances(geometry, [('carryon', 'uld'), ('carryon', 'pedestal')])
@@ -184,14 +188,17 @@ class Vacuum:
             placed = self.placed_clearance(state, frame)
             if placed is not None:
                 state['placed_clearance'] = placed
-                if placed['gap_m'] <= 0:
-                    (self.output / "collision.json").write_text(
-                        json.dumps(dict(state, mask=self.mask), allow_nan=False))
+            try:
+                if placed is not None and placed['gap_m'] <= 0:
                     raise ValueError(f'held payload collision {placed}')
-            if gap['gap_m'] <= 0:
+                if gap['gap_m'] <= 0:
+                    raise ValueError(f'held payload collision {gap}')
+                if self.departure is not None:
+                    self.departure.observe(frame, state['seq'])
+            except ValueError:
                 (self.output / "collision.json").write_text(
                     json.dumps(dict(state, mask=self.mask), allow_nan=False))
-                raise ValueError(f'held payload collision {gap}')
+                raise
         state['mask'] = self.mask
         self.state = state
 
@@ -228,6 +235,8 @@ class Vacuum:
                 or max(map(abs, self.state['dq'])) > 1.e-5 or not self.state['contacts']):
             return False, 'no supported suction contact'
         hold = RigidHold(tcp, pose)
+        if self.departure is not None:
+            self.departure.start(pose, self.state['seq'])
         if self.planning_scene is not None:
             # Move the pre-added measured object onto the tool by ID. A
             # second world REMOVE during the executor's carry diff fails.
@@ -255,6 +264,8 @@ class Vacuum:
     def detach(self, context):
         if self.hold is None or self.brake is not None:
             return False, 'no releasable cargo'
+        if self.departure is not None and not self.departure.departed:
+            return False, 'pickup platform not cleared'
         self.switch("release")
         if self.pickup is not None:
             self.pickup.cargo.release(self.arrival)

@@ -6,13 +6,21 @@ Passing this monitor cannot admit an arm plan or certify an error envelope.
 """
 from dataclasses import dataclass, fields
 from pathlib import Path
+import json
 import math
+import time
 import numpy as np
 import yaml
 
 from execution_monitor import pose_error
 from observed_support import measure_observed_support
 from support_contact import support_contact_failure
+
+
+def record_event(trace, event_type, **values):
+    """Keep the event type distinct from a motion's name payload."""
+    trace.write(json.dumps(dict(event=event_type, wall=time.monotonic(), **values), allow_nan=False)+'\n')
+    trace.flush()
 
 
 @dataclass(frozen=True)

@@ -23,8 +23,6 @@ class MetricsWriter:
         self.bytes=0
         self.counts={}
         self.errors=[]
-        # Historical evidence key retained; now also covers the paired sensor
-        # renderer libraries required by startup. Record real mapped paths.
         self.loaded_control_libraries={}
         self.lock=threading.Lock()
 
@@ -60,8 +58,14 @@ class MetricsWriter:
 
 def tree_bytes(root):
     # Never follow symlinks into dependencies or other campaigns.
-    return sum(p.stat().st_size for p in Path(root).rglob('*')
-               if not p.is_symlink() and p.is_file())
+    size = 0
+    with os.scandir(root) as entries:
+        for entry in entries:
+            if entry.is_dir(follow_symlinks=False):
+                size += tree_bytes(entry.path)
+            elif entry.is_file(follow_symlinks=False):
+                size += entry.stat(follow_symlinks=False).st_size
+    return size
 
 
 class CampaignStorage:
@@ -108,7 +112,10 @@ class CampaignStorage:
         return used, self.closed_bytes + sum(self.logs.values()) + used
 
 
-def storage_state(used, campaign, free, *, run_limit, campaign_limit, reserve=20*1024**3):
+STORAGE_RESERVE = 20*1024**3
+
+
+def storage_state(used, campaign, free, *, run_limit, campaign_limit, reserve=STORAGE_RESERVE):
     """Reserve one existing headroom allowance for finishing the active box.
 
     Boundary stop prevents spawning more cargo; a crossed hard limit still
@@ -132,7 +139,7 @@ class StepStorage:
         self.next_poll = 0.
         receipt.update(case_limit_bytes=case_bytes, campaign_limit_bytes=campaign_bytes,
                        campaign_root=str(self.campaign.root) if self.campaign else None,
-                       reserve_bytes=20*1024**3, samples=0)
+                       reserve_bytes=STORAGE_RESERVE, samples=0)
 
     def poll(self):
         if time.monotonic() >= self.next_poll:
@@ -143,19 +150,54 @@ class StepStorage:
         free = shutil.disk_usage(self.folder).free
         row = self.receipt
         row.update(run_bytes=used, campaign_bytes=total, free_bytes=free, samples=row['samples']+1)
-        state = storage_state(used, total or 0, free, run_limit=row['case_limit_bytes'],
-                              campaign_limit=row['campaign_limit_bytes'] or float('inf'),
-                              reserve=row['reserve_bytes'])
+        self.check_receipt(row)
         self.next_poll = time.monotonic() + 10.
+
+    @staticmethod
+    def check_receipt(row, *, closed=False, retained_bytes=0):
+        used, total, cap = row['run_bytes'], row['campaign_bytes'], row['campaign_limit_bytes']
+        if (any(type(x) is not int or x < 0 for x in
+                (used, row['case_limit_bytes'], row['free_bytes'], row['samples']))
+                or row['samples'] < (2 if closed else 1) or row['reserve_bytes'] != STORAGE_RESERVE
+                or (cap is None and (total is not None or row['campaign_root'] is not None))
+                or (cap is not None and (type(cap) is not int or cap <= 0
+                                         or not isinstance(row['campaign_root'], str) or not row['campaign_root']
+                                         or type(total) is not int or total < used))):
+            raise ValueError('INVALID_STORAGE_RECEIPT')
+        growth = max(0, retained_bytes - used)
+        campaign = total + growth if cap else None
+        state = storage_state(used + growth, campaign or 0, row['free_bytes'],
+                              run_limit=row['case_limit_bytes'], campaign_limit=cap or float('inf'))
         if state == 'hard_limit':
+            if retained_bytes:
+                raise ValueError(f'CAMPAIGN_STORAGE_BUDGET_EXHAUSTED:run_bytes={retained_bytes} '
+                                 f'campaign_bytes={campaign}')
             raise ValueError('CAMPAIGN_STORAGE_BUDGET_EXHAUSTED')
 
-    def wait(self, launch, timeout):
+    @staticmethod
+    def check_final(folder, row):
+        retained = tree_bytes(folder)
+        StepStorage.check_receipt(row, closed=True, retained_bytes=retained)
+        if row['campaign_limit_bytes'] is not None:
+            root = Path(row['campaign_root']).resolve()
+            if root not in folder.resolve().parents:
+                raise ValueError('RUN_OUTSIDE_CAMPAIGN_ROOT')
+            campaign = tree_bytes(root)
+            if campaign > row['campaign_limit_bytes']:
+                raise ValueError(f'CAMPAIGN_STORAGE_BUDGET_EXHAUSTED:run_bytes={retained} campaign_bytes={campaign}')
+        free = shutil.disk_usage(folder).free
+        if free < STORAGE_RESERVE:
+            raise ValueError(f'CAMPAIGN_STORAGE_BUDGET_EXHAUSTED:free_bytes={free}')
+
+    def wait(self, launch, timeout, *, signals=None):
         deadline = time.monotonic() + timeout
         while True:
             remaining = deadline - time.monotonic()
             try:
-                return launch.wait(timeout=min(10., max(0., remaining)))
+                interval = min(10., max(0., remaining))
+                if signals is not None:
+                    return signals.wait(launch, interval)
+                return launch.wait(timeout=interval)
             except subprocess.TimeoutExpired:
                 if time.monotonic() >= deadline:
                     raise
@@ -238,11 +280,8 @@ def main():
                         try:
                             for mapping in process.memory_maps(grouped=True):
                                 path=Path(mapping.path)
-                                if path.name in ('libign_ros2_control-system.so','libgz_ros2_control-system.so',
-                                                 'libgz_hardware_plugins.so','libjoint_command_capture_core.so') or path.name.startswith((
-                                                     'libignition-rendering6.so.',
-                                                     'libignition-rendering6-ogre.so.',
-                                                     'libignition-sensors6-gpu_lidar.so.')):
+                                if (path.name == 'libjoint_command_capture_core.so'
+                                        or path.name.startswith('libmujoco.so')):
                                     if str(path) not in writer.loaded_control_libraries:
                                         digest=hashlib.sha256(path.read_bytes()).hexdigest()
                                         writer.loaded_control_libraries[str(path)]=digest

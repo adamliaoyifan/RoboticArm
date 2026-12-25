@@ -1,15 +1,12 @@
 # Production Orchestration
 
 This document defines the production loading-cell orchestration contract. The
-same state machine and exploration contracts apply in simulation and on
-hardware. Adapters may differ by backend; authorization, state progression, and
-online map inputs may not.
+shared state machine and exploration contracts govern simulation and hardware.
+Each adapter owns its backend. Both must retain authorization, state progression
+and online map provenance. The hardware and simulation lifecycles have separate
+implementations and qualification evidence.
 
-## Implemented boundaries and simulation adapter (2026-12-03)
-
-The shared-state-machine statement above is the required architecture, not a
-claim that the entire hardware and simulation lifecycle is already unified.
-Current ownership is:
+## Implemented boundaries and simulation adapter
 
 | Boundary | Product owner | Simulation adapter |
 |---|---|---|
@@ -18,8 +15,8 @@ Current ownership is:
 | Auxiliary map consumer configuration | `map_inputs.operation_consumer_parameters` | `operation_driver_map` translates frozen launch fields |
 | Return-observation collision scene and cleanup | `return_observation` | Supplies read/apply/motion ports and active scene transform |
 | Repeated arrivals and full-cycle ledger progression | `joint_operation.cycle.advance` checks verified events | `OperationSimDriver.run` and `operation_cycle` supply receipts and own retry and skip policy |
-| Initial observation and handoff | Adapter-specific authorization and map session | Initial survey or explicitly selected initialization |
-| Simulation spawning, physics finalization, capture and scoring | Simulation only | Gazebo driver / experiment tools |
+| Initial observation and handoff | Adapter-specific authorization and map session | Observed-only entry or one packaged survey |
+| Simulation spawning, physics finalization, capture and scoring | Simulation only | MuJoCo bridge, V2 driver and post-teardown judge |
 
 `return_observation.ReturnObservationPorts` is an internal runtime interface,
 not a new public action or an independent motion authority. The caller must
@@ -52,6 +49,22 @@ The hardware event adapter alone does not qualify a physical session.
 
 ## Startup Boundary
 
+The [production simulation entry](../../scripts/production/SIMULATION.md)
+is `scripts/production/simulation.py`. It admits only headless MuJoCo on
+`ROS_DOMAIN_ID=88` with `ROS_LOCALHOST_ONLY=1`. The installed
+`luggage_newton` fixture supplies S20 forward kinematics, feedback, clock
+and sensor interfaces. Its retained `--newton-python` build binding and
+`--newton-assets` package identify those inputs. The build receipt, runner
+hashes, installed revision, controls, profile and asset release must agree.
+
+One supervisor owns the simulation slot, dedicated bridge process group,
+driver and fresh evidence root. A competing clock, controller manager or
+executor prevents admission. On exit the runner stops its own group via
+`scripts/stop_sim.sh`, checks residuals and closes the manifest before
+sealing. An interrupted or incomplete cleanup blocks reuse until verified.
+The [runbook](../runbooks/sim-chain-development.md) covers ownership checks
+and independent replay.
+
 `WAIT_START` is the initial state. Launch completion, lifecycle activation,
 service readiness, sensor readiness, timers, and ordinary `run` / `step`
 commands must not authorize robot motion, vacuum changes, or detection.
@@ -66,10 +79,19 @@ The production simulation runner admits its current launch's hash-checked typed
 watchdog receipt, as well as existing active-controller/scene/sensor checks,
 before dispatching an explicitly authorized cargo job. A failed/missing receipt
 or terminal launch dispatches no job. Configuration, readiness and receipt wait
-share one180s runner startup deadline; operation budgets are unchanged.
+share one 180 s runner startup deadline. Operation budgets are independent.
 
-Static workspace synchronization is single-flight and has one30s budget inside
-the existing45s static readiness window. Discovery and reply share each RPC's
+With the arm, cycle and both sensors selected, omitting `--start` runs a
+stationary readiness check. The driver records `READY_ONLY`. A sealed
+`ready` verdict requires the controller receipt, scene, map, joints, clock,
+sensor readiness, stationary steps and absence of motion goals and vacuum
+requests. `rehearsal.py` permits a single such attempt under a wall deadline.
+It rechecks the seal and judge, startup admission, build and driver identity
+and clean shutdown. A timeout or interrupt never converts a late receipt
+to readiness. Read-only probe retries do not restart the world.
+
+Static workspace synchronization is single-flight and has one 30 s budget inside
+the existing 45 s static readiness window. Discovery and reply share each RPC's
 allowance; a responsive read supplies the live ACM before one combined diff
 replaces configured static geometry and removes disabled owned objects. Other
 obstacles and ACM allowances are retained. Only a read-only warmup failure may
@@ -81,19 +103,18 @@ observable. No generic startup retry or extra scored case follows from this.
 
 The only initial authorization event is an explicit operator `start` command.
 After it is accepted, the orchestrator establishes the cargo-map session before
-prompting for a placed box. User ruling2026-11-12 permits a declared initially
+prompting for a placed box. The 2026-11-12 ruling permits a declared initially
 empty ULD to skip initial container exploration, under the source/provenance
 contract in real_scenario.md. An undeclared or retained-content ULD still needs
 sufficient observation. A reset alone is never an empty-container declaration.
-The explicit-start diagnostic driver initializes this declared empty session
-through the O owner and has no mandatory portal motion. Optional diagnostic
-views remain explicit; normal pickup observation is retained.
-
-The opt-in observed-only diagnostic route must first observe the ULD, then
-return to pickup perception. With no explicit view input it uses a single
-aperture-derived camera intent, fitted to the current CameraInfo intrinsics;
-collision-aware IK supplies a joint goal before full-route MoveGroup validation.
-It supports up to three explicit initial views. A legacy portal name does not
+The generic declared-empty initialization contract remains available to
+adapters with explicit authority. The production simulation runner uses
+`observed-only`. It must first observe the ULD, then return to pickup
+perception. Without a survey it uses one aperture-derived camera intent
+fitted to the current CameraInfo intrinsics. Collision-aware IK supplies
+a joint goal before full-route MoveGroup validation. The underlying
+diagnostic driver also supports up to three explicit initial views.
+A legacy portal name does not
 establish that its optical axis faces the ULD.
 Startup view goals protect the whole undeclared ULD interior with a request-local
 collision box derived from the owner descriptor and active scene transform.
@@ -124,22 +145,25 @@ not a plan: content revisions may advance during its native lease read. It
 must still reject declarations or lifecycle state/epoch/generation changes.
 Preparation and execution independently retain their current-map and native
 path certification requirements.
-For the once-per-empty-ULD policy, select an explicit `--entry-survey-config`.
-It replaces that legacy initial-view sequence with the full-volume entry gate
-defined in [observation_priors.md](observation_priors.md). It does not run on
-subsequent boxes, and rejects reactive ULD-view jobs in the recovery config.
-Sensors share one map
-owner and source resolution. Startup and execution authorization stay unchanged.
+An explicitly started operation can select `--entry-survey-config` for
+a one-time entry survey in place of the initial view sequence. Only the
+packaged V2, single-sweep and surface presets are accepted. The runner
+freezes the selected bytes. A valid partial map can support planning under
+the V2 policy. Unobserved cells stay unknown and every plan must pass its
+own checks. The survey never repeats per box. See the separate full-volume
+and prior contracts in [observation_priors.md](observation_priors.md).
+Startup and execution authorization stay unchanged.
 
-The observed three-box simulation profile uses 2cm source resolution and 2cm
-lateral O obstacle expansion. It adds no extra vertical O expansion: the complete
-source voxel height remains blocked, and the existing attachment envelope retains
-payload height uncertainty. This explicit policy must be identical during prepare
-and execution recertification. Isolated g2 replay showed vertical dilation raising
-floor voxels into the carrying envelope; removing only extra vertical dilation
-restored the inward local branches while retaining every occupied/unknown voxel.
-The complete trajectory and actual placement still require validation. Other
-profiles retain their explicitly configured collision-margin policy.
+The observed profile uses 2 cm source resolution. Its installed
+[adaptive vertical policy](../../src/luggage_planning/config/vertical_adaptive.yaml)
+sets 2 mm tool/arm planning clearance and zero extra horizontal and vertical
+O dilation. Prepare and execution recertification must share the recorded
+collision policy. The complete occupied or unknown voxel remains blocked,
+and the attachment envelope retains payload height uncertainty. The older
+three-box fixture used 2 cm lateral expansion. Its isolated g2 replay showed
+vertical dilation raising floor voxels into the carrying envelope. Removing
+that extra vertical dilation restored the inward local branches. Preserve
+the recorded margins for each replay.
 
 Before issuing a whole-operation plan, an incomplete native internal carrying
 connection may use a separately typed geometric guide that omits only generated
@@ -176,25 +200,19 @@ timed-certificate and execution scenes; no arm/platform collision permission is
 declared. Nominal-safe pickup support treatment, when implemented and qualified,
 must be limited to departure and cannot exempt later transport collisions.
 
-`luggage_gazebo` selects `planning_pipeline=joint_operation` explicitly through
-its grouped profile. The legacy `frame_runtime` peer graph is a separate
-compatibility mechanism, not the complete-operation identity or activation flag.
-The new mode selects exactly one owner with `occupancy_backend=observer|grid_g`,
-measured optical rays, common placement,
-prepare/native services and the bound execution consumer. All model readers use
-the same expanded full URDF/SRDF. No automatic startup FJT hold is issued in this
-mode. A diagnostic client requires explicit `--start` before map reset, observation
-motion, detection or cycle execution. Gazebo spawn output is physics-only; only
-measured detector and selected map outputs populate online planning requests.
-Legacy mapper and segmented selector owners must not coexist with this composition.
-The grouped profile defaults to O and to LiDAR occupancy. RGB-D remains the
-pickup sensor. G selection uses the same physical/self-masked inputs, native
-resolution and whole-operation consumer ports. The existing `operation_o_sources`
-launch knob selects `rgbd`, `lidar` or `rgbd_lidar` for either backend.
-G explicitly waits for the operator-start empty declaration before observation
-writes, preventing an initialization/first-cloud race. Reset revokes declaration
-and permits measured rebuilding. Backend selection alone is not G physical
-three-box qualification.
+The installed `observed_cpp_vertical.yaml` profile inherits the shared arm
+settings and selects `planning_pipeline=joint_operation`. The production
+simulation composition uses one observer, bounded-surface LiDAR for O,
+RGB-D pickup perception, the C++ decision path, online IK, Prepare and
+bound Execute. All model readers share the expanded URDF/SRDF and frozen
+operation configuration. The graph grants no automatic trajectory, map
+declaration, detection or vacuum action.
+
+The measured path consumes only measured detections and observed map
+evidence. The explicitly labeled `--sim-pickup-truth` research exception is
+limited to simulated pickup inputs on started runs. Both routes use the same
+observed ULD and motion checks. Other map adapters remain independently
+qualified shared interfaces. The MuJoCo runner does not select between them.
 
 `OperationMapSession` owns selected lifecycle/initialization transport. Both
 snapshot ports expose `pin_reference`: native O lease or G qualified summary token
@@ -213,13 +231,156 @@ selected LiDAR evaluation additionally joins raw, stationary-admitted, masked
 and integrated acquisition identities against its immutable observed map.
 Projected coverage and receipt acknowledgement cannot replace this evidence.
 
-For diagnostic observation repair, `--view-poses` may supply explicit JSON goals
-using `diagnostic_observation_poses_v1`, bound to the exact model SHA256 and scene
-revision. The runner archives this input. These goals override observation names
-only; MoveGroup must still plan and execute each empty-load motion, and actual
-settled RGB-D/O evidence must establish visibility. Offline IK or static-state
-collision success does not establish a usable view or permit filling unknown
-space. Such diagnostic goals are not calibrated real-cell poses.
+A driver-level diagnostic may provide `diagnostic_observation_poses_v1`
+goals bound to the exact model SHA256 and scene revision. These override
+observation names only. MoveGroup must still plan each empty-load motion
+and actual settled observations must establish visibility. The production
+runner exposes packaged surveys only. Offline IK or collision checks alone
+cannot qualify a view or a real-cell pose.
+
+### Bounded work and operational saturation
+
+An explicitly started operation requests one arrival by default.
+`--box-count N` selects a positive bounded sequence. A completed sequence
+proves only that workload. The driver records consecutive cycles, keeps
+the world and map epoch, and requires a new observation and full admission
+for each arrival. A start command never authorizes a skip or a fabricated
+placement receipt.
+
+`--until-saturation --start --sim-pickup-truth` selects a separate research
+trial. It excludes any box count. The runner and driver record
+`until_saturation=true`. The runner stores `box_count=null` and
+`session_budget.boxes=null`. One physical carryon is present initially.
+Each new arrival adds one MuJoCo body while retaining the released bodies,
+their motion and the observed map. No count, sentinel or pre-staged roster
+terminates this loop. The V2 generation and identity guards remain active.
+
+Two independent watchdogs default to six hours each. The driver wall budget
+is 21,600 seconds and the physics budget is 21,600 simulated seconds
+(2,160,000 steps at 10 ms or 4,320,000 at 5 ms). `--driver-timeout-s`
+and `--newton-clock-steps` change their respective limits independently.
+Startup, progress, storage, per-box and teardown checks remain binding.
+
+The only admissible terminal event for saturation is a native Prepare
+refusal on arrival N+1 **after N consecutive confirmed loads**, N > 0.
+The driver exits 1 and preserves `INCOMPLETE`, the fault receipt, full
+failure capture and the exact reason
+`RuntimeError:PREPARE:CPP_DECISION_REFUSED:NO_CERTIFIED_PLAN_IN_BOUNDED_CANDIDATES`.
+No Execute goal or vacuum action may occur for that arrival. Joint positions
+must remain at the pre-arrival values with zero velocity. The runner
+can record `SATURATION_CAPTURED` with the terminal refusal and loaded count
+after it verifies that record. Only the sealed post-run judge can return
+`mode=mujoco_saturation` and `verdict=PASS`. It checks the entire loaded
+prefix, refusal, support and settling, clearance, observations, recording
+and cleanup. The judge binds raw V2 messages to physical transitions.
+The driver releases the diagnostic snapshot asynchronously before it
+requests finalization. Its acknowledgement can arrive during finalization.
+Replay verifies the release handle and status and uses the original journal
+positions for both V2 messages.
+
+The judge replays the final search on the frozen inputs. For that search, the owner
+must grant the exact requested revision. The ordered record must show
+the page reads and an acknowledged release of the same handle before
+the scene request. As soon as the driver receives
+the terminal Prepare response it freezes one `/clock` sample and accounts for
+newer sensor stamps already in the ring. The last two sensor rings must
+cover ten simulated seconds before the server response through five seconds
+after driver receipt. Physical step receipts anchor both boundaries.
+Every completed load requires both its release and terminal windows.
+The driver starts the first on confirmed release, before retreat
+validation. A fresh top observation can eliminate all exploration views.
+The judge brackets feedback transmission and receipt with physical
+steps and checks recorded pixels, calibration, joint feedback and dynamic
+link transforms against exposures, physical steps and the frozen URDF.
+Each VacuumCommandV2 request and response must match the issued plan,
+execution journal and physical attach or release for the same arrival.
+The judge matches the raw controller goals to the six certified legs
+and any admitted views. Every submission needs an accepted goal and
+a successful terminal result. The physical commands must follow the
+100 Hz trajectory samples between dispatch and completion and hold
+position between actions. Each admitted leg must match the raw native
+collision check for the remaining trajectory, including the knots,
+samples, phase scenes, attachment and pickup support. The judge reconstructs
+the collision objects for each phase from the observer lease, recorded
+MoveIt scene and release geometry. A reused check must match those inputs.
+For the six legs and their barriers, replay verifies source checks in
+execution order. Every prepared-plan and observation-retention reply must
+succeed. The raw MoveIt attachment must follow the pickup, carry and release
+transitions. The judge checks contact against the measured seal and
+recomputes placement admission from the observed surface and volume.
+A source change can trigger a retry. If validation already ran, its
+collision result must still pass before the retry can count. Map revisions
+and integrated time can advance between checks but cannot move backwards.
+
+For each observation motion it rebuilds the scene from the latest
+acquisition and any subsequent source refresh. Execution leases follow
+the frozen [static-map policy](cargo_grid.md). Persistence preserves
+measurement timestamps and does not extend lease lifetime. Each proposal
+starts at attempt zero. Retrying the same proposal requires a fresh
+capture and invalidates earlier clearances and verdicts. The last source
+check before a retry must admit the lifecycle and report a world change,
+including when the optimizer reports `INPUT_INVALID_OR_STOPPED`.
+Each capture must progress
+from its immediate predecessor within the three-read limit. The executor
+requires positive source checks before the goal and after admission.
+When the optimizer replaces a trajectory, its recorded input must match
+the original certified path and scene. The replacement must match the
+worker output, have its own timely native response and save more motion
+time than the optimization took. A refresh preserves the selected path
+and its timing. The same proposal needs a new certificate for that path
+on the refreshed scene. If the source changes during optimization before
+selection, the executor retries the original path.
+
+`explore_proposal_scene.cdr` and `explore_refresh_scene.cdr` preserve the
+exact scene bytes. The judge matches their digest to the ULD proof and
+native collision check and compares the decoded scene with the observer
+reconstruction. It uses the robot state timestamp to reconstruct the
+route digest and verifies the selected response from its fields. It checks the
+connector endpoints and sampled trajectory against the submitted joints
+and times. The ULD proof for the selected trajectory must be recorded
+before its native request. Its lifetime is at most 30 seconds from the
+start of the clearance check. After writing the dispatch intent, the
+executor checks expiry again. The `motion_acceptance` record brackets
+`send_goal_async` with `send_begin_monotonic_ns` and
+`send_return_monotonic_ns`. The call must return before expiry. For
+older records lacking both times, the judge requires the controller
+acknowledgement to precede expiry.
+The native decision must precede the goal, admission and dispatch. A retry
+requires a new decision even when the previous goal never reached the
+controller. The judge checks measured feedback against
+the servo and verifies the full S20 link tree by forward kinematics.
+It recomputes the arm and payload mesh clearances. A held box must
+follow the measured tool and stay clear of the pickup platform after
+departure. The judge reconstructs the predicted settlement interval
+and final top coverage from the recorded observer pages. Both must agree
+with the measured release and the source of any later settled geometry
+update. For free motion, the recorded MuJoCo version must reproduce all body states and
+contacts, including earlier loads. The judge checks the placed hulls for
+penetration and drift and verifies the direction of supporting contacts.
+Each completed LiDAR acquisition must match the physical timeline through
+the last complete scan. Missing frames and reported loss fail the trial.
+The controller probe exits during startup. The other graph processes
+must exit cleanly on the requested shutdown after the driver stops.
+The launcher and bridge record the sequence in `operation/graph_teardown.json`.
+The bridge also records its physics, controller, sensor and TF processes in
+`child_teardown.json`. Their identities and exit times must match the
+startup and shutdown sequence.
+Storage accounting includes teardown files, the final manifest, the seal
+and the complete acceptance receipt. Publication checks the live campaign
+and disk reserve again. Any additional failure, missing evidence, skipped
+load, timeout, bounded count completion or cancellation rules out a pass.
+
+The runner owns cancellation through the atomic publication of
+`acceptance.json`. The judge only writes a temporary result outside the
+world. The runner verifies the result against its seal, run ID, stdout
+and judge exit code before publication.
+
+This result describes the observed trial under the frozen fixture, policy
+and bounded candidate search. It provides no proof of a mathematical
+maximum, no general packing guarantee and no hardware qualification.
+`accept_simulation.py` retains historical engine and mode readers for
+offline review. Preserve original sealed evidence and keep any separate
+recheck outside the world.
 
 ## Operator Request Correlation
 
@@ -236,7 +397,7 @@ detection effects.
 
 The state reducer is a ROS-free contract. It may consume plain decoded events
 and return declarative effects, but it must not call ROS, sleep, read YAML,
-lookup TF, inspect Gazebo, or execute motion.
+look up TF, inspect a simulator, or execute motion.
 
 Effects describe work for a node layer, for example `CALL_ACTION`,
 `CALL_SERVICE`, `PUBLISH_PROMPT`, and `PUBLISH_STATUS`. Effects that may move
@@ -265,8 +426,9 @@ WAIT_START
 ```
 
 Every return to `WAIT_PICKUP_READY` must happen after reaching
-`pick_observe_pose`. The cargo map persists across placed boxes and is updated
-only from live depth integration and explicit placement commits.
+`pick_observe_pose`. The cargo map persists across placed boxes. Only the
+map owner integrates the selected live observations and authorized placement
+commits. The MuJoCo profile uses LiDAR observations for O.
 
 ## Failure Boundaries
 
@@ -529,10 +691,9 @@ releases its O lease before any extra motion. Only exact owner-issued localized
 `SEARCH_INCOMPLETE` probes may cause a view. An explicit optional
 `--pickup-recovery-config` supplies count/time/sampling/association limits;
 absence or zero count disables extra views without rejecting healthy plans.
-The production simulation runner accepts the same option, validates and archives
-the exact JSON bytes, then forwards the frozen copy only to its explicitly started
-driver; its separate readiness client receives no recovery configuration.
-These are not calibrated production error defaults. The existing `--start`
+These limits belong to the shared diagnostic driver. The production
+MuJoCo runner supplies no pickup recovery configuration. Site calibration
+remains separate. The existing `--start`
 authorization still precedes detection or motion. One task key spans all prepare
 retries for the same box; a detector ID change never creates a new budget. The
 adapter retains the first recovery deadline across those retries, including the
@@ -748,32 +909,31 @@ Exploration integration must correlate the settled view request ID, source
 acquisition stamp, expected map revision, and container geometry hash. Stale,
 ambiguous, repeated, or mismatched view integration fails closed.
 
-Simulation evaluation may read Gazebo truth only offline or in test/eval scope.
-The online production path must not branch on `sim_mode`, consume GT, or use a
-fake production success path. Drivers that call production services
-(`DetectLuggage`, `ComputePlacement`, cargo-map commit, MoveIt) are in that
-online path even when they live under `luggage_gazebo`. Catalog size,
-`GetCurrentBox`, and unverified planned poses are GT for this rule. The
-defect catalog is [real_scenario.md](real_scenario.md).
+The measured production path must not branch on `sim_mode`, consume ground
+truth or synthesize success. This includes drivers calling DetectLuggage,
+ComputePlacement, cargo-map commit or MoveIt. Catalog size, GetCurrentBox
+and unverified planned poses are ground truth for this rule. Only a
+separately labeled simulated pickup research case can use the active mesh
+and pose after settling. It bypasses the detector and preserves the LiDAR
+map, unknown-space policy and motion admission. Keep evaluation evidence
+separate from measured results. See [real_scenario.md](real_scenario.md).
 
 ### Explicit joint-operation simulation release
 
-The joint-operation Gazebo composition sets `physical_release_on_detach=true`.
-Its simulation vacuum backend stops follow and drains the active follow call,
-then invokes `/pickup_box_spawner/release_sim_box` with physical model name and
-expected generation. The spawner uses its original spawn SDF and the observed
-current physical pose to recreate that same body as dynamic, restoring its full
-collision mask. Geometry and visual mesh remain unchanged. It observes deletion
-before one creation attempt; unresolved/duplicate requests do not issue another
-destructive replacement. The separate simulation release report contains the
-exact SDF and handover trace for evaluation.
+The driver accepts only `SpawnNextBoxV2`, `ClearCurrentBoxV2` and
+`FinalizeCurrentBoxV2` on the simulation pickup interface. A successful
+spawn must bind the model name to the box ID and a positive generation.
+Clear and finalize use that exact name and expected generation and require
+a matching successful response. Stale, missing or ambiguous receipts stop
+the sequence. No legacy service may supply a replacement identity.
 
-This service accepts no requested placement pose, measured planning dimensions
-or map writes. Its acknowledgement proves only dynamic body presence. Actual
-settling and post-place sensor observations remain required; the online planner
-and O receive no simulator geometry or pose. Legacy simulation routes keep their
-existing release owner (`physical_release_on_detach=false`) to avoid duplicate
-physical replacement. Hardware does not call this simulation actuator service.
+The simulation vacuum adapter binds attachment and release to the current
+arrival and physical step. It hands the actual pose and twist back to free
+dynamics on release. A switch acknowledgement alone cannot establish
+settling, withdrawal, post-place observation or readiness for the next
+box. Successful execution requires explicit finalization. The released
+body stays in the world. Failed handover or finalization must remain
+visible to the driver and scorer. Hardware does not call this adapter.
 
 ### Bounded post-release exploration
 
@@ -800,7 +960,7 @@ and the current aim to exclude poses beyond the S20 arm's geometric reach.
 
 Unloaded observation IK and MoveIt connection use a private copy of the
 pinned scene with a 2 mm ULD clearance target plus the numerical contact
-allowance. Native route validation uses the original scene. Newton simulation
+allowance. Native route validation uses the original scene. The simulation motion owner
 also requires a continuous clearance proof against its pinned static triangles
 for the timed path, including any optimized replacement. A refused proposal
 can yield to another view. Any submitted motion failure ends exploration.
@@ -829,7 +989,7 @@ leaves the operation incomplete.
 ### Guarded observation returns
 
 The simulation driver checks each successful, unexecuted MoveGroup plan
-before the sampled Newton ULD check. Observation returns and post-release
+before the sampled ULD check against the installed execution mesh. Observation returns and post-release
 exploration share the trajectory quality check in `trajectory_quality.py`.
 Both require the canonical joint order, complete finite positions, velocities
 and accelerations, and strictly increasing times starting at zero.
@@ -842,7 +1002,7 @@ uncertain transport and failed dispatch remain terminal.
 
 ### Explicit joint-operation release observation and persistent diagnostic
 
-With exact suction-input diagnostics enabled, the simulation driver reads the
+Where exact suction-input diagnostics are enabled, the shared driver reads the
 existing exact pickup-view service immediately after joining detection/domain,
 before any map admission. This lets the owner's existing diagnostic hook pin
 the selected evaluator inputs even if a later map query refuses. It is not a new
@@ -851,9 +1011,10 @@ enabled reads share the existing observation deadline, record failures, and neve
 replace the selected acquisition or trigger retries. Final capture audit still
 requires the exact persisted inputs; a successful read alone is not that proof.
 
-The explicit Gazebo joint profile passes its existing `min_support_ratio` into
-`release_observation_min_ratio` (currently0.6); bare consumers default1.0. The
-ratio applies only to fresh directly occupied columns within one source voxel
+The simulation profile independently resolves `min_support_ratio` for
+placement and `post_place_min_coverage_ratio` for release observation.
+Each inherits 0.60 from the shared arm settings unless explicitly overridden.
+The coverage ratio applies only to fresh directly occupied columns within one source voxel
 of the planned top shifted down by the midpoint of the last accepted
 pre-dispatch settlement interval. Legacy observations retain zero shift.
 A shifted match requires valid sensor elevation V1 evidence acquired in
@@ -875,26 +1036,18 @@ authority for another continuous placement.
 Completion does not claim full rectangular reconstruction,
 instance association or support suitability; missing O cells are not filled.
 The next shared placement query retains all support/tilt/known-volume hard gates.
-`joint_operation_sim_driver.py --three-box --failure-hold-s 25` explicitly drives
-floor/floor/stack in one selected-map epoch, initializes empty once, finalizes each
-actual simulated box without deleting it, and returns with the actual map before next pickup.
-All slots are filtered/ranked from exact pinned observed surface+volume; simulator
-spawn dimensions/poses remain actuator/eval-only. This diagnostic flag is not a
-new planner or a claim that bare launch defaults changed.
-
-The production simulation runner forwards that workload to the same installed
-driver. Three-box diagnostics retain a separate acquisition-keyed pickup input
-window (RGB-D/intrinsics, semantic/instance masks, cargo cloud and available TF/
-joints) before each prepare request. A missing exact-acquisition input is reported
-explicitly; a later image cannot substitute for it. This capture is passive and
-cannot change perception or motion admission. It covers the retained recent
-window, not unrecorded older geometry extrema. An optional separate Gazebo
-reference process records actual poses and contact examples by execution phase;
-reference data never enter the online sensor/map/attachment interfaces.
+For a bounded three-arrival run use `--start --box-count 3` with the full
+MuJoCo graph. The production runner leaves placement selection to the
+current policy. Each accepted arrival requires the actual map and a
+complete return to pickup readiness, including the last. Retain the
+acquisition-keyed inputs where captured, including RGB-D, intrinsics,
+semantic or instance masks, cargo cloud, TF and joint records. A later
+image cannot stand in for a missing acquisition. These passive diagnostics
+never change perception or motion admission.
 
 ### Shared arm settings
 
-The observed Newton profile and real-cell packing launch inherit the installed
+The observed MuJoCo profile and real-cell packing launch inherit the installed
 [luggage_description arm profile](../../src/luggage_description/config/arm_operation_shared.yaml).
 An explicit profile setting overrides its base and an explicit launch argument
 overrides either. Each launch records the resolved values, per-setting sources
@@ -913,11 +1066,11 @@ operation budgets. Perception retains frozen bindings for the issued plan
 lifetime, including the preparation and execution budgets. Acquisition
 timestamps and freshness checks remain unchanged.
 
-Newton and the ros2_control bringup use `elfin_control/config/elfin_controllers.yaml`.
+The simulator and the ros2_control bringup use `elfin_control/config/elfin_controllers.yaml`.
 The real-cell CPS WayPoint executor also checks the final measured position
 against each joint's goal tolerance before reporting success. The motion owner
-independently checks the measured endpoint at 0.01 rad. The Gazebo controller
-file remains a historical model identity input.
+independently checks the measured endpoint at 0.01 rad. Keep historical controller
+files with the model identities they authenticated.
 
 ### Observed C++ vertical simulation profile
 
@@ -927,7 +1080,8 @@ with `operation_support_policy`. Launch rejects this combination without the
 observer and C++ decision path. Prepare and Execute require simulated time
 and an elevation-enabled observer configuration. Both receive the same
 read-only `support_policy`, `support_thresholds_json` and `min_support_ratio`.
-The default remains `native_horizontal_contact_v1` with elevation disabled.
+The generic fallback outside this profile remains
+`native_horizontal_contact_v1` with elevation disabled.
 
 The profile assumes stationary cargo in the ULD between placements.
 `operation_elevation_history_scans: 256` averages up to 25.6 seconds of
@@ -943,22 +1097,27 @@ reset clears the grid. The 3D occupancy and collision checks remain in force.
 thresholds for replay. S20 hardware C++ activation and clock qualification
 remain deferred to Follow-up B.
 
-### Joint simulation sensor density and render-resource lifecycle
+### Simulation sensors and capture
 
-The named joint profile samples actual paired depth pixels with stride2; bare
-launch retains4. `operation_depth_pixel_stride` is recorded under observer_depth
-in launch.json. This changes direct measured ray density, never O resolution or
-unknown-state policy. Explicit joint simulation gives the spawner a run-owned
-render_asset_root. Every generated/replaced visual uses a unique file URI with
-content-identical copies of the original model assets and a complete file hash
-manifest. Collision geometry and original texture content stay unchanged. Asset
-preparation precedes deletion of a previous pickup instance. This avoids OGRE
-stale mesh/material reuse after deletion; it supplies no perception geometry.
-Joint controller startup now advances standard spawners only on successful exit;
-one fresh standard spawner may query/recover an already-loaded controller after
-a lost service reply, then a repeated failure requests named shutdown. Bare
-legacy startup remains unchanged. The recovery branch has behavioral event
-coverage; healthy live rehearsal alone is not failure-rate qualification.
+The observer consumes LiDAR with the frozen ray policy and compensated
+acquisition times. RGB-D remains available for pickup. Preserve reliable
+camera publication and matching acquisition records. The explicit truth
+trial additionally requires per-ray timing and double-precision geometry
+in the retained LiDAR frames. The map cannot infer free space from a
+missed return. The receipt in `operation/launch.json` identifies the
+selected sources, owner, resolution and model.
+
+For capacity workloads the driver retains bounded post-place and terminal
+windows. In a saturation run it waits for all five streams to cross
+the release window's upper bound before advancing to the next arrival.
+Compare source times in integer nanoseconds. The 25 s wall allowance
+begins when `return_pick_ready` finishes and includes the time spent
+reacquiring the recorder lock. The cycle and recorder retain matching
+wait receipts for offline verification. A terminal failure triggers a
+separate stationary capture wait. The
+required five seconds of simulated posthistory must fit the 25 s wall
+allowance. Loss, missing topics, incomplete writer closure or clock failure
+invalidates capture. Keep the first cause and any partial evidence.
 
 ### Initial support and pickup departure
 
@@ -986,29 +1145,23 @@ physical uncertainty allowance. Final physical qualification is separate.
 
 ### Configured simulation fixture geometry
 
-`sim_world.launch.py` must bind both the pickup platform and robot pedestal
-visual/collision box dimensions and bottom-centred half-height poses to the
-selected `scene_tf` configuration. A stock SDF's dimensions are not an independent
-source of truth. The exact same configured pedestal dimensions drive MoveIt's
-static world and robot base height. Runtime supplies a private configured SDF to
-Gazebo create; the template on disk remains unchanged. Scene agreement must be
-checked before interpreting observed occupancy or motion refusals as robot or
-ULD reachability problems. No sensor points or observed cargo geometry are
-replaced by fixture configuration.
+The approved S20 package and the resolved profile must agree on
+`scene_tf` calibration. The configured pedestal and pickup platform have
+bottom-centred frames. Their collision centres include the rotated half
+height. Check the frozen scene, ULD execution mesh, platform, robot base
+and model identity before interpreting occupancy or motion refusals as
+reachability problems. Fixture configuration may never replace observed
+cargo geometry or sensor points.
 
 ### Joint-profile simulated fixed attachment
 
-The explicit complete-operation profile uses Fortress's native DetachableJoint
-for its simulated vacuum attachment. After the existing identity-preserving carry
-replacement, cargo is dynamic with gravity disabled, keeps all collision/visual
-geometry and existing p04-only carry mask. The spawner loads the built-in system
-onto the actual S20 model entity, naming the current cargo identity, and requires
-its emitted `attached` state before reporting actuator success. The vacuum backend
-then stops issuing SetPose follow commands. Physical detach must emit `detached`
-before the existing dynamic release handover. The initial physical relation is
-preserved; no cargo reference geometry enters perception or planning. Legacy
-profiles keep SetPose following. One built-in plugin per cargo remains for the
-world lifetime; this campaign has three, with no unlimited-run cleanup claim.
+A confirmed simulated attachment maintains the actual rigid tool offset.
+During a hold, the active body follows the tool and released cargo continues
+in the solver. The bridge and worker check the active generation and
+acknowledged step. A confirmed detach returns the body to free dynamics.
+The operation retains its payload and collision obligations through the
+handover. Inspect `vacuum.jsonl`, `cycle_entities.jsonl` and the matching
+step records when diagnosing a mismatch.
 
 ## Isolated pickup and compatibility endpoints
 
@@ -1054,9 +1207,9 @@ legacy box_id/generation must be empty/zero; actual scene geometry is checked.
 Its returned path hash can be excluded by a subsequent diagnostic request.
 
 Packing production uses `PrepareJointOperationV2` then
-`ExecuteJointOperationV2`. The production simulation profile is also the bare
-simulation launch's default profile; a fresh explicit evidence directory is
-required. Historical segmented fixtures select a legacy profile explicitly.
+`ExecuteJointOperationV2`. The simulation runner requires a fresh explicit
+evidence directory and the observed C++ vertical profile. Historical
+segmented fixtures retain their own recorded configuration for replay.
 
 `hardware_pick_driver.py` is an isolated pickup/debug tool. Its default is the
 typed runtime, with explicit `--compatibility-v1` only for migration. It never
@@ -1104,8 +1257,10 @@ a payload fault, reconcile a restart or authorize an ordinary packing plan.
 
 `RecoverOrSkipBoxV1` on `/joint_operation/recover_or_skip_box` retains its
 original ownership and deadline contract. Held V1 attempts use the earlier of
-their own deadline and the original execution deadline. The V1 simulation path
-remains available. V1 has no authority to clear a physical pickup area.
+their own deadline and the original execution deadline. The shared recovery action is
+separate from the V2 simulation pickup protocol. The MuJoCo production
+CLI exposes no safe-skip workload. V1 has no authority to clear a physical
+pickup area.
 
 `RecoverHeldPayloadV2` on `/joint_operation/recover_held_payload_v2` requires
 a separate operator request. The failed operation journal records the request,

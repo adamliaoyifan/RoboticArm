@@ -51,7 +51,7 @@ def offline_driver(mode, folder):
                 raise RuntimeError('PREPARE_FAILED')
             if mode == 'exit':
                 raise SystemExit(9)
-            if mode == 'SIGTERM':
+            if mode in ('SIGTERM', 'uncapped'):
                 os.kill(os.getpid(), signal.SIGTERM)
             threading.Event().wait(30)
             raise AssertionError('driver was not interrupted')
@@ -96,9 +96,11 @@ def offline_driver(mode, folder):
     driver.MultiThreadedExecutor = lambda **kw: SimpleNamespace(
         add_node=lambda node: None, spin=lambda: None, shutdown=lambda: None)
     sys.argv = [str(path), '--sim-engine', 'mujoco', '--run-dir', str(folder), '--evidence', str(folder),
-                '--start', '--entry-survey-config', 'offline', '--failure-hold-s', '1']
+                '--start', '--entry-survey-config', 'offline', '--failure-hold-s', '25']
     if mode == 'execute':
         sys.argv.append('--safe-skip')
+    if mode == 'uncapped':
+        sys.argv.append('--until-saturation')
     driver.main()
 
 
@@ -106,6 +108,7 @@ def offline_driver(mode, folder):
     ('metrics', 'SIGINT'), ('deadline', 'SIGINT'), ('cancel', 'SIGINT'),
     ('SIGTERM', 'SIGTERM'), ('error', 'PREPARE_FAILED'), ('exit', 'SystemExit:9'),
     ('spawn_refusal', 'SPAWN_FAILED'), ('execute', 'SIGINT'),
+    ('uncapped', 'SIGTERM'),
 ])
 def test_driver_flushes_failure_before_teardown(tmp_path, mode, reason):
     folder = tmp_path/'driver'
@@ -131,7 +134,11 @@ def test_driver_flushes_failure_before_teardown(tmp_path, mode, reason):
     refused = [stage for stage in journal['stages'] if stage['outcome'] == 'refused']
     assert len(refused) == 1, journal
     stage = refused[0]
-    assert stage['stage'] == {'spawn_refusal':'driver_exception', 'execute':'execute'}.get(mode, 'prepare')
+    assert stage['stage'] == {'spawn_refusal':'driver_exception', 'execute':'execute',
+                              'uncapped':'box1_prepare'}.get(mode, 'prepare')
+    if mode == 'uncapped':
+        assert journal['until_saturation'] is True
+        assert journal['arrival_ledger']['fault'] == 1
     assert reason in stage['reason'] and reason in journal['reason']
     assert journal['outcome'] == 'INCOMPLETE' and not journal['capture_complete']
     assert journal['cycles'][-1]['status'] == 'failed'

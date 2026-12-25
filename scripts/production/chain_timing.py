@@ -60,7 +60,8 @@ def decision(world, cycle, frame, audit):
     """Trace the timestamp to the certified plan, retaining its container-frame target."""
     request = cycle['request_id']
     folder = world / 'operation/prepare/cpp' / sha256(request.encode()).hexdigest()
-    operation = read(folder / 'identity.json')['operation']
+    identity = read(folder / 'identity.json')
+    operation = identity['operation']
     search = read(folder / 'result.json')
     selected = search['selected']
     placement = selected['placement']
@@ -72,13 +73,28 @@ def decision(world, cycle, frame, audit):
             or cycle['plan_digest'] != audit['plan'] or not audit['certificate']
             or len(audit['legs']) != 6 or audit['certified_samples'] <= 0):
         raise ValueError('decision or certification mismatch')
-    from chain_planes import snapshot, support
-    source = read(folder/'identity.json')['source']
-    geometry = read(folder/'input.json')['geometry']
+    from chain_planes import CONTINUOUS, snapshot, support
+    source = identity['source']
+    inputs = read(folder/'input.json')
+    geometry = inputs['geometry']
     if ('domain' in frame and frame['domain'] != operation['observation_id']
             or source['map_revision'] != operation['map_revision']):
         raise ValueError('map or truth binding')
-    return dict(occ=snapshot(world, source, geometry), planes=support(geometry, placement, source['content_sha256']),
+    box = None
+    if geometry.get('support_policy') == CONTINUOUS:
+        boxes = inputs.get('boxes')
+        if not isinstance(boxes, list) or not all(isinstance(b, dict) for b in boxes):
+            raise ValueError('invalid decision boxes')
+        box = only((b for b in boxes if b.get('id') == placement['box_id']), 'selected box')
+        pinned = identity.get('support', {})
+        if (inputs.get('request_id') != request or inputs.get('observation_identity') != operation['observation_id']
+                or ('domain' in frame and operation.get('box_id') != box['id'])
+                or not isinstance(pinned, dict)
+                or json.dumps(box.get('bearing_direction'), sort_keys=True)
+                != json.dumps(pinned.get('bearing_direction'), sort_keys=True)):
+            raise ValueError('selected box binding')
+    result = dict(occ=snapshot(world, source, geometry),
+                planes=support(geometry, placement, source['content_sha256'], box),
                 request=request, map_revision=operation['map_revision'],
                 attempts=len(search['attempts']), attempt_reasons=[a['reason'] for a in search['attempts']],
                 placed_ids=[obj['id'] for obj in geometry['placed']],
@@ -90,13 +106,30 @@ def decision(world, cycle, frame, audit):
                 release_gap_m=selected['chosen_vertical']['release_gap_m'],
                 plan=audit['plan'], certificate=audit['certificate'], legs=audit['legs'],
                 certified_samples=audit['certified_samples'], post_place_top_ratio=audit['top_ratio'])
+    if placement.get('support_policy') == CONTINUOUS:
+        result['predicted_settlement_interval_m'] = placement['predicted_settlement_interval_m']
+        result['layer_id'] = placement['layer_id']
+    return result
+
+
+def placement_error(motion, plan):
+    from math import dist, isfinite
+    xyz = motion['final_pose_container_xyz_xyzw'][:3]
+    target = plan['target_container_m']
+    lo, hi = plan.get('predicted_settlement_interval_m', (0., 0.))
+    if not all(map(isfinite, [*xyz, *target, lo, hi])) or not 0 <= lo <= hi:
+        raise ValueError('PLACEMENT_INTERVAL')
+    drop = min(hi, max(lo, target[2] - xyz[2]))
+    return dist(xyz, [target[0], target[1], target[2] - drop])
 
 
 def checked_boxes(world, manifest, audit):
     from chain_execution import execution
-    from math import dist
     physical = execution(world, manifest)
     driver = read(world/'operation/driver/manifest.json')
+    if manifest.get('until_saturation'):
+        from verify_live_decision import completed_prefix as loaded_prefix
+        driver = loaded_prefix(driver)
     boxes = audit.get('boxes', [dict(audit, index=1)])
     events = list(stream(world/'vacuum.jsonl'))
     frames = list(stream(world/'truth_pickup.jsonl'))
@@ -122,9 +155,13 @@ def checked_boxes(world, manifest, audit):
                 or set(plan['placed_ids']) != previous or plan['planes']['prior_boxes'] != i-1
                 or (i > 1 and plan['occ']['integrated_ns'] <= events[2*i-3]['switch']['sim_ns'])):
             raise ValueError(f'PLACED_MAP_BINDING:{i}')
-        error = dist(motion['final_pose_container_xyz_xyzw'][:3], plan['target_container_m'])
+        error = placement_error(motion, plan)
         if error > .02:
             raise ValueError(f'PLACEMENT_ERROR:{i}')
+        if manifest.get('until_saturation'):
+            floor = motion['settlement']['minimum_floor_contacts']
+            if (plan['layer_id'] == 0) != (floor > 0):
+                raise ValueError(f'SUPPORT_LAYER:{i}')
         result.append(dict(timing, **motion, target_error_m=error, decision=plan))
         previous.add('joint-operation-placed:'+plan['plan'])
     return result
@@ -172,7 +209,7 @@ def report(folder, *, recheck=False):
         result['recheck'] = dict(verdict=acceptance['verdict'], first_failure=acceptance['first_failure'])
     if acceptance['exit_code'] or process['exit']:
         return completed_prefix(world, result)
-    if acceptance['mode'] == 'environment_pickup_truth':
+    if acceptance['mode'] in ('environment_pickup_truth', 'mujoco_saturation'):
         from chain_execution import check_scans
         result['lidar'] = check_scans(world, manifest, read(world/'hello.json')['epoch'])
         result['boxes'] = checked_boxes(world, manifest, acceptance['checks']['decision'])

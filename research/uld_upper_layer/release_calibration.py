@@ -148,3 +148,20 @@ def assess_attempt(case, evidence=None, *, campaign_id=None, workload_revision=N
             return result('not_evaluated', 'INSTABILITY_REPLAY_GATES_INCOMPLETE')
         return result('physical_instability', 'DETACHED_UNASSISTED_BOX_EXCEEDED_STABILITY_LIMIT', 'unstable', True)
     return result('not_evaluated', failure.get('error', 'PHYSICAL_VERDICT_MISSING') if failure else 'PHYSICAL_VERDICT_MISSING')
+
+
+def verify_enrollment(scene_dir, enrollment_path):
+    """Bind a saved calibration enrollment to the exact input scene and assets."""
+    spec = json.loads((scene_dir/'release_scene.json').read_text())
+    world = scene_dir/'release.sdf'
+    for path, expected in ((world, spec['world_sha256']), (Path(spec['native_plugin']), spec['native_plugin_sha256'])):
+        if sha256(path) != expected:
+            raise ValueError('RELEASE_SCENE_CHANGED')
+    if not spec.get('tool_collision_names'):
+        raise ValueError('COMPLETE_TOOL_CONTACTS_REQUIRED')
+    if sha256(scene_dir/'source_fixture.json') != spec['source_fixture_sha256']:
+        raise ValueError('RELEASE_SOURCE_FIXTURE_CHANGED')
+    enrollment = CalibrationEnrollment(**json.loads(enrollment_path.read_text()))
+    if enrollment.case_id != spec['case']['case_id'] or enrollment.scene_sha256 != spec['world_sha256']:
+        raise ValueError('CALIBRATION_ENROLLMENT_SCENE_MISMATCH')
+    return enrollment

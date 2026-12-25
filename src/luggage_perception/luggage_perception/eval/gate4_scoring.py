@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """Gate 4 scoring semantics for the platform-free height eval (PF-R4).
 
-Pure functions, no ROS: the ROS harness in
-``scripts/platform_free_height_gate4_eval.py`` collects rows; this module
-owns the semantics that decide pass/fail.
+Offline evaluation of recorded detection frames and trial references.
 
 Rules (docs/plans/platform_free_height_remediation.md PF-R4):
 
@@ -43,6 +41,93 @@ GATE4_LIMITS = {
 GEOMETRY_TOP_ONLY = 0
 GEOMETRY_FULL_3D = 1
 HEIGHT_SOURCE_CATALOG_PRIOR = 3
+
+
+def detection_row(frame, gt, trial, box_id, monotonic_sec=None):
+    """Compare a recorded DetectionFrame with the independent trial reference.
+
+    Supply the expected box ID from the trial record for stale-frame checks.
+    """
+    stamp = frame.header.stamp
+    box = frame.box
+    gt_box = gt.box if gt is not None and gt.success else None
+    top_z = (float(box.top_surface_pose.position.z)
+             if box.top_surface_valid else None)
+    gt_top = gt_support = None
+    if gt_box is not None:
+        gt_top = float(gt_box.pose.position.z) + 0.5 * float(gt_box.height)
+        gt_support = (float(gt_box.pose.position.z)
+                      - 0.5 * float(gt_box.height))
+    full = bool(box.height_valid) and int(frame.geometry_level) == 1
+    support_z = float(frame.support_z) if full else None
+
+    def _err(est, ref):
+        return None if est is None or ref is None else abs(est - ref)
+
+    return {
+        "trial": trial,
+        "box_id": box_id,
+        "instance_id": str(frame.instance_id),
+        "generation": int(frame.generation),
+        "stamp_sec": float(stamp.sec) + 1e-9 * float(stamp.nanosec),
+        "frame_id": frame.header.frame_id,
+        "pca_valid": bool(frame.pca_valid),
+        "pca_reason": str(frame.pca_reason),
+        "pca_source": str(frame.pca_source),
+        "n_cargo_points": int(frame.n_cargo_points),
+        "geometry_level": int(frame.geometry_level),
+        "support_valid": bool(frame.support_valid),
+        "support_reason": str(frame.support_reason),
+        "support_z": support_z,
+        "support_confidence": float(getattr(frame, "support_confidence", 0.0) or 0.0),
+        "support_residual": float(getattr(frame, "support_residual", 0.0) or 0.0),
+        "support_side_coverage": float(
+            getattr(frame, "support_side_coverage", 0.0) or 0.0),
+        "support_inliers": int(getattr(frame, "support_inliers", 0) or 0),
+        "support_n_candidates": getattr(frame, "support_n_candidates", None),
+        "support_sample_admitted": getattr(
+            frame, "support_sample_admitted", None),
+        "support_window_count": getattr(frame, "support_window_count", None),
+        "support_window_size": getattr(frame, "support_window_size", None),
+        "support_history_instance_id": str(frame.instance_id),
+        "support_history_generation": int(frame.generation),
+        "pca_raw_source": str(getattr(frame, "pca_source", "") or ""),
+        "top_surface_valid": bool(box.top_surface_valid),
+        "height_valid": bool(box.height_valid),
+        "height_source": int(box.height_source),
+        "est_top_z": top_z,
+        "est_height": float(box.height),
+        "est_width": float(box.width),
+        "est_depth": float(box.depth),
+        "est_xy": [float(box.pose.position.x), float(box.pose.position.y)],
+        "gt_top_z": gt_top,
+        "gt_support_z": gt_support,
+        "gt_height": None if gt_box is None else float(gt_box.height),
+        "gt_width": None if gt_box is None else float(gt_box.width),
+        "gt_depth": None if gt_box is None else float(gt_box.depth),
+        "gt_xy": (None if gt_box is None else
+                  [float(gt_box.pose.position.x),
+                   float(gt_box.pose.position.y)]),
+        "err_top_m": _err(top_z, gt_top),
+        "err_support_m": _err(support_z, gt_support),
+        "err_height_m": (
+            _err(float(box.height), float(gt_box.height))
+            if full and gt_box is not None else None),
+        "err_xy_m": (
+            None if gt_box is None else math.hypot(
+                float(box.pose.position.x) - float(gt_box.pose.position.x),
+                float(box.pose.position.y) - float(gt_box.pose.position.y))),
+        "err_width_m": (
+            None if gt_box is None else abs(
+                float(box.width) - float(gt_box.width))),
+        "err_depth_m": (
+            None if gt_box is None else abs(
+                float(box.depth) - float(gt_box.depth))),
+        "false_measured_height": bool(
+            box.height_valid and int(frame.geometry_level) == 1
+            and not frame.support_valid),
+        "monotonic_sec": monotonic_sec,
+    }
 
 
 def filter_instance(rows, instance_id, generation):
@@ -545,6 +630,43 @@ def active_window_hz(stamps_sec, gap_sec=2.0):
     if intervals <= 0 or span <= 0.0:
         return None
     return intervals / span
+
+
+def matrix_coverage(trials_gt, catalog_sizes):
+    """Count the observed size tiers, XY offsets, and yaw angles in recorded trials.
+
+    Use the catalog sizes from the capture to group mesh variants into tiers.
+    An empty catalog reports the observed dimensions rounded to millimetres.
+    """
+    tiers = [tuple(float(v) for v in size) for size in catalog_sizes]
+
+    def _tier_of(w, d, h):
+        if not tiers:
+            return (round(w, 3), round(d, 3), round(h, 3))
+        return min(tiers, key=lambda t: (
+            abs(t[0] - w) + abs(t[1] - d) + abs(t[2] - h)))
+
+    sizes = {}
+    offsets = set()
+    yaws = set()
+    for g in trials_gt:
+        if not g or g.get("gt_width") is None:
+            continue
+        key = _tier_of(g["gt_width"], g["gt_depth"], g["gt_height"])
+        sizes[key] = sizes.get(key, 0) + 1
+        offsets.add((round(g["gt_xy"][0], 2), round(g["gt_xy"][1], 2)))
+        yaws.add(round(math.degrees(g["gt_yaw"]), 0))
+    return {
+        "sizes": [list(k) for k in sorted(sizes)],
+        "n_sizes": len(sizes),
+        "trials_per_size": {"x".join(str(v) for v in k): n
+                            for k, n in sorted(sizes.items())},
+        "xy_offsets": [list(o) for o in sorted(offsets)],
+        "n_xy_offsets": len(offsets),
+        "yaw_deg": sorted(yaws),
+        "n_yaws": len(yaws),
+        "n_trials": sum(sizes.values()),
+    }
 
 
 def coverage_gate(coverage, min_sizes=3, min_xy_offsets=3, min_yaws=3,

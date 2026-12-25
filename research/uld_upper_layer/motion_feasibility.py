@@ -16,7 +16,6 @@ from candidates import generate_actions,matrix
 from full_arm import FullArmScene
 from ideal_snapshot import capture_fixture,from_observation
 from planning_types import UpperConfig,action_from_record,digest
-from runtime_io import RuntimeIO
 from selection_policy import SelectionPolicy
 from execution_policy import ExecutionPolicy
 from plan_clearance import model_identity
@@ -33,7 +32,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scene-dir',type=Path,required=True)
     parser.add_argument('--evidence',type=Path,required=True)
-    parser.add_argument('--observation',type=Path)
+    parser.add_argument('--observation',type=Path,required=True)
     parser.add_argument('--capture-only',action='store_true')
     parser.add_argument('--candidates',type=Path)
     parser.add_argument('--seed',type=int,default=0)
@@ -47,7 +46,7 @@ def main():
     if not output.is_relative_to(EVIDENCE):raise ValueError('primary evidence required')
     output.mkdir(parents=True,exist_ok=False)
     config=UpperConfig.load(args.config);selection_policy=SelectionPolicy.load(args.selection_policy)
-    execution_policy=ExecutionPolicy.load(args.execution_policy);runtime=None
+    execution_policy=ExecutionPolicy.load(args.execution_policy)
     source=output/'source';source.mkdir()
     hashes={}
     for p in Path(__file__).parent.glob('*.py'):
@@ -62,8 +61,6 @@ def main():
         UpperConfig.load(source/'upper_config.yaml')!=config or
         SelectionPolicy.load(source/'selection_policy.yaml')!=selection_policy):
         raise ValueError('CONFIG_CHANGED_DURING_CAPTURE')
-    for native in Path(__file__).with_name('native').glob('*'):
-        shutil.copy2(native,source/native.name);hashes['native/'+native.name]=sha256(native)
     manifest=dict(started_wall=time.time(),revision=subprocess.check_output(
         ['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),source_hashes=hashes,
         config=asdict(config),selection_policy=asdict(selection_policy),
@@ -76,10 +73,7 @@ def main():
     save(output/'manifest.json',manifest)
     try:
         assets=load(ROOT,args.scene_config)
-        if args.observation:
-            observation=json.loads(args.observation.read_text())
-        else:
-            runtime=RuntimeIO(ROOT,output,args.scene_dir,scene_path=args.scene_config);runtime.start();observation=runtime.snapshot()
+        observation=json.loads(args.observation.read_text())
         save(output/'observation.json',observation)
         if args.capture_only:
             result=dict(stage='capture',lower_count=sum(n.startswith('lower_') for n in observation['poses']),
@@ -92,8 +86,6 @@ def main():
                 raise RuntimeError('CAPTURE_INCOMPLETE')
             save(output/'summary.json',result);manifest['capture_complete']=True;manifest['replay_possible']=True
             print(json.dumps(result));return
-        if runtime:
-            runtime.stop();runtime=None # Offline planning does not occupy Gazebo.
         snapshot,state=capture_fixture(args.scene_dir,assets,config)
         snapshot,state=from_observation(snapshot,state,observation,assets)
         save(output/'inputs.json',dict(snapshot=asdict(snapshot),box=asdict(state)))
@@ -214,9 +206,6 @@ def main():
     except BaseException:
         (output/'error.txt').write_text(traceback.format_exc());raise
     finally:
-        if runtime:
-            save(output/'terminal_observation.json',runtime.snapshot())
-            runtime.stop()
         manifest['ended_wall']=time.time();save(output/'manifest.json',manifest)
 
 

@@ -54,3 +54,22 @@ def test_production_command(tmp_path):
     from luggage_sim_runtime.operation_launch import operation_evidence_lifetime_s
     assert params['frozen_suction_lifetime_s'] == pytest.approx(operation_evidence_lifetime_s(config))
     assert env['PYTHONNOUSERSITE'] == '1' and '--mirror' in cmd
+
+
+def test_explicit_offline_prefix_is_pinned_and_supplies_gpu_libraries(monkeypatch, tmp_path):
+    from luggage_newton.inputs import digest
+    from luggage_newton.operation import resolved_configuration
+    config = resolved_configuration(Path(__file__).resolve().parents[3] /
+        'scripts/production/config/observed_cpp_vertical.yaml', tmp_path)
+    deps = tmp_path/'pydeps-frozen'
+    library = deps/'nvidia/cublas/lib'
+    library.mkdir(parents=True)
+    monkeypatch.setenv('LUGGAGE_SEMANTIC_PYDEPS', str(deps))
+    with pytest.raises(FileNotFoundError, match='DEPLOYED.json'):
+        camera_command(tmp_path, config)
+    receipt = deps/'DEPLOYED.json'
+    receipt.write_text('{}')
+    _, env, pins = camera_command(tmp_path, config)
+    assert pins[str(receipt)] == digest(receipt)
+    assert env['PYTHONPATH'].split(os.pathsep)[0] == str(deps)
+    assert env['LD_LIBRARY_PATH'].split(os.pathsep)[0] == str(library)

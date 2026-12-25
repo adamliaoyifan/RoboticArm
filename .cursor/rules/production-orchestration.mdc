@@ -1,6 +1,6 @@
 ---
 description: Production orchestration authorization, request correlation, and ROS-free contracts
-globs: src/luggage_planning/**,src/luggage_bringup/**,src/luggage_msgs/**,src/luggage_gazebo/**
+globs: src/luggage_planning/**,src/luggage_bringup/**,src/luggage_msgs/**,src/luggage_sim_runtime/**,src/luggage_newton/**
 alwaysApply: false
 ---
 
@@ -20,7 +20,7 @@ Full contract: `docs/architecture/production_orchestration.md`.
 - Keep operator prompt and pickup-ready payloads free of box geometry, pose,
   identity, dimensions, and simulation truth.
 - Keep the orchestration reducer and exploration policy contracts ROS-free:
-  no ROS calls, sleeps, YAML reads, TF lookups, Gazebo state, or motion
+  no ROS calls, sleeps, YAML reads, TF lookups, simulator state, or motion
   execution.
 - Represent side effects declaratively and mark motion, vacuum, and detection
   capabilities explicitly for tests.

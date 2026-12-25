@@ -1,6 +1,6 @@
 ---
 description: Container usable-space geometry authority and clipping rules
-globs: src/luggage_description/**,src/luggage_perception/**,src/luggage_packing/**,src/luggage_planning/**,src/luggage_bringup/**,src/luggage_gazebo/**
+globs: src/luggage_description/**,src/luggage_perception/**,src/luggage_packing/**,src/luggage_planning/**,src/luggage_bringup/**,src/luggage_sim_runtime/**,src/luggage_newton/**
 alwaysApply: false
 ---
 
@@ -34,4 +34,4 @@ Full contract: `docs/architecture/container_geometry.md`.
   `BOX_EXCEEDS_CONTAINER`. Count capacity over every enumerated candidate,
   not the retained subset, and keep every tried candidate's reason. An
   occupancy-blocked carry is a motion/path reason, not `BIN_FULL`.
-- Keep eval/Gazebo truth out of online geometry and usable-space denominators.
+- Keep evaluation and simulator truth out of online geometry and usable-space denominators.

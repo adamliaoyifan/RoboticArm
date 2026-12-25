@@ -3,9 +3,8 @@ from pathlib import Path
 import sys,json,gzip,tempfile,unittest
 from collections import deque
 from types import SimpleNamespace
-from bounded_trace import BoundedTrace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from runtime_io import RuntimeIO
+from bounded_trace import BoundedTrace, capture_budget_error
 from execution_monitor import ExecutionMonitor
 
 class CaptureBudgetContracts(unittest.TestCase):
@@ -14,11 +13,10 @@ class CaptureBudgetContracts(unittest.TestCase):
             root=Path(temp)
             (root/'one.gz').write_bytes(b'a'*700)
             (root/'two.gz').write_bytes(b'b'*700)
-            runtime=RuntimeIO(root,root,capture_policy=SimpleNamespace(max_case_bytes=2000,failure_capture_reserve_bytes=500))
-            self.assertIsNone(runtime.snapshot()['capture_error'])
+            policy=SimpleNamespace(max_case_bytes=2000, failure_capture_reserve_bytes=500)
+            self.assertIsNone(capture_budget_error(root, policy))
             (root/'two.gz').write_bytes(b'b'*900)
-            runtime._next_capture_check=0.
-            self.assertTrue(runtime.snapshot()['capture_error'].startswith('CASE_CAPTURE_RESERVE_REACHED'))
+            self.assertTrue(capture_budget_error(root, policy).startswith('CASE_CAPTURE_RESERVE_REACHED'))
             self.assertLess(sum(p.stat().st_size for p in root.iterdir()),2000)
 
     def test_trigger_compression_keeps_all_pre_and_post_samples(self):

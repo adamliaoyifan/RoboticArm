@@ -441,10 +441,11 @@ class PostPlaceExplorer:
             raise ValueError('POST_PLACE_EXPLORATION_REQUIRES_EMPTY_TOOL')
         from .certification import execution_limits
         velocity, acceleration = execution_limits(ports.native.velocity_limits, ports.native.acceleration_limits)
+        scene_bytes = snapshot.scene_cdr if self.motion.exploration_guard is not None else serialize_message(scene)
         request=ports.native.service.Request(request_id=leg.trajectory_request_id,
             scene_revision=ports.revision,
             route_digest=hashlib.sha256(json.dumps(leg.trajectory_record(),sort_keys=True).encode()).hexdigest(),
-            scene_digest=hashlib.sha256(serialize_message(scene)).hexdigest(),load_state_scenes=[scene],
+            scene_digest=hashlib.sha256(scene_bytes).hexdigest(),load_state_scenes=[scene],
             max_sample_dt_ns=float(MAX_CERT_SAMPLE_DT_NS),max_sample_step_m=.01,
             joint_velocity_limits=list(velocity),
             joint_acceleration_limits=list(acceleration),distance_stride=2**30,
@@ -631,6 +632,8 @@ class PostPlaceExplorer:
                     raise ValueError('EXPLORATION_SOURCE_REFRESH_EXHAUSTED')
                 self.view_reads += 1
                 ports.capture()
+                if self.motion.exploration_guard is not None:
+                    self.record('explore_refresh_scene.cdr', ports.snapshot.scene_cdr)
                 self._check_live()
             snapshot = ports.snapshot
 
@@ -794,6 +797,8 @@ class PostPlaceExplorer:
             tried.add(name)
             self._check_live()
             snapshot = proposal_snapshot(ports.snapshot, ports.static_world.container_id)
+            if self.motion.exploration_guard is not None:
+                self.record('explore_proposal_scene.cdr', ports.snapshot.scene_cdr)
             self.record('explore_proposal.json', json.dumps(dict(view=name,
                 pinned_scene_sha256=hashlib.sha256(ports.snapshot.scene_cdr).hexdigest(),
                 proposal_scene_sha256=snapshot.scene_content_hash)).encode())

@@ -63,6 +63,22 @@ def test_second_arrival_cannot_reuse_first_support_or_a_tipping_pose():
     assert not step(45, 3)
 
 
+@pytest.mark.parametrize('second,reason', [
+    (11, 'TRUTH_STEP_MISSING'), (21, 'TRUTH_SOURCE_MISMATCH'),
+    (22, None), (23, 'TRUTH_STEP_MISSING')])
+def test_ordered_replay_requires_a_distinct_settled_interval_for_each_arrival(second, reason):
+    from luggage_newton.truth_pickup import settled_pickup_step
+
+    steps = (dict(phase='PICKUP', seq=i, sim_ns=i*10**7, contacts=4, twist=[0.]*6,
+                  arrival=dict(generation=1 if i <= 11 else 3)) for i in range(1, 23))
+    assert settled_pickup_step(steps, 11)['arrival']['generation'] == 1
+    if reason:
+        with pytest.raises(ValueError, match=reason):
+            settled_pickup_step(steps, second)
+    else:
+        assert settled_pickup_step(steps, second)['arrival']['generation'] == 3
+
+
 def test_register_forwards_operation_evidence_lifetime(tmp_path):
     from types import SimpleNamespace
     from luggage_description.suction_contact_model import load_suction_contact_model

@@ -17,6 +17,7 @@ from luggage_perception.eval.sim_texture import (
     classify_texture_waiver,
     classify_trial,
     dump_capture_health,
+    merge_sample_detections,
     spawn_is_flip,
     write_dump_manifest,
 )
@@ -177,6 +178,15 @@ class TestTextureWaiver(unittest.TestCase):
         ))
         self.assertEqual(classified["trial_class"], CLASS_FAIL)
         self.assertIn("edge_fp_accepted", classified["reasons"])
+
+    def test_snapshot_merge_retains_distinct_low_confidence_proposals(self):
+        accepted = _det([10, 10, 80, 60], .9, accepted=True)
+        proposal = _det([10, 10, 80, 60], .1)
+        samples = [
+            {"extras": {"seg_stats": {"detections": [accepted]}}},
+            {"extras": {"detections": [accepted], "eval_low_conf_detections": [proposal]}},
+        ]
+        self.assertEqual(merge_sample_detections(samples), [accepted, proposal])
 
     def test_eval_only_low_conf_match_waives_when_live_box_is_edge_strip(self):
         classified = classify_trial(_texture_record(

@@ -1,10 +1,27 @@
 import pytest
 from luggage_msgs.msg import DetectedLuggage
 from luggage_msgs.srv import FinalizeCurrentBoxV2, SpawnNextBoxV2
+from luggage_sim_runtime.driver_command import client_command, newton_driver_command
 from luggage_sim_runtime.pickup_protocol import JOINT_PROTOCOLS
 
 
 MUJOCO = JOINT_PROTOCOLS['mujoco']
+
+
+def test_driver_commands_default_to_observed_mujoco():
+    assert set(JOINT_PROTOCOLS) == {'mujoco'}
+    for command in (client_command('/run', '/driver'), newton_driver_command('/run', start=False)):
+        assert command[command.index('--sim-engine') + 1] == 'mujoco'
+        assert command[command.index('--map-initialization') + 1] == 'observed-only'
+        assert '--start' not in command
+
+
+@pytest.mark.parametrize('engine', ['gazebo', 'newton', 'isaaclab', 'other', None])
+def test_driver_commands_refuse_other_engines(engine):
+    with pytest.raises(ValueError, match='UNKNOWN_SIMULATION_ENGINE'):
+        client_command('/run', '/driver', engine=engine)
+    with pytest.raises(ValueError, match='UNKNOWN_SIMULATION_ENGINE'):
+        newton_driver_command('/run', engine=engine, start=True)
 
 
 def bind_mujoco_pickup(host):
@@ -49,9 +66,20 @@ def test_request_binds_spawn_and_checks_ack(service):
     spawned.generation = 3
     req = MUJOCO.request(service, identity)
     assert (req.model_name, req.expected_generation) == ("first", 1)
-    with pytest.raises(RuntimeError):
-        MUJOCO.request(service, None)
-    for reply in (None, service.Response(), service.Response(success=True, model_name="second", generation=3)):
+    for missing in (None, {}, dict(model_name='first'), dict(expected_generation=1)):
+        with pytest.raises(RuntimeError):
+            MUJOCO.request(service, missing)
+    for reply in (None, service.Response(success=False, model_name="first", generation=1),
+                  service.Response(success=True, model_name="first", generation=3),
+                  service.Response(success=True, model_name="second", generation=1)):
         with pytest.raises(RuntimeError):
             MUJOCO.verify(reply, identity)
     MUJOCO.verify(service.Response(success=True, model_name="first", generation=1), identity)
+
+
+@pytest.mark.parametrize('generation', [0, 2**31])
+def test_invalid_spawn_generation_cannot_authorize_mutation(generation):
+    spawned = mujoco_spawn(1)
+    spawned.generation = generation
+    with pytest.raises(RuntimeError):
+        MUJOCO.receipt(spawned)

@@ -186,8 +186,8 @@ def test_conflicting_destinations_refuse_startup_before_ros_or_simulation(tmp_pa
         JointOperationPrepareNode()
     script = Path(__file__).resolve().parents[3] / 'scripts/production/simulation.py'
     refused = subprocess.run([sys.executable, str(script), '--evidence', str(tmp_path / 'run'),
-                              '--build-receipt', 'missing', '--semantic-deps', 'missing',
-                              '--entry-survey-only', '--observation-sources', 'rgbd_lidar'],
+                              '--build-receipt', 'missing', '--newton-assets', 'missing',
+                              '--newton-clock-steps', '100'],
                              capture_output=True, text=True)
     assert refused.returncode == 2 and 'ELFIN_POSITION_DECISIONS' in refused.stderr
     assert not list(tmp_path.iterdir())

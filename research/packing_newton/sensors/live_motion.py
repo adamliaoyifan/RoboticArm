@@ -97,13 +97,7 @@ def cast_interval(scene, states, unit, fractions):
     else:
         import open3d as o3d
 
-    active = len(scene._carryon_parts)
-    if active > 1:
-        left, right = (s["arrival"]["generation"] for s in states)
-        if (any(type(g) is not int or g % 2 != 1 or not 0 < g < 2*active for g in (left, right))
-                or right-left not in (0, 2) or any(len(s["bodies"]) != active for s in states)):
-            raise ValueError("invalid staged motion")
-        active = (left+1)//2
+    active, _ = scene.visible_carryons(states)
     # Every fraction is strictly below one. The right endpoint cannot
     # introduce a staged body into an earlier measurement.
     future = scene._carryon_parts[active:]

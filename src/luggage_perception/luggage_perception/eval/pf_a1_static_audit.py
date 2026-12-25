@@ -28,7 +28,8 @@ SIM_BACKEND_NODES = (
 )
 
 EVAL_PROVIDERS = (
-    "scripts/platform_free_height_gate4_eval.py",
+    "scripts/detection_gt_gate_run.py",
+    "scripts/yolo_two_class_window.py",
     "src/luggage_perception/luggage_perception/eval/gate4_scoring.py",
     "src/luggage_perception/luggage_perception/eval/detection_gate_sampling.py",
     "src/luggage_perception/luggage_perception/eval/detection_accuracy.py",

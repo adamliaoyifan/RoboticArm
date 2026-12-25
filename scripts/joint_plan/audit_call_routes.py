@@ -23,7 +23,7 @@ METHOD_TIERS = {'create_service': 'registration', 'ActionServer': 'registration'
 
 def inventory(root=ROOT):
     records, hashes = [], {}
-    for package in ('luggage_planning', 'luggage_packing', 'luggage_gazebo'):
+    for package in ('luggage_planning', 'luggage_packing', 'luggage_sim_runtime', 'luggage_newton'):
         for path in sorted((root/'src'/package).rglob('*.py')):
             if any(p in path.parts for p in ('test', '__pycache__', 'ros1_reference')):
                 continue

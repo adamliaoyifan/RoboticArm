@@ -34,6 +34,8 @@ from luggage_mapping.surface import (
 from luggage_mapping.regions import CellBlock, CellRegion, NativeGrid
 from luggage_mapping.admission import BACKEND_OBSERVER_O, normalize_epoch
 
+DEFAULT_OBSERVER_MAX_AGE_MS = 1000
+
 
 @dataclass(frozen=True)
 class ObserverConfiguration:
@@ -525,7 +527,8 @@ def assemble_snapshot(config, identity, generation, columns, states, *, scene_re
 
 
 class ObserverSnapshotPort:
-    def __init__(self, node, *, configuration, call, prefix='/uld_occ_observer', max_age_ms=1000,
+    def __init__(self, node, *, configuration, call, prefix='/uld_occ_observer',
+                 max_age_ms=DEFAULT_OBSERVER_MAX_AGE_MS,
                  recorder=None, static_environment=False, canonical_geometry=False, content_reuse=False,
                  wait_for_release=None):
         from uld_occ_observer.srv import GetSnapshot, ReadSurface, ReadCells, ReleaseSnapshot

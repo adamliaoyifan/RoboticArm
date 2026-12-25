@@ -21,30 +21,46 @@ Every comparator is a drop-in replacement for the committed
 identical non-privileged candidate sets and identical fail-closed semantics
 are guaranteed by construction (`pfr6bench/harness.py`).
 
-## Reproduction
+## Run the offline comparison
+
+Run the prototype tests from the workspace root. Put the research directory
+first so the comparator uses the frozen estimator snapshot identified in
+[PROVENANCE.md](PROVENANCE.md).
 
 ```bash
-cd research/pf_r6_ransac
-PYTHONPATH=. python3 -m pytest -q tests/test_prototypes.py
-PYTHONPATH=. python3 pfr6bench/bench.py \
-  --out <evidence_dir> --raw-dir <dir-outside-git>
+source scripts/setup/env.sh
+PYTHONPATH="$PWD/research/pf_r6_ransac:$PYTHONPATH" /usr/bin/python3 \
+    -m pytest -q research/pf_r6_ransac/tests/test_prototypes.py
+PYTHONPATH="$PWD/research/pf_r6_ransac:$PYTHONPATH" /usr/bin/python3 \
+    research/pf_r6_ransac/pfr6bench/bench.py \
+    --out "$EVIDENCE_DIR" --raw-dir "$RAW_DIR"
 ```
 
-Simulation capture (gate 8 inputs; requires the accepted sim profile from
-the PF-R6 handoff running under `ROS_DOMAIN_ID=7`):
+## Score a preserved Gate 8 capture
+
+Use the directory that contains `capture_rows.json` and the matching NPZ
+files. The offline benchmark reads these inputs without a simulator.
+
+- `capture_rows.json` contains a JSON array. Each usable row has a `trial`,
+  a frame ID (`fid`) and a `top` object with `center_xy`, `top_z`, `yaw`,
+  `width`, and `depth`. Positions and dimensions are in metres. Yaw is in
+  radians. The scorer skips rows without a frame ID.
+- Each `<fid>.npz` contains `raw_world`, an N × 3 array of world XYZ points
+  in metres. These points came from the depth image aligned to the same
+  acquisition as the detector's top estimate.
+- `gt_box_id` identifies the carryon, standard, or large group.
+  `gt_height_m` provides the optional height reference. Only reporting
+  uses these fields. Each estimator receives the same points, top estimate,
+  and fixed workspace.
 
 ```bash
-PYTHONPATH=research/pf_r6_ransac:$PYTHONPATH \
-python3 research/pf_r6_ransac/pfr6bench/capture_sim.py \
-  --out /home/adamliao/work/pf_r6_ransac_data/sim_capture \
-  --trials 30 --frames-per-trial 6 --frames-window 6.0 --settle 8.0
-
-PYTHONPATH=research/pf_r6_ransac python3 \
-  research/pf_r6_ransac/pfr6bench/bench_offline.py \
-  --capture-dir /home/adamliao/work/pf_r6_ransac_data/sim_capture \
-  --out <evidence_dir>/sim_gate8.json
+PYTHONPATH="$PWD/research/pf_r6_ransac:$PYTHONPATH" /usr/bin/python3 \
+    research/pf_r6_ransac/pfr6bench/bench_offline.py \
+    --capture-dir "$CAPTURE_DIR" --out "$EVIDENCE_DIR/sim_gate8.json"
 ```
 
-Raw dumps go to `/home/adamliao/work/pf_r6_ransac_data/` (outside Git).
-The compact metrics copy under `docs/status/evidence/platform_free_height/`
-was removed with that evidence tree on 2026-10-23.
+The report includes per-frame estimates, support-valid rates by size,
+height errors in millimetres, and differences from the baseline. Check
+`n_usable_frames` and the size groups before interpreting the result.
+The original compact metrics were removed with the evidence tree on
+2026-10-23.

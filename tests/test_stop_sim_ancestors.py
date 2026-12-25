@@ -34,3 +34,27 @@ raise SystemExit(result.returncode)
     assert result.returncode == 0, result.stderr
     assert 'PARENT_SURVIVED' in result.stdout
     assert 'no leftover stack' in result.stdout
+
+
+def test_stale_pidfile_does_not_authorize_an_unrelated_session(tmp_path):
+    stopper = Path(__file__).resolve().parents[1]/'scripts/stop_sim.sh'
+    pidfile = tmp_path/'sim.pid'
+    foreign = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(25)'],
+                               start_new_session=True)
+    try:
+        pidfile.write_text(str(foreign.pid))
+        result = subprocess.run([stopper, '--pidfile', pidfile], capture_output=True, timeout=5)
+        assert result.returncode == 2
+        assert foreign.poll() is None
+        assert pidfile.read_text() == str(foreign.pid)
+    finally:
+        foreign.terminate()
+        foreign.wait(timeout=5)
+
+
+def test_stop_rejects_all_and_its_own_group(tmp_path):
+    stopper = Path(__file__).resolve().parents[1]/'scripts/stop_sim.sh'
+    for args in (['--all'], ['--owned-pgid', str(os.getpgrp())], ['--owned-pgid', '0']):
+        result = subprocess.run([stopper, '--pidfile', tmp_path/'absent', *args],
+                                capture_output=True, timeout=5)
+        assert result.returncode == 2

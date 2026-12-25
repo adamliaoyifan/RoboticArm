@@ -331,11 +331,9 @@ YZ slice and independent closed X faces; any additional caller predicate still
 runs on every eligible cell. Surface/source/semantic label projections preserve
 legacy ties and inactive-cell handling, and must match scalar behavioural oracles.
 
-Examples (restart to apply):
+Restart the hardware pickup launch to apply a resolution change.
 
 ```bash
-ros2 launch luggage_gazebo sim_world.launch.py cargo_map_resolution_m:=0.01
-ros2 launch luggage_gazebo sim_world.launch.py cargo_map_resolution_m:=0.05
 ros2 launch luggage_planning hardware_pick.launch.py cargo_map_resolution_m:=0.02
 ```
 

@@ -109,3 +109,43 @@ def test_interval_excludes_future_cargo_and_rejects_skips():
     assert scene.scan_motion(states[1:], *args)[0,0] == 1.
     with pytest.raises(ValueError, match="staged motion"):
         scene.scan_motion(states[::2], *args)
+
+
+@pytest.mark.parametrize("precision", [False, True])
+def test_dynamic_roster_changes_only_at_measured_arrival(precision):
+    from functools import partial
+    import trimesh
+    from research.packing_newton.sensors.live_scene import LiveScene, _Part
+    from research.packing_newton.sensors.live_bvh import DoublePart
+
+    scene = LiveScene.__new__(LiveScene)
+    scene.dynamic = True
+    scene.precision = precision
+    scene.endpoint_fk = lambda state: state
+    scene.base = scene.container = np.eye(4)
+    scene.scan_range = (.1, 10.)
+    scene.range_resolution = .001
+    scene._carryon_parts = [0]
+    part = DoublePart if precision else _Part
+    mesh = trimesh.creation.box([.1]*3)
+    scene._parts = [part("carryon-0", mesh, [0]*3, partial(scene._carryon_pose, 0))]
+    bodies = [[x, 0., 0., 0., 0., 0., 1.] + [0.]*6 for x in (2.05, 1.05, .55)]
+    states = [dict(arrival=dict(generation=g), bodies=bodies[:(g+1)//2],
+                   base_fk={"livox_frame": np.eye(4)}) for g in (1, 3, 5, 5)]
+    ray = [[1., 0., 0.]]
+    for i, x in enumerate((2., 1., .5)):
+        hits = scene.scan_motion(states[i:i+2], ray * 2, [0., .9999999])
+        np.testing.assert_allclose(hits[:, 0], [x, x], atol=1e-6)
+    assert len(scene._parts) == 3
+    if precision:
+        assert scene._parts[0].tree is scene._parts[2].tree
+    else:
+        assert scene._parts[0].scene is scene._parts[2].scene
+        np.testing.assert_allclose(scene.scan_motion(
+            states, ray * 4, [2., .99999, 1., 0.])[:, 0], [.5, 2., 1., 2.])
+        for state, x in zip(states, (2., 1., .5, .5)):
+            np.testing.assert_allclose(scene.scan(state, ray)[0, 0], x)
+    for invalid in (states[::2], states[1::-1], [states[0], dict(states[1], bodies=bodies)],
+                    [states[0], dict(states[1], bodies=bodies[:1])]):
+        with pytest.raises(ValueError, match="staged motion"):
+            scene.scan_motion(invalid, ray, [.5])

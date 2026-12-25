@@ -11,6 +11,7 @@ from ament_index_python.packages import get_package_prefix, get_package_share_di
 import yaml
 
 from .inputs import CONTROLLER_CONFIG, RELEASE, checked, digest
+from .operation import stop_child
 
 STATE = struct.Struct("=qq12d")
 TARGET = struct.Struct("=qq6d")
@@ -60,7 +61,7 @@ def description(assets):
 
 
 @contextmanager
-def manager(assets, output):
+def manager(assets, output, *, children=None):
     config = Path(get_package_share_directory("elfin_control")) / CONTROLLER_CONFIG
     original = yaml.safe_load(config.read_bytes())
     params = original["controller_manager"]["ros__parameters"]
@@ -79,11 +80,14 @@ def manager(assets, output):
         try:
             (output / "manager.pid").write_text(str(child.pid))
             yield host
-            host.sendall(b"STOP")
-            if child.wait(timeout=5):
-                raise RuntimeError("controller manager exited abnormally")
+            if children is None:
+                host.sendall(b"STOP")
+                if child.wait(timeout=5):
+                    raise RuntimeError("controller manager exited abnormally")
         finally:
-            if child.poll() is None:
+            if children is not None:
+                stop_child(children, 'controller_manager', child, lambda: host.sendall(b"STOP"), 5)
+            elif child.poll() is None:
                 child.terminate()
                 host.close()
                 try:
