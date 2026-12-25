@@ -57,6 +57,3 @@ fit:
   legs:
     dbscan_eps: 0.08
     dbscan_min_points: 12
-
-gazebo:
-  model_name: airport_container_measured

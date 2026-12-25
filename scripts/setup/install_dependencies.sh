@@ -85,17 +85,16 @@ EOF
   apt_install "ros-${DISTRO}-desktop" python3-colcon-common-extensions \
     python3-rosdep python3-vcstool python3-pip git curl
 
-  echo "== [rosdep] package.xml keys under src/ (vendor packages are built in-tree, so their keys are skipped)"
+  echo "== [rosdep] package.xml keys under src/"
   [[ -f /etc/ros/rosdep/sources.list.d/20-default.list ]] || run sudo rosdep init
   run rosdep update
   rosdep_args=(install --from-paths src -y --ignore-src
-    --skip-keys python3-trimesh
-    --skip-keys ignition_rendering_vendor --skip-keys ignition_sensors_vendor)
+    --skip-keys python3-trimesh)
   (( DRY )) && rosdep_args+=(--simulate)
   run rosdep "${rosdep_args[@]}"
 
   echo "== [apt] packages no package.xml declares (Dockerfile.humble parity, mcap bags, scripts)"
-  apt_install "ros-${DISTRO}-rosbag2-storage-mcap" "ros-${DISTRO}-mujoco-ros2-control" \
+  apt_install "ros-${DISTRO}-rosbag2-storage-mcap" \
     mesa-utils jq
 
   if (( SITE )); then
@@ -111,8 +110,8 @@ EOF
 fi
 
 if (( PY )); then
-  echo "== [pip] trimesh (luggage_planning; no apt package on jammy)"
-  pip_install trimesh
+  echo "== [pip] trimesh for planning and MuJoCo for cargo physics"
+  pip_install trimesh mujoco==3.12.0
 
   echo "== [pip] semantic stack: torch ${TORCH_VERSION} from ${TORCH_INDEX##*/}, ultralytics ${ULTRALYTICS_VERSION}"
   pip_install "torch==${TORCH_VERSION}" "torchvision==${TORCHVISION_VERSION}" --index-url "$TORCH_INDEX"
@@ -124,7 +123,7 @@ if (( PY )); then
     pip_install -r src/pointcloud/requirements.txt
   fi
 
-  echo "== [pydeps-frozen] candidate-owned prefix; sim_world.launch.py refuses use_semantic:=true without it"
+  echo "== [pydeps-frozen] semantic dependencies for the simulation readiness check"
   if [[ -f third_party/python/pydeps-frozen/DEPLOYED.json ]]; then
     echo "   already deployed"
   elif [[ -d install/luggage_perception/share/luggage_perception ]]; then

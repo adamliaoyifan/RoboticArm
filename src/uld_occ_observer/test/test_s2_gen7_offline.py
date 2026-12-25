@@ -15,6 +15,8 @@ from types import SimpleNamespace as NS
 
 import pytest
 
+from observer_fixtures import CONFIG, FIXTURES, GEOMETRY, NATIVE, NODE, PROFILE
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / "benchmark"))
 
 import campaign_executor as executor
@@ -158,21 +160,21 @@ def test_o8_hold_counts_cover_all_three_kinds():
 
 
 # ---------------------------------------------------- audit counterexample 2
-def test_formal_scored_indices_select_exactly_rows_three_to_thirty_two():
+def test_formal_scored_indices_select_exactly_rows_three_to_thirty_two(tmp_path):
     """The audit proved index-3 scored rows 0..29. The fix scores 3..32."""
     groups = {"g": {"samples": [{"marker": index} for index in range(34)],
                     "warm_init_s": 1.0, "resources": None, "rss_kib": 100}}
     adapter = _adapter_with_groups(groups)
     adapter._cold_start = lambda group, offset, dest: {"init_s": 0.5, "rss_kib": 1000}
-    scored = [adapter.profile_frame({"id": "g"}, index, False, "/tmp/gen7-probe")["marker"]
+    scored = [adapter.profile_frame({"id": "g"}, index, False, tmp_path)["marker"]
               for index in range(3, 33)]
     assert scored == list(range(3, 33))
-    warmup = [adapter.profile_frame({"id": "g"}, index, True, "/tmp/gen7-probe")["marker"]
+    warmup = [adapter.profile_frame({"id": "g"}, index, True, tmp_path)["marker"]
               for index in range(3)]
     assert warmup == [0, 1, 2]
 
 
-def test_scheduler_indices_flow_to_the_artifact_and_the_judge():
+def test_scheduler_indices_flow_to_the_artifact_and_the_judge(tmp_path):
     """Marker counterexample through the scheduler->adapter->artifact path."""
     plan = {"o5_cases": [], "o6_groups": [], "o7_windows": [], "o8": {}}
     seen = []
@@ -188,7 +190,7 @@ def test_scheduler_indices_flow_to_the_artifact_and_the_judge():
     group = {"id": "probe_g", "resolution": 0.02, "hull": "chamfer", "boxes": 0,
              "cloud": 30000, "outside": 0.5, "cross": 0.0, "warmup": 3, "scored": 30}
     plan["o5_cases"] = [{"group": group, "warmup": 3, "scored": 30}]
-    out = Path("/tmp/gen7-index-flow")
+    out = tmp_path
     captured = []
     original_assemble = executor._assemble_group
 
@@ -212,7 +214,7 @@ def test_scheduler_indices_flow_to_the_artifact_and_the_judge():
     assert len(artifact["integrate_ms"]) == contract.SCORED_SAMPLES
 
 
-def test_profile_frame_keeps_cumulative_peak_rss_separate_from_cold_start():
+def test_profile_frame_keeps_cumulative_peak_rss_separate_from_cold_start(tmp_path):
     groups = {"g": {"samples": [{"marker": index, "rss_kib": 500000} for index in range(34)],
                     "warm_init_s": 1.0, "resources": None, "rss_kib": 500000}}
     adapter = _adapter_with_groups(groups)
@@ -221,7 +223,7 @@ def test_profile_frame_keeps_cumulative_peak_rss_separate_from_cold_start():
         return {"init_s": 0.5, "rss_kib": 60000}
 
     adapter._cold_start = fake_cold
-    sample = adapter.profile_frame({"id": "g"}, 10, False, "/tmp/gen7-rss")
+    sample = adapter.profile_frame({"id": "g"}, 10, False, tmp_path)
     assert sample["rss_kib"] == 500000
     assert sample["cold_start_rss_kib"] == 60000
     assert sample["init_s"] == 0.5
@@ -272,11 +274,11 @@ def test_recovery_judge_requires_continuity_record():
     assert "continuity_boundary" in judge.judge_o7_recovery(inverted)["reasons"]
 
 
-def test_ros_send_continues_the_overload_observer_into_recovery():
+def test_ros_send_continues_the_overload_observer_into_recovery(tmp_path):
     """Offline lifecycle probe: the recovery window reuses the run object."""
     adapter = object.__new__(live_schedule.LiveScheduleAdapter)
     adapter.input_limit = 2
-    adapter.out = Path("/tmp/gen7-continuity")
+    adapter.out = tmp_path
     adapter.overruns = []
     adapter._continuity = None
     adapter.plan_groups = [{"id": "g20"}]
@@ -319,7 +321,7 @@ def test_ros_send_continues_the_overload_observer_into_recovery():
         live_schedule._WindowRun.start = original_start
 
 
-def test_stability_stage_tears_down_the_lingering_o7_window(monkeypatch):
+def test_stability_stage_tears_down_the_lingering_o7_window(monkeypatch, tmp_path):
     """Two live observers on one domain split every service call: the O8 run
     must finish the O7 stage's still-open window before opening its own."""
     adapter = object.__new__(live_schedule.LiveScheduleAdapter)
@@ -328,7 +330,7 @@ def test_stability_stage_tears_down_the_lingering_o7_window(monkeypatch):
     adapter.eval_native = "stub-eval-native"
     adapter._window = NS(window={"id": "recovery", "kind": "recovery"})
     adapter._continuity = None
-    adapter.out = Path("/tmp/gen7-o8-teardown")
+    adapter.out = tmp_path
     finished = []
     order = []
     adapter._finish_window = lambda: order.append("finish_o7")
@@ -490,13 +492,10 @@ def test_occluder_geometry_stays_clear_of_the_oracle_region():
 
 # ---------------------------------------------------------------- live
 def _gen7_binaries():
-    cli = os.environ.get("OCC_S2_PROFILE_CLI")
-    native = os.environ.get("OCC_S2_EVAL_NATIVE")
-    node = os.environ.get("OCC_S2_NODE")
-    for path in (cli, native, node):
-        if not path or not Path(path).is_file():
-            pytest.fail("pin OCC_S2_PROFILE_CLI/EVAL_NATIVE/NODE to the gen7 install")
-    return cli, native, node
+    for path in (PROFILE, NATIVE, NODE):
+        if not Path(path).is_file():
+            pytest.fail("observer install missing: %s" % path)
+    return PROFILE, NATIVE, NODE
 
 
 def test_live_occluder_blocks_without_touching_the_old_region(tmp_path):
@@ -504,12 +503,10 @@ def test_live_occluder_blocks_without_touching_the_old_region(tmp_path):
     the plane. The old region's voxel states AND log-odds must hash
     identically; the duplicate-id replay must be rejected and move nothing."""
     cli, native, node = _gen7_binaries()
-    fixtures = Path("/home/adamliao/work/elfin_humble_ws/docs/status/evidence/"
-                    "occ_o6_o7_20261029/run01/fixtures")
-    plan = executor.campaign_entry.load_plan(str(fixtures))
+    plan = executor.campaign_entry.load_plan(FIXTURES)
     adapter = live_schedule.LiveScheduleAdapter(
-        cli, native, node, str(fixtures / "geometry_chamfer.yaml"),
-        str(fixtures / "config_chamfer_r0p02.yaml"), tmp_path)
+        cli, native, node, str(GEOMETRY), str(CONFIG), tmp_path,
+        domain=int(os.environ.get("ROS_DOMAIN_ID", "46")))
     adapter.bind_plan(plan)
     try:
         adapter.clock.advance(1.0)
@@ -569,12 +566,10 @@ def test_live_holds_all_three_kinds_measured_complete(tmp_path):
     """All three hold kinds through the real wiring, with the voxel oracle:
     measured durations, complete probes, and judge-shaped rows."""
     cli, native, node = _gen7_binaries()
-    fixtures = Path("/home/adamliao/work/elfin_humble_ws/docs/status/evidence/"
-                    "occ_o6_o7_20261029/run01/fixtures")
-    plan = executor.campaign_entry.load_plan(str(fixtures))
+    plan = executor.campaign_entry.load_plan(FIXTURES)
     adapter = live_schedule.LiveScheduleAdapter(
-        cli, native, node, str(fixtures / "geometry_chamfer.yaml"),
-        str(fixtures / "config_chamfer_r0p02.yaml"), tmp_path)
+        cli, native, node, str(GEOMETRY), str(CONFIG), tmp_path,
+        domain=int(os.environ.get("ROS_DOMAIN_ID", "46")))
     adapter.bind_plan(plan)
     # Keep the holds short but real: the plan seconds are per the contract;
     # the probe round-trips dominate the wall time here.

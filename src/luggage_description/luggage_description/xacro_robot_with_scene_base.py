@@ -55,11 +55,8 @@ def expand_and_patch(xacro_path, config_path=None, xacro_args=None):
     """Return URDF XML with ``world_base`` matching ``urdf_world_base_pose``.
 
     ``xacro_args`` is a list of ``key:=value`` mappings forwarded verbatim to
-    xacro (e.g. ``hardware_plugin:=gz_ros2_control/GazeboSimSystem``). When
-    the expanded URDF has no ``world_base`` joint (``fixed_world:=false``),
-    patching is skipped and the scene base pose is still returned so a caller
-    can spawn a floating model at that pose. sim_world keeps ``fixed_world:=true``
-    and spawns at the origin.
+    xacro. With ``fixed_world:=false``, the caller receives the scene base pose
+    and the expanded URDF keeps its original joints.
     """
     config = load_scene_tf_config(config_path or default_scene_tf_config_path())
     base_xyz, base_rpy = urdf_world_base_pose(config)

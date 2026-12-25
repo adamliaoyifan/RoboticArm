@@ -251,6 +251,29 @@ def test_v1_callback_wiring():
                                 robot_max_age_ns=1_000_000_000).admitted
 
 
+def test_v1_wrong_pin_after_validity_before_atlas_refusal():
+    module = load_node_module()
+    stub, admission, _ = make_stub(module)
+    stub._atlas_for = lambda size: (None, {"semantics": "ATLAS_IDENTITY_UNVERIFIED"})
+    request, response = v1_request()
+    request.geometry_hash = "foreign"
+    stub._handle(request, response)
+    assert response.reason_code == "VALIDITY_GATE_CLOSED"
+
+    open_gate(module, admission, epoch=1, generation=2,
+              transition_ns=NOW[0] - 2_000_000_000,
+              robot_stamp_ns=NOW[0] - 1_000_000_000)
+    response = stub._handle(request, v1_request()[1])
+    assert not response.success and not response.candidates
+    assert response.reason_code == "CARGO_MAP_GEOMETRY_MISMATCH"
+    assert response.geometry_hash == "geom-test"
+    assert not admission.executing_generations
+
+    request.geometry_hash = "geom-test"
+    response = stub._handle(request, v1_request()[1])
+    assert response.reason_code == "ATLAS_IDENTITY_UNVERIFIED"
+
+
 def test_gate_absent_fails_closed():
     """[G1/I1] No validity stream: fail closed, never the legacy floor-
     prior success path. The gate is mandatory in a common deployment;

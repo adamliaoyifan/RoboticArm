@@ -34,13 +34,9 @@ from luggage_perception.semantic_segmenter import (
     evaluate_detection_acceptance,
 )
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-CAPTURE = os.path.join(
-    REPO_ROOT, "docs", "status", "evidence", "platform_free_height",
-    "2026-09-07_pfr6_gen3", "failed_case_capture", "failed_cases.jsonl")
-IMAGES = os.path.dirname(CAPTURE) if os.path.exists(CAPTURE) else None
-FIXTURE = os.path.join(
-    os.path.dirname(__file__), "fixtures", "pf_r8", "acceptance_fixture.json")
+FIXTURE_DIR = os.path.join(os.path.dirname(__file__), "fixtures", "pf_r8")
+CAPTURE = os.path.join(FIXTURE_DIR, "failed_cases.jsonl")
+FIXTURE = os.path.join(FIXTURE_DIR, "acceptance_fixture.json")
 
 
 def _load_ctx():
@@ -161,8 +157,6 @@ class TestCausalReplay(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        if not os.path.exists(CAPTURE):
-            raise unittest.SkipTest("capture jsonl not present: %s" % CAPTURE)
         cls.rows, cls.summary = replay()
 
     def test_zero_acausal_holds(self):

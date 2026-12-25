@@ -107,6 +107,15 @@ class TestEvaluateBagStub(unittest.TestCase):
         self.assertTrue(prov["code_revision"] == "unknown"
                         or len(prov["code_revision"]) == 40)
 
+    def test_frame_limit_preserves_bag_join_totals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = evaluate_bag(self.bag, tmp, _stub_cfg(max_frames=1))
+            self.assertEqual(summary["join"]["n_exact"], 2)
+            self.assertEqual(summary["frames_planned"], 1)
+            self.assertEqual(summary["frames_processed"], 1)
+            with open(os.path.join(tmp, summary["bag"], "frames.jsonl")) as stream:
+                self.assertEqual([json.loads(row)["join"] for row in stream], ["exact"])
+
     def test_frame_dirs_named_by_stamp(self):
         names = sorted(os.listdir(self.frames))
         self.assertEqual(names, sorted(
@@ -377,7 +386,9 @@ class TestRealBagIntegration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             summary = evaluate_bag(bag, tmp, _stub_cfg(max_frames=5))
             self.assertEqual(summary["frames_processed"], 5)
-            self.assertEqual(summary["join"]["n_exact"], 5)
+            self.assertEqual(summary["frames_planned"], 5)
+            with open(os.path.join(tmp, summary["bag"], "frames.jsonl")) as stream:
+                self.assertEqual([json.loads(row)["join"] for row in stream], ["exact"] * 5)
 
 
 if __name__ == "__main__":

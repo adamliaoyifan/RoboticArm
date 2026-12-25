@@ -1,11 +1,14 @@
 """Tool behavior for the O6 matrix and the O7 sustained ledger."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+
+from observer_fixtures import FIXTURES, pinned
 
 ROOT = Path(__file__).resolve().parents[3]
 BENCH = Path(__file__).resolve().parent / "benchmark"
@@ -15,8 +18,22 @@ import fusion_report  # noqa: E402
 import o6_matrix  # noqa: E402
 import sustained_run  # noqa: E402
 
-EVAL = ROOT / "scripts" / "g3" / "occ_observer_eval.py"
 NATIVE = os.environ.get("OBSERVER_EVAL_NATIVE")
+
+
+@pytest.fixture
+def fixture_cli(tmp_path):
+    """Run the unmodified generator with its original scene path in a private tree."""
+    root = tmp_path / "generator"
+    script = Path("scripts/g3/occ_observer_eval.py")
+    (root / script.parent).mkdir(parents=True)
+    shutil.copyfile(ROOT / script, root / script)
+    description = root / "src/luggage_description"
+    (description / "config").mkdir(parents=True)
+    shutil.copyfile(pinned("scene_tf.yaml"), description / "config/scene_tf.yaml")
+    for rel in ("src/luggage_description/luggage_description", "src/uld_occ_observer"):
+        (root / rel).symlink_to(ROOT / rel, target_is_directory=True)
+    return root / script
 
 
 def _scenes():
@@ -70,9 +87,9 @@ def test_one_failed_group_is_not_averaged_away():
     assert missing["verdict"] == "not_evaluated"
 
 
-def test_fixture_manifest_does_not_hardcode_product_or_plan_sha(tmp_path):
+def test_fixture_manifest_does_not_hardcode_product_or_plan_sha(tmp_path, fixture_cli):
     result = subprocess.run(
-        [sys.executable, str(EVAL), "fixtures", "--out", str(tmp_path),
+        [sys.executable, str(fixture_cli), "fixtures", "--out", str(tmp_path),
          "--resolutions", "0.01", "--boxes", "0", "--hulls", "chamfer,cuboid"],
         cwd=str(ROOT), capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr
@@ -80,6 +97,10 @@ def test_fixture_manifest_does_not_hardcode_product_or_plan_sha(tmp_path):
     assert "implementation_revision" not in manifest
     assert "plan_revision" not in manifest
     assert {scene["hull"] for scene in manifest["scenes"]} == {"chamfer", "cuboid"}
+    for scene in manifest["scenes"]:
+        expected = FIXTURES / ("geometry_%s.yaml" % scene["hull"])
+        assert Path(scene["geometry_file"]).read_bytes() == expected.read_bytes()
+        assert Path(scene["config_file"]).read_bytes() == (FIXTURES / "config_r0p01.yaml").read_bytes()
 
 
 def test_schedule_counts_and_send_does_not_wait_for_completion():
@@ -135,9 +156,9 @@ def test_overload_without_a_queue_is_not_evaluated_and_recovery_is_separate():
 
 
 @pytest.mark.skipif(not NATIVE, reason="set OBSERVER_EVAL_NATIVE")
-def test_native_self_check_and_flags_change_the_cloud(tmp_path):
+def test_native_self_check_and_flags_change_the_cloud(tmp_path, fixture_cli):
     fixtures = subprocess.run(
-        [sys.executable, str(EVAL), "fixtures", "--out", str(tmp_path / "fixtures"),
+        [sys.executable, str(fixture_cli), "fixtures", "--out", str(tmp_path / "fixtures"),
          "--resolutions", "0.01", "--boxes", "0,5", "--hulls", "chamfer,cuboid"],
         cwd=str(ROOT), capture_output=True, text=True, check=False)
     assert fixtures.returncode == 0, fixtures.stderr

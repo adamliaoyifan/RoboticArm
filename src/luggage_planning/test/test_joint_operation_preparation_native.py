@@ -121,7 +121,7 @@ def prepare_stack(native_stack,request):
     from test_joint_operation_scene_admission import fixture_scene_file
     fixture_scene,fixture_mesh,fixture_object=fixture_scene_file(directory)
     state.scene.world.collision_objects.append(fixture_object)
-    params=dict(use_sim_time=True,frame_scene_revision='scene',robot_description=xml,robot_description_semantic=srdf,
+    params=dict(successful_path_cache_directory='',use_sim_time=True,frame_scene_revision='scene',robot_description=xml,robot_description_semantic=srdf,
         scene_tf_config=str(fixture_scene),container_collision_mesh=str(fixture_mesh),
         container_translation=[0.,0.,0.],container_quaternion_xyzw=[0.,0.,0.,1.],
         suction_contact_model_config=str(contact_file),attachment_geometry_config=str(
@@ -431,14 +431,43 @@ def test_prepare_refuses_empty_static_world_before_native_motion_search(prepare_
         prepare_stack.state.scene=saved
 
 
+def test_native_search_expands_placement_targets_after_primary_refusals(prepare_stack, monkeypatch):
+    endpoint = prepare_stack.root.preparation.planner.endpoints
+    solve = endpoint.solve
+    tried = []
+
+    def refuse(candidate, **kwargs):
+        result = solve(candidate, **kwargs)
+        tried.append(candidate)
+        return replace(result, complete=False, reason='TEST_ENDPOINT_REFUSED',
+                       pick_branches=(), place_branches=())
+
+    monkeypatch.setattr(endpoint, 'solve', refuse)
+    result = prepare_stack.call(copy.deepcopy(prepare_stack.request))
+    assert not result.success and result.reason == 'SEARCH_INCOMPLETE'
+    assert not result.plan.legs and not result.plan.barriers
+    assert len(tried) >= 3
+    assert tried[0].world_from_settled_box == tried[1].world_from_settled_box
+    assert tried[0].world_from_pick_tool != tried[1].world_from_pick_tool
+    assert any(c.world_from_settled_box != tried[0].world_from_settled_box for c in tried[2:])
+    evidence = _search_evidence(result)
+    assert evidence['native_candidates_yielded'] >= 3
+    assert evidence['quality_contacts_accepted'] >= 2
+
+
 @pytest.mark.parametrize('allow_alternates',[False,True])
-def test_both_primary_contacts_refused_recover_same_target_with_native_alternate(prepare_stack,allow_alternates):
+def test_both_primary_contacts_refused_recover_same_target_with_native_alternate(prepare_stack,allow_alternates,monkeypatch):
     """Constructed endpoint failure; the alternate still needs real full planning."""
     f=prepare_stack
     endpoint=f.root.preparation.planner.endpoints
     solve=endpoint.solve
     original_limit=f.root.preparation.max_contact_proposals_per_direction
     f.root.preparation.max_contact_proposals_per_direction=2 if allow_alternates else 1
+    from luggage_planning.joint_operation.preparation_candidates import PreparationCandidateSource
+    monkeypatch.setattr(f.root.preparation.planner, "max_candidates", 3)
+    def requested_only(self,contact,placement,rank,prepared):
+        yield (placement,)
+    monkeypatch.setattr(PreparationCandidateSource,'target_groups',requested_only)
     tried=[]
     def refuse_primary(candidate,**kwargs):
         tried.append(candidate)

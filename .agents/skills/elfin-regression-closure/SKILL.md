@@ -56,8 +56,8 @@ Before reissuing acceptance after retirement/startup failures, apply
   counterexample: retain supported-boundary behavior, not dead source structure.
 - Keep environment readiness separate from scored product units and unrelated
   hardware/migration debt. Do not copy a one-product-run limit into rehearsal.
-  For the installed O/RGB-D route, use `scripts/production/rehearsal.py`; the
-  legacy `sim_startup_rehearsal.sh` sources a different install environment.
+  For the installed O/RGB-D route, use `scripts/production/rehearsal.py`
+  with the matching MuJoCo build receipt.
   Read `scripts/production/SIMULATION.md` for the exact command and retry limits.
 - A matching URDF log signature identifies a symptom, not a proven root cause
   or proof that a refactor is uninvolved. Retain attempt counts and elapsed time;
@@ -330,7 +330,7 @@ local refinement/prediction within the existing native-call deadline. Keep one
 intent/native call/action; native or guard refusal cannot trigger another view.
 Predicted own/public occlusion remains a ranking model with stated omissions,
 never observed free space or actual information gain. Controls and the archived
-selector fixture: `src/luggage_gazebo/test/test_startup_view_{intent,inputs}.py`
+selector fixture: `src/luggage_sim_runtime/test/test_startup_view_{intent,inputs}.py`
 and `docs/status/evidence/packing_admission_repair/20261122/view_intent_implementation/`.
 
 Optional-model fallback must distinguish valid unsupported inputs from corrupt

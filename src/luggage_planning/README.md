@@ -9,8 +9,7 @@ have explicitly separate launch entries; segmented packing and its Route Graph i
 
 | Use | Entry and boundary |
 |---|---|
-| Standard simulation | `sim_world.launch.py` loads `joint_operation.profile.yaml`. The C++ decision selector is off. |
-| Measured C++ simulation | The [adaptive profile](../../docs/architecture/live_decision.md) submits a draft to Prepare. Adaptive execution reads the issued selection through `check_prepared_v3`. |
+| MuJoCo simulation | [simulation.py](../../scripts/production/SIMULATION.md) loads `observed_cpp_vertical.yaml`. The [C++ profile](../../docs/architecture/live_decision.md) submits a draft to Prepare. Execute reads the issued selection through `check_prepared_v3`. |
 | Hardware packing | `hardware_packing.launch.py` uses whole-operation planning. The `legacy` search mode is its serial baseline. |
 | [Retired segmented packing](#retired-segmented-implementation) | The old drivers exit before ROS initialization. A refused plan never activates them. |
 
@@ -60,7 +59,7 @@ binds the issued plan to `EndpointModel.model_sha256`.
 workflow. It consumes explicit observation-deficit probes, uses the actual
 empty-view Action and runtime continuation, and returns a plan for the existing
 complete-operation consumer. The observed simulation adapter owns its sensor
-joins/map leases in `luggage_gazebo/operation_pickup.py`; it supplies no geometry
+joins/map leases in `luggage_sim_runtime/operation_pickup.py`; it supplies no geometry
 from physics spawn responses. No recovery configuration means no extra views.
 
 `motion/static_scene_sync.py` owns the bounded static workspace transaction;
@@ -125,8 +124,8 @@ Their original paths now refuse with exit 2 before loading ROS, including the
 probe's old `--v2` mode. Use the independent pickup/planning entries above.
 Original bytes and reasons:
 [retirement archive](../../docs/archive/code/v1_wire_tools_20261118/README.md).
-The installed Gazebo compatibility drivers remain required by existing
-evaluators and replay tests; this retirement does not remove their wires.
+Use the [MuJoCo simulation runner](../../scripts/production/SIMULATION.md) for
+new trials. The offline readers accept archived trial evidence directly.
 
 ## Whole-operation route
 
@@ -575,7 +574,7 @@ grasp IDs, remaining credits, configuration identity and Prepare results.
 configuration.
 
 Set `ELFIN_POSITION_DECISIONS` to an absolute output directory before launching
-Gazebo or hardware Prepare for a batched or canonical search. This opt-in
+MuJoCo or hardware Prepare for a batched or canonical search. This opt-in
 journal records positions, dispatch, work, certificates and search exit. It
 leaves sensor recording, entry survey, planning budgets and execution checks
 unchanged. Both the journal and the full `ELFIN_PLACEMENT_COLLECTION` campaign

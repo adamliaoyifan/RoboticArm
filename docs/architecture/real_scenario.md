@@ -115,9 +115,8 @@ higher-generation plan with metrics, tests, and `dispatch_ready: yes`.
   service (`RS-7`). Planned `AddPlacedBox` remains a `SOURCE_GEOMETRY` lock
   (`RS-2`). `src/luggage_perception/scripts/cargo_volume_mapper_node.py`,
   `src/luggage_perception/luggage_perception/cargo_view_integration.py`.
-- **RS-2.** Cargo-map commit is the planned `ComputePlacement` slot, not a
-  measured settled box. `src/luggage_gazebo/scripts/place_only_eval_driver.py`,
-  `src/luggage_gazebo/scripts/pack_eval_driver.py`.
+- **RS-2.** The retired place-only and pack-eval drivers committed the planned
+  `ComputePlacement` slot. Archived results do not establish settled geometry.
 - **RS-3.** `ComputePlacement.request.placed` is the same planned AABBs as the
   map, so overlap/corridor cannot see commit–reality drift.
 - **RS-4.** `floor_prior` (all unknown, height 0) is used as if the interior
@@ -143,22 +142,14 @@ higher-generation plan with metrics, tests, and `dispatch_ready: yes`.
   Param `platform_z` is treated as a fitted support plane in configured
   mode. Pick authorization ignores it. Launches stay `support_mode=auto`.
   `src/luggage_perception/luggage_perception/top_support_estimator.py`.
-- **RS-10.** Place-only injects `eval_perfect_geometry` into production
-  services (`height_source=2`, `height_valid=true`) with
-  `use_perception: false`. Solver isolation only; it must not call
-  `DetectLuggage` and is not the product pick loop.
-  `src/luggage_gazebo/luggage_gazebo/place_only_fixture.py`,
-  `src/luggage_gazebo/config/place_only_profile.yaml`.
-- **RS-11.** Pack-eval ledger still records spawn WDH as score metadata.
-  `ComputePlacement` now takes `DetectLuggage`. Vacuum/sim follow still
-  reads `GetCurrentBox` (see RS-13).
-  `src/luggage_gazebo/scripts/pack_eval_driver.py`,
-  `src/luggage_gazebo/scripts/pickup_box_spawner_node.py`.
-- **RS-12.** Closed: place-smoke `--dry-run` / `--payload none` require
-  an explicit `--synthetic-size W,D,H` flagged `synthetic_plan_only`.
-  `src/luggage_gazebo/scripts/place_smoke_driver.py`.
-- **RS-13.** Vacuum gate reads spawner JSON size/mass/pose, not
-  `DetectLuggage`. `src/luggage_planning/scripts/vacuum_controller_node.py`.
+- **RS-10.** Retired place-only evaluations injected `eval_perfect_geometry`
+  for solver isolation. These inputs cannot qualify the product pick loop.
+- **RS-11.** Historical pack-eval ledgers contain spawn dimensions as score
+  metadata. The simulation reader keeps those scores separate from detection.
+- **RS-12.** The synthetic place-smoke driver was retired with its launch stack.
+- **RS-13.** Simulation uses V2 pickup identities and measured vacuum contacts.
+  The historical spawner JSON is an offline input only. See
+  [MuJoCo qualification](../../scripts/production/SIMULATION.md).
 - **RS-14.** Legacy `match_catalog` is forbidden (raises). Humble detector
   does not call it. ROS1 reference still passes `catalog_entries` into
   `estimate_box`, which now ignores them.

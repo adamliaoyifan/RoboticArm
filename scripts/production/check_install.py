@@ -6,7 +6,7 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
-from workspace_layout import production_path
+from workspace_layout import production_path, retired_install_entries
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = (
@@ -91,7 +91,6 @@ MODULES = (
     'luggage_planning.joint_operation.recovery_motion',
     'luggage_planning.joint_operation.recovery_ports',
     'luggage_planning.joint_operation.skip_execution',
-    'luggage_gazebo.pickup_removal',
     'luggage_sim_runtime.operation_skip',
     'luggage_planning.joint_operation.preparation_search_policy',
     'luggage_planning.joint_operation.search_configuration',
@@ -163,15 +162,12 @@ MODULES = (
     'luggage_planning.joint_operation.view_reprepare',
     'luggage_planning.joint_operation.view_continuation',
     'luggage_planning.joint_operation.pickup_recovery',
-    'luggage_gazebo.rigid_attachment',
-    'luggage_gazebo.carry_transition',
     'luggage_sim_runtime.acquisition_capture',
     'luggage_sim_runtime.operation_pickup',
     'luggage_sim_runtime.simulation_pickup_workspace',
     'luggage_sim_runtime.operation_motion',
     'luggage_sim_runtime.startup_observation',
     'luggage_sim_runtime.startup_joint_target',
-    'luggage_gazebo.startup_visibility',
     'luggage_sim_runtime.startup_view_inputs',
     'luggage_sim_runtime.startup_view_intent',
     'luggage_sim_runtime.operation_initialization',
@@ -192,10 +188,6 @@ MODULES = (
     'luggage_sim_runtime.operation_readiness',
     'luggage_sim_runtime.startup_admission', 'luggage_sim_runtime.startup_probe',
     'luggage_sim_runtime.controller_probe', 'luggage_sim_runtime.supervision',
-    'luggage_gazebo.depth_dropout_fixture',
-    'luggage_gazebo.depth_dropout_port',
-    'luggage_gazebo.depth_dropout_evidence',
-    'luggage_gazebo.detector_anomaly_events',
     'luggage_planning.planning_contract',
     'luggage_msgs.srv._prepare_joint_operation_v2',
     'luggage_msgs.srv._get_pickup_view_evidence_v2',
@@ -219,7 +211,6 @@ EXECUTABLES = {
                            'semantic_segmenter_node.py',
                            'semantic_point_filter_node.py', 'luggage_detector_node.py'),
     'luggage_sim_runtime': ('joint_operation_sim_driver.py','controller_manager_probe.py'),
-    'luggage_gazebo': ('depth_image_republisher.py', 'mid360_scan_pattern_node.py', 'pickup_box_spawner_node.py', 'rigid_attachment_probe'),
     'uld_occ_observer': ('observer_node',),
 }
 
@@ -289,28 +280,9 @@ def main():
     checks.append(dict(name='no_install_backup_prefixes', kind='install_hygiene',
                        passed=not backups, unexpected=backups))
     checks.append(check_python_syntax(prefix))
-    for package,relative,source in (
-        ('gz_ros2_control','lib/libign_ros2_control-system.so',
-         production_path(ROOT, 'build')/'gz_ros2_control/libign_ros2_control-system.so'),
-        ('gz_ros2_control','lib/libgz_ros2_control-system.so',
-         production_path(ROOT, 'build')/'gz_ros2_control/libgz_ros2_control-system.so'),
-        ('gz_ros2_control','lib/libgz_hardware_plugins.so',
-         production_path(ROOT, 'build')/'gz_ros2_control/libgz_hardware_plugins.so'),
-    ):
-        installed=prefix/package/relative
-        checks.append(dict(name=package+'/'+relative,kind='native_library',
-            passed=installed.is_file() and source.is_file() and digest(installed)==digest(source)))
-    renderer=prefix/'ignition_rendering_vendor/opt/ignition-rendering6/lib'
-    sensor=prefix/'ignition_sensors_vendor/lib/libignition-sensors6-gpu_lidar.so'
-    sensor_build=production_path(ROOT, 'build')/'ignition_sensors_vendor/libignition-sensors6-gpu_lidar.so'
-    checks.append(dict(name='ignition_sensors_vendor/libignition-sensors6-gpu_lidar.so',kind='native_library',
-        passed=sensor.is_file() and sensor_build.is_file() and digest(sensor)==digest(sensor_build)))
-    for relative in ('libignition-rendering6.so',
-                     'ign-rendering-6/engine-plugins/libignition-rendering6-ogre.so'):
-        installed=renderer/relative
-        staged=production_path(ROOT, 'build')/'ignition_rendering_vendor/stage'/str(installed).lstrip('/')
-        checks.append(dict(name='ignition_rendering_vendor/'+relative,kind='native_library',
-            passed=installed.is_file() and staged.is_file() and digest(installed)==digest(staged)))
+    retired = retired_install_entries(prefix)
+    checks.append(dict(name='retired_sim_packages_absent', kind='install_hygiene',
+                       passed=not retired, unexpected=retired))
     for lib_name in ('libuld_occ_observer_core', 'libuld_occ_observer_io'):
         installed_a = prefix/'uld_occ_observer/lib'/(lib_name+'.a')
         source_a = production_path(ROOT, 'build')/'uld_occ_observer'/(lib_name+'.a')
@@ -333,7 +305,10 @@ def main():
         checks.append(check_module(module_name,prefix,source=ROOT/
             'deployment_ws/src/elfin_trajectory_executor/elfin_trajectory_executor'/source_name))
     relocated = load_layout(ROOT)
-    for name in dict.fromkeys((*MODULES, *relocated.values())):
+    runtime = sorted('luggage_sim_runtime.' + path.stem
+                     for path in (ROOT/'src/luggage_sim_runtime/luggage_sim_runtime').glob('*.py')
+                     if path.stem != '__init__')
+    for name in dict.fromkeys((*MODULES, *relocated.values(), *runtime)):
         package = name.split('.')[0]
         candidate = ROOT/'src'/package/Path(*name.split('.')).with_suffix('.py')
         if name == 'luggage_planning.planning_contract':
@@ -365,14 +340,12 @@ def main():
     for package, names in EXECUTABLES.items():
         for name in names:
             source = ROOT/'src'/package/'scripts'/name if name.endswith('.py') else None
-            if name == 'rigid_attachment_probe':
-                source = production_path(ROOT, 'build')/'luggage_gazebo/rigid_attachment_probe'
             checks.append(check_executable(prefix, package, name, source=source))
     try:
         from ament_index_python.packages import get_package_prefix, get_package_share_directory
         for package in ('luggage_description', 'luggage_planning', 'luggage_packing',
                         'luggage_perception', 'uld_occ_observer', 'luggage_msgs',
-                        'luggage_gazebo', 'luggage_sim_runtime', 'luggage_mapping', 'luggage_orin_bringup'):
+                        'luggage_newton', 'luggage_sim_runtime', 'luggage_mapping', 'luggage_orin_bringup'):
             found = Path(get_package_prefix(package)).resolve()
             checks.append({'name': package, 'path': str(found),
                            'passed': found == prefix/package, 'kind': 'ament_package'})

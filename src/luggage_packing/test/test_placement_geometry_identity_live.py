@@ -9,6 +9,7 @@ floor prior.
 
 import copy
 import importlib.util
+import math
 import os
 import tempfile
 import time
@@ -47,7 +48,12 @@ def _mutated_scene(path):
     return handle.name
 
 
-class TestGeometryIdentityLive(unittest.TestCase):
+class LivePlacementFixture(unittest.TestCase):
+    """Real mapper, joint stream and legacy placement service in one executor."""
+
+    MAX_RAYCAST_POINTS = 6400
+    SUPPORT_PATCH_WIDTH_M = 1.10
+    SUPPORT_HEIGHT_M = 0.825
 
     @classmethod
     def setUpClass(cls):
@@ -57,7 +63,6 @@ class TestGeometryIdentityLive(unittest.TestCase):
         except ImportError as exc:
             raise unittest.SkipTest("rclpy/luggage_msgs unavailable: %s" % exc)
         cls.scene_path = default_scene_tf_config_path()
-        cls.mutated_path = _mutated_scene(cls.scene_path)
         cls.mapper_mod = _load_node_module(
             "cargo_volume_mapper_node", "luggage_perception",
             "cargo_volume_mapper_node.py")
@@ -65,36 +70,15 @@ class TestGeometryIdentityLive(unittest.TestCase):
             "placement_planner_node", "luggage_packing",
             "placement_planner_node.py")
 
-    @classmethod
-    def tearDownClass(cls):
-        if getattr(cls, "mutated_path", None):
-            os.unlink(cls.mutated_path)
-
-    def setUp(self):
+    def _init_ros(self, args):
         import rclpy
         from rclpy.executors import MultiThreadedExecutor
 
         self.rclpy = rclpy
-        # TEST-ONLY wiring (the real machine needs none of this): the
-        # planner's producer in this harness is the G cargo mapper, so
-        # the planner runs the grid_g validity backend — the production
-        # observer deployments use the observer_o defaults instead.
         rclpy.init(args=[
-            "--ros-args", "-p", "validity_backend:=grid_g",
-            "-p", "enable_legacy_interfaces:=true",
-            "-p", "validity_topic:=/cargo_map/validity",
-            "-p", "validity_status_service:=/cargo_map/get_validity",
-            # the topic cargo-map path is the subject under test here —
-            # the product default became "observer" (user ruling
-            # 2026-11-10), so opt back into the legacy path explicitly
-            "-p", 'volume_evidence_source:=""',
-            "-p", "frame_scene_revision:=gil-test-scene",
-            # no reachability atlas in the unit env: identity would
-            # hard-reject before the geometry assertions (same as e2e)
+            "--ros-args", "-p", "enable_legacy_interfaces:=true",
             "-p", "atlas_enabled:=false",
-            # chain-aligned robot window: real computes take ~0.3-0.5 s
-            "-p", "robot_state_max_age_ms:=2000"]
-            + list(getattr(type(self), "_EXTRA_INIT_ARGS", ())))
+        ] + args + list(getattr(type(self), "_EXTRA_INIT_ARGS", ())))
         # MultiThreaded (production-shaped), created AFTER rclpy.init: a
         # single-threaded executor starves the planner's service handler
         # behind the mapper's cloud/republish callbacks and the robot
@@ -113,7 +97,23 @@ class TestGeometryIdentityLive(unittest.TestCase):
         self.executor.shutdown()
         self.rclpy.shutdown()
 
-    def _start(self, mapper_scene, planner_scene):
+    def _start(self, mapper_scene, planner_scene, *, volume=False, resolution=0.01):
+        args = [
+            "-p", "validity_backend:=grid_g",
+            "-p", "validity_topic:=/cargo_map/validity",
+            "-p", "validity_status_service:=/cargo_map/get_validity",
+            "-p", "frame_scene_revision:=gil-test-scene",
+            "-p", "robot_state_max_age_ms:=2000"]
+        if volume:
+            args.extend([
+                "-p", "resolution:=%s" % resolution,
+                "-p", "floor_prior_resolution:=%s" % resolution,
+                "-p", "volume_evidence_source:=grid_g",
+                "-p", "map_static_environment:=true",
+                "-p", f"max_raycast_points:={self.MAX_RAYCAST_POINTS}"])
+        else:
+            args.extend(["-p", 'volume_evidence_source:=""'])
+        self._init_ros(args)
         # Each node resolves its own hull from its own scene config, which is
         # exactly the split GEO-8 has to detect.
         mapper = _construct(
@@ -144,13 +144,13 @@ class TestGeometryIdentityLive(unittest.TestCase):
                 return True
         return False
 
-    def _request(self, geometry_hash=""):
+    def _request(self, geometry_hash="", size=(0.55, 0.40, 0.25)):
         from luggage_msgs.msg import DetectedLuggage
         from luggage_msgs.srv import ComputePlacement
 
         request = ComputePlacement.Request()
         box = DetectedLuggage()
-        box.width, box.depth, box.height = 0.55, 0.40, 0.25
+        box.width, box.depth, box.height = size
         box.height_valid = True
         box.height_source = 1  # MEASURED_SUPPORT
         box.pose.orientation.w = 1.0
@@ -158,9 +158,9 @@ class TestGeometryIdentityLive(unittest.TestCase):
         request.geometry_hash = geometry_hash
         return request
 
-    def _feed_observation(self, planner):
+    def _feed_observation(self, planner, *, observed_patch=False):
         """Drive the REAL G intake (what the campaign client does): a
-        static TF optical_frame<-container_link, a small cloud on the
+        static TF optical_frame<-container_link, a cloud on the
         production topic, then the production IntegrateCargoView service
         with geometry+revision pinned from the mapper's own stats. The
         mapper's lifecycle then goes VALID by itself and publishes the
@@ -178,16 +178,28 @@ class TestGeometryIdentityLive(unittest.TestCase):
         tf.header.stamp = now.to_msg()
         tf.header.frame_id = "container_link"
         tf.child_frame_id = "optical_frame"
+        if observed_patch:
+            tf.transform.translation.z = 2.0
+            tf.transform.rotation.x = 1.0
+            tf.transform.rotation.w = 0.0
         static_broadcaster.sendTransform(tf)
         self._spin(0.5)
 
         cloud_pub = planner.create_publisher(
             PointCloud2, "/luggage/semantic/cargo_points_untracked", 10)
         stamp = planner.get_clock().now().nanoseconds
-        points = []
-        for dx in range(-3, 4):
-            for dy in range(-3, 4):
-                points.append((0.10 + dx * 0.01, -0.30 + dy * 0.01, 0.80))
+        if observed_patch:
+            resolution = planner.get_parameter("floor_prior_resolution").value
+            cells = min(round(self.SUPPORT_PATCH_WIDTH_M / resolution),
+                        math.isqrt(self.MAX_RAYCAST_POINTS))
+            depth = tf.transform.translation.z - self.SUPPORT_HEIGHT_M
+            subcell_offset = 0.25
+            samples = [(index - cells // 2 + subcell_offset) * resolution
+                       for index in range(cells)]
+            points = [(x, y, depth) for x in samples for y in samples]
+        else:
+            points = [(0.10 + dx * 0.01, -0.30 + dy * 0.01, 0.80)
+                      for dx in range(-3, 4) for dy in range(-3, 4)]
         fields = []
         for index, name in enumerate(("x", "y", "z")):
             field = PointField()
@@ -233,6 +245,7 @@ class TestGeometryIdentityLive(unittest.TestCase):
             getattr(stats, "map_revision", 0) or 0)
         future = integrate.call_async(request)
         self.assertTrue(self._spin_until(future.done, 30.0))
+        self.assertTrue(future.result().success, future.result().message)
         # The gen-N map publishes while the lifecycle still reads
         # BUILDING and is finally rejected; once the planner's validity
         # state is VALID, a SECOND observation's map revision arrives
@@ -243,8 +256,9 @@ class TestGeometryIdentityLive(unittest.TestCase):
             15.0), "mapper validity never reached VALID")
         request.view_request_id = "gil-obs-2"
         stamp2 = planner.get_clock().now().nanoseconds
-        cloud.data = b"".join(
-            _struct.pack("<fff", p[0], p[1], p[2] + 0.02) for p in points)
+        if not observed_patch:
+            cloud.data = b"".join(
+                _struct.pack("<fff", x, y, z + 0.02) for x, y, z in points)
         cloud.header.stamp.sec = int(stamp2 // 1_000_000_000)
         cloud.header.stamp.nanosec = int(stamp2 % 1_000_000_000)
         cloud_pub.publish(cloud)
@@ -257,6 +271,7 @@ class TestGeometryIdentityLive(unittest.TestCase):
         future = integrate.call_async(request)
         self.assertTrue(self._spin_until(future.done, 30.0))
         result = future.result()
+        self.assertTrue(result.success, result.message)
         return result
 
     def _fresh_joints(self, planner):
@@ -291,19 +306,37 @@ class TestGeometryIdentityLive(unittest.TestCase):
         self.assertTrue(
             self._spin_until(client.service_is_ready, 10.0),
             "compute_placement service never came up")
-        self._fresh_joints(planner)
         future = client.call_async(request)
         self.assertTrue(
             self._spin_until(future.done, 30.0), "ComputePlacement timed out")
         return future.result()
 
-    # ------------------------------------------------------------------
+    def _compute_observed(self, mapper, planner, request):
+        result = self._feed_observation(planner, observed_patch=True)
+        self.assertTrue(self._spin_until(
+            lambda: planner._admitted_map_revision == result.resulting_map_revision),
+            "planner never admitted the measured revision")
+        response = self._compute(planner, request)
+        port = planner._placement_snapshot_port
+        self.assertIsNotNone(port, response.message)
+        self.assertTrue(self._spin_until(
+            lambda: all(f.done() for f in port._pending_releases)))
+        port._await_releases(time.monotonic() + 3.0)
+        self.assertEqual(mapper._store._query_registry.resource_summary()["sessions"], 0)
+        source = getattr(planner, "_compute_source", None)
+        self.assertIsNotNone(source, response.message)
+        self.assertEqual(source.map_revision, result.resulting_map_revision)
+        self.assertEqual(source.geometry_hash, mapper._geometry_hash)
+        return response
+
+
+class TestGeometryIdentityLive(LivePlacementFixture):
 
     def test_matching_geometry_answers_with_its_hull_hash(self):
         expected = str(container_inner_geometry_descriptor(
             load_scene_tf_config(self.scene_path))["geometry_hash"])
-        mapper, planner = self._start(self.scene_path, self.scene_path)
-        self._feed_observation(planner)
+        mapper, planner = self._start(self.scene_path, self.scene_path, volume=True)
+        response = self._compute_observed(mapper, planner, self._request(expected))
         self.assertEqual(mapper._geometry_hash, expected)
         self.assertTrue(
             self._spin_until(lambda: planner._surface is not None, 10.0),
@@ -311,8 +344,8 @@ class TestGeometryIdentityLive(unittest.TestCase):
         self.assertEqual(
             str(planner._surface.get("geometry_hash")), expected)
 
-        response = self._compute(planner, self._request(expected))
         self.assertTrue(response.success, response.message)
+        self.assertGreater(len(response.candidates), 0)
         self.assertEqual(response.geometry_hash, expected)
         self.assertEqual(response.reason_code, "")
         # identity contract: ZERO geometry rejections in the matching
@@ -322,7 +355,9 @@ class TestGeometryIdentityLive(unittest.TestCase):
         self.assertEqual(planner._geometry_rejected_maps, 0)
 
     def test_foreign_cargo_map_fails_closed_without_floor_prior(self):
-        mapper, planner = self._start(self.mutated_path, self.scene_path)
+        mutated_path = _mutated_scene(self.scene_path)
+        self.addCleanup(os.unlink, mutated_path)
+        mapper, planner = self._start(mutated_path, self.scene_path)
         self._feed_observation(planner)
         self.assertNotEqual(mapper._geometry_hash, planner._geometry_hash)
         self.assertTrue(
@@ -348,6 +383,11 @@ class TestGeometryIdentityLive(unittest.TestCase):
         response = self._compute(planner, self._request("not-this-hull"))
         self.assertFalse(response.success)
         self.assertEqual(response.reason_code, "CARGO_MAP_GEOMETRY_MISMATCH")
+        self.assertEqual(response.geometry_hash, planner._geometry_hash)
+        self.assertFalse(response.candidates)
+        self.assertEqual(
+            (response.slot.width, response.slot.depth, response.slot.height),
+            (0.0, 0.0, 0.0))
 
 
 def _construct(node_class, scene_path):

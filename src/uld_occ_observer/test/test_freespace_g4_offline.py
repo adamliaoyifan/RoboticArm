@@ -15,6 +15,8 @@ from types import SimpleNamespace as S
 
 import pytest
 
+from observer_fixtures import historical_bundle, pinned
+
 BENCH = Path(__file__).resolve().parent / "benchmark"
 sys.path.insert(0, str(BENCH))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -27,8 +29,7 @@ import test_freespace_g3_offline as g3  # noqa: E402
 
 GEOMETRY_HASH = g3.GEOMETRY_HASH
 MIB = 1024 * 1024
-EVIDENCE = Path(__file__).resolve().parents[3] / "docs/status/evidence/" \
-    "occ_freespace_final_20261102/implementation_g4"
+G4 = "occ_freespace_final_20261102/implementation_g4"
 
 
 # --- the review's seven cases, each dying with its own name ---------------
@@ -404,13 +405,13 @@ def test_verdict_row_tamper_is_a_mismatch(tmp_path):
 
 
 def test_row_table_bound_to_coverage_document():
-    coverage = (EVIDENCE / "COVERAGE.md").read_text()
+    coverage = (historical_bundle(G4) / "COVERAGE.md").read_text()
     for row_id, _group, _main, _evaluator, _note in verdict.ROW_TABLE:
         assert row_id in coverage, "%s missing from COVERAGE.md" % row_id
 
 
 def test_red_baseline_artifact_recorded():
-    path = EVIDENCE / "red_baseline" / "RESULTS_red.json"
+    path = historical_bundle(G4) / "red_baseline" / "RESULTS_red.json"
     assert path.is_file(), "red baseline must be recorded before the repair"
     rows = json.loads(path.read_text())
     mutants = [row for row in rows if not row.get("control")]
@@ -418,3 +419,35 @@ def test_red_baseline_artifact_recorded():
     assert len(mutants) == 7 and all(row["accepted"] for row in mutants), \
         "the g3 judge must be recorded accepting all seven mutations"
     assert len(controls) == 2 and all(row["accepted"] for row in controls)
+    assert {row["name"] for row in controls} == {"healthy_p", "healthy_l"}
+    assert {row["name"] for row in rows} == {
+        row["name"] for row in json.loads(pinned("RESULTS.json").read_text())}
+
+
+def test_row_table_matches_g4_review_and_s3_coverage():
+    reviewed = json.loads(pinned("recomputed_verdict.json").read_text())["rows"]
+    assert len(reviewed) == len(verdict.ROW_TABLE) == 20
+    s3 = pinned("COVERAGE_S3.md").read_text()
+    for row, (name, group, main, _, coverage) in zip(reviewed, verdict.ROW_TABLE):
+        assert (name, group, main) == (row["row"], row["group"], row["main"])
+        if name in ("Formal.O5", "Formal.O6", "Formal.O8"):
+            assert f"| {name} |" in s3
+            assert ("probe-content/" if name == "Formal.O8" else "samples.yaml") in coverage
+            assert "summary.json" not in coverage
+        else:
+            assert coverage == row["coverage"]
+
+
+def test_g3_review_escapes_are_rejected_by_current_audit(tmp_path):
+    before = json.loads(pinned("RESULTS.json").read_text())
+    assert len(before) == 9 and all(row["accepted"] is True for row in before)
+    proc = subprocess.run([sys.executable, str(BENCH / "audit_g4_red.py"), "after", str(tmp_path)],
+                          capture_output=True, text=True)
+    assert proc.returncode == 0, (proc.stdout, proc.stderr)
+    after = json.loads((tmp_path / "RESULTS_after.json").read_text())
+    assert sorted(row["name"] for row in after) == sorted(row["name"] for row in before)
+    controls = {"healthy_p", "healthy_l"}
+    assert {row["name"] for row in after if row["control"]} == controls
+    for row in after:
+        assert row["accepted"] is (row["name"] in controls), row
+        assert bool(row["reasons"]) is not row["accepted"], row

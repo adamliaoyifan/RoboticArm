@@ -1,0 +1,250 @@
+#!/usr/bin/env bash
+# OCC-FREESPACE S3 scoring entry (Q-20261102-2). The gen4 qualification
+# evidence (../implementation_g4) is PRESERVED and stays bound by its own
+# FREEZE.json/COMMANDS.sh; this script only adds the bounded pre-scoring
+# integration fixes the 2026-11-03 0715 review required (real O8/O5/O6
+# judges, run-bound formal report, one 8 h budget, one lock holder) and the
+# formal score entry itself.
+#
+# Entries: score | score-rehearsal | judge <root> | verify | budget | freeze.
+# Formal scoring requires OCC_FS_SCORE_OPEN=1 and OCC_FS_SCORE_REHEARSAL
+# unset; the rehearsal marker runs the SAME path with bounded counts and
+# can never certify a formal row.
+set -eo pipefail
+
+WORKTREE=/tmp/elfin-occ-freespace-impl-g4
+CORE=/tmp/observer-fsi-g4-core
+INSTALL=/tmp/fsi-g4-install
+FIXTURES=/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run01/fixtures
+GEOMETRY="$FIXTURES/geometry_chamfer.yaml"
+CONFIG="$FIXTURES/config_chamfer_r0p02.yaml"
+BASE_EVIDENCE="$WORKTREE/docs/status/evidence/occ_freespace_final_20261102/implementation_g4"
+THIS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCORING_ROOT="$WORKTREE/docs/status/evidence/occ_freespace_final_20261102/scoring_run01"
+ORCHESTRATOR="$WORKTREE/src/uld_occ_observer/test/benchmark/score_orchestrator.py"
+VERDICT_PY="$WORKTREE/src/uld_occ_observer/test/benchmark/freespace_verdict.py"
+NODE="$INSTALL/uld_occ_observer/lib/uld_occ_observer/observer_node"
+CLI="$CORE/observer_profile_cli"
+EVAL_NATIVE="$CORE/observer_eval_native"
+FRAMES="$BASE_EVIDENCE/rehearsal/frames"
+THIS_SCRIPT="$THIS_DIR/COMMANDS.sh"
+# The bound candidate (gen4, reviews-accepted 2026-11-03 0715).
+CANDIDATE=3bb26935f091055d77b9defa87511489cbfb32e6
+
+file_sha() { sha256sum "$1" | cut -d' ' -f1; }
+
+require_s3_freeze() {
+  # The gen4 freeze stays byte-bound (product unchanged); the S3 freeze
+  # binds the NEW/changed tools, the inputs and this script.
+  if [ ! -f "$THIS_DIR/FREEZE_S3.json" ]; then
+    echo "REFUSING: no FREEZE_S3.json (run the freeze entry first)" >&2
+    exit 3
+  fi
+  python3 - "$THIS_DIR/FREEZE_S3.json" "$BASE_EVIDENCE/FREEZE.json" \
+    "$THIS_SCRIPT" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+s3 = json.loads(Path(sys.argv[1]).read_text())
+gen4 = json.loads(Path(sys.argv[2]).read_text())
+problems = []
+if s3.get("candidate") != gen4.get("head"):
+    problems.append("candidate_not_gen4_head")
+for name, ref in (gen4.get("binaries") or {}).items():
+    path = Path(ref["path"])
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != ref["sha256"]:
+        problems.append("product_binary_changed_%s" % name)
+for group in ("tools", "inputs"):
+    for name, ref in (s3.get(group) or {}).items():
+        path = Path(ref["path"])
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != ref["sha256"]:
+            problems.append("s3_%s_changed_%s" % (group, name))
+commands = s3.get("commands") or {}
+ref = commands.get(str(Path(sys.argv[3])))
+if not ref or hashlib.sha256(Path(sys.argv[3]).read_bytes()).hexdigest() != ref["sha256"]:
+    problems.append("s3_commands_changed")
+if problems:
+    raise SystemExit("REFUSING: %s" % problems)
+PY
+}
+
+ros_env() {
+  source /opt/ros/humble/setup.bash
+  source /home/adamliao/work/elfin_humble_ws/install/setup.bash
+  source "$INSTALL/setup.bash"
+}
+
+case "${1:-}" in
+  score)
+    # The formal measurement: ONE lock hold, ONE 8 h budget, stages in the
+    # contract order with stop rules and honest not_evaluated reasons.
+    if [ "${OCC_FS_SCORE_REHEARSAL:-0}" = "1" ]; then
+      echo "REFUSING: rehearsal marker set; use the score-rehearsal entry" >&2
+      exit 3
+    fi
+    if [ "${OCC_FS_SCORE_OPEN:-0}" != "1" ]; then
+      echo "REFUSING: formal scoring needs OCC_FS_SCORE_OPEN=1 (bound" \
+           "candidate $CANDIDATE; OCC_FS_SCORE_REHEARSAL=1 is the bounded path)" >&2
+      exit 3
+    fi
+    require_s3_freeze
+    ros_env
+    cd "$WORKTREE"
+    python3 "$ORCHESTRATOR" \
+      --root "$SCORING_ROOT" --run-id run01 \
+      --worktree "$WORKTREE" --qualification-root "$BASE_EVIDENCE" \
+      --freeze-json "$BASE_EVIDENCE/FREEZE.json" \
+      --s3-freeze "$THIS_DIR/FREEZE_S3.json" \
+      --node "$NODE" --cli "$CLI" --eval-native "$EVAL_NATIVE" \
+      --geometry "$GEOMETRY" --config "$CONFIG" --frames-dir "$FRAMES" \
+      --budget-minutes 480
+    ;;
+  score-rehearsal)
+    # Bounded same-source wiring run: the same orchestrator, tiny counts.
+    # It can never certify a formal row -- the judges must reject the short
+    # samples; this proves the wiring, not the product.
+    ros_env
+    cd "$WORKTREE"
+    rm -rf "$THIS_DIR/score_rehearsal"
+    python3 "$ORCHESTRATOR" \
+      --root "$THIS_DIR/score_rehearsal" --rehearsal \
+      --worktree "$WORKTREE" --qualification-root "$BASE_EVIDENCE" \
+      --freeze-json "$BASE_EVIDENCE/FREEZE.json" \
+      --node "$NODE" --cli "$CLI" --eval-native "$EVAL_NATIVE" \
+      --geometry "$GEOMETRY" --config "$CONFIG" --frames-dir "$FRAMES" \
+      --budget-minutes 25
+    echo "SCORE REHEARSAL complete (non-scored; formal rows must NOT pass)"
+    ;;
+  judge)
+    # Recompute the FIXED 20-row verdict for a scoring root from its files.
+    root="${2:-$SCORING_ROOT}"
+    cd "$WORKTREE"
+    python3 "$VERDICT_PY" "$root" write
+    python3 "$VERDICT_PY" "$root" check
+    ;;
+  verify)
+    # Bounded tamper negatives against a COPY of the rehearsal root: every
+    # class must be refused by the real judge path.
+    cd "$WORKTREE"
+    python3 - "$THIS_DIR" "$VERDICT_PY" <<'PY'
+import json, shutil, subprocess, sys
+from pathlib import Path
+here = Path(sys.argv[1])
+verdict_py = Path(sys.argv[2])
+source = here / "score_rehearsal"
+if not source.is_dir():
+    raise SystemExit("REFUSING: run score-rehearsal first")
+work = here / "verify_work"
+shutil.rmtree(work, ignore_errors=True)
+refusals = []
+def judge(root, expect_nonzero, label):
+    proc = subprocess.run([sys.executable, str(verdict_py), str(root), "check"],
+                          capture_output=True, text=True)
+    ok = (proc.returncode != 0) == expect_nonzero
+    refusals.append((label, ok, proc.stdout[-200:]))
+    return proc
+# 1: pseudo-summaries (the review's nine counterexample values).
+sys.path.insert(0, str(verdict_py.parent))
+import freespace_verdict as verdict  # noqa: E402
+for stage in ("o8", "o5", "o6"):
+    root = work / ("pseudo_%s" % stage)
+    shutil.copytree(source, root)
+    (root / "run_manifest.json").write_text(json.dumps({
+        "run_id": "verify", "formal": True, "stages":
+        {stage: {"status": "completed", "exit_code": 0}}}))
+    shutil.rmtree(root / stage, ignore_errors=True)
+    (root / stage).mkdir()
+    (root / stage / "summary.json").write_text(
+        json.dumps({"passed": 30, "total": 30}))
+    status = verdict._row_formal(root, stage)[0]
+    refusals.append(("pseudo_summary_%s_%s" % (stage, status),
+                     status == "fail", ""))
+# 2: same-run verdict tamper (rewritten run_id).
+root = work / "tamper_run"
+shutil.copytree(source, root)
+write = subprocess.run([sys.executable, str(verdict_py), str(root), "write"],
+                       capture_output=True, text=True)
+path = root / "verdict.json"
+doc = json.loads(path.read_text())
+doc["run"]["run_id"] = "other_run"
+path.write_text(json.dumps(doc))
+judge(root, True, "run_id_tamper")
+# 3: deleted raw samples after write.
+root = work / "tamper_delete"
+shutil.copytree(source, root)
+subprocess.run([sys.executable, str(verdict_py), str(root), "write"],
+               capture_output=True, text=True)
+for path in sorted((root / "o5").glob("*.json"))[:1]:
+    path.unlink()
+judge(root, True, "deleted_group_sample")
+bad = [name for name, ok, _ in refusals if not ok]
+for name, ok, tail in refusals:
+    print("%-28s %s %s" % (name, "OK" if ok else "REFUSED-NOT", tail[:80]))
+if bad:
+    raise SystemExit("VERIFY FAILED: %s" % bad)
+print("S3 VERIFY OK: every tamper class refused")
+PY
+    ;;
+  budget)
+    echo "formal stage plan (budget 480 min, lock wait excluded):"
+    python3 - "$ORCHESTRATOR" <<'PY'
+import sys
+sys.path.insert(0, ".")
+import score_orchestrator as orch
+print("  campaign p,r,l est >=%.0f min (P 18 + R 3 + L 120 + overhead)"
+      % orch.FORMAL_ESTIMATE_MIN["campaign"])
+print("  o8           est >=%.0f min" % orch.FORMAL_ESTIMATE_MIN["o8"])
+print("  o5           est >=%.0f min (4 groups)" % orch.FORMAL_ESTIMATE_MIN["o5"])
+print("  o6           est = measured o5 per-group x 96 x %.1f"
+      % orch.FORMAL_ESTIMATE_MIN["o6_margin"])
+print("  judge        est >=%.0f min" % orch.FORMAL_ESTIMATE_MIN["judge"])
+PY
+    ;;
+  freeze)
+    # Records the S3 candidate: product UNCHANGED from gen4 (verified
+    # byte-for-byte), the NEW/changed S3 tools, the six input frames, and
+    # this script. Never overwrites the gen4 freeze.
+    cd "$WORKTREE"
+    if [ -n "$(git status --porcelain -- src/uld_occ_observer)" ]; then
+      echo "REFUSING: uld_occ_observer tree is dirty" >&2
+      exit 3
+    fi
+    python3 - "$WORKTREE" "$THIS_DIR" "$CANDIDATE" "$FRAMES" "$THIS_SCRIPT" <<'PY'
+import hashlib, json, pathlib, subprocess, sys
+work, here, candidate, frames, script = sys.argv[1:6]
+work, here, frames = map(pathlib.Path, (work, here, pathlib.Path(frames)))
+def entry(path):
+    return {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+bench = work / "src/uld_occ_observer/test/benchmark"
+tests = work / "src/uld_occ_observer/test"
+head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=str(work), text=True).strip()
+if head != candidate:
+    raise SystemExit("REFUSING: HEAD %s is not the bound candidate %s" % (head, candidate))
+freeze = {
+  "head": head, "candidate": candidate, "base": candidate,
+  "plan_revision": "8caa0d44a3c6ce3b8adec02c4bb7bf1dd612e451",
+  "gen4_freeze_sha256": entry(here.parent / "implementation_g4" / "FREEZE.json")["sha256"],
+  "note": "product binaries/fixtures/frames are byte-identical to the gen4 "
+          "freeze (verified at every entry); only scoring-side tools changed",
+  "tools": {
+    "score_orchestrator.py": entry(bench / "score_orchestrator.py"),
+    "freespace_verdict.py": entry(bench / "freespace_verdict.py"),
+    "campaign_executor.py": entry(bench / "campaign_executor.py"),
+    "freespace_campaign.py": entry(bench / "freespace_campaign.py"),
+    "freespace_judge.py": entry(bench / "freespace_judge.py"),
+    "repair_s0_judge.py": entry(bench / "repair_s0_judge.py"),
+    "test_freespace_s3_offline.py": entry(tests / "test_freespace_s3_offline.py"),
+  },
+  "inputs": {
+    path.name: entry(path) for path in sorted(frames.glob("b*.yaml"))
+  },
+  "commands": {str(pathlib.Path(script)): entry(script)},
+}
+(here / "FREEZE_S3.json").write_text(json.dumps(freeze, indent=1, sort_keys=True) + "\n")
+print("froze S3 tools at head %s" % head)
+PY
+    ;;
+  *)
+    echo "usage: COMMANDS.sh score|score-rehearsal|judge <root>|verify|budget|freeze" >&2
+    exit 2
+    ;;
+esac

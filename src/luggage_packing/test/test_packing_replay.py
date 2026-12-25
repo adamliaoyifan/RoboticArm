@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Unit tests for the offline packing replay harness (P0-a). No roscore.
 
-Covers BinPackerStrategy geometry, ReachabilityAtlas query, sequence
-reproducibility, and ReplaySimulator metrics. The atlas integration test uses
-the real s20 atlas if present.
+Covers BinPackerStrategy geometry, offline replay grid indexing, sequence
+reproducibility, and ReplaySimulator metrics.
 """
 
-import os
-import sys
+import math
+from pathlib import Path
+import tempfile
 import unittest
-import yaml
 
-PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+import yaml
 
 from luggage_packing.packing_replay import (
     BinPackerStrategy,
@@ -21,10 +21,6 @@ from luggage_packing.packing_replay import (
     STATUS_UNKNOWN,
 )
 from harness.packing_sequences import generate_sequence, catalog_entries, load_catalog
-
-_REAL_ATLAS = os.path.normpath(os.path.join(
-    PKG_ROOT, "..", "luggage_planning", "data", "reachability_atlas",
-    "s20_container_collision_aware.npz"))
 
 
 class _MockAtlas(object):
@@ -146,30 +142,59 @@ class TestReplaySimulator(unittest.TestCase):
 
 class TestAtlasIntegration(unittest.TestCase):
     def test_real_atlas_query(self):
-        """If the real s20 atlas is present, a known REACHABLE cell queries True."""
-        if not os.path.isfile(_REAL_ATLAS):
-            self.skipTest("real atlas not present: %s" % _REAL_ATLAS)
-        atlas = ReachabilityAtlas(_REAL_ATLAS)
-        import numpy as np
+        """Check offline S20 indexing against the artifact's own grid and counts."""
+        path = (Path(__file__).resolve().parents[2] / "luggage_planning" / "data"
+                / "reachability_atlas_deploy_update" / "s20_container_collision_aware.npz")
+        atlas = ReachabilityAtlas(str(path))
+        with path.with_suffix(".yaml").open() as stream:
+            metadata = yaml.safe_load(stream)
         reachable = np.argwhere(atlas.status == STATUS_REACHABLE)
         self.assertGreater(len(reachable), 0, "atlas must have reachable cells")
-        ix, iy, iz, iyaw = reachable[0]
-        cx = atlas.origin[0] + (ix + 0.5) * atlas.resolution
-        cy = atlas.origin[1] + (iy + 0.5) * atlas.resolution
-        cz = atlas.origin[2] + (iz + 0.5) * atlas.resolution
-        yaw = atlas.yaw_bins[iyaw]
-        self.assertTrue(atlas.is_reachable((cx, cy, cz), yaw))
+        self.assertEqual(len(reachable), metadata["stats"]["reachable_cells"])
         self.assertGreater(atlas.reachable_volume(), 0.0)
-        # Sanity: sidecar metadata (when present) matches the NPZ. Do not
-        # hard-code a historical count; rebuilding the atlas is expected.
-        metadata_path = os.path.splitext(_REAL_ATLAS)[0] + ".yaml"
-        if os.path.isfile(metadata_path):
-            with open(metadata_path, "r") as stream:
-                metadata = yaml.safe_load(stream) or {}
-            expected = int(metadata.get("stats", {}).get(
-                "reachable_cells", -1))
-            self.assertEqual(
-                int((atlas.status == STATUS_REACHABLE).sum()), expected)
+
+        grid = metadata["grid"]
+        canonical_yaws = {yaw for yaw in grid["yaw_bins"] if 0.0 <= yaw < math.pi}
+        self.assertEqual(canonical_yaws, {0.0, math.pi / 2})
+        checked = 0
+        heading_sensitive = 0
+        for ix, iy, iz, iyaw in reachable:
+            yaw = grid["yaw_bins"][iyaw]
+            if yaw not in canonical_yaws:
+                continue
+            center = tuple(origin + (index + 0.5) * grid["resolution_xyz"]
+                           for origin, index in zip(grid["origin"], (ix, iy, iz)))
+            self.assertEqual(atlas.status_at(center, yaw), STATUS_REACHABLE)
+            self.assertTrue(atlas.is_reachable(center, yaw))
+            self.assertEqual(atlas.status_at(center, yaw + math.pi), STATUS_REACHABLE)
+            if yaw > 0.0:
+                checked += 1
+                heading_sensitive += not atlas.is_reachable(center, 0.0)
+        self.assertGreater(checked, 0)
+        self.assertGreater(heading_sensitive, 0)
+
+    def test_single_reachable_yaw_at_one_cell(self):
+        """Exercise the replay reader with one XYZ/yaw entry, without robot data."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "replay_cells.npz"
+        status = np.full((2, 3, 2, 2), STATUS_UNKNOWN, dtype=np.uint8)
+        status[1, 2, 0, 1] = STATUS_REACHABLE
+        np.savez(path, status=status)
+        with path.with_suffix(".yaml").open("w") as stream:
+            yaml.safe_dump({
+                "grid": {"resolution_xyz": 0.1, "origin": [-0.1, -0.15, 0.0],
+                         "size": [2, 3, 2], "yaw_bins": [0.0, math.pi / 2]},
+                "container": {"inner_dimensions": [0.2, 0.3, 0.2],
+                              "base_xyz": [0, 0, 0], "base_rpy": [0, 0, 0]},
+            }, stream)
+
+        atlas = ReachabilityAtlas(str(path))
+        center = (0.05, 0.10, 0.05)
+        self.assertTrue(atlas.is_reachable(center, math.pi / 2))
+        self.assertFalse(atlas.is_reachable(center, 0.0))
+        self.assertFalse(atlas.is_reachable((-0.05, 0.10, 0.05), math.pi / 2))
+        self.assertAlmostEqual(atlas.reachable_volume(), 0.001)
 
 
 if __name__ == "__main__":

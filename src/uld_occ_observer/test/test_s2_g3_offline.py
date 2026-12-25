@@ -2,6 +2,7 @@
 
 The healthy replay runs the profile CLI. A file reread is not accepted as a replay.
 """
+import hashlib
 import json
 import os
 import sys
@@ -10,24 +11,18 @@ from pathlib import Path
 import pytest
 import yaml
 
+from observer_fixtures import CONFIG, FIXTURES, GEOMETRY, PROFILE as CLI, pinned
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / "benchmark"))
 import campaign_entry  # noqa: E402
 import capture_replay  # noqa: E402
 
-FIXTURES = Path("/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run01/fixtures")
-REVIEW = Path("/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_octomap_repair_2cm_20261031/s2_review")
-GEOMETRY = FIXTURES / "geometry_chamfer.yaml"
-CONFIG = FIXTURES / "config_chamfer_r0p02.yaml"
-CLI = os.environ.get(
-    "OCC_S2_PROFILE_CLI",
-    "/tmp/elfin-occ-compat-o-control/install/uld_occ_observer/lib/uld_occ_observer/observer_profile_cli")
 
-
-def test_review_counterexamples_are_not_replayable():
-    bundle = capture_replay.replay_failure(REVIEW / "fabricated_failure.json", Path("/tmp/unused-replay"))
+def test_review_counterexamples_are_not_replayable(tmp_path):
+    bundle = capture_replay.replay_failure(pinned("fabricated_failure.json"), tmp_path / "replay")
     assert bundle["replay_possible"] is False
     assert bundle["executed"] is False
-    trace = capture_replay.certify_trace(REVIEW / "dropped_identity_free_trace.jsonl")
+    trace = capture_replay.certify_trace(pinned("dropped_identity_free_trace.jsonl"))
     assert trace["capture_complete"] is False
     assert trace["replay_possible"] is False
     assert "dropped" in trace["errors"] or any(item.startswith("missing_identity") for item in trace["errors"])
@@ -104,6 +99,10 @@ def test_epoch_rejection_is_observed_and_replayed(tmp_path):
 
 def test_campaign_stages_match_the_plan_and_o5_stops_later_gates():
     plan = campaign_entry.load_plan(FIXTURES)
+    groups = [{key: value for key, value in group.items()
+               if key not in ("geometry_file", "config_file")} for group in plan["o6_groups"]]
+    assert hashlib.sha256(json.dumps(groups, sort_keys=True).encode()).hexdigest() == (
+        "4d5eed49e922bd37b820769f652bc7b25e21d44e85ebfb2091f60764c97b1aef")
     o5 = campaign_entry.resolve_stage(plan, "o5")
     assert o5["runner"] == "profile_cli_groups"
     assert o5["groups"] == 4

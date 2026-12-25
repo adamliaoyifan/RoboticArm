@@ -39,8 +39,10 @@ def handoff(tmp_path, engine, ms, boxes):
     with host, child, exclusive_world():
         host.settimeout(180)
         worker = ROOT / "research/packing_newton/devices/live.py"
+        if engine == "isaaclab":
+            worker = Path(__file__).with_name("isaaclab_handoff.py")
         cmd = [os.environ["ELFIN_TEST_NEWTON_PYTHON"], "-I", "-u", worker, str(child.fileno()),
-               assets, "823", str(ms), json.dumps(accelerations(ROOT)), tmp_path, "", engine,
+               assets, "823", str(ms), json.dumps(accelerations(ROOT)), tmp_path,
                json.dumps(platform), "cycle"]
         process = subprocess.Popen(cmd, pass_fds=(child.fileno(),), start_new_session=True)
         child.close()

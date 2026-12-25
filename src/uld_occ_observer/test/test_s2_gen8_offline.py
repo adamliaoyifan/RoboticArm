@@ -12,16 +12,14 @@ from pathlib import Path
 
 import pytest
 
+from observer_fixtures import historical_bundle, pinned
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / "benchmark"))
 
 import campaign_executor as executor
 import live_schedule
 import repair_s0_contract as contract
 import repair_s0_judge as judge
-
-GEN7_ARTIFACT = Path(
-    "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/"
-    "occ_octomap_repair_2cm_20261031/s2_gen7/stage_rehearsal/o8/runs.json")
 
 
 def _perturbed(**changes):
@@ -55,14 +53,40 @@ def test_healthy_o8_fixture_passes():
 def test_gen7_saved_artifact_lacks_the_new_evidence_and_cannot_pass():
     """The gen7 artifact (surface-hash holds, no raw values) must be rejected:
     this is the acceptance control for upgrading the evidence shape."""
-    if not GEN7_ARTIFACT.is_file():
-        pytest.fail("gen7 artifact missing: %s" % GEN7_ARTIFACT)
-    case = json.loads(GEN7_ARTIFACT.read_text())
+    archive = historical_bundle("occ_octomap_repair_2cm_20261031/s2_gen7")
+    artifact = archive / "stage_rehearsal/o8/runs.json"
+    if not artifact.is_file():
+        pytest.fail("gen7 artifact missing: %s" % artifact)
+    case = json.loads(artifact.read_text())
+    assert len(case["runs"]) == contract.O8_RUNS
+    for kind in contract.O8_HOLD_KINDS:
+        assert sum(hold["kind"] == kind for hold in case["holds"]) == contract.O8_HOLDS
+    for hold in case["holds"]:
+        for key in ("probe_before", "probe_after"):
+            assert len(hold[key]["content_hash"]) == 64
+            assert "content" not in hold[key]
     verdict = judge.judge_o8(case)
     assert not verdict["pass"]
     assert "saturation_frames" in verdict["reasons"] or \
         "probe_incomplete" in verdict["reasons"] or \
         "hold_duration" in verdict["reasons"]
+
+
+def test_gen7_review_surface_hash_cannot_certify_an_o8_hold():
+    case = judge.healthy_o8()
+    assert judge.judge_o8(case)["pass"]
+    index = next(i for i, hold in enumerate(case["holds"]) if hold["kind"] == "no_input")
+    original = case["holds"][index]
+    reviewed = json.loads(pinned("hold-no_input-0.json").read_text())
+    case["holds"][index] = reviewed
+    rejected = judge.judge_o8(case)
+    assert not rejected["pass"] and "hold_duration" in rejected["reasons"]
+    case["holds"][index] = original
+    for key in ("probe_before", "probe_after"):
+        del original[key]["content"]
+        original[key]["content_hash"] = reviewed[key]["content_hash"]
+    rejected = judge.judge_o8(case)
+    assert not rejected["pass"] and rejected["reasons"] == ["content_missing"]
 
 
 # ------------------------------------------------- review counterexample 1-4

@@ -72,7 +72,8 @@ def cycle(prepare_stack,request):
     spec=importlib.util.spec_from_file_location('whole_operation_motion_host',source)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     xml,srdf=robot_fixture()
-    params=dict(scene_tf_config=str(Path('src/luggage_description/config/scene_tf_deploy_update.yaml').resolve()),
+    params=dict(successful_path_cache_directory=str(directory/'success'),scene_tf_config=f.root.get_parameter('scene_tf_config').value,
+        container_collision_mesh=f.root.get_parameter('container_collision_mesh').value,
         atlas_enabled=False,debug_capture=False,enable_joint_operation=True,use_sim_time=True,
         frame_scene_revision='scene',robot_description=xml,robot_description_semantic=srdf,
         container_translation=[0.,0.,0.],container_quaternion_xyzw=[0.,0.,0.,1.],

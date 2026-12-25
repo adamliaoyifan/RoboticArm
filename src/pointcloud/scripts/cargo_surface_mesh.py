@@ -1,4 +1,4 @@
-"""Point-cloud surface reconstruction for Gazebo visual STL (standalone pipeline)."""
+"""Point-cloud surface reconstruction for a visual STL (standalone pipeline)."""
 
 from __future__ import annotations
 

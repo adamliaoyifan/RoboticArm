@@ -28,6 +28,7 @@ from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.placement_prior.requests import _placement_surface
 from luggage_planning.placement_prior.snapshot import build_private_snapshot
 from luggage_sim_runtime.operation_launch import operation_owner
+from frozen_policy import with_current_drop_policy
 from test_voxel_parity import native
 
 
@@ -76,6 +77,7 @@ def decide(case, tmp, request, scene, data, snapshot, gate):
         response = client.call(dict(request, scene_cdr_path=str(tmp/'scene.cdr'),
             geometry=dict(scene, cargo_scene_sha256=digest), scene_sha256=digest,
             request_start_steady_s=time.monotonic(), draft_path=str(tmp/'draft.cdr'), motion_path=str(tmp/'motion.cdr')))
+    assert response['status'] != 'INPUT_INVALID', response
     result = dict(status=response['status'], complete=response['complete'], decision_reason=response['reason'])
     if response['complete']:
         selected = response['selected']
@@ -149,6 +151,8 @@ def run(folder, tmp):
                 assert gate(gap).pose_verdict(pose['translation'], pose['quaternion_xyzw'])['accepted'], alt
                 count += 1
         result.update(alternative_poses=len(cpp['alternatives']), accepted_gaps=count)
+        if 'max_combined_release_drop_m' not in request['vertical_policy']:
+            request = with_current_drop_policy(request)
         result.update(decide(case, tmp, request, scene, data, snapshot, gate))
     print(json.dumps(result), flush=True)
     return result

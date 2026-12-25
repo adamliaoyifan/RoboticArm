@@ -1,4 +1,4 @@
-"""Quality checks before exporting cargo mesh to STL / Gazebo."""
+"""Quality checks before exporting cargo mesh to STL."""
 
 from __future__ import annotations
 

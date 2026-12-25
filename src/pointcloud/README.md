@@ -1,12 +1,12 @@
-# 点云工具：房间摘箱 + 参数化箱体 Gazebo 模型
+# 从点云测量箱体并生成网格
 
 ## 一、从房间 LAS 摘出 Cargo（CloudCompare / 脚本）
 
-见 [`extract_cargo_from_room.py`](scripts/extract_cargo_from_room.py)（若存在）；配置 `config/extract_cargo.yaml.example`。
+见 [`extract_cargo_from_room.py`](scripts/extract_cargo_from_room.py)，配置 `config/extract_cargo.yaml.example`。
 
 ---
 
-## 二、参数化测箱 → Gazebo（主流程）
+## 二、从测量参数生成箱体网格
 
 **点云只用于测量参数**；几何由程序化 CAD 生成（六边形主体 + 开口 + 四条腿），不再依赖密集角点/棱线提取或 Poisson/BPA 表面重建。
 
@@ -16,10 +16,9 @@
 ### 安装
 
 ```bash
-cd ros2_ws/src/elfin_trajectory_executor/pointcloud
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+source scripts/setup/env.sh
+cd src/pointcloud
+/usr/bin/python3 -m pip install --user -r requirements.txt
 ```
 
 ```bash
@@ -30,20 +29,17 @@ cp config/measure_cargo.yaml.example config/measure_cargo.yaml
 ### 全流程
 
 ```bash
-python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --install-gazebo
+/usr/bin/python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml
 ```
 
-等价步骤：`preprocess → fit → cad → gazebo`
+等价步骤：`preprocess → fit → cad`
 
 ### 分步
 
 ```bash
-python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only preprocess
-python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only fit
-python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only cad
-python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only gazebo --install-gazebo
-# 或单独安装：
-python3 scripts/generate_gazebo_model.py --install
+/usr/bin/python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only preprocess
+/usr/bin/python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only fit
+/usr/bin/python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only cad
 ```
 
 ### 输出
@@ -61,41 +57,33 @@ python3 scripts/generate_gazebo_model.py --install
 | `output/measured_container.yaml` | 外廓/开口/腿 — 可拷到 `luggage_description/config/` |
 | `output/report.txt` | 拟合摘要 |
 | `output/parametric_debug.ply` | 补全后的六边形轮廓 + 腿角点（CloudCompare 验收） |
-| `output/meshes/container_visual.stl` | Gazebo visual（默认来自 CAD；可用第四节点云表面重建覆盖） |
+| `output/meshes/container_visual.stl` | 视觉网格（默认来自 CAD；可用第四节点云表面重建覆盖） |
 | `output/meshes/surface_debug.ply` | 分簇着色 debug mesh（仅表面重建流程） |
 | `output/meshes/container_collision.stl` | 碰撞盒合并 mesh（参考用） |
-| `output/collision_boxes.json` | SDF 多 box 碰撞源数据 |
-| `output/gazebo/airport_container_measured/` | 本地 SDF 包 |
+| `output/collision_boxes.json` | 参数化碰撞盒尺寸与位置 |
 
-安装后：
-
-`elfin_noetic_ws/src/luggage_gazebo/models/airport_container_measured/`
-
-### Gazebo 使用
+默认只写入 `output`。检查尺寸、开口方向和点云拟合结果后，保持输出文件和配置不变，在同一工作目录执行安装命令。
 
 ```bash
-roslaunch luggage_gazebo sim_world.launch \
-  spawn_suitcases:=false \
-  container_model:=airport_container_measured
+/usr/bin/python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --install-meshes
 ```
 
-终端会打印 STL AABB；**max z 应约 2 m**（与箱体高度一致）。规划/TF 可读 `measured_container.yaml`。
+该命令从 `output_dir/meshes/` 复制已审核的两份 STL 到 `../luggage_description/meshes/airport_container_measured/`，不读取点云或重新拟合。`--install-meshes` 与 `--only` 互斥。任一网格缺失或无法解析时，两份已安装网格均保持原样。规划和 TF 使用的几何参数见 `measured_container.yaml`。
 
 ### 流水线说明
 
 1. **预处理**（`cargo_preprocess.py`）：SOR → DBSCAN → **检测 up 轴并旋到 Z-up** → **水平 RANSAC 地面** → **腿区 XY DBSCAN 柱体** → 开口 yaw  
 2. **参数拟合**（`cargo_parametric_fit.py`）：六边形 XZ 轮廓、立面开口矩形、腿 DBSCAN + 四角补全缺失腿  
 3. **CAD**（`cargo_cad_model.py`）：挤出 watertight visual mesh、开口三角剔除、腿 box；`collision_boxes.json`  
-4. **Gazebo**（`generate_gazebo_model.py`）：visual=STL，collision=多个 `<box>`  
 
 旧模块 [`cargo_features.py`](scripts/cargo_features.py)、[`cargo_mesh.py`](scripts/cargo_mesh.py) 仍保留，**默认不再调用**。
 
 ### 自测（无真实 LAS）
 
 ```bash
-python3 scripts/make_measured_cargo_las.py -o /tmp/measured_cargo_test.las
+/usr/bin/python3 scripts/make_measured_cargo_las.py -o /tmp/measured_cargo_test.las
 # config/measure_cargo.yaml 中 input_las 指向该文件
-python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml
+/usr/bin/python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml
 ```
 
 ### 验收（计划对照）
@@ -104,7 +92,7 @@ python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml
 2. `body_points.ply`：仅主体，洞/稀疏保留  
 3. `leg_points.ply`：3~4 条腿；`measured_container.yaml` 中缺失腿 `inferred: true`  
 4. `parametric_debug.ply`：六边形主体 + 四条腿示意  
-5. Gazebo：六边形箱体、开口、四条腿，非贴地薄片或长方体占位  
+5. 打开视觉网格检查六边形箱体、开口、四条腿，非贴地薄片或长方体占位
 
 ### CloudCompare BIN（`CCB2`）排障
 
@@ -136,9 +124,18 @@ python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml
 | 开口位置不对 | `fit.opening.manual` 指定 `x_min/x_max/z_min/z_max` |
 | 缺腿未补全 | 检查 `leg_points.ply`；腿 DBSCAN 减小 `fit.legs.dbscan_eps` |
 
-### 旧 Poisson/BPA 排障（仅在使用旧脚本时）
+### 旧 Poisson/BPA 排障（旧脚本适用）
 
-若仍手动跑 `cargo_mesh.py` 且 Gazebo 显示贴地薄片：检查对齐后高度、`mesh.min_height_span`；优先改用本参数化流程。
+若仍手动跑 `cargo_mesh.py` 且 查看网格时显示贴地薄片：检查对齐后高度、`mesh.min_height_span`；优先改用本参数化流程。
+
+---
+
+## 三、CloudCompare GUI 摘箱（简要）
+
+1. **File → Open** → **F** 聚焦
+2. **Segment / Crop → Box**（约 2.8×2.4×2.6 m）
+3. 必要时 **Plane** 去地、**Connected Components** 选簇
+4. 导出 **LAS 1.4 或 PLY**（勿仅保存 CC 原生 `.bin` 并改名为 `.las`）作为 `measure_cargo` 的输入
 
 ---
 
@@ -149,8 +146,8 @@ python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml
 ### 前置
 
 ```bash
-python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only preprocess
-python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only fit
+/usr/bin/python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only preprocess
+/usr/bin/python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only fit
 # fit 生成 parametric_model.json，供开口三角剔除
 ```
 
@@ -158,16 +155,13 @@ python3 scripts/measure_cargo_from_las.py -c config/measure_cargo.yaml --only fi
 
 ```bash
 cp config/surface_visual.yaml.example config/surface_visual.yaml
-python3 scripts/build_surface_visual.py -c config/surface_visual.yaml
+/usr/bin/python3 scripts/build_surface_visual.py -c config/surface_visual.yaml
 ```
 
 输出覆盖 `output/meshes/container_visual.stl`；终端打印 STL AABB 与点云–mesh 覆盖率（默认要求 ≥85% 点在 4 cm 内）。
 
-安装到 Gazebo（沿用现有 SDF，仅替换 visual STL）：
 
-```bash
-python3 scripts/generate_gazebo_model.py --install
-```
+表面重建只生成视觉网格。确认开口和坐标系后再替换共享目录中的 `container_visual.stl`，保留原碰撞几何。
 
 ### 算法要点
 
@@ -205,10 +199,10 @@ CC 中**本来没有点**的盲区（例如立面约 50×30 cm、某条腿少 15
 ```bash
 cp config/cloud_completion.yaml.example config/cloud_completion.yaml
 # 默认 auto_hole 在竖直主面上找上部缺口；若选错，在 CC 中点选缺口中心后填 center_xyz
-python3 scripts/complete_cargo_cloud.py -c config/cloud_completion.yaml
+/usr/bin/python3 scripts/complete_cargo_cloud.py -c config/cloud_completion.yaml
 
 # surface_visual 使用 completed PLY（见 surface_visual.yaml.example）
-python3 scripts/build_surface_visual.py -c config/surface_visual.yaml
+/usr/bin/python3 scripts/build_surface_visual.py -c config/surface_visual.yaml
 ```
 
 | 输出 | 说明 |
@@ -231,15 +225,12 @@ python3 scripts/build_surface_visual.py -c config/surface_visual.yaml
 
 ---
 
-## 六、真实 CAD STL → Gazebo（独立）
+## 六、从真实 CAD 文件生成网格
 
-从 CAD 导出的外部 STL（如 [`realcontainer.STL`](realcontainer.STL)）直接生成 Gazebo 模型：**visual 保留完整网格**，**collision 用简化 decimate mesh**（默认约 8000 三角）。不依赖点云拟合或 `collision_boxes.json`。
-
-### 配置与运行
+用 [realcontainer.STL](realcontainer.STL) 生成全分辨率视觉网格和简化碰撞网格。默认写入 `output/real_container_meshes/airport_container_real/meshes`。路径相对于 `src/pointcloud`。
 
 ```bash
-cp config/real_container_gazebo.yaml.example config/real_container_gazebo.yaml
-python3 scripts/generate_real_container_gazebo.py -c config/real_container_gazebo.yaml
+/usr/bin/python3 scripts/generate_real_container_meshes.py -c config/real_container_meshes.yaml
 ```
 
 | 配置项 | 说明 |
@@ -247,23 +238,17 @@ python3 scripts/generate_real_container_gazebo.py -c config/real_container_gazeb
 | `input_stl` | 源 STL 路径（默认 `./realcontainer.STL`） |
 | `collision_triangles` | 碰撞 mesh 目标三角数（默认 8000） |
 | `anchor_floor_z` | 若 `z_min < 0`，整体上移使底面贴地（`z_min = 0`） |
-| `install: true` | 安装到 `elfin_noetic_ws/src/luggage_gazebo/models/{model_name}/` |
+| `--install-meshes` | 只将输出目录中已有的视觉和碰撞 STL 复制到 `../luggage_description/meshes/{model_name}/` |
 
-终端会打印 visual/collision 三角数、AABB、底面 Z 平移量；mesh 非 watertight 时会提示。
-
-### Gazebo 使用
+生成时脚本会打印三角形数量、包围盒和底面平移量。检查这些结果和网格后，按下方命令安装。安装时不会重新简化 CAD。独立的 `container_collision_physics.stl` 和其他网格保持原样。
 
 ```bash
-roslaunch luggage_gazebo sim_world.launch \
-  spawn_suitcases:=false \
-  scene_tf_config:=$(rospack find luggage_description)/config/scene_tf.yaml.example
+/usr/bin/python3 scripts/generate_real_container_meshes.py -c config/real_container_meshes.yaml --install-meshes
 ```
-
-spawn 位姿和 `gazebo.container_model` 由 `scene_tf.yaml` 控制；container semantic bounds 也保存在同一个 `container:` 块中。
 
 ### 坐标系对齐
 
-真实 CAD STL 的原点、开口朝向可能与点云拟合的 `measured_container.yaml` 不一致。首次加载请在 Gazebo 中检查：
+真实 CAD STL 的原点、开口朝向可能与点云拟合的 `measured_container.yaml` 不一致。首次加载请检查以下三项。
 
 - 底面是否贴地（脚本已锚定 `z_min ≈ 0`；必要时调整 `scene_tf.yaml` 的 `container_link` translation）
 - 开口是否朝向机械臂工作区（mesh rotation 应烘焙进 STL；运行时保持 `container_link` rotation 为 0）
@@ -271,16 +256,7 @@ spawn 位姿和 `gazebo.container_model` 由 `scene_tf.yaml` 控制；container 
 
 若碰撞不稳定（非 watertight mesh），可增大 `collision_triangles` 或回退到第二节参数化 box 碰撞流程。
 
-模块：[`generate_real_container_gazebo.py`](scripts/generate_real_container_gazebo.py)。
-
----
-
-## 三、CloudCompare GUI 摘箱（简要）
-
-1. **File → Open** → **F** 聚焦  
-2. **Segment / Crop → Box**（约 2.8×2.4×2.6 m）  
-3. 必要时 **Plane** 去地、**Connected Components** 选簇  
-4. 导出 **LAS 1.4 或 PLY**（勿仅保存 CC 原生 `.bin` 并改名为 `.las`）作为 `measure_cargo` 的输入  
+模块：[`generate_real_container_meshes.py`](scripts/generate_real_container_meshes.py)。
 
 ---
 

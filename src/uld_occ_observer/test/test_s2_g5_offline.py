@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from observer_fixtures import CONFIG, FIXTURES, GEOMETRY, NODE
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / "benchmark"))
 import campaign_entry  # noqa: E402
 import campaign_executor  # noqa: E402
-
-FIXTURES = Path("/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run01/fixtures")
 
 
 def _plan():
@@ -341,8 +341,9 @@ def test_live_stage_dispatches_schedule_and_never_the_fixed_wiring(tmp_path, mon
     argv = [
         "--mode", "stage", "--stage", "all", "--out", str(tmp_path),
         "--cli", "/bin/true", "--eval-native", "/bin/true", "--node", "/bin/true",
-        "--geometry", str(FIXTURES / "geometry_chamfer.yaml"),
-        "--config", str(FIXTURES / "config_chamfer_r0p02.yaml"),
+        "--fixtures", str(FIXTURES),
+        "--geometry", str(GEOMETRY),
+        "--config", str(CONFIG),
     ]
     rehearsal = campaign_executor.main(argv + ["--frame-limit", "2", "--input-limit", "2"])
     payload = json.loads(capsys.readouterr().out)
@@ -375,7 +376,7 @@ def test_profile_launch_failure_is_saved(tmp_path):
     plan = _plan()
     campaign = campaign_executor.LiveCampaign(
         "/no/such/profile-cli", "/no/such/eval-native", "/no/such/node",
-        str(FIXTURES / "geometry_chamfer.yaml"), str(FIXTURES / "config_chamfer_r0p02.yaml"))
+        str(GEOMETRY), str(CONFIG))
     result = campaign.wire(plan, tmp_path)
     manifest = json.loads((tmp_path / "failure" / "o5" / "manifest.json").read_text())
     assert result["formal_pass"] is False
@@ -401,14 +402,15 @@ def test_open_stage_dispatches_the_injected_runner(tmp_path, monkeypatch):
     refused = campaign_executor.main(["--mode", "stage", "--stage", "all", "--out", str(tmp_path / "live")])
     assert refused == 2
     monkeypatch.setenv("ULD_OCC_S2_ADAPTER", "injected")
-    opened = campaign_executor.main(["--mode", "stage", "--stage", "o5", "--out", str(tmp_path / "open")])
+    opened = campaign_executor.main(["--mode", "stage", "--stage", "o5", "--out", str(tmp_path / "open"),
+                                      "--fixtures", str(FIXTURES)])
     assert opened == 0
     verdict = json.loads((tmp_path / "open" / "o5" / "verdict.json").read_text())
     assert verdict["pass"] is True
     assert os.environ["ULD_OCC_S3_OPEN"] == "1"
 
 
-def test_ready_wait_respects_timeout_and_the_eight_limit(tmp_path):
+def test_ready_wait_respects_timeout_and_the_eight_limit(tmp_path, monkeypatch):
     import threading
     import time
     import yaml
@@ -416,15 +418,11 @@ def test_ready_wait_respects_timeout_and_the_eight_limit(tmp_path):
     if parent not in sys.path:
         sys.path.insert(0, parent)
     import s2_rehearsal
-    node = os.environ.get(
-        "OCC_S2_NODE",
-        "/tmp/elfin-occ-compat-o-control/install/uld_occ_observer/lib/uld_occ_observer/observer_node")
-    geometry = "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run01/fixtures/geometry_chamfer.yaml"
-    config = "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run01/fixtures/config_chamfer_r0p02.yaml"
+    node, geometry, config = NODE, str(GEOMETRY), str(CONFIG)
     if not Path(node).is_file():
         pytest.fail("observer node is not built")
     geometry_hash = json.loads(yaml.safe_load(Path(geometry).read_text())["descriptor_json"])["geometry_hash"]
-    os.environ["ROS_DOMAIN_ID"] = "49"
+    monkeypatch.setenv("ROS_DOMAIN_ID", os.environ.get("ROS_DOMAIN_ID", "49"))
     import rclpy
     rclpy.init()
     env = os.environ.copy()

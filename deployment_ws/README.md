@@ -1,7 +1,6 @@
 # 实机代码 — Real-robot runtime (`deployment_ws`)
 
-**实机代码 (site / real-cell).** This tree is not part of the Gazebo
-simulation stack. Do not treat it as a replacement for
+**实机代码 (site / real-cell).** This tree contains the site executables. Do not treat it as a replacement for
 `src/luggage_perception` canonical preprocessor configs.
 
 ## S20 与 Orin 单机和双机验收
@@ -243,12 +242,12 @@ python3 scripts/check_site.py --init
 python3 scripts/check_site.py          # Gate 0: NIC + ping
 eval "$(python3 scripts/check_site.py --export)"
 python3 scripts/check_gate1.py         # CPS import + TCP port
-bash scripts/run_gate1_sim_handshake.sh  # 2° FJT + READY_FOR_NEXT, no Gazebo
+bash scripts/run_gate1_sim_handshake.sh  # 2° FJT + READY_FOR_NEXT, no simulator
 
 colcon build --packages-select elfin_trajectory_executor
 source install/setup.bash
 
-# Real arm: no Gazebo. Only after ping succeeds and a person is on e-stop.
+# Real arm: no simulator. Only after ping succeeds and a person is on e-stop.
 ros2 launch elfin_trajectory_executor jazzy_real.launch.py
 
 # Other terminal, same ROS_DOMAIN_ID. Blocks until the arm finishes.
@@ -289,10 +288,8 @@ ros2 run luggage_perception dump_camera_frames.py --out ~/robotarm_site_frames
 They conflict if mixed in one process or one DDS graph:
 
 - This machine has no `/opt/ros/humble`. The luggage stack was written for
-  Humble (Python 3.10, Gazebo Fortress). Jazzy is Python 3.12 and Harmonic.
+  Humble (Python 3.10). Jazzy uses Python 3.12.
 - Do not `source /opt/ros/humble` then overlay Jazzy, or the reverse.
-- Do not run `luggage_gazebo/sim_world.launch.py` on Jazzy expecting the
-  Humble Fortress launch to work.
 - Give the Humble Docker stack and this Jazzy executor **different
   `ROS_DOMAIN_ID`s** if both are up on the same LAN.
 - The executor package itself is distro-light (`rclpy` + `control_msgs`)
@@ -323,7 +320,7 @@ client                         executor
 `send_joint_trajectory` prints `READY_FOR_NEXT` only after a successful
 result. Cancel, abort, timeout, or reject must not continue the pipeline.
 
-Do not start Gazebo, `zero_joint_state_publisher`, or EtherCAT together
+Do not start simulation, `zero_joint_state_publisher`, or EtherCAT together
 with this executor: they publish competing `/joint_states`.
 
 ## Site blockers on this host (2026-09-02)

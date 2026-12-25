@@ -4,10 +4,51 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
+import re
+import shutil
 
 import numpy as np
 import open3d as o3d
+
+
+def mesh_bounds(path: Path):
+    mesh = o3d.io.read_triangle_mesh(str(path))
+    if not mesh.has_triangles() or not np.isfinite(np.asarray(mesh.vertices)).all():
+        raise ValueError(f"Invalid STL file {path}")
+    return mesh.get_min_bound(), mesh.get_max_bound()
+
+
+def install_meshes(source: Path, model_name: str) -> Path:
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", model_name):
+        raise ValueError("Invalid container model name")
+    root = Path(__file__).resolve().parents[2] / "luggage_description" / "meshes"
+    target = root / model_name
+    if target.is_symlink():
+        raise ValueError("Mesh directory is a symbolic link")
+    target.mkdir(parents=True, exist_ok=True)
+    names = ("container_visual.stl", "container_collision.stl")
+    with TemporaryDirectory(dir=target) as temp:
+        for name in names:
+            if (target / name).is_dir():
+                raise IsADirectoryError(target / name)
+            shutil.copyfile(source / name, Path(temp) / name)
+        for name in names:
+            mesh_bounds(Path(temp) / name)
+        for name in names:
+            (Path(temp) / name).replace(target / name)
+    return target
+
+
+def write_meshes(directory: Path, visual, collision) -> tuple[Path, Path]:
+    directory.mkdir(parents=True, exist_ok=True)
+    visual_path = directory / "container_visual.stl"
+    collision_path = directory / "container_collision.stl"
+    for path, mesh in ((visual_path, visual), (collision_path, collision)):
+        if not o3d.io.write_triangle_mesh(str(path), mesh):
+            raise OSError(f"Could not write {path}")
+    return visual_path, collision_path
 
 
 @dataclass
@@ -191,14 +232,8 @@ def build_cad_model(model: dict[str, Any], output_dir: Path) -> CadResult:
     collision_boxes = _collision_boxes_from_model(model)
     collision = _mesh_from_boxes(collision_boxes)
 
-    mesh_dir = output_dir / "meshes"
-    mesh_dir.mkdir(parents=True, exist_ok=True)
-    visual_path = mesh_dir / "container_visual.stl"
-    collision_path = mesh_dir / "container_collision.stl"
+    visual_path, collision_path = write_meshes(output_dir / "meshes", visual, collision)
     debug_path = output_dir / "parametric_debug.ply"
-
-    o3d.io.write_triangle_mesh(str(visual_path), visual)
-    o3d.io.write_triangle_mesh(str(collision_path), collision)
 
     dbg = _parametric_debug_pointcloud(model)
     o3d.io.write_point_cloud(

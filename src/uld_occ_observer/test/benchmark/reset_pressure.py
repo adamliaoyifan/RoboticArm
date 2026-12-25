@@ -173,14 +173,13 @@ def _with_queue_ms(timeline, client):
     return timeline
 
 
-def _perf_lock():
+def _perf_lock(lock_path=Path("/tmp/elfin-occ-backend-perf.lock")):
     """s2_o9-style exclusive perf lock (blocking, wait recorded). Held for
     the WHOLE run: node startup, offered load, sampling, drain, recovery --
     released only after the node is stopped. The gen3 closeout recorded the
     manual run02 R running WITHOUT the lock as a named limitation; from gen4
     the tool self-locks and the driver releases its own fd before R."""
     import fcntl
-    lock_path = Path("/tmp/elfin-occ-backend-perf.lock")
     lock_path.touch()
     handle = lock_path.open("a+")
     waited = time.monotonic()

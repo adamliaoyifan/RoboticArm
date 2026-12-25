@@ -35,7 +35,7 @@ def test_current_g_compute_placement_service(resolution,query_graph,tmp_path):
     base=Path(os.environ.get('G_COMPUTE_NATIVE_EVIDENCE',str(tmp_path)))
     case_name=('native_1cm' if resolution==.01 else 'positive') if query_graph else 'missing_query'
     folder=base/case_name;folder.mkdir(parents=True,exist_ok=False)
-    root=Path(os.environ.get('G_COMPUTE_WORKSPACE',str(Path.cwd())))
+    root=Path(os.environ.get('G_COMPUTE_WORKSPACE',Path(__file__).resolve().parents[3]))
     scene=root/'src/luggage_description/config/scene_tf_deploy_update.yaml'
     manifest=dict(capture_complete=False,worker_joined=False,query_graph=query_graph,
         resolution_m=resolution,workload='analytical observed rays on current deploy hull',

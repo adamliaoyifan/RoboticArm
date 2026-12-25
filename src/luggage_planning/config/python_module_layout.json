@@ -56,8 +56,7 @@
     "luggage_planning.reachability_atlas": "luggage_planning.atlas.model",
     "luggage_planning.reachability_wavefront": "luggage_planning.atlas.wavefront",
     "luggage_planning.reachable_task_grid": "luggage_planning.atlas.task_grid",
-    "luggage_planning.route_collision_diagnostics": "luggage_planning.motion.collision_diagnostics",
-    "luggage_gazebo.typed_driver_adapter": "luggage_planning.deploy.typed_driver_adapter"
+    "luggage_planning.route_collision_diagnostics": "luggage_planning.motion.collision_diagnostics"
   },
   "retired_modules": [
     "luggage_planning.joint_operation.release_side_views",

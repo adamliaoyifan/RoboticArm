@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -22,7 +23,7 @@ import freespace_oracle as oracle  # noqa: E402
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 GEOMETRY = str(FIXTURES / "geometry_chamfer.yaml")
 CONFIG = str(FIXTURES / "config_r0p02.yaml")
-CLI = Path("/tmp/observer-fsi-g1-core/observer_cli")
+CLI = Path(os.environ.get("OBSERVER_CORE_CLI", "/tmp/observer-fsi-g1-core/observer_cli"))
 DESCRIPTOR = cases.load_descriptor(GEOMETRY)
 CONFIG_DICT = cases.load_config(CONFIG)
 

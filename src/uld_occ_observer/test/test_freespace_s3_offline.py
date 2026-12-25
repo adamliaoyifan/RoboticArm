@@ -17,14 +17,18 @@ Covers the 2026-11-03 0715 review acceptance:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 import pytest
 import yaml
+
+from observer_fixtures import FIXTURES, NATIVE, NODE, PROFILE, historical_bundle, pinned
 
 TEST = Path(__file__).resolve().parent
 BENCH = TEST / "benchmark"
@@ -32,9 +36,6 @@ sys.path.insert(0, str(BENCH))
 
 import freespace_verdict as verdict  # noqa: E402
 import score_orchestrator as orchestrator  # noqa: E402
-
-EVIDENCE = TEST.parents[2] / "docs/status/evidence/occ_freespace_final_20261102" \
-           / "implementation_g4"
 
 
 # --- fixtures -----------------------------------------------------------------
@@ -44,8 +45,7 @@ def write_json(path, payload):
     path.write_text(json.dumps(payload, indent=1))
 
 
-def run_root(tmp_path, run_id="run01", stages=None, qualification=None,
-             with_s3_freeze=False):
+def run_root(tmp_path, run_id="run01", stages=None, qualification=None, commands=None):
     root = tmp_path / ("scoring_%s" % run_id)
     root.mkdir(parents=True, exist_ok=True)
     manifest = {
@@ -54,31 +54,36 @@ def run_root(tmp_path, run_id="run01", stages=None, qualification=None,
         else "../implementation_g4",
         "stages": stages or {},
     }
-    if with_s3_freeze:
-        manifest["s3_freeze"] = _make_s3_freeze(tmp_path)
+    if commands is not None:
+        manifest["s3_freeze"] = _make_s3_freeze(tmp_path, commands)
     write_json(root / "run_manifest.json", manifest)
     return root
 
 
-def _make_s3_freeze(tmp_path):
-    """A real-bytes S3 freeze beside the run root: tools and commands point
-    at the actual files with their actual SHAs."""
-    import hashlib
+def entry(path):
+    path = Path(path)
+    return {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
-    def entry(path):
-        path = Path(path)
-        return {"path": str(path),
-                "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
+def current_product_freeze(root):
+    binaries = [os.environ["OBSERVER_CORE_CLI"], PROFILE, NATIVE, NODE]
+    freeze = root / "FREEZE.json"
+    entries = {Path(binary).name: entry(binary) for binary in binaries}
+    assert len(entries) == len(binaries)
+    write_json(freeze, {"head": "unit", "binaries": entries})
+    return freeze
+
+
+def _make_s3_freeze(tmp_path, commands):
+    """Bind the actual tools and command text for a new unit test run."""
     s3_dir = tmp_path / "scoring_s3"
     s3_dir.mkdir(exist_ok=True)
     frames = s3_dir / "inputs"
     frames.mkdir(exist_ok=True)
     (frames / "b00_unit.yaml").write_text("points: []\n")
     (frames / "b20_unit.yaml").write_text("points: []\n")
-    commands = EVIDENCE.parent / "scoring_s3" / "COMMANDS.sh"
     freeze = {
-        "head": "unit", "candidate": "3bb26935",
+        "head": "unit", "candidate": "unit",
         "tools": {
             "score_orchestrator.py": entry(BENCH / "score_orchestrator.py"),
             "freespace_verdict.py": entry(BENCH / "freespace_verdict.py"),
@@ -372,9 +377,7 @@ def test_schedule_accepts_verified_o5_evidence(tmp_path):
             self.elapsed += delta
         def remaining(self, budget_s):
             return budget_s - self.elapsed
-    plan = campaign_entry.load_plan(
-        "/home/adamliao/work/elfin_humble_ws/docs/status/evidence/"
-        "occ_o6_o7_20261029/run01/fixtures")
+    plan = campaign_entry.load_plan(FIXTURES)
 
     class _CountingAdapter:
         def __init__(self):
@@ -421,7 +424,8 @@ def test_resume_refuses_already_scored_units(tmp_path, monkeypatch):
     or O6 unit never repeats, and O6 without a passing O5 row never starts."""
     args = _Args()
     args.root = str(tmp_path / "run")
-    args.freeze_json = str(EVIDENCE / "FREEZE.json")
+    args.freeze_json = str(current_product_freeze(tmp_path))
+    monkeypatch.setattr(orchestrator, "LOCK_PATH", tmp_path / "perf.lock")
     args.s3_freeze = None
     (tmp_path / "run").mkdir()
     write_json(tmp_path / "run" / "run_manifest.json",
@@ -471,25 +475,89 @@ def test_formal_verdict_binds_run_and_preserves_qualification(tmp_path):
     qualification root (preserved), formal rows read THIS run, and the
     document carries the run binding. Full chain -- the real gen4 evidence
     is the qualification root."""
+    original = historical_bundle("occ_freespace_final_20261102/implementation_g4")
+    commands = original.parent / "scoring_s3/COMMANDS.sh"
+    assert entry(commands)["sha256"] == (
+        "7f3dd400fead444a8ba522fa406820432175decf7247d0a2cca30a614d2b63b6")
+    freeze = original / "FREEZE.json"
+    assert entry(freeze)["sha256"] == (
+        "8d1dbd6beb46dd24718eae883501633bdfc74dc3991bdd4a895ab55e7568cb83")
+    assert orchestrator.verify_product_shas(freeze)[1] == []
+    qualification = tmp_path / original.name
+    qualification.mkdir()
+    for path in original.iterdir():
+        if path.name != "red_baseline":
+            (qualification / path.name).symlink_to(path.resolve())
+    _, document = _check_formal_verdict(tmp_path, qualification, commands)
+    assert Path(document["run"]["qualification_root"]).name == "implementation_g4"
+
+
+def _g3_matrix(tmp_path):
+    """Verify the retained 360 cases, manifest and summary before the disk judge."""
+    if "OCC_OBSERVER_G3_MATRIX" in os.environ:
+        matrix = Path(os.environ["OCC_OBSERVER_G3_MATRIX"]).resolve()
+    else:
+        matrix = tmp_path / "g3_matrix"
+        source = ("4cc811129b82ee5c5e72aa90380bd54cc44d583f:docs/status/evidence/"
+                  "occ_freespace_final_20261102/implementation_g3/f_matrix")
+        try:
+            with subprocess.Popen(["git", "archive", source], cwd=TEST.parents[2],
+                                  stdout=subprocess.PIPE,
+                                  env=dict(os.environ, GIT_NO_LAZY_FETCH="1")) as process:
+                with tarfile.open(fileobj=process.stdout, mode="r|") as archive:
+                    archive.extractall(matrix, filter="data")
+                assert process.wait() == 0
+        except (OSError, tarfile.TarError) as error:
+            pytest.fail(f"Supply the pinned matrix via OCC_OBSERVER_G3_MATRIX: {error}")
+    assert (matrix / "manifest.json").is_file(), matrix
+    assert (matrix / "summary.json").is_file(), matrix
+    digest = hashlib.sha256()
+    for path in sorted(matrix.rglob("*")):
+        assert not path.is_symlink(), path
+        if path.is_file():
+            digest.update(f"{entry(path)['sha256']}  {path.relative_to(matrix)}\n".encode())
+    assert digest.hexdigest() == (
+        "c8b149febbbf7ab726fbf386884e80e4a278020d7d451b2ebe22da9cac7bf1fb"), matrix
+    return matrix
+
+
+def test_formal_verdict_with_g3_matrix_and_installed_product(tmp_path):
+    qualification = tmp_path / "current_product"
+    qualification.mkdir()
+    (qualification / "f_matrix").symlink_to(_g3_matrix(tmp_path), target_is_directory=True)
+    freeze = current_product_freeze(qualification)
+    root, _ = _check_formal_verdict(tmp_path, qualification, pinned("COMMANDS.sh.txt"))
+    changed = json.loads(freeze.read_text())
+    changed["binaries"][Path(NODE).name]["sha256"] = "0" * 64
+    write_json(freeze, changed)
+    rows = {row["row"]: row for row in verdict.judge_evidence_root(root)["rows"]}
+    assert rows["Evidence.validity"]["status"] == "fail"
+    assert "formal_binary_changed_" + Path(NODE).name in rows["Evidence.validity"]["reasons"]
+
+
+def _check_formal_verdict(tmp_path, qualification, commands):
     root = run_root(tmp_path, stages=started_stages(
         campaign={"status": "skipped",
                   "not_evaluated_reason": "not_synthesized_in_this_fixture"}),
-        qualification=str(EVIDENCE), with_s3_freeze=True)
+        qualification=str(qualification), commands=commands)
     healthy_o5(root)
     document = verdict.judge_evidence_root(root)
     assert document["run"]["report_version"] == "formal"
     assert document["run"]["run_id"] == "run01"
-    assert Path(document["run"]["qualification_root"]).name == "implementation_g4"
+    assert Path(document["run"]["qualification_root"]) == qualification
     rows = {row["row"]: row for row in document["rows"]}
     # The preserved qualification verdict still holds on its own evidence.
     assert rows["F.matrix_360"]["status"] == "pass"
+    assert rows["F.matrix_360"]["measured"] == {"total": 360, "passed": 360, "case_files": 360}
     assert rows["Evidence.validity"]["status"] == "pass"
+    assert rows["Evidence.validity"]["measured"]["gen4_binaries_matched"] > 0
     # Formal.O5 from this run's raw artifacts: a pass here.
     assert rows["Formal.O5"]["status"] == "pass"
     # The formal stages we did not synthesize stay honestly unassessed.
     assert rows["Formal.P"]["status"] == "not_evaluated"
     assert document["overall"]["formal"] == "fail"  # P/R/L/O8 not evaluated,
     # ... and at least one formal row is evaluated, so formal != not_evaluated
+    return root, document
 
 
 def _fast_formal_root(tmp_path):
@@ -587,7 +655,7 @@ def test_rehearsal_root_never_certifies_formal_rows(tmp_path):
     still never certify a formal row -- the observed defect: the stability
     stage ignores input limits, so a rehearsal ran the full O8 protocol and
     the row passed. Clean + not formal = not_evaluated."""
-    root = run_root(tmp_path, stages=started_stages(), with_s3_freeze=False)
+    root = run_root(tmp_path, stages=started_stages())
     manifest = json.loads((root / "run_manifest.json").read_text())
     manifest["formal"] = False
     write_json(root / "run_manifest.json", manifest)
@@ -610,7 +678,6 @@ def freeze_document(tmp_path, binary, sha):
 def test_freeze_gate_accepts_unchanged_binary(tmp_path):
     binary = tmp_path / "observer_node"
     binary.write_bytes(b"payload")
-    import hashlib
     sha = hashlib.sha256(binary.read_bytes()).hexdigest()
     report, problems = orchestrator.verify_product_shas(
         freeze_document(tmp_path, binary, sha))
@@ -637,7 +704,6 @@ def test_input_manifest_binds_frames_by_sha(tmp_path):
     manifest = orchestrator.build_input_manifest(frames, formal=True)
     by_tag = {entry["box_tag"]: entry for entry in manifest["frames"]}
     assert set(by_tag) == {0, 20}
-    import hashlib
     assert by_tag[0]["sha256"] == hashlib.sha256(
         (frames / "b00_a.yaml").read_bytes()).hexdigest()
     assert manifest["stamp_rules"]["p_window"]["inputs"] == 300
@@ -646,7 +712,7 @@ def test_input_manifest_binds_frames_by_sha(tmp_path):
 
 class _Args:
     root = "unused"
-    worktree = "/tmp/elfin-occ-freespace-impl-g4"
+    worktree = TEST.parents[2]
     qualification_root = "../implementation_g4"
     budget_minutes = 480.0
     run_id = "unit"
@@ -713,7 +779,7 @@ def test_single_lock_holder_layer():
     # entry invokes.
     orchestrator_text = (BENCH / "score_orchestrator.py").read_text()
     assert "fcntl.flock" in orchestrator_text
-    commands = EVIDENCE.parent / "scoring_s3" / "COMMANDS.sh"
+    commands = pinned("COMMANDS.sh.txt")
     assert commands.is_file(), "the S3 scoring entry must exist"
     text = commands.read_text()
     score_section = text.split("  score)")[1].split(";;")[0]

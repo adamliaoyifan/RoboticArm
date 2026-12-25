@@ -1,9 +1,11 @@
-"""Behavior tests for the O6/O7 closeout judge. Synthetic ledgers only."""
+"""Behavior tests for the O6/O7 closeout judge and the archived run03 partition."""
 import json
 import sys
 from pathlib import Path
 
 import pytest
+
+from observer_fixtures import historical_bundle
 
 BENCH = Path(__file__).resolve().parent / "benchmark"
 sys.path.insert(0, str(BENCH))
@@ -53,7 +55,7 @@ def test_threshold_equality_passes_and_one_p95_miss_fails():
     assert scored["pass"] is False
 
 
-def test_partition_rejects_duplicates_missing_and_extra():
+def test_partition_on_the_full_synthetic_matrix():
     plan = ["a", "b", "c"] + ["x"] * 141
     # plan itself is not 144 unique, so it is not a partition
     broken = closeout_g2.assign_sources(plan, ["a"], ["b"])
@@ -68,7 +70,18 @@ def test_partition_rejects_duplicates_missing_and_extra():
     hole = closeout_g2.assign_sources(ids, ids[:27], ids[28:])
     assert hole["partition_ok"] is False
     assert ids[27] in hole["missing"]
-    evidence = Path("/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run03/selected_groups.json")
+    extra = closeout_g2.assign_sources(ids, kept, measure + ["not_in_plan"])
+    assert extra["partition_ok"] is False
+    assert extra["extra"] == ["not_in_plan"]
+    assert len(kept) == 28 and len(measure) == 116
+    sources = closeout_g2.assign_sources(ids, kept, measure)["sources"]
+    assert sources[closeout_g2.REQUIRED_FAIL_ID] == "run01"
+    assert {key for key in sources if sources[key] == "run03"} == set(measure)
+
+
+def test_partition_rejects_duplicates_missing_and_extra():
+    ids = _ids()
+    evidence = historical_bundle("occ_o6_o7_20261029/run03") / "selected_groups.json"
     selected = json.loads(evidence.read_text())
     recorded = closeout_g2.assign_sources(ids, selected["kept_from_run01"], selected["measure"])
     assert recorded["partition_ok"] is True

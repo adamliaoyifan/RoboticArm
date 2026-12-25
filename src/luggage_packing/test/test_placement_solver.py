@@ -292,7 +292,7 @@ class TestSameLayerClearance(unittest.TestCase):
             "footprint": [size[0], size[1]],
         }
 
-    def _floor_pair(self, gap):
+    def _floor_pair(self, gap, clearance=None):
         placed = {
             "center_xy": (0.0, 0.0), "yaw": 0.0,
             "size_lw": (0.40, 0.40), "z_bottom": 0.0, "z_top": 0.28,
@@ -301,7 +301,8 @@ class TestSameLayerClearance(unittest.TestCase):
         candidate = self._candidate(
             (center_x, 0.0, 0.14), 0.0, (0.40, 0.40, 0.28))
         return placement_constraint_verdict(
-            candidate, 1.5, placed_aabbs=[placed])
+            candidate, 1.5, placed_aabbs=[placed],
+            same_layer_clearance_m=clearance)
 
     def test_gap_just_under_five_centimetres_is_rejected(self):
         reason, capacity_ok = self._floor_pair(0.049)
@@ -311,6 +312,16 @@ class TestSameLayerClearance(unittest.TestCase):
     def test_gap_of_five_centimetres_is_accepted(self):
         reason, _capacity_ok = self._floor_pair(0.050)
         self.assertIsNone(reason)
+
+    def test_requested_spacing_only_allows_roundoff(self):
+        self.assertEqual(self._floor_pair(0.002, 0.002), (None, True))
+        self.assertEqual(self._floor_pair(0.002 - 5e-10, 0.002), (None, True))
+        self.assertEqual(self._floor_pair(0.002 - 2e-9, 0.002),
+                         ("same_layer_clearance", False))
+
+    def test_zero_spacing_keeps_inclusive_physical_contact_tolerance(self):
+        self.assertEqual(self._floor_pair(-0.001, 0.0), (None, True))
+        self.assertEqual(self._floor_pair(-0.00101, 0.0), ("overlap", False))
 
     def test_yaw_uses_the_rotated_footprint(self):
         # Unrotated, this 0.80 x 0.20 box at x=0.50 would overlap the

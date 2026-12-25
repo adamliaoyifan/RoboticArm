@@ -1,0 +1,9 @@
+# Generate visual and collision meshes from CAD
+
+input_stl: ./realcontainer.STL
+model_name: airport_container_real
+output_dir: ./output/real_container_meshes
+collision_triangles: 8000
+anchor_floor_z: true
+anchor_bottom_center: true
+mesh_align_rpy: [1.5708, 0.0, 3.1415926]

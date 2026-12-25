@@ -58,7 +58,7 @@ def runtime_view(view_owner_stack,request):
     source=Path(__file__).parents[1]/'scripts/motion_planner_node.py'
     spec=importlib.util.spec_from_file_location('pickup_view_execution_host',source)
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-    params=dict(atlas_enabled=False,debug_capture=False,enable_joint_operation=True,
+    params=dict(successful_path_cache_directory=str(directory/'success'),atlas_enabled=False,debug_capture=False,enable_joint_operation=True,
         use_sim_time=True,frame_scene_revision='scene',
         robot_description=camera_model()[0],
         robot_description_semantic=camera_model()[1],
@@ -87,6 +87,11 @@ def runtime_view(view_owner_stack,request):
             (directory/file).write_bytes(raw);state.records.append(file)
     pub=node.create_publisher(JointState,'/joint_states',10)
     vacuum=node.create_publisher(VacuumState,'/vacuum/state',10)
+    from action_msgs.msg import GoalStatus, GoalStatusArray
+    from rclpy.qos import qos_profile_action_status_default
+    status = node.create_publisher(GoalStatusArray,
+        '/elfin_arm_controller/follow_joint_trajectory/_action/status', qos_profile_action_status_default)
+    state.controller_status = GoalStatus.STATUS_UNKNOWN
     def sensors():
         began=time.monotonic()
         try:
@@ -97,6 +102,7 @@ def runtime_view(view_owner_stack,request):
                 message=JointState();message.header.stamp.sec,message.header.stamp.nanosec=divmod(stamp,10**9)
                 message.name=list(OPERATION_JOINTS);message.position=list(state.q)
                 pub.publish(message)
+                status.publish(GoalStatusArray(status_list=[GoalStatus(status=state.controller_status)]))
                 if state.vacuum:
                     vacuum.publish(VacuumState(attached=state.attached,vacuum_on=state.vacuum_on))
         except Exception as error:state.error=str(error)
@@ -104,6 +110,7 @@ def runtime_view(view_owner_stack,request):
         state.cancelled+=1;record('cancel_requested.cdr',handle.request)
         return CancelResponse.ACCEPT
     def controller(handle):
+        state.controller_status = GoalStatus.STATUS_EXECUTING
         state.goals.append(copy.deepcopy(handle.request));record('controller_goal.cdr',handle.request)
         if state.mode=='hold':assert state.release.wait(5.),'release held controller'
         result=ExecuteTrajectory.Result()
@@ -115,6 +122,7 @@ def runtime_view(view_owner_stack,request):
             state.q=tuple(handle.request.trajectory.joint_trajectory.points[-1].positions)
             until(lambda:node._joint_state is not None and tuple(node._joint_state.position)==state.q)
             handle.succeed();result.error_code.val=1
+        state.controller_status = handle.status
         record('controller_result.cdr',result)
         return result
     server=ActionServer(node,ExecuteTrajectory,'/execute_trajectory',controller,
@@ -146,18 +154,27 @@ def runtime_view(view_owner_stack,request):
         yield SimpleNamespace(s=s,f=f,node=node,runtime=runtime,state=state,goal=goal,client=client,
             record=record,directory=directory)
     finally:
-        state.release.set();runtime.motion.cancel()
-        until(lambda:not runtime.owner.motion_lock.locked(),5.)
-        state.stop.set();sensor.join(timeout=3.)
-        executor.shutdown(timeout_sec=3.);worker.join(timeout=3.)
-        record('teardown.json',json.dumps(dict(sensor_joined=not sensor.is_alive(),
-            executor_joined=not worker.is_alive(),sensor_error=state.error,
-            goals=len(state.goals),cancels=state.cancelled,owner=runtime.owner.snapshot(),
-            journal=runtime.journal.value,ledger=runtime.pickup_view.ledger.rows,
-            forbidden_calls=state.forbidden_calls)).encode())
+        state.release.set()
+        try:
+            runtime.motion.cancel()
+            until(lambda: not runtime.owner.motion_lock.locked(), 5.)
+        finally:
+            state.stop.set()
+            sensor.join(timeout=3.)
+            executor.shutdown(timeout_sec=3.)
+            worker.join(timeout=3.)
+            try:
+                record('teardown.json',json.dumps(dict(sensor_joined=not sensor.is_alive(),
+                    executor_joined=not worker.is_alive(),sensor_error=state.error,
+                    goals=len(state.goals),cancels=state.cancelled,owner=runtime.owner.snapshot(),
+                    journal=runtime.journal.value,ledger=runtime.pickup_view.ledger.rows,
+                    forbidden_calls=state.forbidden_calls)).encode())
+            finally:
+                client.destroy()
+                server.destroy()
+                node.destroy_node()
         assert not sensor.is_alive() and not worker.is_alive() and state.error is None
         assert not state.forbidden_calls
-        client.destroy();server.destroy();node.destroy_node()
 
 
 def invoke(f,goal=None):

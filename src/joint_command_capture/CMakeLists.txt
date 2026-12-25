@@ -53,9 +53,9 @@ if(BUILD_TESTING)
   ament_add_gtest(test_conversion_model test/test_conversion_model.cpp)
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(test_jcc_backends test/python/test_backends.py
-    ENV "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python=$ENV{PYTHONPATH}")
+    APPEND_ENV "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python")
   ament_add_pytest_test(test_jcc_records_analysis test/python/test_records_and_analysis.py
-    ENV "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python=$ENV{PYTHONPATH}")
+    APPEND_ENV "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/python")
 endif()
 
 ament_package()

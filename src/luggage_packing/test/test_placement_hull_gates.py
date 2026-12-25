@@ -33,6 +33,8 @@ import unittest
 
 import yaml
 
+from test_placement_geometry_identity_live import LivePlacementFixture, _construct
+
 PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 from luggage_description.container_geometry import (  # noqa: E402
@@ -809,72 +811,14 @@ class TestH4SupportChamferSeparation(unittest.TestCase):
 # H3 node adapter (real callback; skipped without rclpy)
 
 
-def _load_node_module():
-    import importlib.util
-    path = os.path.join(PKG_ROOT, "scripts", "placement_planner_node.py")
-    spec = importlib.util.spec_from_file_location(
-        "placement_planner_node_hg3", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+class TestH3NodeAdapterLive(LivePlacementFixture):
+    """Exercise the real node adapter and the v1 placement service."""
 
-
-class TestH3NodeAdapterLive(unittest.TestCase):
-    """The real node adapter (``_constraint_verdict`` with the node's own
-    hull_contains callback) plus one full service round trip. Launch-free:
-    one planner node in one executor, no Gazebo, no MoveIt."""
-
-    @classmethod
-    def setUpClass(cls):
-        try:
-            import rclpy  # noqa: F401
-            from luggage_msgs.srv import ComputePlacement  # noqa: F401
-        except ImportError as exc:
-            raise unittest.SkipTest("rclpy/luggage_msgs unavailable: %s" % exc)
-        cls.module = _load_node_module()
-
-    def setUp(self):
-        from luggage_description._share import ENV_SCENE_TF
-        import rclpy
-        from rclpy.executors import SingleThreadedExecutor
-
-        self.rclpy = rclpy
-        # the topic-map v1 handler is the subject under test; the
-        # product default became "observer" (user ruling 2026-11-10)
-        rclpy.init(args=[
-            "--ros-args", "-p", 'volume_evidence_source:=""',
-            "-p", "enable_legacy_interfaces:=true"])
-        self.executor = SingleThreadedExecutor()
-        self.nodes = []
-        self.addCleanup(self._shutdown)
-
-        previous = os.environ.get(ENV_SCENE_TF)
-        os.environ[ENV_SCENE_TF] = SCENE_PATH
-        try:
-            self.planner = self.module.PlacementPlannerNode()
-        finally:
-            if previous is None:
-                os.environ.pop(ENV_SCENE_TF, None)
-            else:
-                os.environ[ENV_SCENE_TF] = previous
+    def _start_topic_planner(self):
+        self._init_ros(["-p", 'volume_evidence_source:=""'])
+        self.planner = _construct(self.planner_mod.PlacementPlannerNode, SCENE_PATH)
         self.nodes.append(self.planner)
         self.executor.add_node(self.planner)
-
-    def _shutdown(self):
-        for node in self.nodes:
-            self.executor.remove_node(node)
-            node.destroy_node()
-        self.executor.shutdown()
-        self.rclpy.shutdown()
-
-    def _spin_until(self, predicate, timeout_sec=10.0):
-        import time
-        deadline = time.monotonic() + timeout_sec
-        while time.monotonic() < deadline:
-            self.executor.spin_once(timeout_sec=0.02)
-            if predicate():
-                return True
-        return False
 
     def _door_face_candidate(self):
         """A feasible candidate whose Y span sits inside the aperture
@@ -893,6 +837,7 @@ class TestH3NodeAdapterLive(unittest.TestCase):
     def test_real_adapter_rejects_door_face_margin_violation(self):
         from rclpy.parameter import Parameter
 
+        self._start_topic_planner()
         self.planner.set_parameters(
             [Parameter("hull_margin", value=0.01)])
         try:
@@ -927,16 +872,13 @@ class TestH3NodeAdapterLive(unittest.TestCase):
             self.planner.set_parameters(
                 [Parameter("hull_margin", value=0.0)])
 
-    def test_service_round_trip_slot_fully_contained(self):
-        """Full production round trip: publish the cargo map on the real
-        transport, call the real service, then verify EVERY feasible
-        candidate in the latched last_result dump (container frame) plus
-        the preferred final slot against the oracle."""
+    def test_topic_only_surface_cannot_authorize_a_slot(self):
         import json
 
         from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
         from std_msgs.msg import String
 
+        self._start_topic_planner()
         surface = uld_map(res=0.05, descriptor=DEPLOY_DESCRIPTOR)
         # [G1] Admission is mandatory: the map carries the observer-bound
         # identity and a latched VALID validity publication plus a fresh
@@ -947,10 +889,6 @@ class TestH3NodeAdapterLive(unittest.TestCase):
         qos = QoSProfile(
             depth=1, reliability=ReliabilityPolicy.RELIABLE,
             durability=DurabilityPolicy.TRANSIENT_LOCAL)
-        last = {}
-        self.planner.create_subscription(
-            String, "/placement_planner/last_result",
-            lambda msg: last.update(payload=json.loads(msg.data)), qos)
         validity_pub = self.planner.create_publisher(
             String, "/uld_occ_observer/validity", qos)
         validity_pub.publish(String(data=json.dumps({
@@ -993,22 +931,34 @@ class TestH3NodeAdapterLive(unittest.TestCase):
             self._spin_until(lambda: self.planner._surface is not None),
             "planner never admitted the cargo map")
 
-        from luggage_msgs.msg import DetectedLuggage
-        from luggage_msgs.srv import ComputePlacement
-        request = ComputePlacement.Request()
-        box = DetectedLuggage()
-        box.width, box.depth, box.height = BOX
-        box.height_valid = True
-        box.height_source = 1
-        box.pose.orientation.w = 1.0
-        request.box = box
-        client = self.planner.create_client(
-            ComputePlacement, "/placement_planner/compute_placement")
-        self.assertTrue(self._spin_until(client.service_is_ready, 10.0))
-        future = client.call_async(request)
-        self.assertTrue(self._spin_until(future.done, 60.0),
-                        "ComputePlacement timed out")
-        response = future.result()
+        response = self._compute(self.planner, self._request(size=BOX))
+        self.assertFalse(response.success)
+        self.assertEqual(response.reason_code, "PLACE_CANDIDATE_EXHAUSTED")
+        self.assertIn("volume_evidence_unavailable", response.message)
+        self.assertFalse(response.candidates)
+        self.assertEqual(
+            (response.slot.width, response.slot.depth, response.slot.height),
+            (0.0, 0.0, 0.0))
+
+    def test_service_round_trip_slot_fully_contained(self):
+        """Full production round trip: publish the cargo map on the real
+        transport, call the real service, then verify EVERY feasible
+        candidate in the latched last_result dump (container frame) plus
+        the preferred final slot against the oracle."""
+        import json
+
+        from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
+        from std_msgs.msg import String
+
+        mapper, planner = self._start(SCENE_PATH, SCENE_PATH, volume=True, resolution=0.05)
+        qos = QoSProfile(
+            depth=1, reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        last = {}
+        planner.create_subscription(
+            String, "/placement_planner/last_result",
+            lambda msg: last.update(payload=json.loads(msg.data)), qos)
+        response = self._compute_observed(mapper, planner, self._request(size=BOX))
         self.assertTrue(response.success, response.message)
         self.assertGreater(len(response.candidates), 0)
         self.assertNotEqual(
@@ -1022,6 +972,7 @@ class TestH3NodeAdapterLive(unittest.TestCase):
                 if c.get("feasible")]
         self.assertGreater(len(rows), 0)
         for cand in rows:
+            self.assertTrue(cand["volume_verified"])
             self.assertTrue(
                 oracle_box_contained(
                     cand["center_container"],
@@ -1030,6 +981,7 @@ class TestH3NodeAdapterLive(unittest.TestCase):
                     margin=0.0, aperture=False),
                 cand["center_container"])
         preferred = dump.get("preferred_candidate") or {}
+        self.assertTrue(preferred["volume_verified"])
         self.assertTrue(oracle_box_contained(
             preferred["center_container"],
             (preferred["footprint"][0], preferred["footprint"][1],

@@ -22,7 +22,6 @@ CAD = DESCRIPTION.parent/'pointcloud'
 
 
 def anchor(vertices):
-    # Same bottom 10 mm bounding rectangle and floor as generate_real_container_gazebo.
     floor = vertices[:, 2].min()
     bottom = vertices[vertices[:, 2] <= floor + .01, :2]
     return vertices - np.r_[(bottom.min(0) + bottom.max(0))/2, min(floor, 0.)]
@@ -42,7 +41,7 @@ def components(raw, rpy):
 
 
 def derive():
-    cfg = yaml.safe_load((CAD/'config/real_container_gazebo.yaml').read_bytes())
+    cfg = yaml.safe_load((CAD/'config/real_container_meshes.yaml').read_bytes())
     raw = (CAD/cfg['input_stl']).read_bytes()
     scene = load_scene_tf_config(str(DESCRIPTION/'config/scene_tf_deploy_update.yaml'))
     hull = descriptor_from_scene_config(scene)

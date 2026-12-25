@@ -1,5 +1,6 @@
 """Installed Humble V2 action, KDL/OMPL, timed certification and synthetic S20 grants."""
 from dataclasses import replace
+import gc
 import hashlib
 import json
 import os
@@ -205,6 +206,7 @@ def cell(native_stack, controller, request):
     executor = rclpy.executors.MultiThreadedExecutor(num_threads=5, context=node.context)
     executor.add_node(node)
     worker = threading.Thread(target=executor.spin, daemon=True)
+    gc.collect()
     worker.start()
     publisher.start()
     try:

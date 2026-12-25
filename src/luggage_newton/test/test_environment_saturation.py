@@ -238,3 +238,14 @@ def test_sequential_mujoco_worker_and_trace(environment, tmp_path, ms):
         if row["phase"] == "HELD":
             held_ids.append(row["arrival"])
     assert seq == session.seq and held_ids == roster
+
+
+@pytest.mark.parametrize("engine", ["newton", "isaaclab", "gazebo"])
+def test_bounded_worker_rejects_other_engines_before_launch(environment, engine, monkeypatch):
+    def unexpected(*args, **kwargs):
+        pytest.fail("started another physics process")
+
+    monkeypatch.setattr(environment.subprocess, "Popen", unexpected)
+    with pytest.raises(ValueError, match="MuJoCo"):
+        with environment.physics(engine, dict(until_saturation=False)):
+            pytest.fail("accepted another engine")

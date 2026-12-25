@@ -1,12 +1,11 @@
 <?xml version="1.0"?>
-<!-- 实机代码 (site / real-cell). Not part of the Gazebo simulation stack. -->
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>elfin_trajectory_executor</name>
   <version>0.1.0</version>
     <description>
     实机代码 (site / real-cell). ROS 2 trajectory execution for the Elfin S20
-    (Humble or Jazzy) via Huayan CPS. Not part of the Gazebo simulation stack.
+    (Humble or Jazzy) via Huayan CPS.
   </description>
   <maintainer email="user@example.com">user</maintainer>
   <license>Apache-2.0</license>

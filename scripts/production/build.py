@@ -5,7 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from workspace_layout import production_path
+from workspace_layout import production_path, retired_install_entries
 import subprocess
 import time
 
@@ -13,8 +13,8 @@ from module_layout import prune_relocated_modules
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = ('luggage_decision_core', 'luggage_planning', 'luggage_packing', 'luggage_perception',
-           'uld_occ_observer', 'luggage_sim_runtime', 'luggage_gazebo', 'elfin_trajectory_executor',
-           'luggage_orin_bringup', 'gz_ros2_control', 'luggage_newton')
+           'uld_occ_observer', 'luggage_sim_runtime', 'elfin_trajectory_executor',
+           'luggage_orin_bringup', 'luggage_newton')
 
 
 def source_hashes(package_paths):
@@ -33,16 +33,20 @@ def main():
         'docs/status/evidence/moveit_atlas_joint_plan/g1/ST-4-PRODUCTION-P0/run_01'))
     parser.add_argument('--semantic-assets-source', type=Path,
                         help='Explicit source luggage_perception package for inventoried read-only asset links')
-    parser.add_argument('--newton-python', type=Path, help='Pin the isolated Kamino runtime for simulation')
+    parser.add_argument('--newton-python', type=Path, help='Pin the isolated Newton arm and sensor runtime for MuJoCo simulations')
     parser.add_argument('--newton-assets', type=Path, help='Verified Newton runtime package')
     args = parser.parse_args()
+    for kind in ('build', 'install'):
+        directory = production_path(ROOT, kind)
+        if retired := retired_install_entries(directory):
+            parser.error(f"Retired simulation packages in {directory}: {', '.join(retired)}. Use clean build and install prefixes.")
     if bool(args.newton_assets) != bool(args.newton_python):
         parser.error('--newton-assets and --newton-python must be provided together')
     if args.newton_python:
         import sys
         sys.path.insert(0, str(ROOT / 'src/luggage_newton'))
         from luggage_newton.assets import require_release
-        from luggage_newton.inputs import runtime, check_kernel, runner_hashes
+        from luggage_newton.inputs import runtime, runner_hashes
         assets_sha = require_release(args.newton_assets)
         binding = runtime(ROOT, args.newton_python.absolute())
     evidence = args.evidence.resolve()
@@ -53,9 +57,7 @@ def main():
     selection = ['--base-paths', 'src', '--paths',
                  'deployment_ws/src/elfin_trajectory_executor',
                  'deployment_ws/src/luggage_orin_bringup',
-                 'src/vendor/gz_ros2_control',
-                 'src/vendor/ignition_rendering_vendor',
-                 'src/vendor/ignition_sensors_vendor', '--packages-up-to', *TARGETS]
+                 '--packages-up-to', *TARGETS]
     listing = subprocess.check_output(['colcon', 'list', *selection], cwd=ROOT, text=True)
     packages = [ROOT / line.split()[1] for line in listing.splitlines() if line.strip()]
     before = source_hashes(packages)
@@ -64,8 +66,7 @@ def main():
                '--install-base', str(production_path(ROOT, 'install')),
                *selection, '--executor', 'sequential', '--event-handlers', 'console_direct+',
                '--cmake-force-configure', '--cmake-args', '-DBUILD_TESTING=OFF',
-               '-DAMENT_CMAKE_SYMLINK_INSTALL=OFF', '-DCMAKE_BUILD_TYPE=Release',
-               '-DGZ_CONTROL_APPLY_GAIN_PARAMETER_PATCH=OFF']
+               '-DAMENT_CMAKE_SYMLINK_INSTALL=OFF', '-DCMAKE_BUILD_TYPE=Release']
     manifest = {
         'stage': 'production_build', 'revision': subprocess.check_output(
             ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
@@ -128,7 +129,6 @@ def main():
             if runtime(ROOT, args.newton_python.absolute(), bundle=bundle) != binding:
                 raise ValueError('NEWTON_BUNDLE_MISMATCH')
             require_release(args.newton_assets, assets_sha)
-            manifest['newton_kernels'] = check_kernel(bundle, args.newton_python.absolute(), args.newton_assets)
             verify_contact_config(ROOT, binding)
             manifest['newton_control'] = installed_control(ROOT)
             (prefix/'share/luggage_newton/revision').write_text(manifest['revision'])

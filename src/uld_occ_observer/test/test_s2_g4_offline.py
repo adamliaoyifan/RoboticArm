@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from observer_fixtures import CONFIG, FIXTURES, GEOMETRY, NATIVE as EVAL, NODE, PROFILE as CLI, pinned
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / "benchmark"))
 import campaign_entry  # noqa: E402
 import campaign_executor  # noqa: E402
@@ -17,19 +19,6 @@ import capture_replay  # noqa: E402
 import repair_s0_contract as contract  # noqa: E402
 import repair_s0_judge  # noqa: E402
 
-FIXTURES = Path("/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run01/fixtures")
-REVIEW = Path("/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_octomap_repair_2cm_20261031/s2_g3_review")
-GEOMETRY = FIXTURES / "geometry_chamfer.yaml"
-CONFIG = FIXTURES / "config_chamfer_r0p02.yaml"
-CLI = os.environ.get(
-    "OCC_S2_PROFILE_CLI",
-    "/tmp/elfin-occ-compat-o-control/install/uld_occ_observer/lib/uld_occ_observer/observer_profile_cli")
-EVAL = os.environ.get(
-    "OCC_S2_EVAL_NATIVE",
-    "/tmp/elfin-occ-compat-o-control/install/uld_occ_observer/lib/uld_occ_observer/observer_eval_native")
-NODE = os.environ.get(
-    "OCC_S2_NODE",
-    "/tmp/elfin-occ-compat-o-control/install/uld_occ_observer/lib/uld_occ_observer/observer_node")
 OBS = "r02_b00_chamfer_c30000_o50_x00-0"
 
 
@@ -73,10 +62,10 @@ def _healthy_events():
 
 def test_footer_only_and_trace_identity_failures_are_rejected(tmp_path):
     expected = capture_replay.expected_profile_trace(OBS, run_id="run-a")
-    footer = capture_replay.certify_trace(REVIEW / "footer_only.jsonl", expected)
+    footer = capture_replay.certify_trace(pinned("footer_only.jsonl"), expected)
     assert footer["capture_complete"] is False
     assert footer["replay_possible"] is False
-    bare = capture_replay.certify_trace(REVIEW / "footer_only.jsonl")
+    bare = capture_replay.certify_trace(pinned("footer_only.jsonl"))
     assert bare["capture_complete"] is False
     assert "missing_expected_operations" in bare["errors"]
 

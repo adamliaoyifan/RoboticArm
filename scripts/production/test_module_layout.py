@@ -70,11 +70,11 @@ def test_cross_package_shim_cleanup_preserves_shared_destination(layout):
     (gazebo/'old_shim.py').write_text('from luggage_planning.joint_operation.planner import *')
     (gazebo/'__pycache__').mkdir()
     (gazebo/'__pycache__/old_shim.cpython-310.pyc').write_bytes(b'old')
-    prune_relocated_modules(root,root/'install')
-    assert not (gazebo/'old_shim.py').exists()
-    assert not list((gazebo/'__pycache__').iterdir())
+    with pytest.raises(ValueError, match='invalid relocated module name'):
+        prune_relocated_modules(root,root/'install')
+    assert (gazebo/'old_shim.py').is_file()
+    assert (gazebo/'__pycache__/old_shim.cpython-310.pyc').read_bytes() == b'old'
     assert (planning/'joint_operation/planner.py').is_file()
-    assert prune_relocated_modules(root,root/'install') == []
 
 
 def test_retired_nested_module_cleanup_preserves_active_files(layout):

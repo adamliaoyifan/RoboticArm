@@ -335,10 +335,12 @@ def test_perf_lock_contention_and_release(tmp_path):
     """A second exclusive acquisition must block (contention observed), and
     an explicit unlock must free it again."""
     import fcntl
-    handle, info = judge_module._perf_lock()
+    lock = tmp_path / "perf.lock"
+    handle, info = judge_module._perf_lock(lock)
     assert info["acquired"] is True
     try:
         path = Path(info["path"])
+        assert path == lock
         second = path.open("a+")
         try:
             fcntl.flock(second, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -349,7 +351,7 @@ def test_perf_lock_contention_and_release(tmp_path):
         assert blocked, "second exclusive acquisition unexpectedly succeeded"
     finally:
         judge_module._perf_unlock(handle)
-    handle2, info2 = judge_module._perf_lock()
+    handle2, info2 = judge_module._perf_lock(lock)
     assert info2["acquired"] is True
     judge_module._perf_unlock(handle2)
 
@@ -357,19 +359,23 @@ def test_perf_lock_contention_and_release(tmp_path):
 def test_perf_lock_released_after_sigkill(tmp_path):
     """The abnormal-release path: a holder killed with SIGKILL must leave
     the lock reclaimable (fd closed by the OS)."""
-    import fcntl
     import subprocess
+    lock = tmp_path / "perf.lock"
     code = ("import sys, time; sys.path.insert(0, %r); "
+            "from pathlib import Path; "
             "import reset_pressure as J; "
-            "h, i = J._perf_lock(); "
+            "h, i = J._perf_lock(Path(sys.argv[1])); "
             "print(i['acquired'], flush=True); "
             "time.sleep(300)" % str(HERE))
-    proc = subprocess.Popen([sys.executable, "-c", code],
+    proc = subprocess.Popen([sys.executable, "-c", code, str(lock)],
                             stdout=subprocess.PIPE, text=True)
-    assert proc.stdout.readline().strip() == "True"
-    proc.kill()
-    proc.wait(timeout=10)
-    handle, info = judge_module._perf_lock()
+    try:
+        assert proc.stdout.readline().strip() == "True"
+        assert lock.is_file()
+    finally:
+        proc.kill()
+        proc.wait(timeout=10)
+    handle, info = judge_module._perf_lock(lock)
     assert info["acquired"] is True
     judge_module._perf_unlock(handle)
 

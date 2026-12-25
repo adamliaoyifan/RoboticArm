@@ -1695,6 +1695,15 @@ class PlacementPlannerNode(Node):
                     self._admission.executing_generations),
             })
             return response
+        requested_hash = str(getattr(request, "geometry_hash", "") or "")
+        if requested_hash and requested_hash != self._geometry_hash:
+            response.success = False
+            response.reason_code = CODE_CARGO_MAP_GEOMETRY_MISMATCH
+            response.message = (
+                "%s: request pinned %s, planner hull is %s"
+                % (CODE_CARGO_MAP_GEOMETRY_MISMATCH, requested_hash,
+                   self._geometry_hash))
+            return response
         size = [max(0.0, float(box.width)),
                 max(0.0, float(box.depth)),
                 max(0.0, float(box.height))]
@@ -1811,16 +1820,6 @@ class PlacementPlannerNode(Node):
                 "height_source=%d" % (
                     bool(getattr(box, "height_valid", False)), source))
             return response
-        requested_hash = str(getattr(request, "geometry_hash", "") or "")
-        if requested_hash and requested_hash != self._geometry_hash:
-            response.success = False
-            response.reason_code = CODE_CARGO_MAP_GEOMETRY_MISMATCH
-            response.message = (
-                "%s: request pinned %s, planner hull is %s"
-                % (CODE_CARGO_MAP_GEOMETRY_MISMATCH, requested_hash,
-                   self._geometry_hash))
-            return response
-
 
         best = result.get("preferred_candidate", result["selected"])
         # Reset-contract commit check (§3): the second epoch/generation look

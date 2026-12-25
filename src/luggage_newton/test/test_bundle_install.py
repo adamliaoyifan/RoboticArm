@@ -21,7 +21,18 @@ def probe(monkeypatch, tmp_path):
     python.write_bytes(b"interpreter")
     modules = [["1.6.1", str(tmp_path / "env/lib/newton/__init__.py")],
                ["1.17.0", str(tmp_path / "env/lib/warp/__init__.py")]]
-    monkeypatch.setattr(inputs.subprocess, "check_output", lambda *a, **kw: json.dumps(modules))
+    package = tmp_path / "mujoco"
+    package.mkdir()
+    module = package / "__init__.py"
+    module.write_bytes(b"binding")
+    (package / "libmujoco.so.3.12.0").write_bytes(b"library")
+
+    def output(command, **kwargs):
+        if command[0] == "/usr/bin/python3":
+            return json.dumps(["3.12.0", "3.12.0", str(module)])
+        return json.dumps(modules)
+
+    monkeypatch.setattr(inputs.subprocess, "check_output", output)
     return python
 
 
@@ -147,3 +158,32 @@ def test_release_binds_local_runner_imports():
     missing = visited - bound.keys()
     assert not missing
     assert all(inputs.digest(scripts / name) == bound[name] for name in visited)
+
+
+def test_changed_physics_library_changes_binding(probe, tmp_path):
+    original = inputs.runtime(REPO, probe)
+    (tmp_path / "mujoco/libmujoco.so.3.12.0").write_bytes(b"changed")
+    changed = inputs.runtime(REPO, probe)
+    assert original['mujoco']['version'] == changed['mujoco']['version']
+    assert original['mujoco']['library_sha256'] != changed['mujoco']['library_sha256']
+
+
+def test_physics_probe_uses_worker_environment(monkeypatch):
+    names = ('LD_LIBRARY_PATH', 'PYTHONPATH', 'PYTHONHOME', 'PYTHONEXE')
+    for name in names:
+        monkeypatch.setenv(name, 'foreign')
+
+    def output(command, *, env, text, timeout):
+        assert command[0] == '/usr/bin/python3'
+        assert not set(names).intersection(env)
+        return json.dumps(['3.12.0', '3.11.0', 'mujoco/__init__.py'])
+
+    monkeypatch.setattr(inputs.subprocess, 'check_output', output)
+    with pytest.raises(ValueError, match='version mismatch'):
+        inputs.mujoco_runtime()
+
+
+def test_fixture_engines_stay_out_of_production_bundle():
+    bound = set(inputs.bundled_sources(REPO))
+    assert "src/luggage_newton/luggage_newton/isaaclab_world.py" not in bound
+    assert "research/packing_newton/devices/pickup_island.py" not in bound

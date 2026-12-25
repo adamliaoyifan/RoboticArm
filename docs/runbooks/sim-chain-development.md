@@ -8,7 +8,7 @@ R2 的生产仿真入口只有 [simulation.py](../../scripts/production/simulati
 
 从仓库根目录开始，在同一个 Bash 会话中操作。退出 conda，使用干净版本和独立的生产安装。脚本使用标准 `build/`、`install/`、`log/` 路径，不自动选择其他工作区。先确认本地路径和依赖。需要 ROS 2 Humble、系统 `/usr/bin/python3` 的 MuJoCo、离线语义依赖及模型、通过校验的 S20 资产包和固定路径的独立解释器。采样示例还需要 NVML、`nvidia-smi`、`psutil` 和 `jq`。
 
-`--newton-python` 和 `--newton-assets` 绑定 S20 正向运动学、控制反馈和安装夹具。独立解释器保留 Newton 1.6.1 与 Warp 1.17.0。R2 构建仍检查旧内核，R3 计划移除这项构建检查及其他引擎包。运行时只用 MuJoCo。资产导出和缺少本机 YOLO、CLIP 权重时的 `--semantic-assets-source` 用法见[构建说明](../../scripts/production/SIMULATION.md#build-and-select-the-installed-fixture)。
+`--newton-python` 和 `--newton-assets` 绑定 S20 正向运动学、控制反馈和安装夹具。独立解释器保留 Newton 1.6.1 与 Warp 1.17.0。构建时用物理进程相同的环境核对 MuJoCo 的 Python 模块和动态库。旧仿真包残留会中止构建或启动。换用空的 `build/` 和 `install/`，保留历史录制依赖的前缀。资产导出和缺少本机 YOLO、CLIP 权重时的 `--semantic-assets-source` 用法见[构建说明](../../scripts/production/SIMULATION.md#build-and-select-the-installed-fixture)。
 
 ```bash
 source scripts/setup/env.sh
@@ -250,7 +250,7 @@ test "$rc" -eq 0
 
 实际基线为本地 `master@2777ecb0`，包含原计划快照 `56b1c3ec` 之后的清理提交。参考树为 `feat/sim-chain-dev@f9d82f6d`。PR1 按必要目录整体提取，未逐条合入 237 个历史提交。保留 `luggage_newton.inputs.SCENE` 列出的 16 个场景模块、资源工具的 `resource_cases.py`、直接引用的设备和传感器代码与测试。排除两条研究分支的实验、历史数据、模型权重和独立硬件启动改动。构建仍需要本机离线资产。
 
-| 共用包 | 为什么需要 |
+| 当时的共用包 | 当时的用途 |
 |---|---|
 | `luggage_msgs` | 以 V2 清除、终结和生成服务区分当前箱与新一代来箱 |
 | `luggage_description` | 统一运行配置、支撑与覆盖要求、载荷包络及来源记录 |

@@ -94,11 +94,11 @@ priors, not catalog, Gazebo, or an unverified planned slot.
 ## Configured static box models
 
 `pedestal.size` and `pickup_platform.size` are local XYZ dimensions of their
-static boxes; origin is bottom centre. Source SDF files supply materials and
-visual structure. Gazebo scene spawning binds those dimensions through
-`luggage_gazebo.platform_model.platform_sdf`; upper-layer private collision scenes
-use `luggage_description.configured_scene_models.configured_model`. Both preserve
-bottom-centred visual and collision dimensions. They must not
-load a template's obsolete dimensions while reporting configured dimensions.
+static boxes with a bottom-centre origin. The private upper-layer scenes use
+`luggage_description.configured_scene_models.configured_model` to apply the
+configured dimensions to their SDF templates. MuJoCo uses the pickup platform
+mesh reconstructed from the approved scene by
+`research/newton_scene/pickup_support.py`. Replay verifies the mesh and placement
+against the recorded physics inputs.
 Container meshes and their poses remain governed by the existing hull contract.
 A model/helper/config change invalidates prior motion evidence.

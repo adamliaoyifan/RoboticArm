@@ -14,7 +14,7 @@ CONTROLLER_CONFIG = "config/elfin_controllers.yaml"
 SCENE = ("settle", "entry_backend", "drop_newton", "shape_roles", "swept_contacts", "edge_ccd",
          "continuity", "carryon", "pickup_support", "candidate_inputs", "body_balance",
          "motion_clearance", "motion_replay", "control_audit", "cell_scene", "drop")
-PACK = ("devices/attachment.py", "devices/pickup_island.py", "devices/arm.py",
+PACK = ("devices/attachment.py", "devices/arm.py",
         "arm/kinematics.py", "devices/__init__.py")
 
 
@@ -83,6 +83,35 @@ def fixture(root, ms):
     return anchored, kernels
 
 
+MUJOCO_PYTHON = Path("/usr/bin/python3")
+
+
+def physics_environment():
+    env = dict(os.environ)
+    for name in ("LD_LIBRARY_PATH", "PYTHONPATH", "PYTHONHOME", "PYTHONEXE"):
+        env.pop(name, None)
+    return env
+
+
+def mujoco_runtime():
+    probe = """import sys, json
+if sys.path[0] == '':
+    sys.path.pop(0)
+import mujoco
+mujoco.MjSpec()
+print(json.dumps([mujoco.__version__, mujoco.mj_versionString(), mujoco.__file__]))"""
+    output = subprocess.check_output([str(MUJOCO_PYTHON), "-c", probe],
+                                     env=physics_environment(), text=True, timeout=30)
+    version, native_version, source = json.loads(output.splitlines()[-1])
+    if not version or version != native_version:
+        raise ValueError("MuJoCo runtime version mismatch")
+    module = Path(source).resolve(strict=True)
+    library = module.with_name(f"libmujoco.so.{version}")
+    return dict(python=str(MUJOCO_PYTHON), python_sha256=digest(MUJOCO_PYTHON),
+                version=version, module=str(module), module_sha256=digest(module),
+                library=str(library), library_sha256=digest(library))
+
+
 def runtime(root, python, bundle=None):
     probe = """import json, newton, warp
 print(json.dumps([[m.__version__, m.__file__] for m in (newton, warp)]))"""
@@ -98,7 +127,7 @@ print(json.dumps([[m.__version__, m.__file__] for m in (newton, warp)]))"""
         raise ValueError("incomplete Newton runtime bundle")
     sources = {name: digest((root if bundle is None else bundle) / name) for name in names}
     return dict(python=str(python), python_sha256=digest(python), modules=modules,
-                release=RELEASE, sources=sources)
+                release=RELEASE, sources=sources, mujoco=mujoco_runtime())
 
 
 def worker_script():
@@ -122,27 +151,6 @@ def installed_control(root):
              "luggage_newton/share/luggage_newton/plugin.xml",
              f"elfin_control/share/elfin_control/{CONTROLLER_CONFIG}")
     return {name: digest(root / "install" / name) for name in paths}
-
-
-def check_kernel(bundle, python, assets):
-    script = '''
-from pathlib import Path
-from tempfile import TemporaryDirectory
-import json, sys
-sys.path.insert(0, str(Path(sys.argv[1]) / 'research/newton_scene'))
-import entry_backend
-from hashlib import sha256
-with TemporaryDirectory() as tmp:
-    path = entry_backend.stage(Path(tmp), 1, cargo_shapes=json.loads(sys.argv[2]))
-    print(json.dumps(dict(kernel=sha256(path.read_bytes()).hexdigest(),
-        integrator=sha256((Path(tmp)/'newton'/entry_backend.INTEGRATOR).read_bytes()).hexdigest())))
-'''
-    info, expected = fixture(assets, 10)
-    output = subprocess.check_output([str(python), '-I', '-c', script, str(bundle),
-                                     json.dumps(info['cargo_shapes'])], text=True, timeout=30)
-    if json.loads(output.splitlines()[-1]) != expected:
-        raise ValueError('NEWTON_KERNEL_MISMATCH')
-    return expected
 
 
 def runner_hashes(root):

@@ -1398,9 +1398,8 @@ def smoke_ros(plan, node, geometry, config, out):
 
     adapter = Adapter()
     Path(out).mkdir(parents=True, exist_ok=True)
+    os.environ.setdefault("ROS_DOMAIN_ID", "47")
     env = os.environ.copy()
-    env["ROS_DOMAIN_ID"] = "47"
-    os.environ["ROS_DOMAIN_ID"] = "47"
     import rclpy
     rclpy.init()
     session = None
@@ -1758,7 +1757,7 @@ class LiveCampaign:
         geometry = group["geometry_file"]
         config = group["config_file"]
         previous_domain = os.environ.get("ROS_DOMAIN_ID")
-        os.environ["ROS_DOMAIN_ID"] = "48"
+        os.environ.setdefault("ROS_DOMAIN_ID", "48")
         import rclpy
         if not rclpy.ok():
             rclpy.init()
@@ -2039,7 +2038,7 @@ def _s3_refused(stage):
     return plan_note
 
 
-def main(argv):
+def main(argv, *, rehearsal_domain=46):
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--fixtures", default=str(campaign_entry.DEFAULT_FIXTURES) if hasattr(campaign_entry, "DEFAULT_FIXTURES") else "")
@@ -2101,7 +2100,8 @@ def main(argv):
             plan = campaign_entry.load_plan(fixtures)
             adapter = live_schedule.LiveScheduleAdapter(
                 args.cli, args.eval_native, args.node, args.geometry, args.config, args.out,
-                frame_limit=args.frame_limit, input_limit=args.input_limit)
+                frame_limit=args.frame_limit, input_limit=args.input_limit,
+                domain=rehearsal_domain if rehearsal else 46)
             adapter.bind_plan(plan)
             result = None
             try:

@@ -1,6 +1,9 @@
 #include "luggage_decision_core/branch_graph.hpp"
 #include "luggage_decision_core/joint_planner.hpp"
 #include "route_prefix.hpp"
+#include <fastcdr/Cdr.h>
+#include <fastcdr/FastBuffer.h>
+#include <luggage_msgs/srv/detail/validate_route_v2__rosidl_typesupport_fastrtps_cpp.hpp>
 #include <rclcpp/serialization.hpp>
 #include <fcntl.h>
 #include <unistd.h>
@@ -590,10 +593,19 @@ RouteDraft generate_route(const std::array<const SceneOwner*,3>& scenes,
   result.complete=true;result.reason="DRAFT_REQUIRES_PINNED_NATIVE_CERTIFICATE";return result;
 }
 std::string serialize_route(const luggage_msgs::srv::ValidateRouteV2::Request& request) {
-  rclcpp::SerializedMessage serialized;
-  rclcpp::Serialization<luggage_msgs::srv::ValidateRouteV2::Request>().serialize_message(&request,&serialized);
-  const auto& raw=serialized.get_rcl_serialized_message();
-  return std::string(reinterpret_cast<const char*>(raw.buffer),raw.buffer_length);
+  namespace support=luggage_msgs::srv::typesupport_fastrtps_cpp;
+  using eprosima::fastcdr::Cdr;
+  // Local drafts are hashed. Fast CDR skips alignment bytes and the generated
+  // size estimate can exceed the actual payload. Transport capture stays raw.
+  constexpr std::size_t encapsulation=4;
+  std::string raw(encapsulation+support::get_serialized_size(request,0),'\0');
+  eprosima::fastcdr::FastBuffer buffer(raw.data(),raw.size());
+  Cdr cdr(buffer,Cdr::LITTLE_ENDIANNESS,Cdr::DDS_CDR);
+  cdr.serialize_encapsulation();
+  if (!support::cdr_serialize(request,cdr))
+    throw std::runtime_error("ROUTE_CDR_SERIALIZATION_FAILED");
+  raw.resize(cdr.getSerializedDataLength());
+  return raw;
 }
 luggage_msgs::srv::ValidateRouteV2::Request deserialize_route(const std::string& raw) {
   rclcpp::SerializedMessage serialized(raw.size());

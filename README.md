@@ -11,6 +11,10 @@ differences within one grid-cell perimeter band permit adjacency to decide.
 The trace retains every certified score and its selection reason. This changes ranking
 only; map evidence, safety margins and full-motion certification remain authoritative.
 
+Use the [MuJoCo runner](scripts/production/SIMULATION.md) for simulation.
+The default launch checks readiness. Motion requires `--start`.
+Historical recordings can be [reviewed offline](docs/runbooks/sim-chain-development.md).
+
 See the [2026-12-15 OCC and mixed-load report](plans/2026-12-15-occ-closure.md)
 for five scored Gazebo runs, the separate ten-box repeat and remaining
 execution and planning failures. The [preloaded ULD trials](plans/2026-12-14-adaptive-vertical-results.md)

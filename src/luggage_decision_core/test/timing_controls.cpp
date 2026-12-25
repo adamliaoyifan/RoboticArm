@@ -9,6 +9,36 @@ namespace core=luggage_decision_core;
 using Leg=luggage_msgs::msg::RouteLegV2;
 using Point=trajectory_msgs::msg::JointTrajectoryPoint;
 void require(bool value,const char* reason) {if (!value) throw std::runtime_error(reason);}
+void check_route_encoding(const Leg& leg) {
+  luggage_msgs::srv::ValidateRouteV2::Request request;
+  request.request_id="prefix";
+  request.legs={leg};
+  request.legs.front().spatial_check_link="suction_contact_frame";
+  const auto raw=core::serialize_route(request);
+  const auto last=request.legs.front().spatial_check_link+'\0';
+  require(raw.size()>=last.size() && raw.compare(raw.size()-last.size(),last.size(),last)==0,
+          "draft ends at the last serialized field");
+  // Four encapsulation bytes, four length bytes and "prefix" including its NUL
+  // leave one alignment byte before the next string.
+  require(raw.at(15)=='\0',"zero CDR alignment padding");
+  auto legacy=raw;
+  legacy[15]='\xa5';
+  legacy.append(24,'\xbf');
+  const auto restored=core::deserialize_route(legacy);
+  require(restored==request && core::serialize_route(restored)==raw,"legacy padded draft roundtrip");
+  for (int i=0;i<4;++i) {
+    const auto again=core::serialize_route(request);
+    require(again==raw && core::deserialize_route(again)==request,"repeatable local draft bytes");
+  }
+  auto changed=request;
+  changed.legs.front().sample_positions_flat.at(0)+=.125;
+  const auto moved=core::serialize_route(changed);
+  require(moved!=raw && core::deserialize_route(moved)==changed,"sample change retained");
+  changed=request;
+  changed.legs.front().spatial_check_link.clear();
+  const auto shorter=core::serialize_route(changed);
+  require(shorter!=raw && core::deserialize_route(shorter)==changed,"final field change retained");
+}
 std::int64_t ns(const Point& point) {
   return std::int64_t(point.time_from_start.sec)*1000000000+point.time_from_start.nanosec;
 }
@@ -158,6 +188,7 @@ int main(int argc,char** argv) {
         [&](const Point& p){return p.positions[5]==2.*core::pi;}),"raw 2pi excursion retained");
     core::MotionPath stationary;stationary.knots={core::Joints{}};
     const auto still=core::time_parameterize(stationary,3);check(still,stationary);
+    check_route_encoding(still);
     for (double degrees : {9.9,10.,10.1}) {
       const auto proof=core::prove_timed_leg_tilt(still,core::Pose::Identity(),[=](const core::Joints&) {
         core::Pose pose=core::Pose::Identity();

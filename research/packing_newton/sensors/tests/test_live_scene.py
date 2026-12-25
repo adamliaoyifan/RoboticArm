@@ -173,17 +173,17 @@ def test_select_chart_prefers_the_best_contained_chart():
     assert chosen.tolist() == [1, 1, 2]
 
 
-def test_proof_frames_saved(scene, states):
+def test_proof_frames_saved(scene, states, tmp_path):
     rgb, depth, _ = scene.camera(states[0])
     Image = pytest.importorskip("PIL.Image")
-    Image.fromarray(rgb).save("/tmp/n04-camera.png")
+    Image.fromarray(rgb).save(tmp_path / "n04-camera.png")
     grey = np.zeros_like(depth, dtype=np.uint8)
     visible = np.isfinite(depth)
     grey[visible] = np.clip(255.0 * depth[visible] / scene.far, 0, 255)
-    Image.fromarray(grey).save("/tmp/n04-depth.png")
+    Image.fromarray(grey).save(tmp_path / "n04-depth.png")
     rays = np.array([[0.0, 0.0, -1.0], [0.0, 0.0, 1.0]])
     scene.scan(states[0], rays)
-    assert Path("/tmp/n04-camera.png").stat().st_size > 0
+    assert (tmp_path / "n04-camera.png").stat().st_size > 0
 
 
 def test_parked_instance_cannot_win_even_at_short_range(monkeypatch):

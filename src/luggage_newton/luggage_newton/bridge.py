@@ -142,7 +142,7 @@ def run(node, root, output, assets, python, ms, limit, mode, record, sensor_mode
         cmd = [python, "-I", "-u", str(worker_script()),
                str(child.fileno()), assets, str(session.identity["epoch"]), str(ms),
                json.dumps(control.accelerations(root) if mode in ("arm", "cycle") else None),
-               str(output), "", "mujoco"]
+               str(output)]
         if mode == "cycle":
             from research.newton_scene.pickup_support import prepare
             info, _ = prepare(assets, output, ms, bodies=boxes, allow_unregistered=True)

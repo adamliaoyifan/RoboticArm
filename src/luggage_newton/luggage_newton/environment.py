@@ -1,13 +1,12 @@
 """Fixed and growing carryon scenes with a shared S20 ownership and step protocol."""
 from contextlib import contextmanager
-import os
 from pathlib import Path
 import socket
 import subprocess
 
 from attachment import Switches
 from .entity import Phase
-from .inputs import digest, RELEASE
+from .inputs import MUJOCO_PYTHON, RELEASE, digest, physics_environment
 from .session import receive, send
 
 
@@ -107,33 +106,18 @@ class StagedCargo(Switches):
         return 0  # The held body is outside the solver.
 
 
-@contextmanager
 def physics(engine, info):
-    if info.get("until_saturation") and engine != "mujoco":
-        raise ValueError("until-saturation requires MuJoCo")
-    env = dict(os.environ)
-    for name in ("LD_LIBRARY_PATH", "PYTHONPATH", "PYTHONHOME", "PYTHONEXE"):
-        env.pop(name, None)
-    if engine == "isaaclab":
-        lab = Path(env.get("ISAACLAB_PATH", Path.home() / "IsaacLab"))
-        sim = (lab / "_isaac_sim").resolve(strict=True)
-        env.update(PYTHONPATH=str(lab / "source/isaaclab"), ISAAC_PATH=str(sim),
-                   CARB_APP_PATH=str(sim / "kit"), EXP_PATH=str(sim / "apps"),
-                   RESOURCE_NAME="IsaacSim")
-        # python.sh forks Kit. Exec it so timeout handling owns the actual worker.
-        launcher = ["/bin/bash", "-ec", (
-            'source "$ISAAC_PATH/setup_python_env.sh"\n'
-            'export LD_PRELOAD="$ISAAC_PATH/kit/libcarb.so"\n'
-            'exec "$ISAAC_PATH/kit/python/bin/python3" "$@"'
-        ), "isaaclab"]
-    elif engine == "mujoco":
-        launcher = ["/usr/bin/python3"]
-    else:
-        raise ValueError(f"unsupported cargo engine {engine}")
+    if engine != "mujoco":
+        raise ValueError("MuJoCo is the only production physics engine")
+    worker = Path(__file__).with_name("physics_worker.py")
+    return cargo_process([str(MUJOCO_PYTHON), "-u", str(worker)], physics_environment(), info)
+
+
+@contextmanager
+def cargo_process(launcher, env, info):
     host, child = socket.socketpair(type=socket.SOCK_SEQPACKET)
     with host, child:
-        script = Path(__file__).with_name("physics_worker.py")
-        command = [*launcher, "-u", script, engine, str(child.fileno())]
+        command = [*launcher, str(child.fileno())]
         process = subprocess.Popen(command, env=env, pass_fds=(child.fileno(),))
         child.close()
         try:
@@ -144,7 +128,7 @@ def physics(engine, info):
             yield CargoStepper(host, info), hello
             send(host, {"stop": True})
             if process.wait(timeout=12):
-                raise RuntimeError(f"{engine} worker failed")
+                raise RuntimeError("cargo worker failed")
         finally:
             host.close()
             if process.poll() is None:
@@ -156,12 +140,12 @@ def physics(engine, info):
                     process.wait()
 
 
-def run_world(engine, channel, session, assets, ms, info, acceleration, platform_sha, drive):
+def run_world(cargo, channel, session, assets, ms, info, acceleration, platform_sha, drive):
     arm = None
     if acceleration is not None:
         from arm import Arm
         arm = Arm(assets, info["dt"], acceleration)
-    with physics(engine, info) as (stepper, hello):
+    with cargo as (stepper, hello):
         constraint = None
         if platform_sha:
             constraint = StagedCargo(stepper, session, stepper.capacity)

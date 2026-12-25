@@ -3,7 +3,7 @@
 <package format="3">
   <name>elfin_control</name>
   <version>0.1.0</version>
-  <description>ros2_control YAML for Elfin S20 mock, Gazebo, and MuJoCo backends.</description>
+  <description>Elfin S20 joint controller configuration for ROS 2.</description>
   <maintainer email="dev@todo.todo">RobotArm</maintainer>
   <license>BSD</license>
 

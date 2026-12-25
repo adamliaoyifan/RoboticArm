@@ -356,7 +356,7 @@ def _same_layer_reason(candidate, placed_aabbs, floor_z, clearance_m,
             other["cx"], other["cy"], other["yaw"],
             other["length"] + float(clearance_m),
             other["width"] + float(clearance_m))
-        if _polygon_overlaps(grown, other_grown):
+        if _polygon_overlaps(grown, other_grown, tolerance=PENETRATION_EPS_M):
             return REASON_SAME_LAYER_CLEARANCE
     return None
 

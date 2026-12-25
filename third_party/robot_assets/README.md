@@ -8,3 +8,7 @@ STL meshes, materials, and Gazebo visual properties. These upstream assets are r
 package in `src/elfin_description`. ROS 1 launch files, Catkin metadata, transmissions, controllers,
 EtherCAT drivers, and MoveIt 1 configuration were removed from the Humble
 workspace.
+
+`suction_panel/` preserves the two original I002 V1.31 gripper archives.
+Together they contain all 101 files of the former unpacked vendor model.
+The simulation uses the approved attachment geometry in `luggage_description`.

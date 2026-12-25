@@ -12,8 +12,6 @@
 #
 # Usage:
 #   ./build_payload_atlas_sweep.sh [output_dir] [scene_tf_config]
-# Requires roscore + MoveIt + /compute_ik running (run inside the noetic
-# container with Gazebo/MoveIt up).
 set -euo pipefail
 
 PKG="luggage_planning"

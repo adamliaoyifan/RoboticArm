@@ -14,7 +14,10 @@ install(PROGRAMS
 if(BUILD_TESTING)
   find_package(ament_cmake_pytest REQUIRED)
   ament_add_pytest_test(luggage_packing_pytest test
-    APPEND_ENV PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/test
+    TIMEOUT 180
+    APPEND_ENV
+      PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/test
+      PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/../luggage_planning/test
   )
 endif()
 

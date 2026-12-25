@@ -4,8 +4,8 @@ These are the 2026-11-01 review repairs: per-request timing fields, finite
 non-negative validation that stands independent of the campaign judge, raw
 receipt event counting with duplicate detection, the real publish boundary in
 CLOCK_MONOTONIC, O8 executed requiring valid health/RSS, and failure manifests
-computed from disk instead of asserted. Live entries hard-require the gen6
-install under /tmp/s2g6-install and fail loudly when it is missing.
+computed from disk instead of asserted. Live entries require the observer
+binaries from the install under test.
 """
 import json
 import math
@@ -17,22 +17,12 @@ from types import SimpleNamespace
 
 import pytest
 
+from observer_fixtures import CONFIG, FIXTURES, GEOMETRY, NATIVE as EVAL, NODE, PROFILE as CLI
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / "benchmark"))
 import campaign_entry  # noqa: E402
 import campaign_executor as executor  # noqa: E402
 import repair_s0_judge  # noqa: E402
-
-FIXTURES = Path("/home/adamliao/work/elfin_humble_ws/docs/status/evidence/occ_o6_o7_20261029/run01/fixtures")
-INSTALL = os.environ.get("OCC_S2_INSTALL", "/tmp/s2g6-install")
-CLI = os.environ.get(
-    "OCC_S2_PROFILE_CLI",
-    "%s/uld_occ_observer/lib/uld_occ_observer/observer_profile_cli" % INSTALL)
-EVAL = os.environ.get(
-    "OCC_S2_EVAL_NATIVE",
-    "%s/uld_occ_observer/lib/uld_occ_observer/observer_eval_native" % INSTALL)
-NODE = os.environ.get(
-    "OCC_S2_NODE",
-    "%s/uld_occ_observer/lib/uld_occ_observer/observer_node" % INSTALL)
 
 
 def _plan():
@@ -263,7 +253,7 @@ def test_receipts_subscription_depth_is_1024():
 def _gen6_binaries():
     missing = [path for path in (CLI, EVAL, NODE) if not Path(path).is_file()]
     if missing:
-        pytest.fail("gen6 install missing: %s (build COMMANDS.sh first)" % missing)
+        pytest.fail("observer install missing: %s" % missing)
 
 
 def test_resources_from_usage_is_never_a_default_pass():
@@ -332,15 +322,10 @@ def test_cloud_from_frame_carries_every_point():
 
 
 def test_live_wire_reports_per_request_boundaries(tmp_path):
-    """Live wiring smoke: per-request fields, real publish boundary, receipt events.
-
-    Needs the freshly built /tmp/s2g6-install. Deselect by node id when the
-    install is absent.
-    """
+    """Check per-request fields, the real publish boundary and receipt events."""
     _gen6_binaries()
     plan = _plan()
-    result = executor.LiveCampaign(CLI, EVAL, NODE, FIXTURES / "geometry_chamfer.yaml",
-                                   FIXTURES / "config_chamfer_r0p02.yaml").wire(plan, tmp_path)
+    result = executor.LiveCampaign(CLI, EVAL, NODE, GEOMETRY, CONFIG).wire(plan, tmp_path)
     assert result["reason"] in ("non_scored_wiring",)
     wiring = json.loads((tmp_path / "wiring.json").read_text())
     sender = next(item for item in wiring["stages"] if item["stage"] == "o7")["sender"]
@@ -383,16 +368,16 @@ def test_live_stage_rehearsal_dispatches_the_scheduler(tmp_path):
     Small limits keep it short: two inputs and two queries per window exercise
     session lifecycle, the independent sender, real receipt rows with callback
     entry stamps, and per-window judges that must reject the short samples.
-    Needs /tmp/s2g6-install; deselect by node id when absent.
     """
     _gen6_binaries()
     code = executor.main([
         "--mode", "stage", "--stage", "o7", "--out", str(tmp_path),
         "--cli", CLI, "--eval-native", EVAL, "--node", NODE,
-        "--geometry", str(FIXTURES / "geometry_chamfer.yaml"),
-        "--config", str(FIXTURES / "config_chamfer_r0p02.yaml"),
+        "--fixtures", str(FIXTURES),
+        "--geometry", str(GEOMETRY),
+        "--config", str(CONFIG),
         "--input-limit", "2",
-    ])
+    ], rehearsal_domain=int(os.environ.get("ROS_DOMAIN_ID", "46")))
     assert code == 0
     summary = json.loads((tmp_path / "o7" / "campaign_verdict.json").read_text())
     assert summary["pass"] is False        # short samples must stay rejected
@@ -422,7 +407,6 @@ def test_live_blocked_query_does_not_push_the_sender(tmp_path):
     return before the blocked query ends. Boundaries and thread identities are
     saved. The offline virtual-clock counterpart is
     test_s2_g5_offline.py::test_slow_query_does_not_stretch_the_send_schedule.
-    Needs /tmp/s2g6-install; deselect by node id when absent.
     """
     _gen6_binaries()
     import threading
@@ -435,9 +419,8 @@ def test_live_blocked_query_does_not_push_the_sender(tmp_path):
     observer = None
     previous = os.environ.get("ROS_DOMAIN_ID")
     # The domain must be set before rclpy.init: the context reads it once.
-    os.environ["ROS_DOMAIN_ID"] = "45"
+    os.environ.setdefault("ROS_DOMAIN_ID", "45")
     env = os.environ.copy()
-    env["ROS_DOMAIN_ID"] = "45"
     # A previous live entry may have left rclpy up on another domain; the
     # context reads the domain once at init, so force a fresh one here.
     if rclpy.ok():
@@ -446,8 +429,8 @@ def test_live_blocked_query_does_not_push_the_sender(tmp_path):
     try:
         session = s2_rehearsal.Session()
         observer = s2_rehearsal.start_observer(
-            NODE, str(FIXTURES / "geometry_chamfer.yaml"),
-            str(FIXTURES / "config_chamfer_r0p02.yaml"), tmp_path, [
+            NODE, str(GEOMETRY),
+            str(CONFIG), tmp_path, [
                 "-p", "input_mode:=subscription", "-p", "sensor_id:=cam0",
                 "-p", "optical_frame:=d555_color_optical_frame",
                 "-p", "cloud_topic:=/s2g6_blocked_cloud", "-p", "behavior_test_hooks:=false",

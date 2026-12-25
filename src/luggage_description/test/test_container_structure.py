@@ -98,7 +98,7 @@ def test_airport_asset_reproduces_cad_and_installed_grid():
     # CAD vertices on both ends of the extrusion are inside the XY
     # footprint of row 71 even with zero source uncertainty.
     raw = (derive['CAD']/'realcontainer.STL').read_bytes()
-    cfg = yaml.safe_load((derive['CAD']/'config/real_container_gazebo.yaml').read_bytes())
+    cfg = yaml.safe_load((derive['CAD']/'config/real_container_meshes.yaml').read_bytes())
     points = derive['components'](raw, cfg['mesh_align_rpy'])[39]
     lower = np.array(projection['origin_container']) + np.array([0,71,0])*.02
     inside = points[((points[:,:2] > lower[:2]) & (points[:,:2] < lower[:2]+.02)).all(1)]

@@ -99,7 +99,11 @@ def atlas_stack(prepare_stack):
 
 def test_snapshot_ik_reports_nonnegative_stage_timings_for_native_positive(atlas_stack):
     """A completed native query distinguishes scene cost from solver cost."""
+    from moveit_msgs.msg import PlanningScene
     a=atlas_stack
+    scene=deserialize_message(a.candidate.scenes.carry.scene_cdr,PlanningScene)
+    scene.name='cold-ik-timings'
+    snapshot=replace(a.candidate.scenes.carry,scene_cdr=serialize_message(scene))
     messages={}
     original=a.ik.recorder
     def record(kind,message):
@@ -107,7 +111,7 @@ def test_snapshot_ik_reports_nonnegative_stage_timings_for_native_positive(atlas
         messages[kind]=message
     a.ik.recorder=record
     try:
-        result=a.ik.refine(a.candidate.scenes.carry,a.candidate.world_from_release_tool,
+        result=a.ik.refine(snapshot,a.candidate.world_from_release_tool,
             a.contact_q,request_id='timing-positive',deadline=time.monotonic()+2.,
             cancelled=lambda:False)
     finally:
@@ -116,9 +120,10 @@ def test_snapshot_ik_reports_nonnegative_stage_timings_for_native_positive(atlas
     response=messages['response']
     diagnostic=json.loads(response.diagnostics_json)
     timings=diagnostic['timings_s']
-    assert set(timings)=={'initialization','scene_decode','scene_build','seed_prepare','ik','final_validation'}
+    assert set(timings)=={'initialization','scene_lookup','scene_decode','scene_build','seed_prepare','ik','final_validation'}
     assert all(math.isfinite(value) and value>=0 for value in timings.values())
     assert sum(timings.values())<=response.elapsed_s+1e-5
+    assert diagnostic['scene_cache']['hit'] is False
     assert timings['scene_decode']>0 and timings['scene_build']>0
     assert diagnostic['terminal_stage']=='final_validation'
 
@@ -259,7 +264,7 @@ def test_same_tool_pose_obstacle_rejects_carried_box_but_accepts_unloaded_arm(at
 def test_native_ik_response_binding_and_exact_fk_are_independently_admitted(atlas_stack,damage):
     from luggage_planning.joint_operation.scenes import _pose
     a=atlas_stack;snapshot=a.candidate.scenes.carry
-    request=RefineSnapshotToolTargetV2.Request(request_id='receipt',
+    request=RefineSnapshotToolTargetV2.Request(request_id=f'receipt:rpc:{a.ik.request_sequence+1}',
         snapshot_id=hashlib.sha256(repr(snapshot.identity).encode()).hexdigest(),
         model_sha256=snapshot.model_hash,scene_sha256=hashlib.sha256(snapshot.scene_cdr).hexdigest(),
         scene_cdr=list(snapshot.scene_cdr),world_from_tool=_pose(a.candidate.world_from_release_tool),

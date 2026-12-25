@@ -9,7 +9,7 @@ roles. Unknown stays unknown without a current, explicitly sourced authority.
 |---|---|---|
 | P1 qualify a candidate's unknown blocker | `joint_operation/placement_admission.py` | Request/map/candidate-bound need in preparation trace |
 | P1 budget, gain and stop policy | `joint_operation/container_observation.py` | One bounded pre-pick observation decision; fresh preparation |
-| P1 motion/transport adapter | `luggage_gazebo/operation_container_observation.py` | Existing collision-aware IK and full-arm guarded MoveGroup |
+| P1 motion/transport adapter | `luggage_sim_runtime/operation_container_observation.py` | Existing collision-aware IK and full-arm guarded MoveGroup |
 | Shared predicted visibility / eye sampling | `luggage_planning/geometry/observation_*` | Ranking only; actual sensors update O |
 | P2 validate entry survey / manage authority | `uld_occ_observer/verified_empty*` | Partial verified-free overlay and authority digest |
 | P3 validate/project structural geometry | `luggage_description/container_structure.py` and O configuration loader | Immutable structural occupied cells |
@@ -37,7 +37,7 @@ lattice nor a coverage percentage grants motion permission. Known occupied
 cells count as surveyed, not as usable space. Coverage is neither proof that
 the ULD is empty nor a carry/path permission.
 
-`luggage_gazebo.entry_survey` owns a ROS-free bounded scheduler;
+`luggage_sim_runtime.entry_survey` owns a ROS-free bounded scheduler;
 `operation_entry_survey` adapts existing O leases/P2 authority and guarded motion.
 `entry_view_intent` ranks a bounded outside-aperture pool by predicted
 remaining-unknown gain, then measured joint travel, then fixed pool order.

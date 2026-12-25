@@ -44,10 +44,16 @@ git rev-parse HEAD > "$OUT/revision.txt"
 The retained `--newton-python` and `--newton-assets` names bind the isolated
 S20 forward-kinematics and feedback worker and the installed fixture. The
 interpreter needs the pinned Newton 1.6.1 and Warp 1.17.0 dependencies.
-R2 still checks historical kernels **at build time**. That check and the
-remaining non-MuJoCo build dependencies are scheduled for removal in R3.
-MuJoCo is the only runtime engine. The runner accepts `--sim-engine mujoco`
-and selects it by default.
+The build checks the MuJoCo Python module and its native library with the
+same interpreter and environment used by the cargo worker. The receipt
+records their paths, versions and file digests. The runner selects MuJoCo
+by default and accepts only `--sim-engine mujoco`.
+
+Start with empty `build/` and `install/` directories when migrating from the
+old stack. Preserve any historical prefixes that recorded trials still need.
+The builder rejects retired simulation packages in either prefix. The runner
+checks the installation before sourcing its setup. The installation report
+records the same check as `retired_sim_packages_absent`.
 
 The measured RGB-D pipeline and readiness check need frozen Python dependencies
 with a real `DEPLOYED.json` and local YOLO-World and CLIP assets. The normal

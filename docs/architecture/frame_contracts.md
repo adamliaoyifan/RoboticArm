@@ -406,10 +406,11 @@ their exact standard types. `RuntimeIdentityV2` reports local loaded provenance;
 its steady-clock publisher runs at 4 Hz regardless of readiness or simulation
 clock progress. It does not itself collect process reports, wrap
 production entrypoints, or prove runtime adoption. F21 remains pending until
-those integrations have real graph evidence.
+those integrations have real graph evidence. The ST09 graph records linked
+from F21 and F22 describe an older source tree. Both boundaries require new
+evidence before they can be marked verified.
 
-`luggage_description.frame_dump` (with a compatibility import at
-`luggage_gazebo.frame_dump`) defines `luggage.frame_dump/2`. It joins pose/surface
+`luggage_description.frame_dump` defines `luggage.frame_dump/2`. It joins pose/surface
 identities to independently supplied consumer expectations, stores body X/Y/Z
 sizes and a world transform snapshot, preserves exact acquisition nanoseconds
 and unknown cells, and distinguishes `measured` from `gt_reference`. Writes are
@@ -417,7 +418,7 @@ exclusive. The only legacy surface adapter, `surface_floor_relative_v1`, takes
 an explicit `container_link` frame, `floor_relative` datum, floor, ceiling and
 consumer identity; conflicting declarations fail. GT rasterization now explicitly converts base-frame inputs to the mapper's
 container frame and transforms free voxels from container to world. Existing
-GT writers and live visualizers are not yet switched to this envelope, so F23 remains pending.
+historical dumps retain their original format. F23 remains pending until the active producers and consumers have verified this envelope.
 
 When a selector receives a probe callback it requires positive IK and fraction
 evidence. Grid seeds do not replace the requested probe. Eval probe service

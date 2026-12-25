@@ -209,10 +209,23 @@ def test_log_odds_only_change_keeps_original_native_certificate(prepare_stack,mo
 
 @pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)
 def test_changed_o_after_native_certification_requires_recertification_before_issuance(prepare_stack,monkeypatch):
+    changed_o_after_certification(prepare_stack,monkeypatch,strict=True)
+
+
+@pytest.mark.parametrize('prepare_stack',['observer'],indirect=True)
+def test_changed_o_with_current_authority_preserves_original_certificate(prepare_stack,monkeypatch):
+    changed_o_after_certification(prepare_stack,monkeypatch,strict=False)
+
+
+def changed_o_after_certification(f,monkeypatch,*,strict):
     from luggage_mapping.observer import same_native_collision_content
-    f=prepare_stack;f.state.scene_calls=0
+    f.state.scene_calls=0
+    if strict:
+        def same_version(snapshot, *, deadline):
+            return f.root.map_port.current(snapshot.source, deadline=deadline)
+        monkeypatch.setattr(f.root.map_port,'planning_current',same_version)
     original=f.root.observed_contacts.retain
-    changed=[];certified=[]
+    changed=[];certified=[];before_change=[]
     native=f.root.preparation.planner.certification
     certify=native.certify
     def measured_certify(draft,candidate,**kwargs):
@@ -229,22 +242,34 @@ def test_changed_o_after_native_certification_requires_recertification_before_is
             # At the configured free clamp, <=4 standard hit integrations must
             # produce an actual occupied classification. No model tuning.
             for _ in range(4):
-                latest=f.observer.observe(hit_container=(-.65,-.65,.75))
+                latest=f.observer.observe(hit_container=(-.65 if strict else -.45,-.65,.75))
                 hit_counts.append(int(f.observer.last_receipt.occupancy_changed_keys))
                 if hit_counts[-1]:break
             after=f.root.map_port.capture(scene_revision='scene',request_id='after-classification',
                 expected_epoch=f.observer.epoch,expected_revision=None,deadline=time.monotonic()+2.)
-            (f.directory/'actual_content_change.json').write_text(json.dumps(dict(
+            (f.directory/('actual_content_change.json' if strict else 'new_content_same_authority.json')).write_text(json.dumps(dict(
                 revisions=[before.source.map_revision,after.source.map_revision],
                 same_planning_content=same_native_collision_content(before,after),
                 occupancy_changed_keys_per_integration=hit_counts)))
             assert hit_counts[-1]>0 and not same_native_collision_content(before,after),'classification change must trigger'
+            before_change.extend(certified)
             changed.append(latest.identity.map_revision)
         return result
     monkeypatch.setattr(f.root.observed_contacts,'retain',advance)
     try:
-        request=copy.deepcopy(f.request);request.request_id='late-o-change'
+        request=copy.deepcopy(f.request);request.request_id='late-o-change' if strict else 'live-o-change'
         response=f.call(request)
+        if not strict:
+            assert response.success and response.reason=='PLAN_READY',response.reason
+            assert certified==before_change and (response.plan.map_revision,True) in certified
+            assert response.plan.map_revision<changed[0],certified
+            assert len(response.plan.legs)==6
+            trace=json.loads(response.trace_json)
+            assert not any(row[0]=='map_recertification' for row in trace)
+            assert any(row[:2]==['map_finalization','ORIGINAL_SOURCE_CURRENT'] for row in trace)
+            provenance=check(f,response.plan)
+            assert provenance.current and provenance.map_source.map_revision==response.plan.map_revision
+            return
         (f.directory/'actual_content_certifications.json').write_text(json.dumps(certified))
         assert len(certified)==2 and all(accepted for _,accepted in certified),certified
         assert certified[1][0]==changed[0] and certified[0][0]<certified[1][0],certified
@@ -364,6 +389,7 @@ def test_native_snapshot_future_stamp_is_not_clamped(observer_owner):
     fixture = observer_owner
     request = copy.deepcopy(fixture.observation_request)
     future_stamp = fixture.stamp + 1
+    request.epoch = fixture.epoch
     request.observation_id = 'future-clock-control'
     request.cloud.header.stamp.sec = future_stamp
     request.uld_from_optical.header.stamp.sec = future_stamp

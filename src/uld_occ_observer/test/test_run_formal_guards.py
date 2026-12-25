@@ -33,6 +33,7 @@ def _run_driver(tmp_path, env_extra, expect):
         "ELFIN_W": str(tmp_path / "w"),
         "FORMAL_ROOT": str(root),
         "TOTAL_BUDGET_S": "36000",
+        "STALE_CHECK_CMD": "false",
         # Stub every stage; the sweep stub must materialize sweep_result.json
         # with a frozen rate or the driver records not_evaluated.
         "STAGE_CMD_o9": "true",
@@ -46,8 +47,14 @@ def _run_driver(tmp_path, env_extra, expect):
     })
     env.update(env_extra)
     (tmp_path / "w").mkdir(exist_ok=True)
+    lock = "/tmp/elfin-occ-backend-perf.lock"
+    driver = tmp_path / DRIVER.name
+    text = DRIVER.read_text()
+    assert lock in text
+    driver.write_text(text.replace("exec 9>" + lock, 'exec 9>"$FORMAL_ROOT/perf.lock"')
+                      .replace(lock, "$FORMAL_ROOT/perf.lock"))
     proc = subprocess.run(
-        ["bash", str(DRIVER)], env=env, capture_output=True, text=True,
+        ["bash", str(driver)], env=env, capture_output=True, text=True,
         timeout=120)
     result_path = root / "DRIVER_RESULT.json"
     result = json.loads(result_path.read_text()) \
@@ -117,6 +124,9 @@ def test_stale_process_startup_abort(tmp_path):
         tmp_path, {"STALE_CHECK_CMD": "true"}, None)
     assert proc.returncode == 9
     assert result["stopped_at"] == "startup"
+    assert result["reason"] == "stale_process"
+    assert "stale observer_node present" in log
+    assert not (tmp_path / "formal_root" / "perf.lock").exists()
 
 
 def test_pressure_unreached_is_not_evaluated_not_failure(tmp_path):

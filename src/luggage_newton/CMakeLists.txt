@@ -21,7 +21,6 @@ endforeach()
 install(FILES
     ${CMAKE_CURRENT_SOURCE_DIR}/../../research/packing_newton/devices/live.py
     ${CMAKE_CURRENT_SOURCE_DIR}/../../research/packing_newton/devices/attachment.py
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../research/packing_newton/devices/pickup_island.py
     ${CMAKE_CURRENT_SOURCE_DIR}/../../research/packing_newton/devices/arm.py
     ${CMAKE_CURRENT_SOURCE_DIR}/../../research/packing_newton/devices/__init__.py
   DESTINATION ${_bundle}/research/packing_newton/devices)

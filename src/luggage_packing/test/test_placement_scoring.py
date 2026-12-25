@@ -8,11 +8,9 @@ below ~0.82 m.
 """
 
 import math
-import os
-import sys
+from pathlib import Path
+import tempfile
 import unittest
-
-PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 from luggage_packing.ems import EMS  # noqa: E402
 from luggage_packing.free_space_model import FreeSpaceModel  # noqa: E402
@@ -212,17 +210,22 @@ class TestAtlasPathResolution(unittest.TestCase):
 
     def test_resolve_prefers_payload_then_empty_load(self):
         atlas_dir = self._atlas_dir()
-        resolved = resolve_atlas_path(
-            atlas_dir, "s20_container_collision_aware", LARGE)
+        resolved = resolve_atlas_path(atlas_dir, "base", LARGE)
         self.assertIsNotNone(resolved)
         self.assertIn("payload_0.80x0.50x0.32", resolved[0])
+        self.assertEqual(Path(resolved[1]), Path(resolved[0]).with_suffix(".yaml"))
+        Path(resolved[1]).unlink()
+        self.assertEqual(resolve_atlas_path(atlas_dir, "base", LARGE),
+                         (str(atlas_dir / "base.npz"), str(atlas_dir / "base.yaml")))
 
     def _atlas_dir(self):
-        atlas_dir = os.path.join(
-            os.path.dirname(PKG_ROOT), "luggage_planning",
-            "data", "reachability_atlas")
-        if not os.path.isdir(atlas_dir):
-            self.skipTest("atlas data not present in this checkout")
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        atlas_dir = Path(folder.name)
+        for stem in ("base", "base_payload_0.55x0.40x0.25",
+                     "base_payload_0.70x0.45x0.28", "base_payload_0.80x0.50x0.32"):
+            for suffix in (".npz", ".yaml"):
+                (atlas_dir / (stem + suffix)).touch()
         return atlas_dir
 
     def test_continuous_size_selects_an_enveloping_atlas(self):
@@ -230,29 +233,25 @@ class TestAtlasPathResolution(unittest.TestCase):
         atlas would make the prior optimistic exactly when it must not be."""
         atlas_dir = self._atlas_dir()
         box = [0.72, 0.46, 0.29]   # between standard and large
-        selected = select_payload_atlas(
-            atlas_dir, "s20_container_collision_aware", box)
+        selected = select_payload_atlas(atlas_dir, "base", box)
         self.assertIsNotNone(selected)
         self.assertIn("payload_0.80x0.50x0.32", selected)
 
     def test_smallest_enveloping_atlas_is_preferred(self):
         atlas_dir = self._atlas_dir()
         box = [0.50, 0.38, 0.24]   # smaller than every reference size
-        selected = select_payload_atlas(
-            atlas_dir, "s20_container_collision_aware", box)
+        selected = select_payload_atlas(atlas_dir, "base", box)
         self.assertIn("payload_0.55x0.40x0.25", selected)
 
     def test_oversized_box_falls_back_to_largest_atlas(self):
         atlas_dir = self._atlas_dir()
         box = [0.95, 0.60, 0.40]   # beyond every built payload
-        selected = select_payload_atlas(
-            atlas_dir, "s20_container_collision_aware", box)
+        selected = select_payload_atlas(atlas_dir, "base", box)
         self.assertIn("payload_0.80x0.50x0.32", selected)
 
     def test_continuous_size_never_falls_back_to_empty_load(self):
         atlas_dir = self._atlas_dir()
-        resolved = resolve_atlas_path(
-            atlas_dir, "s20_container_collision_aware", [0.72, 0.46, 0.29])
+        resolved = resolve_atlas_path(atlas_dir, "base", [0.72, 0.46, 0.29])
         self.assertIn("payload_", resolved[0])
 
 
