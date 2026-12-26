@@ -199,6 +199,7 @@ scene; world and base do not coincide in this cell. `0.53` is container-frame ON
 | C2 offline reconstruction and F fixtures | container ABSOLUTE centres, top surfaces, tool paths and hull bounds, scene transforms via WORLD | dimensions are sizes, recorded grids index from their own origin, synthetic HorizontalContactSupport raster heights floor-relative | F uses active floor .. ceiling, R5/R6 retain the C1 archive datum |
 | Newton wrist sensor replay | sensor rays in the named optical frame, LiDAR origins and grid heights container ABSOLUTE, RGB-D surfaces and support in WORLD | joint-stamped FK and scene transforms set the optical poses. Dimensions remain lengths. | frozen scene floor .. ceiling for ULD observations |
 | Newton fork sensor reference | container ABSOLUTE synthetic XYZ return, LiDAR origin and observer grid bounds | frozen C2 hull, XYZ indices from lower corner and floor, distances and cell sizes in metres | active scene floor .. ceiling |
+| S1 offline height evidence | container, ABSOLUTE metres from the bound observer snapshot | sensor origins, measured layer intervals and conflict points are coordinates. The grid pitch and error bounds are lengths | captured floor .. ceiling, including S0 cuboid |
 
 **NAMING RULE (user ruling 2026-11-10)**: a coordinate/bound field
 carries a frame qualifier (`floor_z_container`, `ceiling_z_container` —
