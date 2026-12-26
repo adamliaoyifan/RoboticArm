@@ -74,4 +74,9 @@ async def check(out):
 
 
 if __name__ == '__main__':
-    asyncio.run(check(Path(sys.argv[1]).resolve()))
+    out = Path(sys.argv[1]).resolve()
+    if out.name == 'new-view':
+        from .check_entry import check_entry
+        asyncio.run(check_entry(out))
+    else:
+        asyncio.run(check(out))

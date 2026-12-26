@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>箱底支撑复核 · R1948</title>
+<style>/*entry.css*/</style>
+</head>
+<body>
+<main>
+<header>
+  <h1><svg viewBox="0 0 32 36" width="31" height="35" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"><path d="M2 10L16 2L30 10V26L16 34L2 26Z M2 10L16 18L30 10 M16 18V34"/><path d="M3 25L16 18L29 25L16 32Z" fill="#09bb98" stroke="#018576"/></svg>箱底支撑复核</h1>
+  <nav id="examples" aria-label="典型位置">
+    <button data-case="entry">现场入口</button><button data-case="deep">舱内深处</button>
+    <button data-case="guard">双箱缺证</button><button data-case="proved">双箱正例</button>
+  </nav>
+  <b class="tag">只读回放</b>
+</header>
+<div id="field">
+  <select id="box" aria-label="切换箱体"></select>
+  <nav id="directions" aria-label="切换放置方向"></nav>
+</div>
+<div id="summary">
+  <select id="position" aria-label="候选位置"></select>
+  <b id="positionTitle"></b><span id="location"></span>
+  <span class="warning" id="status"></span>
+</div>
+<div id="layout">
+  <section class="stage">
+    <div class="toolbar">
+      <div id="views"><button data-view="close">透视</button><button data-view="top">俯视</button><button data-view="full">全舱</button></div>
+      <label><input id="ghost" type="checkbox" checked> 箱体虚影</label>
+    </div>
+    <canvas id="world" aria-label="箱底在候选平面上的位置。拖动旋转，滚轮缩放"></canvas>
+    <button id="locator" title="查看全舱"><canvas id="plan"></canvas><span>入口 → 舱内</span></button>
+    <div class="zoom"><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button><button id="reset" aria-label="复位">↺</button></div>
+    <div id="legend"></div>
+  </section>
+  <aside>
+    <div class="row"><h2>箱底接触分布</h2><span id="area"></span></div>
+    <div id="metrics"></div>
+    <div class="map"><canvas id="footprint" aria-label="箱底分区俯视图"></canvas><div id="areas"></div></div>
+    <p id="support"></p>
+    <section id="attachment">
+      <div class="row"><h2>吸附点</h2><small>原箱 +H 面</small></div>
+      <div class="modes"><button id="center">已持箱 · 中心</button><button id="offset">取件前假设</button></div>
+      <p id="reach"></p>
+    </section>
+    <p id="reason"></p>
+  </aside>
+</div>
+<footer><span id="footnote"></span><span>拖动旋转 · 滚轮缩放 · 点击视角复位</span></footer>
+<details><summary>查看来源与候选编号</summary><div id="trace"></div></details>
+</main>
+<script>
+"use strict";
+const data=/*DATA*/;
+/*entry_cells.js*/
+/*scene.js*/
+/*entry_scene.js*/
+/*entry.js*/
+</script>
+</body>
+</html>
