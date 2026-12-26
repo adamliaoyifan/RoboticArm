@@ -103,3 +103,18 @@ Run `test_entry_reach.py` with the R1948 `survey`, `CE`, `probe` and fresh
 `reach/inputs.json`, one compressed array per direction, the separate
 automatic control, endpoint and FK checks, and timings. The survey and
 candidate order stay unchanged.
+
+## E1B offset hypotheses
+
+Use `entry_offsets.study_pre_pick` before attachment only. It keeps the directed
+box target fixed and moves the tool in the original box W,D plane. The ideal
+CAD rectangle and edge margin restrict the sampled grid. They cannot establish
+a seal, payload retention, a collision-free path or a place permit. A fixed
+attachment is rejected. An unresolved search reports only its sampled budget.
+
+Use the E1A environment and a fresh `ENTRY_OUT` directory. Run
+`python3 -B -m pytest -p no:cacheprovider -q scripts/g10_planes/integration/support/test_entry_offsets.py`.
+The ten archived targets use a 10 mm grid, at most ten surviving offsets and
+three frozen seeds per offset. Read `offsets/summary.json` for the FK witness
+and results within 20, 40 and 60 mm. Each NPZ stores every W,D offset, the
+world tool position, orientation and nominal reach gap.
