@@ -38,7 +38,15 @@ def save(path, obj):
 def hardware():
     paths = [*Path('/sys/class/thermal').glob('thermal_zone*/temp'),
              *Path('/sys/devices/system/cpu/cpufreq').glob('policy*/scaling_cur_freq')]
-    return {str(p): p.read_text().strip() for p in paths if os.access(p, os.R_OK)}
+    # Some Orin thermal zones advertise read permission but return no bytes.
+    readings = {}
+    for path in paths:
+        try:
+            raw = path.read_bytes()
+        except OSError:
+            raw = None
+        readings[str(path)] = raw.decode().strip() if raw else None
+    return readings
 
 
 def freeze(source):

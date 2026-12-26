@@ -158,3 +158,18 @@ def test_field_and_unbounded_inputs():
                     replace(request['load'], weight_n=(1., math.inf))):
         request['load'] = missing
         assert evaluate_support(**request)['verdict'] == 'missing'
+
+
+def test_partial_thermal_readings(monkeypatch):
+    from g10_planes.elevation.support import verify
+
+    class Sensor:
+        def __init__(self, value):
+            self.value = value
+
+        def read_bytes(self):
+            return self.value
+
+    sensors = [Sensor(None), Sensor(b'52000\n')]
+    monkeypatch.setattr(verify.Path, 'glob', lambda self, pattern: sensors)
+    assert list(verify.hardware().values()) == [None, '52000']
