@@ -21,6 +21,7 @@ from g10_planes.integration.support.workload import DIRECTIONS, INNER, sizes
 from luggage_description.placement_rotation import placement_rotation
 from luggage_packing.horizontal_contact_support import HorizontalContactSupport
 from luggage_packing.placement_volume_query import KnownFreeVolume
+from luggage_packing.selected_pose_admission import SelectedPoseAdmission
 from luggage_planning.motion.offline_ik import Urdf
 from luggage_planning.placement_prior.contracts import Transform
 
@@ -145,6 +146,15 @@ def test_field_windows_and_witnesses(monkeypatch):
     witnesses = json.loads((Path(os.environ['CE'])/'reach_near.json').read_bytes())['poses']
     requests = list(map(json.loads, (root/'carryon/requests.jsonl').read_text().splitlines()))
     calls = _observe(monkeypatch)
+    floor = []
+    validate = SelectedPoseAdmission.__call__
+
+    def audit_probes(admission, candidate):
+        if 'candidate_id' not in candidate:
+            floor.append(candidate['center_container'])
+        return validate(admission, candidate)
+
+    monkeypatch.setattr(SelectedPoseAdmission, '__call__', audit_probes)
     kept = []
     for (pose, yaw), expected in zip(DIRECTIONS, requests[:-1], strict=True):
         assert (pose, yaw) == (expected['pose_id'], expected['yaw_deg'])
@@ -157,6 +167,7 @@ def test_field_windows_and_witnesses(monkeypatch):
                 *robot, _attachment(WDH), enabled=mode == 'enabled')
             detail, rows = {}, []
             calls.clear()
+            floor.clear()
             begin = monotonic_ns()
             targets = select(snapshot, WDH, pose_id=pose, yaw_deg=yaw, geometry=known_geometry(WDH),
                              diagnostics=detail, screen=screen, on_candidates=rows.extend)
@@ -168,7 +179,18 @@ def test_field_windows_and_witnesses(monkeypatch):
                 elapsed_ns=elapsed, screen=trace, actual=dict(calls), diagnostics=detail,
                 targets=[asdict(t) for t in targets], motion_calls=0))
             assert not targets and detail['reason'] == expected['diagnostics']['reason']
+            if mode == 'original':
+                probes = floor.copy()
             if trace:
+                batches = trace['floor_probes']
+                assert [c for b in batches for c in b['centers_container']] == probes
+                expected_probes = [c for b in batches for i, c in enumerate(b['centers_container'])
+                                   if mode == 'record' or i not in b['excluded']]
+                assert floor == expected_probes
+                if mode == 'enabled' and key == 'WDH-0':
+                    assert len(probes) == 89 and not floor
+                if mode == 'enabled' and key == 'HWD-270':
+                    assert len(probes) == 2552 and len(floor) == 1035
                 assert trace['raw'] == trace['skipped'] + trace['enumerated'] == len(original)
                 assert all(trace[k] == calls[k] for k in ('support_calls', 'volume_calls'))
             removed = set(trace['excluded_ids']) if mode == 'enabled' else set()

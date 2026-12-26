@@ -165,6 +165,9 @@ covers one query. `raw`, `skipped` and `enumerated` count directed candidates,
 while `windows` counts shared footprints. `support_calls` includes cached
 contact checks, validator probes and shortlist rechecks. `volume_calls`
 includes the release envelope. The counts do not include motion planning.
+On the observation-deficit path, `floor_probes` records the exact lower
+centers and indices of the shifted floor grid. Its excluded offsets refer
+only to that batch. They never change the main grid's IDs or counts.
 
 Use the archived S5 `survey`, `CE` and a fresh `ENTRY_OUT` with
 `test_entry_search.py` to replay the eight carryon grids and 39 prepared paths.

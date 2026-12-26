@@ -65,11 +65,11 @@ class ReleaseScreen:
                       wdh=wdh, tcp_from_box=asdict(attachment) if attachment else None,
                       world_from_container=asdict(self.world_from_container) if self.world_from_container else None,
                       release_gap_m=release_gap_m, enabled=self.enabled, raw=0, windows=0,
-                      skipped=0, excluded_ids=[],
+                      skipped=0, excluded_ids=[], floor_probes=[],
                       support_calls=0, volume_calls=0, reach_ns=0)
         self.records.append(record)
 
-        def exclude(centers, headings, footprint_class, stride):
+        def exclude(centers, headings, footprint_class, stride, *, floor_indices=None):
             start = monotonic_ns()
             flat = centers.reshape(-1, 3)
             outside = np.ones(len(flat), dtype=bool)
@@ -78,6 +78,12 @@ class ReleaseScreen:
                     PlacementRotation(heading, depth_up), wdh, attachment, flat,
                     position_tolerance_m=.002, orientation_tolerance_rad=.02)
                 outside &= reach.excluded
+            if floor_indices is not None:
+                record['floor_probes'].append(dict(
+                    footprint_class=footprint_class, headings_rad=headings, indices=floor_indices,
+                    centers_container=flat.tolist(), excluded=np.flatnonzero(outside).tolist(),
+                    skipped=int(outside.sum()) if self.enabled else 0, reach_ns=monotonic_ns()-start))
+                return outside if self.enabled else np.zeros_like(outside)
             mask = outside.reshape(centers.shape[:2])
             record['raw'] += len(flat) * len(headings)
             record['windows'] += len(flat)

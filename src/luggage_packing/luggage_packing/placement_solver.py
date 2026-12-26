@@ -626,7 +626,7 @@ def _cell_center_local(surface_map, ix, iy):
 
 
 def _hypothetical_floor_windows(surface_map, box_size, allowed_yaws, cfg, hull,
-                                candidate_validator=None):
+                                candidate_validator=None, window_filter=None):
     """Windows that would be legal if the unknown region were observed.
 
     Occupied testimony stays occupied (this is the S1 4.3 starvation test:
@@ -659,6 +659,23 @@ def _hypothetical_floor_windows(surface_map, box_size, allowed_yaws, cfg, hull,
         cells_x, cells_y = _footprint_cells(footprint_l, footprint_w, resolution)
         if cells_x > nx or cells_y > ny:
             continue
+
+        def admit(ix0, iy0, center):
+            if candidate_validator is not None:
+                probe = {
+                    "center_container": list(center),
+                    "footprint": [footprint_l, footprint_w],
+                    "size": [box_l, box_w, box_h],
+                }
+                verdict = candidate_validator(probe)
+                if isinstance(verdict, tuple):
+                    verdict = verdict[0]
+                if verdict:
+                    return
+            depth = _depth_m(center, datum_point, datum_normal)
+            out.append((ix0, iy0, cells_x, cells_y, box_yaw, depth))
+
+        probes = []
         for ix0 in range(0, nx - cells_x + 1):
             for iy0 in range(0, ny - cells_y + 1):
                 occupied_or_tall = False
@@ -684,19 +701,23 @@ def _hypothetical_floor_windows(surface_map, box_size, allowed_yaws, cfg, hull,
                         cfg["hull_margin"])
                     if not legal:
                         continue
-                if candidate_validator is not None:
-                    probe = {
-                        "center_container": list(center),
-                        "footprint": [footprint_l, footprint_w],
-                        "size": [box_l, box_w, box_h],
-                    }
-                    verdict = candidate_validator(probe)
-                    if isinstance(verdict, tuple):
-                        verdict = verdict[0]
-                    if verdict:
-                        continue
-                depth = _depth_m(center, datum_point, datum_normal)
-                out.append((ix0, iy0, cells_x, cells_y, box_yaw, depth))
+                if window_filter is None:
+                    admit(ix0, iy0, center)
+                else:
+                    probes.append((ix0, iy0, center))
+        if probes:
+            # The floor probes have their own shifted grid and lower Z. Reuse
+            # the actual probe coordinates, never the proposal mask.
+            headings = _headings_for_footprint(allowed_yaws, rotated,
+                str(cfg.get("payload_symmetry", "none")).lower() == "pi")
+            centers = np.asarray([center for _, _, center in probes])
+            excluded = window_filter(centers, headings, int(rotated), 1,
+                floor_indices=[(i, j) for i, j, _ in probes])
+            if excluded.shape != (len(probes),) or excluded.dtype != bool:
+                raise ValueError("invalid floor probe exclusion mask")
+            for outside, probe in zip(excluded, probes, strict=True):
+                if not outside:
+                    admit(*probe)
     out.sort(key=lambda row: -row[5])
     return out
 
@@ -1280,6 +1301,8 @@ def generate_candidates(surface_map, box_size, allowed_yaws=None, params=None,
     The optional offline window_filter receives a grid of exact container
     centers, all headings of this footprint, its class and the cell stride.
     A true cell excludes the entire window before contact or volume admission.
+    The solver can also pass a flat batch of hypothetical floor centers with
+    floor_indices naming the corresponding grid cells.
 
     Each candidate also carries ``capacity_feasible``: True when no capacity
     gate rejected it, so a caller can tell "the container is full" from
@@ -1687,12 +1710,11 @@ def solve_placement(surface_map, box_size, allowed_yaws=None, params=None,
                 len(feasible), histogram or {}))
         reason_code = ""
     else:
-        if totals.get("n_skipped") and (not totals.get("n_enumerated")
-                or not any("unknown" in column for column in surface_map["state"])):
+        if totals.get("n_skipped") and not any("unknown" in c for c in surface_map["state"]):
             # A reach-limited search cannot certify capacity. Observing an
             # already known floor cannot recover excluded windows.
             reason_code = CODE_PLACE_CANDIDATE_EXHAUSTED
-        elif not totals.get("n_enumerated"):
+        elif not totals.get("n_enumerated") and not totals.get("n_skipped"):
             # No sliding window was even enumerated: the footprint or height
             # exceeds the container at every allowed yaw.
             reason_code = CODE_BOX_EXCEEDS_CONTAINER
@@ -1706,7 +1728,7 @@ def solve_placement(surface_map, box_size, allowed_yaws=None, params=None,
             # route/corridor policy may still fail afterwards.
             hypothetical = _hypothetical_floor_windows(
                 surface_map, size, allowed_yaws, cfg, hull,
-                candidate_validator=candidate_validator)
+                candidate_validator=candidate_validator, window_filter=window_filter)
             starved = bool(histogram.get(REASON_UNKNOWN_ABOVE_FLOOR))
             if (starved or not capacity_feasible_count) and hypothetical:
                 reason_code = CODE_OBSERVATION_REQUIRED
