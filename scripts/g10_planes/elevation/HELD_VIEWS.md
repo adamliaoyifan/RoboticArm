@@ -22,3 +22,9 @@ nice -n 15 /usr/bin/python3 -B -m pytest -p no:cacheprovider -q --tb=short scrip
 ```
 
 The two controls use standard WDH at (0.18, −0.12, 0.40) and carryon DWH at (0.20, −0.12, 0.385). Both use a 50 mm release gap above the nominal 260 mm bottom and physically land at 259.75 mm. Each must match every target column, reject a second overlapping placement, preserve occupied hits and remove all remaining declarations. The two-pad case also requires direct fresh returns across the entire 80 mm gap. The first-frame, early-frame, occlusion, missing pad and incomplete-source controls must fail closed.
+
+## One additional R08 exposure
+
+`held_increment.start_increment(directory, binary, pads=pads)` returns the initial observation and a single-use `resume` function. The R08 fixture uses `(('A', (-.20, -.46, .56, .22), .25975),)`. A fixed 2 × 2 pixel dropout in the second exposure leaves grid cell (39, 24) with two left observations. All eight centred R08 directions need this cell. The missing right view can be recovered at 400 ms. `resume()` captures the full right image, including the first right returns in that column. `resume('unrelated')` sees only the far corner. Both return the same snapshot, evidence and frame tuple format as `observe_support`.
+
+The provider records the request before acquisition. It replays the three original frames, checks native pages and receipts against the frozen inputs, then uses the fourth integrated frame. A second request raises `INCREMENT_ALREADY_CONSUMED`. The controlled replay is independent of wrist motion and field calibration. To run both controls with the environment above, set a fresh `HELD_INCREMENT_OUT` and run `nice -n 15 /usr/bin/python3 -B -m pytest -p no:cacheprovider -q scripts/g10_planes/elevation/test_held_increment.py`.

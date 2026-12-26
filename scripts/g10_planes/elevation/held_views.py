@@ -36,12 +36,18 @@ def support_calibration(pads):
                    errors=ErrorBudget(0., 0., 0., CAMERA['depth_scale_m']/2, 0.))
 
 
-def _support_frames(source, pads):
+def _pixels(frame, keep):
+    return dict(frame, **{name: [value for value, use in zip(frame[name], keep, strict=True) if use]
+                          for name in ('raw_indices', 'raw_depth', 'points_m', 'instance_ids')})
+
+
+def _support_frames(source, pads, *, numbers=(1, 2, 3), dropout=False):
     calibration = support_calibration(pads)
     surfaces = [(*b, z) for _, b, z in pads]
     frames = []
-    for i, stamp in enumerate((100_000_000, 200_000_000, 300_000_000)):
-        origin = calibration.stations[i % 2][1]
+    for number in numbers:
+        stamp = number * 100_000_000
+        origin = calibration.stations[(number-1) % 2][1]
         frame = camera_frame(source, origin, stamp, surfaces)
         # Independently identified fixture tags apply only to measured pixels.
         x, y, _ = (np.asarray(frame['points_m']) @ _OPTICAL + origin).T
@@ -49,6 +55,10 @@ def _support_frames(source, pads):
         for name, (x0, y0, x1, y1), _ in pads:
             tags[(x0 <= x) & (x < x1) & (y0 <= y) & (y < y1)] = name
         frame['instance_ids'] = tags.tolist()
+        if dropout and number == 2:
+            # Fixed R08 sensor fault. Mask four pixels before integration.
+            v, u = np.divmod(frame['raw_indices'], CAMERA['width'])
+            frame = _pixels(frame, ~((76 <= u) & (u <= 77) & (78 <= v) & (v <= 79)))
         frames.append(frame)
     return tuple(frames)
 
@@ -164,7 +174,9 @@ def observe_placed(released, planned, wdh, *, initial, frames, pads, binary,
         if not initial.source.last_integrated_stamp_ns < release_ns < settled_ns:
             raise ValueError('INVALID_RELEASE_RETREAT_ORDER')
         declared = empty_map(INNER)
-        if tuple(frames) != _support_frames(declared.source, pads):
+        expected = (_support_frames(declared.source, pads, numbers=(1, 2, 3, 4), dropout=True)
+                    if len(frames) == 4 else _support_frames(declared.source, pads))
+        if tuple(frames) != expected:
             raise ValueError('SUPPORT_FRAME_MISMATCH')
         body, fall, face, tilt = settle_body(released, wdh, pads[0][2], .02, fault)
         truth = dict(release_container=asdict(released), settled_container=asdict(body),
