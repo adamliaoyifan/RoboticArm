@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>R1948 · ULD 放置候选</title>
+<style>/*STYLE*/</style></head>
+<body>
+<main>
+<header>
+<div class="brand"><svg width="34" height="38" viewBox="0 0 34 38" fill="none" stroke-width="2" stroke="currentColor" stroke-linejoin="round"><path d="M2 10 17 2 32 10 17 18Z M2 10v17l15 9 15-9V10 M17 18v18"/><path d="m3 23 14 8 14-8-14-8z" stroke="#008f74" fill="#52ddb0"/></svg>
+<h1>ULD 放置候选</h1><span class="tag">R1948</span></div>
+<div id="boxSelect"><label for="box">箱体</label><select id="box" aria-label="切换箱体"></select><button id="compare" aria-pressed="false">并排对比</button></div>
+</header>
+<div id="comparison" hidden></div>
+<div id="compareKey" class="legend"><span><i class="contact"></i>同高支撑</span><span><i class="lower"></i>低于箱底</span><span><i class="unknown"></i>未知区域</span><b>各姿态最优候选均低于 60% 门槛</b></div>
+<div id="detail">
+<div class="stage">
+<section class="scene" aria-label="候选位置三维视图">
+<canvas id="world" tabindex="0" aria-label="三维占用图。拖动旋转，滚轮缩放，方向键调整视角。"></canvas>
+<div class="sceneHead">
+<div><div class="kicker">现场预扫 <span> / </span> <b id="poseTitle"></b></div>
+<div class="under" id="location"></div></div>
+<div id="views"><button data-view="close">局部</button><button data-view="full">全舱</button><button data-view="top">俯视</button></div>
+</div>
+<button class="mini" id="locator" title="打开全舱视图"><canvas id="plan"></canvas><span>舱内位置</span></button>
+<div class="zoom"><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button><button id="reset" aria-label="复位视角" title="复位视角">↺</button></div>
+<div class="sceneFoot">
+<label class="switch"><input id="ghost" type="checkbox" checked><span></span>箱体虚影</label>
+<div class="help">拖动旋转　滚轮缩放</div>
+<div class="legend"><span><i class="contact"></i>同高支撑</span><span><i class="lower"></i>低于箱底</span><span><i class="unknown"></i>未知</span></div>
+</div>
+</section>
+<aside>
+<div class="subhead"><h2>箱底接触分布</h2><span class="fail">未通过</span></div>
+<div class="ratioHead"><strong id="ratio"></strong><span>支撑率要求 ≥ 60%</span></div>
+<div class="bar"><div id="fill"></div><span></span></div>
+<p id="gap"></p>
+<div class="mapblock">
+<div class="map"><canvas id="footprint" aria-label="箱底接触分布俯视图"></canvas><div id="tip" hidden></div></div>
+<div class="areas">
+<div><span><i class="contact"></i>同高支撑</span><b id="contact"></b></div>
+<div><span><i class="lower"></i>低于箱底</span><b id="lower"></b></div>
+<div><span><i class="unknown"></i>未知区域</span><b id="unknown"></b></div>
+</div>
+</div>
+<div class="bottomMetrics"><div><span>底面尺寸</span><b id="size"></b></div><div><span>总面积</span><b id="total"></b></div></div>
+</aside>
+</div>
+<div class="stripHead"><h2>四种姿态</h2><span>各姿态支撑率最高的候选 · 点击切换</span></div>
+<nav id="poses" aria-label="候选姿态"></nav>
+</div>
+<footer><span>候选箱体透视显示。灰蓝体素为实测占用，箱底颜色按 10 mm 栅格计算。同高接触未验证实际承载能力。</span><span>只读回放 · 未生成执行轨迹</span></footer>
+</main>
+<script>
+"use strict";
+const data=/*DATA*/;
+/*SCENE*/
+/*UI*/
+</script></body></html>
