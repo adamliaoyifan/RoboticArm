@@ -1,5 +1,6 @@
 """Replay archived grid IDs and independent optical controls. No motion is requested."""
 from dataclasses import replace
+import csv
 import json
 import os
 from pathlib import Path
@@ -75,6 +76,11 @@ def test_all_grids(tmp_path):
     assert sum(r['windows'] for r in rows) == 2447384
     assert sum(r['nominal_excluded'] for r in rows
                if r['case_id']=='carryon' and r['pose_id'] != 'auto') == 104824
+    with (Path(os.environ['survey'])/'columns.csv').open() as stream:
+        columns = list(csv.DictReader(stream))
+    unknown = np.zeros((197,149), bool)
+    for c in columns:
+        unknown[int(c['y']),int(c['x'])] = not int(c['occupied']) and int(c['active']) > int(c['known'])
     cases = {}
     keys = set()
     for row in rows:
@@ -87,6 +93,11 @@ def test_all_grids(tmp_path):
                 i, = np.flatnonzero(trace['candidate_id'] == candidate['candidate_id'])
                 assert trace['yaw_deg'][i] == candidate['yaw_deg']
                 assert bool(trace['excluded'][i]) == (candidate['reach'] == 'excluded')
+                window = candidate['window']
+                (x,y), (w,h) = window['bounds']
+                count = int(unknown[y:y+h,x:x+w].sum())
+                assert window['unknown'] == count <= window['no_occupied_top']
+                assert ('top' in candidate['observation_gaps']) == bool(count)
                 assert candidate['support']['field_status'] == 'not_evaluated'
                 assert 'load_evidence' in candidate['support']['missing']
                 assert not candidate['rescan_can_qualify'] and not candidate['execution_permit']
@@ -101,6 +112,7 @@ def test_all_grids(tmp_path):
         np.testing.assert_allclose(center, item['center_mm'], atol=1e-7)
     front, back = (cases[f'WDH-{d} entry'] for d in (0,180))
     assert front['center_container'] == back['center_container'] and front['key'] != back['key']
+    assert front['window']['unknown'] == 254 and front['window']['no_occupied_top'] == 261
     assert front['entry'] and back['entry']
     assert cases['WDH-0 near20']['window']['areas_m2']['20'] == pytest.approx(.1576)
     assert cases['WHD-180 near20']['window']['areas_m2']['20'] == pytest.approx(.1233)
