@@ -144,3 +144,29 @@ no IK, stability or motion guarantee. The archive has no qualified field load mo
 The second command reads an independent completed `run.sh raised` directory. It checks agreement
 of direct, automatic, manual and pre-release decisions and reports all six controlled single-cell
 mutations. Disable these read-only exports to replay the legacy survey unchanged.
+
+### Offline release screening
+
+Use `selection.ReleaseScreen(model, world_from_container, tcp_from_box)` with
+the actual held attachment. Pass it as `screen=` to `selection.select`, or
+scope a controlled `Placement.run` with `with screen.catalog(trial.empty, case.wdh):`.
+The catalog scope matches the exact snapshot and box size. A changed map cannot
+inherit the decision. The separate raised catalog still checks measured support.
+
+The packing solver computes the exact grid bottom before the offline caller
+bounds release for each allowed heading. The bound allows 2 mm and 0.02 rad of
+TCP error. Unknown geometry, a changed attachment or a different release gap
+keeps the window. The check never consumes an IK result. The original recovery
+budget and one-scan limit still apply.
+
+Set `enabled=False` to record exclusions while admitting every window to
+packing. Omit the screen for the original search. Each item in `screen.records`
+covers one query. `raw`, `skipped` and `enumerated` count directed candidates,
+while `windows` counts shared footprints. `support_calls` includes cached
+contact checks, validator probes and shortlist rechecks. `volume_calls`
+includes the release envelope. The counts do not include motion planning.
+
+Use the archived S5 `survey`, `CE` and a fresh `ENTRY_OUT` with
+`test_entry_search.py` to replay the eight carryon grids and 39 prepared paths.
+Set `G7_ENTRY_RECOVERY=1` for `run.sh recovery` to exercise the opt-in floor
+catalog with the private native services.

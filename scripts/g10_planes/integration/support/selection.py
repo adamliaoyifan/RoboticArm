@@ -1,8 +1,12 @@
 """Read-only held-box placement proposals on one D2 observation snapshot."""
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import asdict, dataclass, field
 from hashlib import sha256
 import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic_ns
 
 import numpy as np
 import yaml
@@ -17,15 +21,89 @@ from luggage_mapping.surface import freeze
 from luggage_packing.attachment_geometry_adapter import placement_geometry
 from luggage_packing.placement_geometry import PlacementGeometry
 from luggage_packing.placement_query import DIRECTED_PLACEMENT_YAWS, placement_query
-from luggage_packing.placement_solver import retain_directed_candidates
+from luggage_packing.placement_solver import retain_directed_candidates, window_candidate_id
 from luggage_packing.placement_volume_query import KnownFreeVolume, evidence_from_volume
 from luggage_packing.selected_pose_admission import SelectedPoseAdmission
 from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.placement_prior.ranking import rank_payload_clearance
 from luggage_planning.placement_prior.requests import _placement_surface
 
+from .entry_reach import ReachModel, release_reach
+
 
 EMPTY_INNER = (1.2, 1.2, 1.)
+_catalog = ContextVar('held_floor_catalog', default=None)
+
+
+@dataclass(frozen=True)
+class ReleaseScreen:
+    """A fixed pickup and a request log. Omit the screen for the original search."""
+    model: ReachModel | None
+    world_from_container: Transform | None
+    tcp_from_box: Transform | None
+    enabled: bool = field(default=True, kw_only=True)
+    records: list = field(default_factory=list, init=False, compare=False)
+
+    @contextmanager
+    def catalog(self, snapshot, wdh):
+        """Scope the existing floor catalog to this input, excluding subsequent maps."""
+        token = _catalog.set((snapshot, tuple(wdh), self))
+        try:
+            yield self
+        finally:
+            _catalog.reset(token)
+
+    def _bind(self, snapshot, wdh, pose_id, yaw_deg, depth_up, geometry, release_gap_m):
+        attachment = self.tcp_from_box
+        if geometry is not None and attachment != Transform(
+                geometry.t_tool_box_translation, geometry.t_tool_box_quaternion_xyzw):
+            attachment = None
+        if release_gap_m != PLACE_RELEASE_GAP_M:
+            attachment = None
+
+        record = dict(source=snapshot.source.content_sha256, pose_id=pose_id, yaw_deg=yaw_deg,
+                      wdh=wdh, tcp_from_box=asdict(attachment) if attachment else None,
+                      world_from_container=asdict(self.world_from_container) if self.world_from_container else None,
+                      release_gap_m=release_gap_m, enabled=self.enabled, raw=0, windows=0,
+                      skipped=0, excluded_ids=[],
+                      support_calls=0, volume_calls=0, reach_ns=0)
+        self.records.append(record)
+
+        def exclude(centers, headings, footprint_class, stride):
+            start = monotonic_ns()
+            flat = centers.reshape(-1, 3)
+            outside = np.ones(len(flat), dtype=bool)
+            for heading in headings:
+                reach = release_reach(self.model, self.world_from_container,
+                    PlacementRotation(heading, depth_up), wdh, attachment, flat,
+                    position_tolerance_m=.002, orientation_tolerance_rad=.02)
+                outside &= reach.excluded
+            mask = outside.reshape(centers.shape[:2])
+            record['raw'] += len(flat) * len(headings)
+            record['windows'] += len(flat)
+            record['excluded_ids'].extend(
+                window_candidate_id(i*stride, j*stride, footprint_class, h)
+                for i, j in zip(*np.nonzero(mask)) for h in range(len(headings)))
+            if self.enabled:
+                record['skipped'] = len(record['excluded_ids'])
+            record['reach_ns'] += monotonic_ns() - start
+            return mask if self.enabled else np.zeros_like(mask)
+
+        return record, exclude
+
+
+class _MeasuredVolume(KnownFreeVolume):
+    def __init__(self, evidence, record):
+        super().__init__(evidence)
+        self.record = record
+
+    def __call__(self, candidate):
+        self.record['volume_calls'] += 1
+        return super().__call__(candidate)
+
+    def oriented_box(self, *args, **kwargs):
+        self.record['volume_calls'] += 1
+        return super().oriented_box(*args, **kwargs)
 
 
 def write_empty_config(directory, inner=EMPTY_INNER, floor=0., pitch=.02):
@@ -94,7 +172,8 @@ def _shortlist(rows, limit, wdh, volume):
 
 
 def select(snapshot, wdh, *, pose_id, yaw_deg, limit=8, diagnostics=None,
-           release_gap_m=PLACE_RELEASE_GAP_M, geometry=None, on_candidates=None):
+           release_gap_m=PLACE_RELEASE_GAP_M, geometry=None, on_candidates=None,
+           screen=None):
     """Return settled T_container_box poses. Automatic selection is upright only.
 
     The grid searches the bearing face. Recheck the resulting directed poses
@@ -107,11 +186,22 @@ def select(snapshot, wdh, *, pose_id, yaw_deg, limit=8, diagnostics=None,
         raise ValueError('NONNEGATIVE_RELEASE_GAP_REQUIRED')
     if snapshot.source != snapshot.volume.source:
         raise ValueError('MAP_SOURCE_MISMATCH')
-    record = bound_surface_record(snapshot.surface, snapshot.volume)
-    _check_geometry(snapshot.volume, snapshot.source, record)
+    surface_record = bound_surface_record(snapshot.surface, snapshot.volume)
+    _check_geometry(snapshot.volume, snapshot.source, surface_record)
     surface, _ = _placement_surface(snapshot.surface)
-    verifier = KnownFreeVolume(evidence_from_volume(snapshot.volume))
     wdh = tuple(map(float, wdh))
+    catalog = _catalog.get()
+    if (screen is None and catalog is not None and geometry is not None
+            and snapshot is catalog[0] and wdh == catalog[1]):
+        screen = catalog[2]
+    evidence = evidence_from_volume(snapshot.volume)
+    options = {}
+    if screen is None:
+        verifier = KnownFreeVolume(evidence)
+    else:
+        record, options['window_filter'] = screen._bind(
+            snapshot, wdh, pose_id, yaw_deg, depth_up, geometry, release_gap_m)
+        verifier = _MeasuredVolume(evidence, record)
     # Known rigid dimensions are the exact envelope in a geometry-only request.
     envelope = (placement_geometry(geometry) if geometry is not None else
                 PlacementGeometry(wdh, wdh, (0., 0., 0.), np.eye(3),
@@ -123,7 +213,7 @@ def select(snapshot, wdh, *, pose_id, yaw_deg, limit=8, diagnostics=None,
     # reasons while preserving the production feasible pool and ranking.
     cells = surface['nx'] * surface['ny']
     query = placement_query(surface, grid_size, allowed_yaws=headings, volume_verifier=verifier,
-                            params={'keep_rejected': cells * len(headings)})
+                            params={'keep_rejected': cells * len(headings)}, **options)
     feasible = [row for row in query['candidates'] if row['feasible']]
     for row in feasible:
         row['depth_up'] = depth_up
@@ -137,6 +227,12 @@ def select(snapshot, wdh, *, pose_id, yaw_deg, limit=8, diagnostics=None,
                                quaternion_xyzw_container=pose.quaternion_xyzw))
             if verdict['accepted']:
                 accepted.append(pose)
+    if screen is not None:
+        # pose_verdict only supplies a support_model after the hull and
+        # clearance gates have admitted the recheck to contact evaluation.
+        record['support_calls'] = query['support_calls'] + sum(
+            'support_model' in verdict for verdict in checks)
+        record['enumerated'] = query['candidates_enumerated']
     if on_candidates is not None:
         on_candidates(query['candidates'])
     if diagnostics is not None:

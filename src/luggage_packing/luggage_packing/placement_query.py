@@ -37,10 +37,21 @@ def ranking_only_atlas(annotate):
     return rank
 
 
+class _ContactCount:
+    """Count calls on both the enumerator and its validator, including cache hits."""
+    def __init__(self, support):
+        self.support = support
+        self.calls = 0
+
+    def evaluate(self, *args):
+        self.calls += 1
+        return self.support.evaluate(*args)
+
+
 def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
                     params=None, placed_aabbs=(), volume_verifier=None,
                     atlas_annotate=None, geometry=None, release_gap_m=0.,
-                    obstacle_margin_xyz=(0.,0.,0.)):
+                    obstacle_margin_xyz=(0.,0.,0.), window_filter=None):
     """Common hard gates and bounded directed pool for Compute and prepare.
 
     ``placed_aabbs`` may contain only admitted measured/committed geometry, in
@@ -67,6 +78,8 @@ def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
                                       params=cfg, placed_aabbs=placed_aabbs,
                                       geometry=geometry,release_gap_m=release_gap_m,
                                       obstacle_margin_xyz=obstacle_margin_xyz)
+    if window_filter is not None:
+        admission.support = _ContactCount(admission.support)
 
     def validate(candidate):
         reason = admission(candidate)
@@ -80,7 +93,10 @@ def placement_query(surface, box_size, *, allowed_yaws=DIRECTED_PLACEMENT_YAWS,
 
     result = solve_placement(surface, box_size, allowed_yaws=allowed_yaws,
         params=cfg, candidate_validator=validate, volume_verifier=verifier,
-        atlas_annotate=ranking_only_atlas(atlas_annotate), support_model=admission.support)
+        atlas_annotate=ranking_only_atlas(atlas_annotate), support_model=admission.support,
+        window_filter=window_filter)
+    if window_filter is not None:
+        result['support_calls'] = admission.support.calls
     result['admission_policy'] = dict(name='shared_observed_volume',
         support='native_horizontal_contact_v1',
         nominal_side_gap_m=cfg['same_layer_clearance_m'],
