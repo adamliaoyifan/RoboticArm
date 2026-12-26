@@ -35,7 +35,11 @@ def test_acceptance(recorded, native_stack):
         for direction in (*DIRECTIONS, AUTO):
             label = '-'.join(map(str, (scenario, *direction)))
             trial = Placement(native, empty, cases[box], scenario, label, binary)
-            row, audit = trial.run(direction)
+            if os.getenv('G7_ENTRY_CAMPAIGN') == '1':
+                from g10_planes.integration.support.entry_campaign import screened_trial
+                row, audit = screened_trial(trial, direction)
+            else:
+                row, audit = trial.run(direction)
             if audit:
                 recorded.append(audit)
             with (s.directory/'results.jsonl').open('a') as stream:

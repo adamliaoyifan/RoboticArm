@@ -6,6 +6,15 @@ root=scripts/g10_planes/integration/support
 out=$(realpath -m "${1:?expected a fresh output directory}")
 first=${2:?expected first of ten unused localhost DDS domains}
 [[ "$first" =~ ^[0-9]+$ ]] && (( first > 0 && first < 223 )) || exit 2
+unset G7_ENTRY_CAMPAIGN G7_ENTRY_RECOVERY
+survey_module=g10_planes.integration.support.r1948
+case ${3:-legacy} in
+    legacy) ;;
+    entry)
+        export G7_ENTRY_CAMPAIGN=1 G7_ENTRY_RECOVERY=1
+        survey_module=g10_planes.integration.support.entry_field ;;
+    *) exit 2 ;;
+esac
 revision=$(git rev-parse HEAD)
 test -z "$(git status --porcelain)"
 grep -q '^CMAKE_BUILD_TYPE:STRING=Release$' build/luggage_planning/CMakeCache.txt
@@ -61,7 +70,7 @@ for shard in 0 2 4; do
     run_world "$shard" > "$out/world$shard.log" 2>&1 &
     pids+=("$!")
 done
-nice -n 15 python3 -B -m g10_planes.integration.support.r1948 "$root/CASES.csv" "$out/restore" "$out/survey" --workers 5 > "$out/survey.log" 2>&1 &
+nice -n 15 python3 -B -m "$survey_module" "$root/CASES.csv" "$out/restore" "$out/survey" --workers 5 > "$out/survey.log" 2>&1 &
 pids+=("$!")
 wait_trials
 date --iso-8601=seconds
