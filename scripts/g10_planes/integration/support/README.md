@@ -78,3 +78,11 @@ Run `"$root/run.sh" recovery "$out/recovery" 195` in an unused localhost domain.
 The optical case withholds one cell from the right observer. After all four upright headings fail the controlled observer has a single chance to expose it. The task consumes that chance before acquisition. A different timestamp, map version or remote return is insufficient. Only a matching new observation in the original scene allows rebuilding the catalog. Tool gaps require a supplied swept-cell witness and a new sensor free ray through the voxel. Motion refusals alone never imply a missing observation. Replanning ends before the first controller sample. Inspect each attempts file, both optical receipt logs and the final release count.
 
 The budget is eight candidates across both snapshots, 35 seconds of preparation, at most 30 seconds of solving and 20 seconds for the one observation within that preparation budget. A full 20-second reservation must remain to start the observation. Feedback and retreat are never retried from the old start state.
+
+## Full acceptance from a held box
+
+Use `"$root/run_acceptance.sh" "$out" 197` on the isolated Release worktree with ten unused local domains. The controls, raised contacts and recovery run first. The seven worlds run as separate native service groups. Each group resets its private scene for every request. Eight fixed directions and the upright automatic control are separate requests. The flat and side cases reuse the same scene geometry with independent solves. The R08 turn fixture excludes WDH at the entry height in the tested catalog. A direction without a route has no post-release score.
+
+The 30 s solver cap and 35 s preparation cap include a 0.5 s reserve for native cancellation. The earlier 20 timed-out carry requests took up to 0.324 s to return after cancellation. Neither the 2 s independent certification limit nor contact thresholds change.
+
+The last stage reads the sealed R1948 checkpoint. There are no source-qualified surface or mechanical measurements for this map. Only the original occupancy query may propose a field candidate. Its per-request records keep both motion and feedback unassessed when the candidate pool is empty. An admitted field candidate requires an independently bound held scene before a field result may be certified.

@@ -9,6 +9,10 @@ from luggage_planning.placement_prior.contracts import Transform
 
 from .workload import AUTO
 
+# The S0 comparison had up to 324 ms of native cancellation and response time.
+# Reserve half a second inside both hard limits. No new solve may consume it.
+CANCEL_S = .5
+
 
 @dataclass(frozen=True)
 class Gap:
@@ -171,7 +175,10 @@ class Search:
                             trace['gap'] = asdict(offer.gap)
                             gap = gap or offer.gap
                         continue
-                    cutoff = min(self.deadline, now+30.-self.solve_s)
+                    cutoff = min(self.deadline, now+30.-self.solve_s)-CANCEL_S
+                    if now >= cutoff:
+                        self.result = 'PREPARATION_BUDGET_EXHAUSTED'
+                        return None
                     outcome = solve(view, offer.target, cutoff, trace)
                     elapsed = self.clock()-now
                     self.solve_s += elapsed
