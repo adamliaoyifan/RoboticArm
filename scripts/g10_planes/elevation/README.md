@@ -45,3 +45,18 @@ nice -n 15 bash scripts/g10_planes/elevation/run_height.sh \
 - 分层先取帧内中位数，再按标定机位等权聚合。三次采集、两个独立机位和完整误差界是候选下限。区间包住各点，按最坏界加上传感器、外参、时钟、姿态和共模误差。跨层冲突、边缘、实例分界和未测孔洞不得跨越。分面只提议搜索位置，不能证明同一实例、承载、安全体积或放置许可。
 - 受控 C01 至 C03 的中位偏差拟合传感器偏差，V01 至 V03 更换台阶方向和首个视角。两档模拟转位速度为 0.08、0.32 m/s，曝光时固定。全区域统计命中和冲突，距边缘 20 mm 内单列，内部每窗至少 30 个不同位置。按留验会话等权，绝对中位偏差 ≤5 mm、绝对误差 P95 ≤10 mm、区间覆盖 ≥90%、半宽中位 ≤10 mm。单次快照到证据目录 ≤10 s，预热一次后测五次。计时重复只衡量计算开销。结果见 `matrix/summary.json`。
 - `held_fixture.observe_plate` 可提供 S3 受控单平板。显式设置 `absolute_error_m` 仅适用于理想时钟与精确变换，必须覆盖 1 mm 深度量化的半步长。现场 E1b 及任何没有逐帧出处的地图均保持未评估，不能使用夹具标定。
+
+## E2 入口支撑面提名
+
+`entry_layers.propose_layers(snapshot, heights=None, *, lower_thickness_m=None)` 在同一份只读 OCC 和可选 S1 `HeightEvidence` 上建立索引。坐标、法向和底高沿用 S1 的 container_link 系，位置与长度用米。数组按 [y,x] 排列。层号只在本次索引内有效。按 `by_xy[x, y]` 找所有层，按各层 `s1_indices` 回查原始观测。缺少 S1 时只保留占用列顶假设，标为 `OCC_ONLY`。没有占用顶面的列不贡献提名面积。
+
+四邻域分层保留缺孔、实例边缘、同列多次回波和孤立高点。OCC 量化上沿最多跨一个体素拟合。S1 相邻估计相差超过半格且区间分离时分层，相差超过一格始终分层。可选的下方实例厚度按实例 ID 提供，以半厚度限制全层跨度，避免把相隔一层箱厚的面串起来。未使用手中箱体尺寸调整误差。Huber 拟合输出质心处高度、向上法向及每格观测减拟合的有符号残差。水平底高范围取各格上下界各自的最大值。原始高点、冲突和未决标记单独保留。斜面不旋转箱底。
+
+`entry_layers.entry_window(index, center_xy_container=..., footprint=..., bottom_z_container=...)` 对水平底面逐格裁剪，返回窗口原点、相交层号及 0、10、20、30、40 mm 单向带的局部掩码与平方米面积。高于底面的原始高点始终排除。带宽、拟合和未决标记均无接触或放置授权。须由后续判据独立验证来源、承载和体积。现场 36 窗独立留验不足时带宽为 `not_evaluated`。
+
+按 G7 入口选位计划的 RUN.md 第 1 节准备环境，用新目录运行以下命令。输出 `layers/*/layers.json`、`columns.npz` 和各窗口 `bands.json`、`bands.npz`。受控真值与观测分开保存。停用提名入口即可回退，OCC 和 S1 保持原样。
+
+```bash
+export ENTRY_OUT="$out"
+/usr/bin/python3 -B -m pytest -p no:cacheprovider -q --tb=short "$elev/test_entry_layers.py" "$elev/test_model.py" --junitxml="$out/E2.xml"
+```
