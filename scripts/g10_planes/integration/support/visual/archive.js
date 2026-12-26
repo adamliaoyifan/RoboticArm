@@ -15,33 +15,21 @@ function eachCell(p, visit){
   }
 }
 
-// The camera stays above the floor. A voxel with neighbours on all three
-// camera-facing faces has no exposed surface from that octant.
-const exterior=new Map();
-function visibleOrder(signX,signY){
-  const key=signX+2*signY;
-  if(exterior.has(key))return exterior.get(key);
-  const nx=W/pitch,ny=D/pitch,plane=(nx+2)*(ny+2);
-  const cells=new Uint8Array(plane*(Math.ceil(H/pitch)+1));
-  const index=i=>occupied[i]+1+(nx+2)*(occupied[i+1]+1)+plane*occupied[i+2];
-  const order=voxelOrder(signX,signY);
-  for(const i of order)cells[index(i)]=1;
-  exterior.set(key,order.filter(i=>{
-    const k=index(i);
-    return !cells[k+signX] || !cells[k+(nx+2)*signY] || !cells[k+plane];
-  }));
-  return exterior.get(key);
-}
 // Paint only occupied voxels, from lower to higher layers, far to near within each layer.
 function drawVoxels(ctx,cam,width,height){
   const {vector,point,scale,c,s}=cam;
   const signX=c>0?1:-1,signY=s>0?1:-1,edge=pitch*scale;
   const tiles=new Map(),radius=Math.ceil(edge*1.5)+2;
+  // Rasterize each shade at backing-store resolution once. Firefox otherwise
+  // resamples the same sprite for every visible voxel.
+  const {a:pixelX,d:pixelY}=ctx.getTransform();
+  const halfX=Math.ceil(radius*pixelX),halfY=Math.ceil(radius*pixelY);
   function sprite(band){
     if(tiles.has(band))return tiles.get(band);
-    const tile=document.createElement('canvas'),res=2;
-    tile.width=tile.height=2*radius*res;
-    const pen=tile.getContext('2d');pen.scale(res,res);pen.translate(radius,radius);
+    const tile=document.createElement('canvas');
+    tile.width=2*halfX;tile.height=2*halfY;
+    const pen=tile.getContext('2d');
+    pen.translate(halfX,halfY);pen.scale(pixelX,pixelY);
     const corner=(x,y,z)=>vector(x*signX*pitch/2,y*signY*pitch/2,z*pitch/2);
     const face=(points,l)=>polygon(pen,points.map(q=>corner(...q)),
                                      'hsl(209,21%,'+(l+band)+'%)','rgba(22,41,62,.20)',.32);
@@ -50,11 +38,15 @@ function drawVoxels(ctx,cam,width,height){
     face([[-1,-1,1],[-1,1,1],[1,1,1],[1,-1,1]],60);
     tiles.set(band,tile);return tile;
   }
-  for(const i of visibleOrder(signX,signY)){
+  ctx.save();
+  ctx.resetTransform();
+  for(const i of voxelOrder(signX,signY)){
     const z=occupied[i+2],a=point((occupied[i]+.5)*pitch,(occupied[i+1]+.5)*pitch,(z+.5)*pitch);
     if(a[0]<-radius||a[0]>width+radius||a[1]<-radius||a[1]>height+radius)continue;
-    ctx.drawImage(sprite(Math.min(14,Math.floor(z/6))),a[0]-radius,a[1]-radius,2*radius,2*radius);
+    ctx.drawImage(sprite(Math.min(14,Math.floor(z/6))),
+                  Math.round(a[0]*pixelX)-halfX,Math.round(a[1]*pixelY)-halfY);
   }
+  ctx.restore();
 }
 function drawScene(canvas,p,camera,ghost){
   const {ctx,width,height}=surface(canvas),cam=project(camera,width,height,p);
