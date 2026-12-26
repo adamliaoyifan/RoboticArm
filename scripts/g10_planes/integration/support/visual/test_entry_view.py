@@ -65,22 +65,31 @@ def test_offset_transform(inputs):
         assert record['ik'] == 'release_only' and record['gap'] < 0
 
 
-def field_oracle(row, layers):
+def field_oracle(row, layers, unknown):
     window = entry_window(layers, center_xy_container=row['center_container'][:2],
                           footprint=row['extent'][:2], bottom_z_container=row['bottom_z_container'])
+    x, y = window.origin_xy_cell
+    h, w = window.unknown.shape
+    missing = unknown[y:y+h,x:x+w]
+    if 'no_occupied_top' in row['window']:
+        assert missing.sum() == row['window']['unknown']
     kind = np.full(window.unknown.shape, 'l')
     for mask, code in [(window.masks[20], 'b'), (window.masks[0], 'c'),
-                       (window.unknown, 'u'), (window.above_bottom, 'a')]:
+                       (missing, 'u'), (window.above_bottom, 'a')]:
         kind[mask] = code
     assert row['window']['areas_m2'] == pytest.approx({str(k): v for k,v in window.areas_m2.items()})
     return ''.join(kind.T.ravel())
 
 
-def archive_oracle(survey):
+def native_columns(survey):
     volume = np.frombuffer((survey/'native.bin').read_bytes(), 'u1').reshape(159, 197, 149)
     hit = volume == 2
     level = np.where(hit.any(axis=0), 159-hit[::-1].argmax(axis=0), 0)
     unknown = (level == 0) & ((volume == 0).any(axis=0) | (volume == 3).all(axis=0))
+    return level, unknown
+
+
+def archive_oracle(survey, level, unknown):
     masks = {}
     for name, size in entry.sizes().items():
         for line in (survey/name/'requests.jsonl').read_text().splitlines():
@@ -108,10 +117,12 @@ def test_export_replay(inputs, tmp_path):
     old.mkdir()
     new.mkdir()
     export.export(survey, old/'R1948.html')
-    (old/'oracle.json').write_text(json.dumps(archive_oracle(survey)))
-    data = entry.export(*inputs, new/'R1948.html')
+    level, unknown = native_columns(survey)
+    (old/'oracle.json').write_text(json.dumps(archive_oracle(survey, level, unknown)))
+    field_path = Path(os.environ.get('ENTRY_FIELD', folder/'entry.json'))
+    data = entry.export(*inputs, new/'R1948.html', field_path=field_path)
     layers = propose_layers(survey_snapshot(survey))
-    original = entry.read(folder/'entry.json')
+    original = entry.read(field_path)
     expected = {}
     rows = {row['key']: row for r in original['requests'] for row in r['candidates']}
     for case in data['cases']:
@@ -125,9 +136,12 @@ def test_export_replay(inputs, tmp_path):
                 assert p['bottom'] == pytest.approx(row['bottom_z_container']*1000)
                 assert p['inward'] == pytest.approx(center[0]+745)
                 expected[p['key']] = dict(grid=row['grid'], id=row['candidate_id'], pose=row['pose'],
-                    yaw=row['yaw_deg'], mask=field_oracle(row, layers), areas=row['window']['areas_m2'],
+                    yaw=row['yaw_deg'], mask=field_oracle(row, layers, unknown), areas=row['window']['areas_m2'],
                     bottom=p['bottom'], inward=p['inward'], base=p['base'], extent=p['extent'])
     assert len(data['cases']) == 15 and len(expected) == len(rows) == 250
+    front = data['cases'][0]['requests'][0]['rows'][0]
+    assert expected[front['key']]['mask'].count('u') == 254
+    assert expected[front['key']]['mask'].count('l') == 795
     (new/'oracle.json').write_text(json.dumps(expected))
     control = raised_report(folder/'raised/native')
     assert entry.read(folder/'raised.json') == control

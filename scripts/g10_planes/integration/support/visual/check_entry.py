@@ -118,6 +118,7 @@ async def examples(page, out, width):
         state = await click(f'#directions button:nth-child({index+1})')
         assert state['base'] == [130, 410, 770]
         assert '15.86%' in state['metrics'] and '52.32%' in state['metrics']
+        assert '254 cm²' in state['areas'] and '795 cm²' in state['areas']
         assert shift in await page.evaluate("get('offset').innerText")
         assert '超界' in await page.evaluate("get('reach').innerText")
         if not index:
@@ -159,9 +160,16 @@ async def examples(page, out, width):
     assert await page.evaluate("performance.getEntriesByType('resource').length") == 0
     assert await page.evaluate("""(()=>{
         const p={base:[0,0,0],extent:[10,10,100]};
-        const before=tops[0];tops[0]=1;
-        const above=areas(p).above;tops[0]=before;
-        return above===100;
+        const before=tops[0];
+        tops[0]=1;
+        const above=areas(p).above;
+        p.base[2]=10;
+        tops[0]=0;
+        const free=areas(p).lower;
+        tops[0]=255;
+        const unknown=areas(p).unknown;
+        tops[0]=before;
+        return above===100 && free===100 && unknown===100;
     })()""")
 
 

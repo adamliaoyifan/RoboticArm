@@ -159,9 +159,9 @@ def controlled(report):
                 guaranteed=proof['guaranteed_m2']*1e6, seam=millimetres(scenario['seam_m']))
 
 
-def export(survey, diagnostics, offsets, reference, target):
+def export(survey, diagnostics, offsets, reference, target, *, field_path=None):
     data = bundle(survey)
-    field = read(diagnostics/'entry.json')
+    field = read(field_path or diagnostics/'entry.json')
     scene = Path(read(survey/'source.json')['path'])/'scene.yaml'
     if sha256(scene.read_bytes()).hexdigest() != SCENE:
         raise ValueError('Changed survey scene')
@@ -183,4 +183,5 @@ if __name__ == '__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     for name in ('survey', 'diagnostics', 'offsets', 'reference', 'target'):
         cli.add_argument(name, type=Path)
+    cli.add_argument('--field-path', type=Path, help='Override the E3B field report only')
     export(**vars(cli.parse_args()))

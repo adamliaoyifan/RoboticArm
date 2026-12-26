@@ -23,7 +23,7 @@ function eachCell(p, visit){
     for(let b=Math.floor(y/pitch)*pitch; b<y+d; b+=pitch){
       const level=tops[(b/pitch)*(W/pitch)+a/pitch];
       const gap=z-Math.min(level*pitch,H);
-      const kind=level===0 || level===255?'unknown':gap<0?'above':
+      const kind=level===255?'unknown':level===0?'lower':gap<0?'above':
                  gap===0?'contact':gap<=20?'band':'lower';
       visit(Math.max(a,x),Math.max(b,y),Math.min(a+pitch,x+w),Math.min(b+pitch,y+d),kind);
     }

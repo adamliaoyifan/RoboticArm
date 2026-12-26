@@ -33,7 +33,8 @@ mkdir "$out/new-view"
 Open **现场入口** to inspect WDH at 405 mm from the entrance. The yellow edge in the locator marks the opening.
 The transparent box starts at the candidate bottom. Cyan cells meet the nominal bottom height.
 Gold cells are up to 20 mm lower. Both count toward a proposal. Only independently proved contact can count toward the 60% load-bearing threshold.
-A column without an observed top stays unknown in this view, including free-only columns the original archive marked lower.
+A fully observed empty column counts as lower even within 20 mm of the floor. It cannot nominate a plane.
+A column with no occupied top and incomplete coverage stays unknown. Both views use the archived occupancy to distinguish them.
 The field requests all failed admission.
 
 Select a box and one of eight headings or **自动摘要**. The position menu lists the recorded examples for that request.
@@ -48,6 +49,7 @@ An inverse solution at release certifies only that pose.
 Use a fresh output directory. The tests generate both pages and independent cell references.
 Only the browser driver needs access to the user site for aiohttp.
 Set `ENTRY_INPUT` to another frozen directory with the same E1B and E3B layout to replay a different copy.
+To replay a corrected field report against unchanged controls, set `ENTRY_FIELD` to its `entry.json` for pytest or pass `--field-path` to the exporter.
 
 ```bash
 export ENTRY_OUT="$out"
