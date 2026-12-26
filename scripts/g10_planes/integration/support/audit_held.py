@@ -80,7 +80,7 @@ def check_path(model, initial, row, route):
 
 
 
-def check_split(path, request, saved):
+def check_split(path, request, saved, *, late=False):
     """Verify the second service's proof and reconstruct all original controller samples."""
     from luggage_planning.joint_operation.certification import _valid_response, _wire_leg
     from luggage_planning.joint_operation.contracts import JointKnot, OperationLeg
@@ -89,8 +89,9 @@ def check_split(path, request, saved):
     assert manifest['exit'] == 0
     records = manifest['records']
     matches = []
+    response_kind = 'view_certification_late_response' if late else 'view_certification_response'
     for a, b in zip(records, records[1:]):
-        if (a['kind'], b['kind']) != ('view_certification_request', 'view_certification_response'):
+        if (a['kind'], b['kind']) != ('view_certification_request', response_kind):
             continue
         other = deserialize_message(raw(root, a), ValidateRouteV2.Request)
         if other.route_digest == request.route_digest and other.request_id == request.request_id:
@@ -98,7 +99,13 @@ def check_split(path, request, saved):
     (second, reply), = matches
     assert second.load_state_scenes == request.load_state_scenes
     assert second.scene_digest == request.scene_digest
-    assert not _valid_response(reply, second, read(path/'manifest.json')['model_sha256'])
+    model = read(path/'manifest.json')['model_sha256']
+    if late:
+        assert reply.model_sha256 == model and reply.request_id == second.request_id
+        assert reply.route_digest == second.route_digest and reply.scene_digest == second.scene_digest
+        assert not reply.all_valid and reply.result == 3 and reply.leg_results[0].reason == 'BUDGET_EXCEEDED'
+    else:
+        assert not _valid_response(reply, second, model)
     first, = request.legs
     last, = second.legs
     assert first.carrying and last.carrying and first.edge_id == last.edge_id == 'carry'
@@ -119,8 +126,14 @@ def check_split(path, request, saved):
 
 def check_certificates(path, checks, row, route, feedback):
     events = [e for e in feedback['events'] if e['event'] == 'revalidate']
-    assert len(events) == (2 if row['fault'] in
-        ('no_arrival', 'missing_confirmation', 'late_confirmation') else 3)
+    stopped = row['reason'] == 'revalidate_carry_rejected'
+    if stopped:
+        assert len(events) == 1 and not events[0]['accepted'] and not row['complete']
+        assert row['state'] == 'holding' and row['release_count'] == row['retained_count'] == 0
+        assert [e['event'] for e in feedback['events']] == ['revalidate', 'terminal']
+    else:
+        assert len(events) == (2 if row['fault'] in
+            ('no_arrival', 'missing_confirmation', 'late_confirmation') else 3)
     pairs = []
     for a, b in zip(checks, checks[1:]):
         if (a['kind'], b['kind']) == ('view_certification_request', 'view_certification_response'):
@@ -137,8 +150,11 @@ def check_certificates(path, checks, row, route, feedback):
         scene, = request.load_state_scenes
         verdict, = response.leg_results
         saved = route['legs'][index%3]
+        late = stopped and index == 3
+        if late:
+            assert len(leg.knots.points) < len(saved['knots'])
         if len(leg.knots.points) < len(saved['knots']):
-            check_split(path, request, saved)
+            check_split(path, request, saved, late=late)
         else:
             check_knots(leg, saved, request)
         assert verdict.edge_id == leg.edge_id == LEGS[index%3]
@@ -152,7 +168,7 @@ def check_certificates(path, checks, row, route, feedback):
         else:
             event = events[index-3]
             assert list(scene.robot_state.joint_state.position) == event['actual_q']
-            assert event['accepted'] == response.all_valid
+            assert event['accepted'] == (response.all_valid and not late)
         if row['fault'] == 'blocked_retreat' and index == 5:
             assert not response.all_valid and verdict.reason == 'COLLISION'
             assert 'retreat_obstruction' in verdict.detail
