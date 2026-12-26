@@ -11,7 +11,7 @@ from luggage_planning.joint_operation.search_keys import input_key
 
 from .feedback import replay
 from .held_archive import HeldArchive
-from .held_scene import Q_HOLD, WORLD, HeldCase, controlled_world, known_geometry, tcp, with_feedback
+from .held_scene import Q_HOLD, WORLD, HeldCase, controlled_world, tcp, with_feedback
 from .observed_release import observe_release, settle_body
 from .selection import empty_map, select
 from .workload import INNER, sizes
@@ -64,7 +64,7 @@ class ReplayWorld:
             raise ValueError('INCONSISTENT_RELEASE_SCENE')
         self.released = released
         # The observer expires the declaration before exporting its next snapshot.
-        bounds = released_envelope_bounds(known_geometry(self.case.wdh), settled)
+        bounds = released_envelope_bounds(self.case.geometry, settled)
         self.trace.append(dict(invalidated_region=bounds, drop_ns=fall_ns,
                                retired_source=self.initial.source.content_sha256))
         (self.folder/'retained.cdr').write_bytes(self.current.scene_cdr)
@@ -97,7 +97,7 @@ class ReplayWorld:
         return result
 
 
-def prepare_inputs(native, names):
+def prepare_inputs(native, names, *, case_factory=HeldCase):
     initial = empty_map(inner=INNER)
     world = controlled_world(native.stack, initial)
     origin = tcp(native.stack.model, Q_HOLD)
@@ -110,7 +110,7 @@ def prepare_inputs(native, names):
     catalog = sizes()
     for name in sorted(names, key=lambda x: x != 'large'):
         wdh = catalog[name]
-        case = HeldCase(name, wdh, world, origin)
+        case = case_factory(name, wdh, world, origin)
         receipt = native.check_start(case)
         volume = math.prod(wdh)
         record = dict(name=name, scenario_id='controlled_empty', seed=20261226, wdh=wdh,
@@ -138,7 +138,7 @@ def run_one(native, initial, case, direction, label, *, fault=None):
     attempts, selection = [], {}
     try:
         targets = select(initial, case.wdh, pose_id=pose, yaw_deg=yaw, diagnostics=selection,
-                         geometry=known_geometry(case.wdh))
+                         geometry=case.geometry)
         row.update(selection_s=monotonic()-started, candidates=len(targets))
         save(folder/'selection.json', selection)
         deadline = min(started+35., monotonic()+30.)

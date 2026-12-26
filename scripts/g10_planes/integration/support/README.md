@@ -175,3 +175,32 @@ Use the archived S5 `survey`, `CE` and a fresh `ENTRY_OUT` with
 `test_entry_search.py` to replay the eight carryon grids and 39 prepared paths.
 Set `G7_ENTRY_RECOVERY=1` for `run.sh recovery` to exercise the opt-in floor
 catalog with the private native services.
+
+### Held entry campaign (E5B)
+
+Use a clean Release worktree, isolated localhost DDS domains and fresh output paths as for
+`run_acceptance.sh`. The existing two-argument command keeps its geometry-only investigation.
+For the new comparison set `domain` to the first of twenty unused domains, between 1 and 212.
+Both commands use simulated control feedback. They do not open a production operation.
+
+```bash
+"$runroot/run_acceptance.sh" "$out/legacy" "$domain"
+PYTHONPATH="$PWD/scripts" python3 -B -m g10_planes.integration.support.audit_outcomes "$out/legacy" > "$out/legacy.csv"
+"$runroot/run_entry_acceptance.sh" "$out/candidate" "$((domain+10))"
+```
+
+The candidate command enables the pre-contact filter for floor catalogs and retains the measured
+optical catalog for elevated surfaces. It runs the frozen fault controls, recovery and seven worlds.
+Every planned route is read back from the native certificate requests and responses, including
+split carry segments, joint knots, attached geometry, release count, observation time and next query.
+`report.json` links each trial to its original evidence. The two extra W offsets of −20 and +20 mm
+are separate controlled ground trials. They rebuild the initial load and check it at the original
+holding joints before searching. They cannot replace the pickup on a bound trial.
+
+The independent field adapter checks the exact R1948 checkpoint, robot and negative-X aperture
+transform. It records fixed held geometry, per-direction or automatic traces, retained candidates,
+and separately lowered floor probes. A first geometric target stays visible as
+`requires_field_qualification`. The frozen survey lacks calibrated views and mechanical bounds.
+No trajectory, execution, field qualification or feedback is inferred for any field target.
+The controlled matrix and the field survey have separate denominators. Use `audit_entry --legacy`
+from the same Python environment to recheck the old controlled files without rewriting them.

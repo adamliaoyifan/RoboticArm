@@ -90,8 +90,12 @@ class HeldCase:
     start_tcp: Transform
 
     @property
+    def geometry(self):
+        return known_geometry(self.wdh)
+
+    @property
     def tcp_from_box(self):
-        geometry = known_geometry(self.wdh)
+        geometry = self.geometry
         return Transform(geometry.t_tool_box_translation, geometry.t_tool_box_quaternion_xyzw)
 
     def scenes(self, settled):
@@ -101,7 +105,7 @@ class HeldCase:
         joints = base.robot_state.joint_state
         if tuple(joints.name) != OPERATION_JOINTS or tuple(joints.position) != Q_HOLD:
             raise ValueError("START_SCENE_MISMATCH")
-        fields = dict(pickup_object_id=self.name, geometry=known_geometry(self.wdh),
+        fields = dict(pickup_object_id=self.name, geometry=self.geometry,
             world_from_pick_box=self.start_tcp.compose(self.tcp_from_box),
             world_from_settled_box=settled)
         scenes = build_operation_scenes(self.world, **fields)
@@ -116,7 +120,7 @@ class HeldCase:
             measured_height=rot.extents(self.wdh)[2], depth_up=rot.depth_up)
         # The native PLACE adapter uses the unloaded baseline, never requests a pickup.
         return OperationCandidate(self.name, self.start_tcp.compose(self.tcp_from_box),
-            self.start_tcp, released, tool, settled, known_geometry(self.wdh),
+            self.start_tcp, released, tool, settled, self.geometry,
             self.scenes(settled), self.start_tcp, self.start_tcp, entry, retreat)
 
 
