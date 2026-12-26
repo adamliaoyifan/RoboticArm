@@ -87,11 +87,11 @@ def inspect_window(snapshot, layers, volume, row):
     raw = volume.raw
     x, y = window.origin_xy_cell
     h, w = window.unknown.shape
+    columns = raw[:, y:y+h, x:x+w]
     # No occupied top may also mean that the entire active column was
     # observed free. Such a column is lower, with no reason to request a view.
     unobserved = window.unknown & (columns == 0).any(axis=0)
     z = int(np.floor((args['bottom_z_container'] - volume.origin[2])/volume.step + 1e-8))
-    columns = raw[:, y:y+h, x:x+w]
     below = int(np.count_nonzero(columns[:max(z-1, 0)] == 0))
     guard = int(np.count_nonzero(columns[z-1] == 0)) if 0 < z <= len(raw) else None
     return dict(key=identity(row), support=proof, stability=NOT_RUN,
