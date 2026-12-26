@@ -125,6 +125,51 @@ def _columns(path):
                      top_z=float(row['top_z'])) for row in csv.DictReader(stream)]
 
 
+def _withdraw_declaration(states, sources, columns, dimensions_xyz):
+    """Expire the one-item fixture's entire empty prior, without any pose input.
+
+    ReadCells uses source 2 for declared free, 1 for sensor, 0 for no evidence.
+    Only the declaration expires. Unknown and inactive cells remain distinct.
+    """
+    state = np.frombuffer(states, dtype=np.uint8).copy()
+    source = np.frombuffer(sources, dtype=np.uint8).copy()
+    declared = source == 2
+    state[declared] = 0
+    source[declared] = 0
+    # The native transport rejects structural, verified and model overlays.
+    # Only sensor evidence can contribute to either count after withdrawal.
+    counts = np.count_nonzero(source.reshape(dimensions_xyz[::-1]) == 1, axis=0)
+    for column in columns:
+        count = int(counts[column['y'], column['x']])
+        column.update(known_count=count, sensor_known_count=count)
+    return state.tobytes(), source.tobytes()
+
+
+def _released_snapshot(directory, config, identity, source, request_id, evidence):
+    columns = _columns(directory / 'native_columns.csv')
+    states = (directory / 'native_states.bin').read_bytes()
+    sources = (directory / 'native_sources.bin').read_bytes()
+
+    def assemble(states, sources):
+        return assemble_snapshot(config, identity, source.validity_generation, columns, states,
+            evidence_sources=sources, scene_revision=source.scene_revision, request_id=request_id)
+
+    # Validate the unmodified native pages first. Preserve acquisition identity
+    # across withdrawal, and let D2 compute the digest of each distinct view.
+    native = assemble(states, sources)
+    evidence['native'] = asdict(native.source)
+    evidence['withdrawn_declared_cells'] = sources.count(b'\x02')
+    states, sources = _withdraw_declaration(states, sources, columns, config.dimensions_xyz)
+    (directory / 'states.bin').write_bytes(states)
+    (directory / 'sources.bin').write_bytes(sources)
+    with (directory / 'columns.csv').open('w', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=columns[0])
+        writer.writeheader()
+        for column in columns:
+            writer.writerow(dict(column, has_occupied=int(column['has_occupied'])))
+    return assemble(states, sources)
+
+
 def _integrate(directory, initial, config, eye, points, stamp, evidence):
     source = initial.source
     frame = dict(sensor_id='held-ceiling-depth', observation_id=f'post-{stamp}',
@@ -153,10 +198,8 @@ def _integrate(directory, initial, config, eye, points, stamp, evidence):
         raise ValueError('INITIAL_OBSERVER_SOURCE_MISMATCH')
     if receipt['status'] != 'INTEGRATED':
         raise ValueError(receipt['status'])
-    observed = assemble_snapshot(config, export['after'], source.validity_generation,
-        _columns(directory / 'columns.csv'), (directory / 'states.bin').read_bytes(),
-        evidence_sources=(directory / 'sources.bin').read_bytes(),
-        scene_revision=source.scene_revision, request_id=frame['observation_id'])
+    observed = _released_snapshot(directory, config, export['after'], source,
+                                  frame['observation_id'], evidence)
     updated = observed.source
     if (not source_lifecycle_progress(source, updated)
             or updated.last_integrated_stamp_ns != stamp
@@ -208,6 +251,8 @@ def observe_release(released, planned, wdh, *, inner=EMPTY_INNER, floor=0., pitc
 
     Optional path is a dedicated evidence directory. The raw optical input
     can be replayed there with the executable built by build_observer().
+    Native files have a native_ prefix. The unprefixed pages are the private
+    post-release view used for both adoption and the overlap probe.
     """
     if fault not in (None, 'missing', 'old', 'before_settle', 'offset', 'occluded', 'wrong_top'):
         raise ValueError('UNKNOWN_OBSERVATION_FAULT')

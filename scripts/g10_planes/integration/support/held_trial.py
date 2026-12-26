@@ -10,8 +10,9 @@ from luggage_planning.joint_operation.release_map_invalidation import released_e
 from luggage_planning.joint_operation.search_keys import input_key
 
 from .feedback import replay
+from .held_archive import HeldArchive
 from .held_route import never_cancelled
-from .held_scene import Q_HOLD, WORLD, HeldCase, controlled_world, known_geometry, tcp
+from .held_scene import Q_HOLD, WORLD, HeldCase, controlled_world, known_geometry, tcp, with_feedback
 from .observed_release import observe_release, settle_body
 from .selection import empty_map, select
 from .workload import INNER, sizes
@@ -32,6 +33,7 @@ class ReplayWorld:
         self.folder, self.deadline = folder, deadline
         self.current = route.carry
         self.released = None
+        self.obstacle = None
         self.trace = []
 
     def revalidate(self, index, leg, actual):
@@ -42,10 +44,11 @@ class ReplayWorld:
                 or (index == 2) != (self.released is not None)
                 or max(abs(a-b) for a,b in zip(leg.knots[0].positions, actual)) > .01):
             return False
+        self.current = with_feedback(self.current, actual)
         proof = self.native.validator.certify(self.current, leg,
             input_key('feedback', digest, index, actual, self.current.identity),
             deadline=min(self.deadline, monotonic()+2.), cancelled=never_cancelled)
-        self.trace.append(dict(leg=leg.name, check=asdict(proof)))
+        self.trace.append(dict(leg=leg.name, actual=actual, check=asdict(proof)))
         return proof.accepted and bool(proof.certificate_id)
 
     def release_world(self, actual):
@@ -54,12 +57,13 @@ class ReplayWorld:
         released = WORLD.inverse().compose(tcp(self.native.stack.model, actual)).compose(self.case.tcp_from_box)
         settled, fall_ns, _, _ = settle_body(released, self.case.wdh)
         self.current = self.case.scenes(WORLD.compose(settled)).retreat
+        self.current = with_feedback(self.current, actual, obstacle=self.obstacle)
         scene = decode_scene(self.current.scene_cdr)
         if (scene.robot_state.attached_collision_objects
                 or sum(o.id == self.case.name for o in scene.world.collision_objects) != 1):
             raise ValueError('INCONSISTENT_RELEASE_SCENE')
         self.released = released
-        # Consume the declaration. Only a new observation can supply the next query.
+        # The observer expires the declaration before exporting its next snapshot.
         bounds = released_envelope_bounds(known_geometry(self.case.wdh), settled)
         self.trace.append(dict(invalidated_region=bounds, drop_ns=fall_ns,
                                retired_source=self.initial.source.content_sha256))
@@ -72,13 +76,22 @@ class ReplayWorld:
             raise ValueError('UNSUPPORTED_VERIFIED_EMPTY_AUTHORITY')
         observation_fault = fault in ('old', 'missing', 'occluded', 'offset', 'wrong_top', 'before_settle')
 
-        def observe(release_ns, settled_ns):
+        if fault == 'blocked_retreat':
+            self.obstacle = tcp(self.native.stack.model, self.route.legs[-1].knots[-1].positions)
+
+        def observe(release_ns, settled_ns, actual):
+            archive = HeldArchive(with_feedback(self.current, actual),
+                self.case.name, self.route.digest, self.deadline, self.folder, refuse=fault == 'failed_archive')
+            archive.finalize_world()
+            if not archive.finalized:
+                raise ValueError('MISSING_CARGO_ARCHIVE')
             return observe_release(self.released, self.route.target, self.case.wdh, inner=INNER,
                 fault=fault if observation_fault else None, path=self.folder/'observed',
                 release_ns=release_ns, settled_ns=settled_ns, initial=self.initial)
 
+        controller_fault = None if observation_fault or fault in ('blocked_retreat', 'failed_archive') else fault
         result = replay(self.route.legs, Q_HOLD, revalidate=self.revalidate, deadline=self.deadline,
-                        release_world=self.release_world, observe=observe, fault=None if observation_fault else fault)
+                        release_world=self.release_world, observe=observe, fault=controller_fault)
         save(self.folder/'feedback.json', result)
         save(self.folder/'revalidation.json', self.trace)
         return result
@@ -100,7 +113,8 @@ def prepare_inputs(native, names):
         case = HeldCase(name, wdh, world, origin)
         receipt = native.check_start(case)
         volume = math.prod(wdh)
-        record = dict(name=name, wdh=wdh, source=asdict(initial.source),
+        record = dict(name=name, scenario_id='controlled_empty', seed=20261226, wdh=wdh,
+            box_from_tcp=asdict(case.tcp_from_box.inverse()), source=asdict(initial.source),
             base=input_key('initial', decode_scene(world.scene_cdr)), model=world.model_hash,
             surface=initial.surface.identity, q_hold=Q_HOLD, dq_hold=(0.,)*6,
             world_from_container=asdict(WORLD), world_from_tcp=asdict(origin),
@@ -149,6 +163,8 @@ def run_one(native, initial, case, direction, label, *, fault=None):
             break
         if not row['planned']:
             reason = selection['reason'] or 'NO_CERTIFIED_PATH_IN_SHORTLIST'
+            if attempts and all(a['local'] == 'NO_LOCAL_BRANCH' for a in attempts):
+                reason = 'NO_LOCAL_BRANCH_IN_SHORTLIST'
             if monotonic() >= deadline:
                 reason = 'PREPARATION_BUDGET_EXHAUSTED'
             row.update(prepare_s=monotonic()-started, reason=reason, state='holding', release_count=0)

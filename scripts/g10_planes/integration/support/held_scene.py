@@ -1,5 +1,6 @@
 """Private S20 world and payload. Never connected to an executing owner."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from hashlib import sha256
 from pathlib import Path
 from subprocess import check_output
 from xml.etree import ElementTree
@@ -17,7 +18,7 @@ from luggage_planning.placement_prior.contracts import Snapshot, Transform
 from luggage_planning.joint_operation.contracts import OPERATION_JOINTS
 from luggage_planning.joint_operation.frozen_scene import decode_scene
 from luggage_planning.joint_operation.place_targets import placement_waypoints
-from luggage_planning.joint_operation.planner import OperationCandidate, JointSeedHint
+from luggage_planning.joint_operation.planner import OperationCandidate
 from luggage_planning.joint_operation.scenes import _box, build_operation_scenes, validate_phase_payloads
 from luggage_planning.motion.planning_scene_client import set_acm_pair
 from luggage_planning.motion.static_workspace import static_workspace_boxes
@@ -116,5 +117,20 @@ class HeldCase:
         # The native PLACE adapter uses the unloaded baseline, never requests a pickup.
         return OperationCandidate(self.name, self.start_tcp.compose(self.tcp_from_box),
             self.start_tcp, released, tool, settled, known_geometry(self.wdh),
-            self.scenes(settled), self.start_tcp, self.start_tcp, entry, retreat,
-            place_entry_seeds=(JointSeedHint('held', Q_HOLD),))
+            self.scenes(settled), self.start_tcp, self.start_tcp, entry, retreat)
+
+
+def with_feedback(snapshot, actual, *, obstacle=None):
+    if sha256(snapshot.scene_cdr).hexdigest() != snapshot.identity[-1]:
+        raise ValueError("STALE_FEEDBACK_SCENE")
+    scene = decode_scene(snapshot.scene_cdr)
+    joints = scene.robot_state.joint_state
+    if tuple(joints.name) != OPERATION_JOINTS or len(actual) != len(joints.name):
+        raise ValueError('FEEDBACK_JOINT_ORDER_MISMATCH')
+    joints.position = list(actual)
+    if obstacle is not None:
+        scene.world.collision_objects.append(_box(
+            'retreat_obstruction', (.08, .08, .08), obstacle, 'world'))
+    raw = serialize_message(scene)
+    return replace(snapshot, scene_cdr=raw, scene_content_hash=sha256(raw).hexdigest(),
+                   proposal_scene_hash='')

@@ -33,8 +33,9 @@ int main() try {
   // Same ZYX storage and evidence-source codes as O ReadCells. No overlay
   // outside the declaration and sensor is part of this controlled fixture.
   const auto size = snapshot->domain()->shape();
-  std::ofstream states("states.bin", std::ios::binary);
-  std::ofstream sources("sources.bin", std::ios::binary);
+  // Keep these native files separate from the private post-release view.
+  std::ofstream states("native_states.bin", std::ios::binary);
+  std::ofstream sources("native_sources.bin", std::ios::binary);
   for (int z = 0; z < size.z; ++z)
     for (int y = 0; y < size.y; ++y)
       for (int x = 0; x < size.x; ++x) {
@@ -45,7 +46,7 @@ int main() try {
         sources.put(!cell.known ? 0 : cell.value.declared_free ? 2 : 1);
       }
 
-  std::ofstream surface("columns.csv");
+  std::ofstream surface("native_columns.csv");
   surface.precision(17);
   surface << "x,y,active_count,known_count,has_occupied,top_z\n";
   const auto columns = snapshot->surface();

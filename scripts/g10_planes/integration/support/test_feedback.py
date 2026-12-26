@@ -60,7 +60,7 @@ def test_timed_knots_settle_at_both_barriers_and_revalidate_actual_joints(fault)
     assert [c.args for c in calls.revalidate.call_args_list] == [
         (i, leg, (float(i),) * 6) for i, leg in enumerate(_LEGS)]
     calls.release_world.assert_called_once_with((2.0,) * 6)
-    calls.observe.assert_called_once_with(_STAMP + 3_500_000_000, _STAMP + 7 * _SECOND)
+    calls.observe.assert_called_once_with(_STAMP + 3_500_000_000, _STAMP + 7 * _SECOND, (3.0,) * 6)
     assert result["actual_q"] == (3.0,) * 6
     assert result["virtual_ns"] == 7 * _SECOND
     assert result["observation"] == calls.observe.return_value
@@ -91,7 +91,7 @@ def test_no_world_transition_or_retreat_without_confirmation(fault, reason, comm
 
 
 def test_blocked_retreat_leaves_retained_cargo_and_never_moves_empty_tool():
-    result, calls = _run(fault="blocked_retreat")
+    result, calls = _run(revalidate=lambda i, leg, q: i != 2)
     assert result["state"] == "released_pending_verification"
     assert result["actual_q"] == (2.0,) * 6 and result["settled_ns"] is None
     assert result["retained_count"] == result["release_count"] == 1

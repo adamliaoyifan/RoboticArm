@@ -16,7 +16,7 @@ from luggage_planning.motion.settle_criterion import SettleTracker
 
 _PHASES = (("carry", "carry"), ("place_release", "carry"), ("place_retreat", "retreat"))
 _FAULTS = (None, "missing_confirmation", "duplicate_confirmation", "late_confirmation",
-           "no_arrival", "blocked_retreat")
+           "no_arrival")
 _SECOND = 1_000_000_000
 _BUDGET_S = 60
 # D2 joint_operation/runtime.py polling interval and motion_planner_node defaults.
@@ -92,8 +92,6 @@ class _Controller:
         self.check_deadline()
         self.read_feedback(leg.knots[0].positions)
         valid = revalidate(index, leg, self.actual_q) is True
-        if leg.name == "place_retreat" and self.fault == "blocked_retreat":
-            valid = False
         self.record("revalidate", leg=leg.name, actual_q=self.actual_q, accepted=valid)
         self.check_deadline()
         if not valid:
@@ -176,7 +174,7 @@ def replay(legs, q_hold, *, revalidate, release_world, observe, fault=None, dead
 
     revalidate(index, leg, actual_q) must return True. release_world(actual_q)
     must retain the payload in the private world and return None. After retreat
-    observe(release_ns, settled_ns) finalizes that world and returns a JSON
+    observe(release_ns, settled_ns, actual) finalizes that world and returns a JSON
     receipt with boolean accepted and overlap_rejected fields.
     """
     controller = _Controller(fault)
@@ -198,7 +196,7 @@ def replay(legs, q_hold, *, revalidate, release_world, observe, fault=None, dead
         controller.settled_ns = controller.stamp_ns
         controller.stage = "observe"
         controller.check_deadline()
-        receipt = observe(controller.release_ns, controller.settled_ns)
+        receipt = observe(controller.release_ns, controller.settled_ns, controller.actual_q)
         if not isinstance(receipt, dict):
             raise ValueError("missing_observation")
         json.dumps(receipt, allow_nan=False)
