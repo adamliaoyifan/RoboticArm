@@ -194,35 +194,44 @@ def _check_height(h, view, area, bodies, load):
 def evaluate_support(*, center_xy_container, footprint, bottom_z_container,
                      snapshot: SupportSnapshot, load: Load, scenarios: tuple[Scenario, ...]):
     """Test the exact requested H, or search common interval endpoints if None."""
-    def incomplete(reason):
-        return dict(verdict='missing', reasons=[reason], support_ratio=0.,
-                    bottom_z_container=None, contact_interval_z_container=None, scenarios=[], attempts=[])
-
     if not snapshot or snapshot.controlled is not True or not snapshot.source_digest:
-        return incomplete('unqualified_source')
+        return _incomplete('unqualified_source')
+    return _evaluate_bound_support(center_xy_container=center_xy_container, footprint=footprint,
+                                   bottom_z_container=bottom_z_container, snapshot=snapshot,
+                                   load=load, scenarios=scenarios)
+
+
+def _incomplete(reason):
+    return dict(verdict='missing', reasons=[reason], support_ratio=0.,
+                bottom_z_container=None, contact_interval_z_container=None, scenarios=[], attempts=[])
+
+
+def _evaluate_bound_support(*, center_xy_container, footprint, bottom_z_container,
+                            snapshot: SupportSnapshot, load: Load, scenarios: tuple[Scenario, ...]):
+    """Shared mechanics after the controlled or offline field adapter checks the source."""
     if not _valid_load(load):
-        return incomplete('missing_load_bounds')
+        return _incomplete('missing_load_bounds')
     if (center_xy_container is None or footprint is None
             or len(center_xy_container) != 2 or len(footprint) != 2
             or not _finite(*center_xy_container, *footprint) or min(footprint) <= 0
             or (bottom_z_container is not None and not _finite(bottom_z_container))):
-        return incomplete('invalid_pose')
+        return _incomplete('invalid_pose')
     if not scenarios or any(not _finite(s.dx_m, s.dy_m, s.common_z_m, s.down_m, s.up_m)
                             or min(s.down_m, s.up_m) < 0 for s in scenarios):
-        return incomplete('missing_error_bounds')
+        return _incomplete('missing_error_bounds')
     if snapshot.cells is None or any(not _rect(c.bounds_xy_container) for c in snapshot.cells):
-        return incomplete('invalid_cell')
+        return _incomplete('invalid_cell')
     if snapshot.supports is None:
-        return incomplete('missing_supports')
+        return _incomplete('missing_supports')
     bodies = {body.instance_id: body for body in snapshot.supports}
     if len(bodies) != len(snapshot.supports) or not all(bodies):
-        return incomplete('ambiguous_support_id')
+        return _incomplete('ambiguous_support_id')
     views = [_clip(center_xy_container, footprint, snapshot, s, bodies, load)
              for s in scenarios]
     lower = max((v['lower'] for v in views if v['lower'] is not None), default=None)
     if lower is None:
         # With no measured height, even selecting a candidate is unjustified.
-        result = incomplete('no_bounded_surface')
+        result = _incomplete('no_bounded_surface')
         result['scenarios'] = [dict(missing_xy_container=v['missing'],
                                     holes_xy_container=v['holes']) for v in views]
         result['reasons'] += sorted(set.union(*(v['problems'] for v in views)))
