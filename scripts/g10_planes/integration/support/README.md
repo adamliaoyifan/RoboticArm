@@ -24,3 +24,37 @@ For an independent geometry survey, source `scripts/g10_planes/f06f/env.sh` and 
 The transfer planner previews the box corners at 15 interior joint samples. If a corner would reach a side wall, it proposes a common wrist waypoint at (−0.61, 0.10, 1.31) m with yaw −30°. The preview only selects an approach. D2 connects every edge and checks the complete timed motion, including the turn. A timeout gives no conclusion about the remaining poses. The initial joints and placement ranking stay fixed.
 
 After retreat the private port applies the production finalization diff exactly once. The observer keeps its original pages under `native_`. For the subsequent query the fixture expires the initial empty declaration throughout the cuboid. Sensor cells remain unchanged. Unseen cells lose their free status. The audit decodes both sets of pages, native requests and responses, feedback joints, archived scenes and actual failure contacts.
+
+## S0b held collision scenes
+
+Use a clean D2 Release underlay with identical package sources. The driver builds
+a private pybind11 codec in the evidence directory. It starts no ROS nodes.
+From the worktree root run
+
+```bash
+export G7_UNDERLAY="$HOME/ADAM/g7-held-placement"
+base="$HOME/RoboticArm-master/docs/status/evidence/g7-prescan"
+nice -n 15 scripts/g10_planes/integration/support/run_maps.sh \
+    "$base/held-S0-20261226" "$base/held-S0b-replay"
+```
+
+The adapter takes an S0 held case, matching immutable snapshot and settled world
+transform. It derives height from the settled orientation while retaining the
+original TCP attachment. Each new request uses the exact D2 native partition up
+to 20,000 boxes inclusive. Only an overflow without published cargo can use the
+existing height envelope. Added cells stay private to collision checking.
+The codec appends separate ROS box objects to the carry and retreat messages.
+The audit decodes both, compares every remaining field against S0 and maps
+world boxes back to grid faces, including a clipped top layer.
+
+The two-axis timing probes use a centered diagnostic pose with the configured
+static scene. They establish map capacity only. Timing starts from each frozen
+map and unloaded scene and ends after both decoded audits, excluding checkpoint
+restore, offline test setup and evidence writes. Read `results/trials.jsonl`
+for one warmup and five cold builds per case, map and axis, `results/phases/`
+for CDR by SHA-256 and `results/summary.json` for per-group measurements.
+There is no equivalent two-phase held audit on D2. The absolute ceiling is
+12 s per build. `results/paths.json` covers the original S0 matrix paths and
+their actual sampled requests. The controlled empty volume excludes voxel
+intersections for every body throughout each interval. This proof refuses a
+nonempty volume. R1948 supplies no eligible paths in the frozen survey.
