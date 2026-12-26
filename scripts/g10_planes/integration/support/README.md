@@ -64,3 +64,9 @@ There is no equivalent two-phase held audit on D2. The absolute ceiling is
 their actual sampled requests. The controlled empty volume excludes voxel
 intersections for every body throughout each interval. This proof refuses a
 nonempty volume. R1948 supplies no eligible paths in the frozen survey.
+
+## Controlled raised placements
+
+Run `"$root/run.sh" raised "$out/raised" 195` on a clean Release build with a fresh local ROS domain. The driver uses one standard case on a single pad and one carryon across two measured pads. Geometry uses the occupied top voxel edge for motion. Fixture contact uses the measured uncertainty interval and qualified controlled load. The gap contributes no support. The old column verdict stays in each record. Only independent support, lower guard and both body checks can supersede `unknown_above_floor`. A missing body or release voxel still refuses the target. A missing tool or retreat voxel must stop native certification.
+
+Read `native/unknown.json`, both `native/raised-*/audit.json` and `hot.json`. A queried or manually selected target has no execution authority. The placement tests include changed-owner, calibration and identity refusals. The first hot round is warm-up. Five more rounds reverse order. The post-release fixture withdraws the empty declaration and expires earlier free readings hidden by new hits. The raw pages remain available for independent comparison. No installed packing or motion call opts into this driver.

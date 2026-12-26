@@ -69,7 +69,7 @@ def check_path(model, initial, row, route):
         expected = Rotation.from_euler('xz', [90 if side else 0, row['yaw']], degrees=True)
         assert (expected.inv()*orientation).magnitude() < 1e-8
     height = initial['wdh'][1 if side else 2]
-    assert abs(target.translation[2]-height/2) < 1e-9
+    assert abs(target.translation[2]-height/2-initial.get('support_z_container', 0.)) < 1e-9
     _, _, tool, entry, retreat = placement_waypoints(WORLD, target,
         Transform(**initial['box_from_tcp']), measured_height=height, depth_up=side)
     start = list(Q_HOLD)
@@ -215,6 +215,17 @@ def check_release(folder, row, route, feedback):
     assert sha256((observed/'frame.json').read_bytes()).hexdigest() == obs['raw']['frame_sha256']
     declared = np.fromfile(observed/'native_sources.bin', dtype=np.uint8) == 2
     assert declared.sum() == obs['withdrawn_declared_cells'] > 0
+    if 'withdrawn_sensor_free_cells' in obs:
+        source = np.fromfile(observed/'native_sources.bin', dtype=np.uint8)
+        state = np.fromfile(observed/'native_states.bin', dtype=np.uint8)
+        old = np.fromfile(folder/'pre-states.bin', dtype=np.uint8)
+        previous = np.fromfile(folder/'pre-sources.bin', dtype=np.uint8)
+        initial_shape = read(folder/'initial.json')['dimensions_xyz']
+        hits = ((source == 1) & (state == 2) & (old != 2)).reshape(tuple(reversed(initial_shape)))
+        shadow = np.logical_or.accumulate(hits[::-1], axis=0)[::-1].ravel()
+        stale = shadow & (old == 1) & (previous == 1) & (state == 1) & (source == 1)
+        assert int(stale.sum()) == obs['withdrawn_sensor_free_cells']
+        declared |= stale
     for channel in ('sources.bin', 'states.bin'):
         original = np.fromfile(observed/('native_'+channel), dtype=np.uint8)
         actual = np.fromfile(observed/channel, dtype=np.uint8)

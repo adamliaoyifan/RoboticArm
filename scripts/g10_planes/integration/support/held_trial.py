@@ -26,8 +26,9 @@ def save(path, record):
 
 
 class ReplayWorld:
-    def __init__(self, native, case, initial, route, folder, deadline):
+    def __init__(self, native, case, initial, route, folder, deadline, *, landing_z=0., observer=observe_release):
         self.native = native
+        self.landing_z, self.observer = landing_z, observer
         self.case, self.initial, self.route = case, initial, route
         self.folder, self.deadline = folder, deadline
         self.current = route.carry
@@ -54,7 +55,7 @@ class ReplayWorld:
         if self.released is not None:
             raise ValueError('ALREADY_RELEASED')
         released = WORLD.inverse().compose(tcp(self.native.stack.model, actual)).compose(self.case.tcp_from_box)
-        settled, fall_ns, _, _ = settle_body(released, self.case.wdh)
+        settled, fall_ns, _, _ = settle_body(released, self.case.wdh, self.landing_z)
         self.current = self.case.scenes(WORLD.compose(settled)).retreat
         self.current = with_feedback(self.current, actual, obstacle=self.obstacle)
         scene = decode_scene(self.current.scene_cdr)
@@ -84,7 +85,7 @@ class ReplayWorld:
             archive.finalize_world()
             if not archive.finalized:
                 raise ValueError('MISSING_CARGO_ARCHIVE')
-            return observe_release(self.released, self.route.target, self.case.wdh, inner=INNER,
+            return self.observer(self.released, self.route.target, self.case.wdh, inner=INNER,
                 fault=fault if observation_fault else None, path=self.folder/'observed',
                 release_ns=release_ns, settled_ns=settled_ns, initial=self.initial)
 

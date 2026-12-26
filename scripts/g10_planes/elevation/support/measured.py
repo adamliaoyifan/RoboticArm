@@ -59,8 +59,15 @@ def _height(size_wdh, footprint):
 
 
 def _indices(origin, width, center, shifts, count, pitch):
-    lo = math.floor((center+min(shifts)-width/2-origin)/pitch)
-    hi = math.ceil((center+max(shifts)+width/2-origin)/pitch)
+    left, right = center+min(shifts)-width/2, center+max(shifts)+width/2
+    lo = math.floor((left-origin)/pitch)
+    hi = math.ceil((right-origin)/pitch)
+    # Rounding the quotient can omit a cell clipped by a single ulp.
+    # Expand the search only. The continuous clip still uses the exact edges.
+    if origin+lo*pitch > left:
+        lo -= 1
+    if origin+hi*pitch < right:
+        hi += 1
     return range(max(0, lo), min(count, hi))
 
 
