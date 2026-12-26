@@ -46,3 +46,27 @@ half the frozen carryon load per plate. The intervention name identifies
 the exact change in `_mutation`. The trace records each response against
 its unchanged upstream fixture, command and timing. No timing comparison
 is available for this new adapter.
+
+## Fixed entry contact
+
+Use `entry_contact.evaluate_entry_contact(snapshot, index, ...)` with the E2
+index from `propose_layers(snapshot, heights)`. Supply the oriented footprint,
+fixed centre and bottom in container metres, the original WDH, and the
+support bodies, load and joint error scenarios. Each shifted footprint
+selects E2 layers by their original S1 indices. S2 clips the measured cells
+to the entire footprint and tests every scenario at that same bottom.
+Fitted planes and nomination bands contribute no extra area.
+
+The report includes the source digest, layer IDs, height intervals, areas in
+square metres, and the index of the worst contact scenario. Each scenario
+records clipped contact rectangles per instance, gaps, missing regions,
+interference and available reaction bounds. `MeasuredAdmission` puts this
+report in `support`. Its fixture gate remains unchanged.
+
+For offline field replay, pass an independent `FieldEvidence` reference
+with the frozen observer snapshot, canonical S1 calibration bytes, qualified
+S1 observations, box dimensions and load records. The adapter compares the
+station geometry, exposure times, instances, mechanical limits and scenarios.
+Current S1 qualifies only the fixture. R1948 has no independent field
+qualification. Its report lists the missing inputs and sets `field_status`
+to `not_evaluated`. No report grants a motion permit.

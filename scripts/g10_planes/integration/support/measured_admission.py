@@ -4,7 +4,8 @@ from dataclasses import asdict
 from hashlib import sha256
 import math
 
-from g10_planes.elevation.support.measured import evaluate_measured
+from g10_planes.elevation.entry_layers import propose_layers
+from g10_planes.elevation.support.entry_contact import evaluate_entry_contact
 from luggage_description.placement_rotation import PlacementRotation, placement_rotation
 from luggage_mapping.surface import freeze
 from luggage_packing.attachment_geometry_adapter import placement_geometry
@@ -44,6 +45,7 @@ class MeasuredAdmission:
             volume_verifier=KnownFreeVolume(evidence_from_volume(snapshot.volume)),
             geometry=placement_geometry(known_geometry(case.wdh)), release_gap_m=PLACE_RELEASE_GAP_M,
             allow_depth_up=True)
+        self.layer_index = propose_layers(snapshot, heights)
         self.catalog = self._patches()
 
     def _patches(self):
@@ -117,7 +119,8 @@ class MeasuredAdmission:
         candidate = self.d2.candidate(center, rot.yaw, depth_up=rot.depth_up)
         native = self.d2.explain(candidate)
         bottom = center[2] - rot.extents(case.wdh)[2]/2
-        proof = evaluate_measured(snapshot, heights, center_xy_container=center[:2],
+        proof = evaluate_entry_contact(snapshot, self.layer_index, heights=heights,
+            center_xy_container=center[:2],
             footprint=candidate['footprint'], bottom_z_container=bottom, size_wdh=case.wdh,
             bodies=self.bodies, load=self.load, scenarios=(Scenario(),))
         reasons = list(proof['reasons'])
