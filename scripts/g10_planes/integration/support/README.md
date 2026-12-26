@@ -88,3 +88,18 @@ The 30 s solver cap and 35 s preparation cap include a 0.5 s reserve for native 
 The last stage reads the sealed R1948 checkpoint. There are no source-qualified surface or mechanical measurements for this map. Only the original occupancy query may propose a field candidate. Its per-request records keep both motion and feedback unassessed when the candidate pool is empty. An admitted field candidate requires an independently bound held scene before a field result may be certified.
 
 For the sealed campaign, run `PYTHONPATH=scripts python3 -B -m g10_planes.integration.support.audit_outcomes "$out" > "$out/outcomes.csv"`. The report keeps the raw terminal reason and marks requests with an expired native stage separately from requests that exhausted the shortlist without a local branch. Neither proves that no geometric placement exists. An accepted field candidate stops this refusal-only report until its physical scene and trajectory are reviewed.
+
+## Read-only release distance check
+
+`entry_reach.release_reach` takes settled centres in the container frame, one
+directed `PlacementRotation`, and the original `T_tcp_box` transform. Supply
+the full interval of possible centre heights and the TCP error limits in
+metres and radians. The defaults describe an exact target. Test each allowed
+heading separately. Only a strictly positive separation beyond the numerical
+guard proves exclusion. A retained row still needs an IK and route check.
+
+Run `test_entry_reach.py` with the R1948 `survey`, `CE`, `probe` and fresh
+`ENTRY_OUT` directories exported for archive replay. The test writes
+`reach/inputs.json`, one compressed array per direction, the separate
+automatic control, endpoint and FK checks, and timings. The survey and
+candidate order stay unchanged.
