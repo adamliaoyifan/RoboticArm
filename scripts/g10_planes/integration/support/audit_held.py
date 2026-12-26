@@ -79,6 +79,44 @@ def check_path(model, initial, row, route):
         assert model.matches(start, goal)
 
 
+
+def check_split(path, request, saved):
+    """Verify the second service's proof and reconstruct all original controller samples."""
+    from luggage_planning.joint_operation.certification import _valid_response, _wire_leg
+    from luggage_planning.joint_operation.contracts import JointKnot, OperationLeg
+    root = path/'rest'
+    manifest = read(root/'manifest.json')
+    assert manifest['exit'] == 0
+    records = manifest['records']
+    matches = []
+    for a, b in zip(records, records[1:]):
+        if (a['kind'], b['kind']) != ('view_certification_request', 'view_certification_response'):
+            continue
+        other = deserialize_message(raw(root, a), ValidateRouteV2.Request)
+        if other.route_digest == request.route_digest and other.request_id == request.request_id:
+            matches.append((other, deserialize_message(raw(root, b), ValidateRouteV2.Response)))
+    (second, reply), = matches
+    assert second.load_state_scenes == request.load_state_scenes
+    assert second.scene_digest == request.scene_digest
+    assert not _valid_response(reply, second, read(path/'manifest.json')['model_sha256'])
+    first, = request.legs
+    last, = second.legs
+    assert first.carrying and last.carrying and first.edge_id == last.edge_id == 'carry'
+    assert len(saved['knots']) == 3
+    pivot = saved['knots'][1]
+    assert pivot['accelerations'] == pivot['velocities'] == [0.]*6
+    shift = pivot['time_from_start_ns']
+    check_knots(first, dict(saved, knots=saved['knots'][:2]), request)
+    check_knots(last, dict(saved, knots=[dict(k, time_from_start_ns=k['time_from_start_ns']-shift)
+                                         for k in saved['knots'][1:]]), second)
+    original = _wire_leg(OperationLeg(**dict(saved, knots=[JointKnot(**k) for k in saved['knots']])))
+    joined = np.r_[first.sample_positions_flat, last.sample_positions_flat[6:]]
+    clocks = np.r_[first.sample_times_ns, np.asarray(last.sample_times_ns[1:])+shift]
+    np.testing.assert_array_equal(joined, original.sample_positions_flat)
+    np.testing.assert_allclose(clocks, original.sample_times_ns, rtol=0, atol=.00001)
+
+
+
 def check_certificates(path, checks, row, route, feedback):
     events = [e for e in feedback['events'] if e['event'] == 'revalidate']
     assert len(events) == (2 if row['fault'] in
@@ -98,7 +136,11 @@ def check_certificates(path, checks, row, route, feedback):
         leg, = request.legs
         scene, = request.load_state_scenes
         verdict, = response.leg_results
-        check_knots(leg, route['legs'][index%3], request)
+        saved = route['legs'][index%3]
+        if len(leg.knots.points) < len(saved['knots']):
+            check_split(path, request, saved)
+        else:
+            check_knots(leg, saved, request)
         assert verdict.edge_id == leg.edge_id == LEGS[index%3]
         loaded = leg.edge_id != 'place_retreat'
         assert loaded == leg.carrying
@@ -221,7 +263,7 @@ if __name__ == '__main__':
     else:
         only, = paths
         rows = audit(only)
-        assert len(rows) == {'smoke': 2, 'controls': 12, 'timing': 12}[mode]
+        assert len(rows) == {'smoke': 2, 'controls': 12, 'timing': 12, 'rest': 5}[mode]
         assert all(r['complete'] == (r['fault'] in (None, 'duplicate_confirmation')) for r in rows)
     print(json.dumps(dict(requests=len(rows), paths=sum(r['planned'] for r in rows),
         closed=sum(r['complete'] for r in rows), reasons=Counter(r['reason'] for r in rows))))

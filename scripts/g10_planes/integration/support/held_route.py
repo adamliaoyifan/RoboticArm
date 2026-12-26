@@ -1,13 +1,15 @@
 """Isolated, held-start, three-leg native validation. No operation issuance port."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from time import monotonic
 from itertools import product
 
+import math
 import numpy as np
 
+from luggage_description.placement_rotation import placement_rotation
 from luggage_planning.joint_operation.contracts import OPERATION_JOINTS, JointKnot, OperationLeg
 from luggage_planning.joint_operation.phase_endpoints import NativeOperationPhasePort
-from luggage_planning.joint_operation.planner import _connection_rows, timed_operation_leg
+from luggage_planning.joint_operation.planner import JointSeedHint, _connection_rows, timed_operation_leg
 from luggage_planning.joint_operation.search_keys import input_key
 from luggage_planning.joint_operation.single_path_certification import NativeSinglePathCertificationPort
 from luggage_planning.motion.trajectory_timing import cartesian_joint_limits
@@ -78,8 +80,8 @@ class NativeChecks:
         return self.validator.certify(scene, leg, input_key('hold', scene.identity, leg),
                                       deadline=monotonic()+2., cancelled=never_cancelled)
 
-    def connect_carry(self, carry, wdh, goal, request_id, deadline, outcome):
-        hint = approach_hint(self.stack.model, wdh, goal)
+    def connect_carry(self, carry, wdh, goal, request_id, deadline, outcome, *, side_exit):
+        hint = Q_APPROACH if side_exit else approach_hint(self.stack.model, wdh, goal)
         stops = (Q_HOLD, hint, goal) if hint else (Q_HOLD, goal)
         edges = []
         outcome.update(approach=hint, edges=edges)
@@ -95,8 +97,23 @@ class NativeChecks:
             rows.extend(edge[1:])
         return tuple(rows)
 
+    def certify_bundle(self, scenes, legs, digest, deadline):
+        proofs = []
+        for scene, leg in zip(scenes, legs, strict=True):
+            proof = self.validator.certify(scene, leg, digest, deadline=deadline, cancelled=never_cancelled)
+            proofs.append(proof)
+            if not proof.accepted or not proof.certificate_id:
+                break
+        return tuple(proofs)
+
     def prepare(self, case, target, request_id, deadline, trace):
         candidate = case.candidate(target)
+        rotation = placement_rotation(target.quaternion_xyzw)
+        if rotation.pose_id == 'HWD':
+            # A lateral release along X needs an alternative wrist branch.
+            # Rotate wrist pitch by pi at the common approach, keeping the arm seed fixed.
+            wrist = (*Q_APPROACH[:4], Q_APPROACH[4]-math.pi, 0.)
+            candidate = replace(candidate, place_entry_seeds=(JointSeedHint('side_wrist', wrist),))
         evidence = self.local.solve_phase(candidate, 'PLACE', request_id=request_id,
                                          deadline=deadline, cancelled=never_cancelled)
         trace.update(local=evidence.reason, seeds=evidence.processed_seed_indices,
@@ -112,7 +129,8 @@ class NativeChecks:
                 outcome['reason'] = 'ENDPOINT_FK_MISMATCH'
                 continue
             rows = self.connect_carry(carry, case.wdh, positions[0],
-                f'{request_id}-carry-{index}', deadline, outcome)
+                f'{request_id}-carry-{index}', deadline, outcome,
+                side_exit=rotation.depth_up)
             if rows is None:
                 continue
             legs = tuple(timed_operation_leg(name, phase, path, identity,
@@ -124,16 +142,13 @@ class NativeChecks:
                 outcome['reason'] = 'DISCONTINUOUS_ROUTE'
                 continue
             digest = input_key('held-v1', target, carry.identity, retreat.identity, legs)
-            certificates = []
             checking = monotonic()
             cutoff = min(deadline, checking+2.)
-            for scene, leg in zip((carry, carry, retreat), legs):
-                proof = self.validator.certify(scene, leg, digest, deadline=cutoff, cancelled=never_cancelled)
-                if not proof.accepted or not proof.certificate_id:
-                    outcome['reason'] = proof.reason
-                    break
-                certificates.append(proof.certificate_id)
+            proofs = self.certify_bundle((carry, carry, retreat), legs, digest, cutoff)
+            certificates = tuple(p.certificate_id for p in proofs if p.accepted and p.certificate_id)
             outcome.update(certificate_ids=certificates, verify_s=monotonic()-checking)
-            if len(certificates) == 3 and monotonic() <= cutoff:
-                return Route(target, legs, carry, retreat, digest, tuple(certificates))
+            if len(certificates) != len(proofs):
+                outcome['reason'] = next(p.reason for p in proofs if not p.accepted or not p.certificate_id)
+            elif len(proofs) >= len(legs) and monotonic() <= cutoff:
+                return Route(target, legs, carry, retreat, digest, certificates)
         return None

@@ -11,7 +11,6 @@ from luggage_planning.joint_operation.search_keys import input_key
 
 from .feedback import replay
 from .held_archive import HeldArchive
-from .held_route import never_cancelled
 from .held_scene import Q_HOLD, WORLD, HeldCase, controlled_world, known_geometry, tcp, with_feedback
 from .observed_release import observe_release, settle_body
 from .selection import empty_map, select
@@ -45,11 +44,11 @@ class ReplayWorld:
                 or max(abs(a-b) for a,b in zip(leg.knots[0].positions, actual)) > .01):
             return False
         self.current = with_feedback(self.current, actual)
-        proof = self.native.validator.certify(self.current, leg,
+        proofs = self.native.certify_bundle((self.current,), (leg,),
             input_key('feedback', digest, index, actual, self.current.identity),
-            deadline=min(self.deadline, monotonic()+2.), cancelled=never_cancelled)
-        self.trace.append(dict(leg=leg.name, actual=actual, check=asdict(proof)))
-        return proof.accepted and bool(proof.certificate_id)
+            min(self.deadline, monotonic()+2.))
+        self.trace.append(dict(leg=leg.name, actual=actual, checks=[asdict(p) for p in proofs]))
+        return bool(proofs) and all(p.accepted and p.certificate_id for p in proofs)
 
     def release_world(self, actual):
         if self.released is not None:

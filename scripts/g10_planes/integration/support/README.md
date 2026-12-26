@@ -24,3 +24,9 @@ For an independent geometry survey, source `scripts/g10_planes/f06f/env.sh` and 
 The transfer planner previews the box corners at 15 interior joint samples. If a corner would reach a side wall, it proposes a common wrist waypoint at (−0.61, 0.10, 1.31) m with yaw −30°. The preview only selects an approach. D2 connects every edge and checks the complete timed motion, including the turn. A timeout gives no conclusion about the remaining poses. The initial joints and placement ranking stay fixed.
 
 After retreat the private port applies the production finalization diff exactly once. The observer keeps its original pages under `native_`. For the subsequent query the fixture expires the initial empty declaration throughout the cuboid. Sensor cells remain unchanged. Unseen cells lose their free status. The audit decodes both sets of pages, native requests and responses, feedback joints, archived scenes and actual failure contacts.
+
+## Verify the four controlled carryon poses
+
+Use `"$root/run.sh" rest "$out/rest" 194` in a fresh local domain. It solves WDH 0°, DWH 90°, WHD 180° and HWD 90° from scratch. It repeats WHD with an obstacle in the lateral withdrawal path. Only the four unblocked cases should finish. Keep these results separate from the 135-request reference matrix.
+
+In this revision a side exit uses the common approach. HWD adds an alternative wrist pitch seed derived from the approach. Both changes affect offline motion proposals only. The extra verification process is opt-in. A three-knot carry with zero speed and acceleration at the middle knot can be checked on two independent native services. Every time and position sample must match the original timed leg. Each half includes the shared stop. Release and retreat remain entire legs. The deadline applies to all checks together. No motion is dispatched and the replay still follows the original unsplit trajectory.

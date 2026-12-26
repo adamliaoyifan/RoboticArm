@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Run from the D2-based worktree. Confine DDS and evidence to this invocation.
 set -eo pipefail
-mode=${1:?expected smoke, controls, timing, matrix or unit}
+mode=${1:?expected rest, smoke, controls, timing, matrix or unit}
 out=${2:?expected fresh evidence directory}
 domain=${3:?expected unused local ROS domain}
-case "$mode" in smoke|controls|timing|matrix|unit) ;; *) exit 2 ;; esac
+case "$mode" in rest|smoke|controls|timing|matrix|unit) ;; *) exit 2 ;; esac
 [[ "$domain" =~ ^[0-9]+$ ]] && (( domain > 0 && domain < 233 )) || exit 2
 cd "$(git rev-parse --show-toplevel)"
 test -z "$(git status --porcelain)" || { echo 'clean trial tree required' >&2; exit 2; }
@@ -48,7 +48,10 @@ PY_BUILD
 sha256sum "$HELD_OBSERVER_EXECUTABLE" >> "$out/manifest.log"
 if [[ "$mode" == unit ]]; then
     unset HELD_RUN
-    tests=("$root"/test_{feedback,observed_release,selection,held_inputs}.py)
+    tests=("$root"/test_{feedback,observed_release,selection,held_inputs,rest_check}.py)
+elif [[ "$mode" == rest ]]; then
+    export HELD_RUN="$mode"
+    tests=("$root"/test_rest_check.py)
 else
     export HELD_RUN="$mode"
     tests=("$root"/test_held_native.py)
@@ -56,7 +59,7 @@ fi
 python3 -B -m pytest -p no:cacheprovider -q -s --tb=short "${tests[@]}" \
     --junitxml="$out/tests.xml" 2>&1 | tee "$out/run.log"
 
-if [[ "$mode" == controls || "$mode" == timing || "$mode" == smoke || ( "$mode" == matrix && -z "${HELD_SHARD:-}" ) ]]; then
+if [[ "$mode" == rest || "$mode" == controls || "$mode" == timing || "$mode" == smoke || ( "$mode" == matrix && -z "${HELD_SHARD:-}" ) ]]; then
     python3 -B -m g10_planes.integration.support.audit_held "$mode" "$out/native" | tee "$out/audit.json"
 fi
 test -z "$(git status --porcelain)" && test "$(git rev-parse HEAD)" = "$(sed -n '2p' "$out/manifest.log")"
