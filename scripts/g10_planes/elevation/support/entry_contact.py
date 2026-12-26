@@ -1,13 +1,13 @@
 """Offline E2 window to S2 contact at one fixed, container-absolute bottom."""
 from collections import Counter
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from hashlib import sha256
 import json
 import math
 
-from g10_planes.elevation.entry_layers import LayerIndex, entry_window
+from g10_planes.elevation.entry_layers import LayerIndex
 from g10_planes.elevation.held_fixture import SENSOR
-from g10_planes.elevation.support.measured import _cells, _height, _missing, evaluate_measured
+from g10_planes.elevation.support.measured import _cells, _height, _indices, _missing, evaluate_measured
 from luggage_mapping.height_evidence import HeightEvidence
 from luggage_mapping.height_rays import ErrorBudget
 from luggage_mapping.snapshot import MapSnapshot, bound_surface_record
@@ -91,15 +91,19 @@ def _field_support(snapshot, heights, center, footprint, height, bottom, scenari
     return result
 
 
-def _layers(index, heights, center, footprint, bottom, scenarios):
+def _layers(index, heights, center, footprint, scenarios):
     """Bind each touched E2 patch back to its original S1 cells, including shifted windows."""
-    ids = set()
-    shifts = {(s.dx_m, s.dy_m) for s in scenarios} or {(0., 0.)}
-    for dx, dy in shifts:
-        window = entry_window(index, center_xy_container=(center[0]+dx, center[1]+dy),
-                              footprint=footprint, bottom_z_container=bottom)
-        ids.update(window.layer_ids)
-    patches, samples = [], []
+    # S2 includes sub-nanometre overlaps. E2 nomination masks round grid edges,
+    # so use the same conservative index ranges as the continuous S2 clip.
+    ox, oy = index.origin_xy_container
+    ny, nx = index.native_top_z_container.shape
+    pitch = index.resolution_m
+    shifts = scenarios or (Scenario(),)
+    xs = _indices(ox, footprint[0], center[0], [s.dx_m for s in shifts], nx, pitch)
+    ys = _indices(oy, footprint[1], center[1], [s.dy_m for s in shifts], ny, pitch)
+    ids = {i for y in ys for x in xs for i in index.by_xy.get((x, y), ())}
+    patches = []
+    referenced = set()
     for key in sorted(ids):
         proposal = index.layers[key]
         if proposal.s1_indices and heights is not None:
@@ -108,11 +112,14 @@ def _layers(index, heights, center, footprint, bottom, scenarios):
                 if (xy != (sample.x, sample.y) or proposal.instance_id != sample.instance_id
                         or key not in index.by_xy[xy]):
                     raise ValueError('stale_layer_index')
-                samples.append(sample)
+                referenced.add(i)
         patches.append(dict(layer_id=key, instance_id=proposal.instance_id,
                             bottom_z_range_container=proposal.bottom_z_range_container,
                             reasons=proposal.reasons))
-    return patches, replace(heights, layers=tuple(samples), faces=()) if heights else None
+    if heights and any(i not in referenced and h.x in xs and h.y in ys
+                       for i, h in enumerate(heights.layers)):
+        raise ValueError('stale_layer_index')
+    return patches
 
 
 def evaluate_entry_contact(snapshot: MapSnapshot, index: LayerIndex, *, center_xy_container,
@@ -134,7 +141,7 @@ def evaluate_entry_contact(snapshot: MapSnapshot, index: LayerIndex, *, center_x
         missing.append('height_evidence')
     if not scenarios:
         missing.append('error_bounds')
-    if bottom_z_container is None:
+    if bottom_z_container is None or not math.isfinite(bottom_z_container):
         missing.append('fixed_bottom_required')
     if not _valid_load(load):
         missing.append('load_bounds')
@@ -148,17 +155,16 @@ def evaluate_entry_contact(snapshot: MapSnapshot, index: LayerIndex, *, center_x
             bound_surface_record(snapshot.surface, snapshot.volume)
         if (bottom_z_container is not None and 'snapshot_mismatch' not in missing
                 and 'unbound_height_evidence' not in missing):
-            patches, selected = _layers(index, heights, center_xy_container, footprint,
-                                         bottom_z_container, scenarios or ())
+            patches = _layers(index, heights, center_xy_container, footprint, scenarios)
         if missing:
             proof = _missing(missing[0])
             proof['reasons'] = missing
         elif controlled:
-            proof = evaluate_measured(snapshot, selected, center_xy_container=center_xy_container,
+            proof = evaluate_measured(snapshot, heights, center_xy_container=center_xy_container,
                 footprint=footprint, bottom_z_container=bottom_z_container, size_wdh=size_wdh,
                 bodies=bodies, load=load, scenarios=scenarios)
         else:
-            proof = _field_support(snapshot, selected, center_xy_container, footprint,
+            proof = _field_support(snapshot, heights, center_xy_container, footprint,
                                    height, bottom_z_container, scenarios, bodies, load)
     except (ValueError, IndexError, KeyError, OverflowError) as exc:
         proof = _missing(str(exc))

@@ -189,6 +189,25 @@ def test_replaced_record(output, trials, name):
     assert reason[name] in field['missing']
 
 
+def test_shifted_edge_high_return(output, trials):
+    # A disputed S1 return beyond the pad enters the second footprint by
+    # half a nanometre. Its native column has no corroborating OCC top.
+    request = trials['pair']
+    heights = request['heights']
+    layer = next(l for l in heights.layers if l.x == 30 and l.y == 24)
+    high = replace(layer, y=40, z_container=Z+.020, low_z_container=Z+.0195,
+                   high_z_container=Z+.0205, raw_high_z_container=Z+.020)
+    changed = replace(heights, layers=(*heights.layers, high))
+    shifted = dict(request, heights=changed, scenarios=(Scenario(), Scenario(dy_m=5.e-10)))
+    stale = _check(output, 'stale-layers', 'pair', shifted)
+    assert stale['verdict'] == 'missing' and 'stale_layer_index' in stale['missing']
+    updated = dict(shifted, index=propose_layers(request['snapshot'], changed))
+    proof = _check(output, 'shifted-edge', 'pair', updated)
+    assert proof['verdict'] == 'rejected' and 'interference' in proof['reasons']
+    assert not proof['scenarios'][0]['interference_xy_container']
+    assert proof['scenarios'][1]['interference_xy_container']
+
+
 def test_conflict_and_missing_fixed_bottom(output, trials):
     request = trials['pair']
     heights = request['heights']
