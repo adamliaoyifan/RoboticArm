@@ -31,6 +31,8 @@ Use `"$root/run.sh" rest "$out/rest" 194` in a fresh local domain. It solves WDH
 
 In this revision a side exit uses the common approach. HWD adds an alternative wrist pitch seed derived from the approach. Both changes affect offline motion proposals only. The extra verification process is opt-in. A three-knot carry with zero speed and acceleration at the middle knot can be checked on two independent native services. Every time and position sample must match the original timed leg. Each half includes the shared stop. Release and retreat remain entire legs. The deadline applies to all checks together. No motion is dispatched and the replay still follows the original unsplit trajectory.
 
+A late second reply cannot authorize motion. The audit accepts a recorded carry rejection only when the controller kept the payload at the starting joints, the first proof matches its wire bytes, and the second check timed out without issuing a certificate. The late reply must match the request, route, scene, and model. Its payload can be a valid proof or a native `BUDGET_EXCEEDED` refusal. Both cases remain incomplete trials.
+
 ## S0b held collision scenes
 
 Use a clean D2 Release underlay with identical package sources. The driver builds

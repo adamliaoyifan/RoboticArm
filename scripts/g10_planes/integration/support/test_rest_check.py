@@ -117,3 +117,34 @@ def test_rejected_split_requires_a_matching_late_reply(tmp_path, stationary_carr
     else:
         with pytest.raises(AssertionError):
             check_split(tmp_path, first, saved, late=case != 'admit_late')
+
+
+@pytest.mark.parametrize('change', ['joints', 'motion', 'release', 'certificate'])
+def test_rejected_carry_must_stay_at_hold(tmp_path, change):
+    from g10_planes.integration.support.audit_held import check_carry_rejection
+    from g10_planes.integration.support.held_scene import Q_HOLD
+
+    reason = 'revalidate_carry_rejected'
+    row = dict(complete=False, state='holding', reason=reason, release_count=0, retained_count=0)
+    events = [dict(event='revalidate', leg='carry', actual_q=list(Q_HOLD), accepted=False),
+              dict(event='terminal', stage='revalidate_carry', state='holding', reason=reason)]
+    feedback = dict(events=events, accepted=False, state='holding', reason=reason, actual_q=list(Q_HOLD),
+                    release_ns=None, confirmation_count=0, virtual_ns=0, may_have_payload=True)
+    checks = [dict(accepted=True, certificate_id='first'),
+              dict(accepted=False, certificate_id='', reason='OPERATION_CANCELLED_OR_DEADLINE')]
+    trace = [dict(leg='carry', actual=list(Q_HOLD), checks=checks)]
+    path = tmp_path/'revalidation.json'
+    path.write_text(json.dumps(trace))
+    check_carry_rejection(tmp_path, row, feedback, 'first')
+
+    if change == 'joints':
+        feedback['actual_q'][0] += .1
+    elif change == 'motion':
+        events.insert(1, dict(event='feedback', leg='carry'))
+    elif change == 'release':
+        feedback['release_ns'] = 123
+    else:
+        checks[1]['certificate_id'] = 'late'
+        path.write_text(json.dumps(trace))
+    with pytest.raises(AssertionError):
+        check_carry_rejection(tmp_path, row, feedback, 'first')

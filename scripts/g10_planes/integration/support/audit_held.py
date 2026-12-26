@@ -29,7 +29,7 @@ def read(path):
 
 def raw(path, record):
     data = (path/record['file']).read_bytes()
-    assert sha256(data).hexdigest() == record['sha256']
+    assert sha256(data).hexdigest() == record['sha256'], 'CDR checksum mismatch'
     return data
 
 
@@ -91,23 +91,31 @@ def check_split(path, request, saved, *, late=False):
     matches = []
     response_kind = 'view_certification_late_response' if late else 'view_certification_response'
     for a, b in zip(records, records[1:]):
-        if (a['kind'], b['kind']) != ('view_certification_request', response_kind):
+        if a['kind'] != 'view_certification_request':
             continue
         other = deserialize_message(raw(root, a), ValidateRouteV2.Request)
         if other.route_digest == request.route_digest and other.request_id == request.request_id:
+            assert b['kind'] == response_kind, 'unexpected split carry response kind'
             matches.append((other, deserialize_message(raw(root, b), ValidateRouteV2.Response)))
-    (second, reply), = matches
+    assert len(matches) == 1, 'expected one split carry response'
+    second, reply = matches[0]
     assert second.load_state_scenes == request.load_state_scenes
     assert second.scene_digest == request.scene_digest
     model = read(path/'manifest.json')['model_sha256']
-    if late:
-        assert reply.model_sha256 == model and reply.request_id == second.request_id
-        assert reply.route_digest == second.route_digest and reply.scene_digest == second.scene_digest
-        assert not reply.all_valid and reply.result == 3 and reply.leg_results[0].reason == 'BUDGET_EXCEEDED'
-    else:
-        assert not _valid_response(reply, second, model)
     first, = request.legs
     last, = second.legs
+    # The caller can abandon the RPC even when the service finishes every sample.
+    if late and reply.result == 3:
+        assert reply.model_sha256 == model and reply.request_id == second.request_id
+        assert reply.route_digest == second.route_digest and reply.scene_digest == second.scene_digest
+        assert not reply.all_valid and len(reply.leg_results) == 1
+        verdict = reply.leg_results[0]
+        assert not verdict.valid and verdict.reason == 'BUDGET_EXCEEDED', 'invalid budget refusal'
+        assert verdict.edge_id == last.edge_id and verdict.n_samples == last.n_samples, 'wrong budget leg'
+        assert verdict.first_invalid_sample < last.n_samples and not verdict.contacts
+    else:
+        error = _valid_response(reply, second, model)
+        assert not error, error
     assert first.carrying and last.carrying and first.edge_id == last.edge_id == 'carry'
     assert len(saved['knots']) == 3
     pivot = saved['knots'][1]
@@ -124,13 +132,31 @@ def check_split(path, request, saved, *, late=False):
 
 
 
+def check_carry_rejection(folder, row, feedback, prefix_id):
+    assert feedback['accepted'] is row['complete'] is False
+    assert feedback['state'] == row['state'] == 'holding'
+    assert row['release_count'] == row['retained_count'] == 0
+    assert [e['event'] for e in feedback['events']] == ['revalidate', 'terminal'], 'motion after rejection'
+    event, terminal = feedback['events']
+    assert event['leg'] == 'carry' and event['accepted'] is False
+    assert terminal['stage'] == 'revalidate_carry' and terminal['state'] == row['state']
+    assert terminal['reason'] == feedback['reason'] == row['reason']
+    assert feedback['release_ns'] is None and feedback['confirmation_count'] == 0, 'unexpected release'
+    assert feedback['virtual_ns'] == 0 and feedback['may_have_payload']
+    trace, = read(folder/'revalidation.json')
+    assert trace['leg'] == 'carry'
+    assert trace['actual'] == event['actual_q'] == feedback['actual_q'] == list(Q_HOLD), 'changed hold pose'
+    prefix, suffix = trace['checks']
+    assert prefix['accepted'] is True and prefix['certificate_id'] == prefix_id, 'wrong prefix proof'
+    assert suffix['accepted'] is False and suffix['certificate_id'] == '', 'late proof admitted'
+    assert suffix['reason'] == 'OPERATION_CANCELLED_OR_DEADLINE', 'wrong refusal reason'
+
+
 def check_certificates(path, checks, row, route, feedback):
     events = [e for e in feedback['events'] if e['event'] == 'revalidate']
     stopped = row['reason'] == 'revalidate_carry_rejected'
     if stopped:
-        assert len(events) == 1 and not events[0]['accepted'] and not row['complete']
-        assert row['state'] == 'holding' and row['release_count'] == row['retained_count'] == 0
-        assert [e['event'] for e in feedback['events']] == ['revalidate', 'terminal']
+        assert len(events) == 1
     else:
         assert len(events) == (2 if row['fault'] in
             ('no_arrival', 'missing_confirmation', 'late_confirmation') else 3)
@@ -141,8 +167,9 @@ def check_certificates(path, checks, row, route, feedback):
     used = pairs[-(3+len(events)):]
     assert len(used) == 3+len(events)
     for index, (a, b) in enumerate(used):
-        request = deserialize_message(raw(path, a), ValidateRouteV2.Request)
-        response = deserialize_message(raw(path, b), ValidateRouteV2.Response)
+        query, reply = raw(path, a), raw(path, b)
+        request = deserialize_message(query, ValidateRouteV2.Request)
+        response = deserialize_message(reply, ValidateRouteV2.Response)
         assert request.route_digest == response.route_digest
         assert request.request_id == response.request_id and request.scene_digest == response.scene_digest
         assert response.model_sha256 == row['model']
@@ -152,6 +179,7 @@ def check_certificates(path, checks, row, route, feedback):
         saved = route['legs'][index%3]
         late = stopped and index == 3
         if late:
+            check_carry_rejection(path/row['label'], row, feedback, sha256(query+reply).hexdigest())
             assert len(leg.knots.points) < len(saved['knots'])
         if len(leg.knots.points) < len(saved['knots']):
             check_split(path, request, saved, late=late)
