@@ -204,3 +204,20 @@ and separately lowered floor probes. A first geometric target stays visible as
 No trajectory, execution, field qualification or feedback is inferred for any field target.
 The controlled matrix and the field survey have separate denominators. Use `audit_entry --legacy`
 from the same Python environment to recheck the old controlled files without rewriting them.
+
+#### Diagnose a carry timeout
+
+1. Start with the trial's `outcome.json`. Use its `record_begin` and `record_end` as a
+   half-open range in `world*/native/manifest.json`. For a split carry, match the second
+   request in `native/rest/manifest.json` by both `request_id` and `route_digest`, as in
+   [check_split](audit_held.py). Check the scene and model before comparing timings.
+2. Read the `ValidateRouteV2` response and its [leg result](../../../../src/luggage_msgs/msg/RouteLegResultV2.msg).
+   `COLLISION` identifies a forbidden collision. Inspect the sample index and reported
+   contact bodies. For `BUDGET_EXCEEDED` during sampling, verification stopped before
+   checking `first_invalid_sample`. The remaining samples are unverified. A valid
+   `view_certification_late_response` still misses the caller's deadline.
+3. Compare `collision_time_ns` with `service_time_ns` to estimate how much service time
+   went into collision checks. To identify the geometry under test, inspect the leg's
+   `load_state_scenes[load_state_index]`, including `world.octomap.octomap.data`,
+   `world.collision_objects` and the attached load. An empty OctoMap still allows
+   collision checks against explicit objects and the robot itself.
