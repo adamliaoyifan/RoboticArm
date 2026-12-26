@@ -120,3 +120,27 @@ The ten archived targets use a 10 mm grid, at most ten surviving offsets and
 three frozen seeds per offset. Read `offsets/summary.json` for the FK witness
 and results within 20, 40 and 60 mm. Each NPZ stores every W,D offset, the
 world tool position, orientation and nominal reach gap.
+
+### Independent entry checks (E3B)
+
+The legacy field trace has one first reason per candidate. Read the fixed snapshot and original
+CSV grids with the E3B exporter to check nominal release length, body and translated release volumes
+independently. The trace order and IDs match the source grid. An inactive hull cell cannot be
+cleared by another observation. A low or missing column provides no new bearing area.
+
+```bash
+python3 -B -m g10_planes.integration.support.entry_export "$survey" "$CE/reach_near.json" "$out/field"
+python3 -B -m g10_planes.integration.support.entry_diagnostics --raised "$out/raised/native" --output "$out/raised.json"
+```
+
+The first command writes `entry.json` with one terminal record per request, detailed inspection
+positions and paths to per-window NPZ counts. A detail retains separate role labels even if a
+reference is also the legacy maximum. The diagnostic entrance uses a footprint fully in the
+negative-X half and within the archived aperture from −928 to +398 mm in Y. Within it the preferred
+inspection subset has clear raw boxes and no strict nominal length exclusion. This subset carries
+no IK, stability or motion guarantee. The archive has no qualified field load model. Sweeps stay
+`not_evaluated`. Count overlaps between reasons only once when counting rejected requests.
+
+The second command reads an independent completed `run.sh raised` directory. It checks agreement
+of direct, automatic, manual and pre-release decisions and reports all six controlled single-cell
+mutations. Disable these read-only exports to replay the legacy survey unchanged.
