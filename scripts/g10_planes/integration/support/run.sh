@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Run from the D2-based worktree. Confine DDS and evidence to this invocation.
 set -eo pipefail
-mode=${1:?expected raised, rest, smoke, controls, timing, matrix or unit}
+mode=${1:?expected recovery, raised, rest, smoke, controls, timing, matrix or unit}
 out=${2:?expected fresh evidence directory}
 domain=${3:?expected unused local ROS domain}
-case "$mode" in raised|rest|smoke|controls|timing|matrix|unit) ;; *) exit 2 ;; esac
+case "$mode" in recovery|raised|rest|smoke|controls|timing|matrix|unit) ;; *) exit 2 ;; esac
 [[ "$domain" =~ ^[0-9]+$ ]] && (( domain > 0 && domain < 233 )) || exit 2
 cd "$(git rev-parse --show-toplevel)"
 test -z "$(git status --porcelain)" || { echo 'clean trial tree required' >&2; exit 2; }
@@ -46,7 +46,7 @@ xml, srdf = s20_model()
 (root/'s20.srdf').write_text(srdf)
 PY_BUILD
 sha256sum "$HELD_OBSERVER_EXECUTABLE" >> "$out/manifest.log"
-if [[ "$mode" == raised ]]; then
+if [[ "$mode" == raised || "$mode" == recovery ]]; then
     export HELD_RUN="$mode" HELD_VIEWS_EXECUTABLE="$out/observe_windows"
     cmake -S "$root/map_cdr" -B "$out/codec" -DCMAKE_BUILD_TYPE=Release
     cmake --build "$out/codec" --parallel 2
@@ -55,7 +55,11 @@ if [[ "$mode" == raised ]]; then
 from g10_planes.elevation.held_fixture import build_observer
 build_observer(os.environ["HELD_VIEWS_EXECUTABLE"])'
     sha256sum "$out/codec"/held_map_cdr*.so "$HELD_VIEWS_EXECUTABLE" scripts/g10_planes/elevation/{*.py,*.cpp,support/*.py} >> "$out/manifest.log"
-    tests=("$root/test_measured_admission.py" "$root/test_raised_native.py")
+    if [[ "$mode" == recovery ]]; then
+        tests=("$root/test_recovery.py" "$root/test_recovery_native.py")
+    else
+        tests=("$root/test_measured_admission.py" "$root/test_raised_native.py")
+    fi
 elif [[ "$mode" == unit ]]; then
     unset HELD_RUN
     tests=("$root"/test_{feedback,observed_release,selection,held_inputs,rest_check}.py)
