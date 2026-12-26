@@ -107,7 +107,7 @@ def export(folder, target):
     html = (HERE/'viewer.html').read_text()
     for slot, value in [('STYLE', (HERE/'style.css').read_text()),
                         ('DATA', json.dumps(data, allow_nan=False, separators=(',',':'))),
-                        ('SCENE', (HERE/'scene.js').read_text()), ('UI', (HERE/'viewer.js').read_text())]:
+                        ('SCENE', (HERE/'archive.js').read_text()+(HERE/'scene.js').read_text()), ('UI', (HERE/'viewer.js').read_text())]:
         html = html.replace('/*'+slot+'*/', value)
     target.write_text(html, encoding='utf-8')
     print(f"{len(data['cases'])} boxes, 135 requests, 60 pose results, {len(html)} chars")
