@@ -127,6 +127,8 @@ The legacy field trace has one first reason per candidate. Read the fixed snapsh
 CSV grids with the E3B exporter to check nominal release length, body and translated release volumes
 independently. The trace order and IDs match the source grid. An inactive hull cell cannot be
 cleared by another observation. A low or missing column provides no new bearing area.
+`no_occupied_top` includes the known empty columns. `unknown` counts only those
+without an occupied top and with at least one unmeasured active cell.
 
 ```bash
 python3 -B -m g10_planes.integration.support.entry_export "$survey" "$CE/reach_near.json" "$out/field"
