@@ -1,0 +1,23 @@
+[Unit]
+Description=Orin PTP grandmaster on eno1 (hardware timestamps)
+Wants=network-online.target chrony.service orin-phc.service
+After=network-online.target chrony.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+Restart=always
+RestartSec=5s
+RuntimeDirectory=orin-ptp
+EnvironmentFile=-/run/orin-ptp/offset.env
+ExecStartPre=/usr/bin/grep -qx 1 /sys/class/net/eno1/carrier
+ExecStartPre=/bin/sh -c '/usr/sbin/ip -o -4 addr show dev eno1 scope global | /usr/bin/grep -q "inet "'
+ExecStartPre=/usr/bin/chronyc waitsync 5 0.05 0 1
+# Isolated MID360 network. PHC carries UTC despite hardware PTP timescale.
+ExecStartPre=/bin/sh -c 'echo UTC_OFFSET=0 > /run/orin-ptp/offset.env'
+ExecStart=/usr/sbin/ptp4l -i eno1 -H -4 --masterOnly=1 --utc_offset=${UTC_OFFSET} --tx_timestamp_timeout=1000 -m -q
+# Allow nvethernet to finish configuring hardware timestamps before phc2sys.
+ExecStartPost=/usr/bin/sleep 1
+
+[Install]
+WantedBy=multi-user.target

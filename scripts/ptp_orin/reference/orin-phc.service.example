@@ -1,0 +1,16 @@
+[Unit]
+Description=Orin eno1 hardware clock synchronized from CLOCK_REALTIME
+BindsTo=orin-ptp-hw.service
+PartOf=orin-ptp-hw.service
+After=orin-ptp-hw.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+EnvironmentFile=/run/orin-ptp/offset.env
+ExecStart=/usr/sbin/phc2sys -s CLOCK_REALTIME -c eno1 -O ${UTC_OFFSET} -R 4 -S 0.5 -m -q
+Restart=always
+RestartSec=2s
+
+[Install]
+WantedBy=multi-user.target
