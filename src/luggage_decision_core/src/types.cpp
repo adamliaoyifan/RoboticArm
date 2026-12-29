@@ -12,10 +12,6 @@ bool Bounds::contains(const Bounds& b) const {
   return (b.lower.array() >= lower.array()-arithmetic_epsilon).all() &&
          (b.upper.array() <= upper.array()+arithmetic_epsilon).all();
 }
-bool Bounds::overlaps(const Bounds& b) const {
-  return (lower.array() < b.upper.array()).all() &&
-         (upper.array() > b.lower.array()).all();
-}
 bool CollisionBox::overlaps(const Bounds& query, double tolerance_m) const {
   const luggage_description::BoxOverlap box(pose.translation(), dimensions, pose.linear());
   return box.overlaps((query.lower+query.upper)/2., (query.upper-query.lower)/2., tolerance_m);

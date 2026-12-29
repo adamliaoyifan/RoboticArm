@@ -19,7 +19,11 @@ struct Bounds {
   Vector3 lower = Vector3::Zero();
   Vector3 upper = Vector3::Zero();
   bool contains(const Bounds& other) const;
-  bool overlaps(const Bounds& other) const;
+  bool overlaps(const Bounds& other) const {
+    return lower.z() < other.upper.z() && upper.z() > other.lower.z() &&
+           lower.x() < other.upper.x() && upper.x() > other.lower.x() &&
+           lower.y() < other.upper.y() && upper.y() > other.lower.y();
+  }
 };
 
 // All support/hull/placed coordinates are container-ABSOLUTE. Dimensions are sizes.

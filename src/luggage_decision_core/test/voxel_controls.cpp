@@ -1,6 +1,7 @@
 #include "luggage_decision_core/json_adapter.hpp"
 #include "luggage_decision_core/placement.hpp"
 #include "luggage_planning/collision_policy_value.hpp"
+#include <cmath>
 #include <iostream>
 
 namespace core = luggage_decision_core;
@@ -10,6 +11,18 @@ void check(bool ok, const char* message) {
 }
 
 void controls() {
+  const core::Bounds unit{{0.,0.,0.},{1.,1.,1.}};
+  for (int axis = 0; axis < 3; ++axis) {
+    core::Bounds adjacent = unit;
+    adjacent.upper[axis] = 2.;
+    adjacent.lower[axis] = 1.;
+    check(!unit.overlaps(adjacent) && !adjacent.overlaps(unit), "touching faces");
+    adjacent.lower[axis] = std::nextafter(1., 2.);
+    check(!unit.overlaps(adjacent) && !adjacent.overlaps(unit), "one-ULP gap");
+    adjacent.lower[axis] = std::nextafter(1., 0.);
+    check(unit.overlaps(adjacent) && adjacent.overlaps(unit), "one-ULP overlap");
+  }
+
   constexpr double tolerance = luggage_planning::kCollisionPenetrationToleranceM;
   core::CollisionBox body{core::Pose::Identity(), {.2,.2,.2}};
   core::Bounds cell{{.1-tolerance,0.,0.},{.12-tolerance,.02,.02}};
