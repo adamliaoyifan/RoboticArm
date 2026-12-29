@@ -7,7 +7,6 @@ are required callbacks; incomplete or non-boolean approvals cannot authorize
 a suffix.
 """
 from dataclasses import dataclass
-import copy
 import hashlib
 import json
 import math
@@ -24,7 +23,7 @@ from luggage_planning.joint_operation.contracts import OPERATION_JOINTS, admit_o
 from luggage_planning.joint_operation.execution import ValidationReceipt
 from luggage_planning.joint_operation.map_source import OperationMapRefresh
 from luggage_planning.joint_operation.scenes import (
-    PHASES, build_operation_scenes, execution_baseline, validate_phase_payloads, _reset_payload_contacts,
+    PHASES, revalidation_scenes, validate_phase_payloads, _reset_payload_contacts,
 )
 from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 from luggage_planning.placement_prior.contracts import Snapshot, Transform
@@ -188,12 +187,10 @@ class NativeOperationRevalidationPort:
             scene_q = vector(tuple(positions[name] for name in OPERATION_JOINTS),6,'scene_joints')
             if max(abs(a-b) for a,b in zip(scene_q,q)) > self.start_tolerance_rad:
                 return result('CURRENT_SCENE_JOINTS_MISMATCH')
-            baseline = execution_baseline(snapshot, live, pickup_object_id)
-            phases = build_operation_scenes(baseline,
+            phases, decoded = revalidation_scenes(snapshot,
                 pickup_object_id=pickup_object_id, geometry=active_geometry,
                 world_from_pick_box=plan.world_from_pick_box,
                 world_from_settled_box=settled_from_grasp)
-            decoded = [deserialize_message(phases.for_phase(p).scene_cdr,PlanningScene) for p in PHASES]
             _reset_payload_contacts(live,pickup_object_id)
             actual_phase = list(decoded)
             actual_phase[PHASES.index(phase)] = live
@@ -272,9 +269,8 @@ class NativeOperationRevalidationPort:
         self.next_request = None
         if (self.witnesses is not None and next_leg_index < 5
                 and plan.legs[next_leg_index+1].phase == phase):
-            following = copy.deepcopy(request)
-            following.legs = following.legs[1:]
-            self.next_request = (next_leg_index+1, following)
+            from rclpy.serialization import serialize_message
+            self.next_request = (next_leg_index+1, serialize_message(request))
         return result('',hashlib.sha256(raw_request+raw_response).hexdigest())
 
     def prefetch_next(self, current_index, *, deadline, cancelled):
@@ -284,7 +280,10 @@ class NativeOperationRevalidationPort:
         staged = self.next_request
         if self.witnesses is None or staged is None or staged[0] != current_index+1:
             return
-        index, request = staged
+        from rclpy.serialization import deserialize_message
+        index, raw = staged
+        request = deserialize_message(raw, self.service.Request)
+        request.legs = request.legs[1:]
         from .native_witness_cache import geometric_request_key
         key = geometric_request_key(request, self.model.model_sha256, scene_text=self.witnesses.scene_text)
         (raw_request, raw_response), reuse = self.witnesses.run(key,

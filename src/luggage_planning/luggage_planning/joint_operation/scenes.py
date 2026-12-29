@@ -243,8 +243,23 @@ def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
     Existing attachments reject: preparing another complete pick while carrying
     is not an authorized transition. Generated scenes never reach ApplyScene.
     """
-    from moveit_msgs.msg import AttachedCollisionObject, PlanningScene
-    from rclpy.serialization import deserialize_message, serialize_message
+    phases, _ = _compose(snapshot, pickup_object_id, geometry, world_from_pick_box,
+                         world_from_settled_box, revalidating=False)
+    return phases
+
+
+def revalidation_scenes(snapshot, *, pickup_object_id, geometry,
+                        world_from_pick_box, world_from_settled_box):
+    """Return frozen phases and independently owned messages for one suffix check."""
+    phases, retreat = _compose(snapshot, pickup_object_id, geometry, world_from_pick_box,
+                               world_from_settled_box, revalidating=True)
+    return phases, [decode_scene(phases.pick.scene_cdr),
+                    decode_scene(phases.carry.scene_cdr), retreat]
+
+
+def _compose(snapshot, pickup_object_id, geometry, world_from_pick_box,
+             world_from_settled_box, *, revalidating):
+    from moveit_msgs.msg import AttachedCollisionObject
     if not isinstance(snapshot, Snapshot) or not isinstance(geometry, AttachmentGeometry):
         raise ValueError("bound snapshot and frozen predicted geometry required")
     if not isinstance(pickup_object_id, str) or not pickup_object_id.strip():
@@ -252,6 +267,10 @@ def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
     if not all(isinstance(p, Transform) for p in (world_from_pick_box, world_from_settled_box)):
         raise ValueError("world-frame nominal box poses required")
     scene = decode_scene(snapshot.scene_cdr)
+    if revalidating:
+        scene.robot_state.attached_collision_objects = [
+            item for item in scene.robot_state.attached_collision_objects
+            if item.object.id != pickup_object_id]
     validate_tool_arm_acm(scene.allowed_collision_matrix)
     if scene.is_diff or scene.robot_state.is_diff or scene.robot_state.attached_collision_objects:
         raise ValueError("full unloaded baseline scene required")
@@ -270,10 +289,6 @@ def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
     obstacles = tuple(scene.world.collision_objects)
     snapshots = {}
     for phase in PHASES:
-        # This decoded message is local to the call and never escapes. Only
-        # serialized immutable snapshots leave the builder. Reset both payload
-        # containers for every phase; unrelated obstacle messages stay read-only.
-        # Copying their meshes three times adds no isolation beyond these bytes.
         private = scene
         private.world.collision_objects = list(obstacles)
         private.robot_state.attached_collision_objects = []
@@ -300,4 +315,4 @@ def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
         snapshots[phase] = replace(snapshot, scene_cdr=raw,
             scene_content_hash=hashlib.sha256(raw).hexdigest(), proposal_scene_hash="")
     return OperationScenes(snapshot.identity, pickup_object_id,
-                           snapshots["pick"], snapshots["carry"], snapshots["retreat"])
+                           snapshots["pick"], snapshots["carry"], snapshots["retreat"]), scene

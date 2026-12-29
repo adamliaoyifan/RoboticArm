@@ -246,3 +246,36 @@ def test_execution_baseline_keeps_live_and_unrelated_attachments_isolated():
     assert decoded.world.collision_objects
     with pytest.raises(ValueError, match='full unloaded baseline'):
         compose(captured)
+
+
+@pytest.mark.parametrize('phase', ['pick', 'carry', 'retreat'])
+def test_revalidation_owns_independent_messages_matching_phase_snapshots(phase):
+    from luggage_planning.joint_operation.scenes import PHASES, revalidation_scenes
+    plan = example_plan()
+    original = compose(baseline())
+    current = original.for_phase(phase)
+    phases, messages = revalidation_scenes(current, pickup_object_id='pickup_box',
+        geometry=plan.predicted_attachment, world_from_pick_box=plan.world_from_pick_box,
+        world_from_settled_box=plan.world_from_settled_box)
+    assert messages == [deserialize_message(phases.for_phase(p).scene_cdr, PlanningScene) for p in PHASES]
+    expected = [deserialize_message(original.for_phase(p).scene_cdr, PlanningScene) for p in PHASES]
+    assert messages == expected
+    messages[-1].allowed_collision_matrix.entry_names.clear()
+    messages[-1].world.collision_objects[0].id = 'different'
+    messages[-1].robot_state.joint_state.name.append('unexpected')
+    assert messages[:2] == expected[:2]
+    assert deserialize_message(current.scene_cdr, PlanningScene) == expected[PHASES.index(phase)]
+
+
+def test_revalidation_never_discards_an_unrelated_attachment():
+    from dataclasses import replace
+    from luggage_planning.joint_operation.scenes import revalidation_scenes
+    plan = example_plan()
+    current = compose(baseline()).carry
+    live = deserialize_message(current.scene_cdr, PlanningScene)
+    live.robot_state.attached_collision_objects[0].object.id = 'foreign'
+    with pytest.raises(ValueError, match='unloaded baseline'):
+        revalidation_scenes(replace(current, scene_cdr=serialize_message(live)),
+            pickup_object_id='pickup_box', geometry=plan.predicted_attachment,
+            world_from_pick_box=plan.world_from_pick_box,
+            world_from_settled_box=plan.world_from_settled_box)
