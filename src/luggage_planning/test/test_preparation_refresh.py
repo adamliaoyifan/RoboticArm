@@ -466,3 +466,30 @@ def test_real_core_uses_selected_candidate_and_serializes_finalized_identity(acc
     assert response.success is accept, response.reason
     if accept:assert response.plan.map_revision == 8 and response.plan.snapshot_id == 'fresh'
     else:assert response.reason == 'REFRESH_SOURCE_UNSTABLE' and not response.plan.plan_digest
+
+
+@pytest.mark.parametrize('refresh', [False, True])
+def test_start_requires_six_finite_positions_without_new_request_age_limit(refresh):
+    import threading
+    from luggage_perception.suction_acquisition_history import SuctionAcquisitionHistory
+    from luggage_planning.joint_operation.prepare_node import JointOperationPrepareNode
+    from test_preparation_profile import query_and_inputs
+
+    request, context, _ = query_and_inputs(30.)
+    domain = context.domain
+    history = SuctionAcquisitionHistory()
+    history.remember(domain)
+    now = domain.stamp_ns + 2_000_000_000
+    positions = [.1, .2, .3, .4, .5, .6]
+    node = SimpleNamespace(_state_lock=threading.Lock(), domain_history=history,
+        _record=lambda *args: None, cpp_decision=object(), preparation=SimpleNamespace(model=context._model),
+        get_clock=lambda: SimpleNamespace(now=lambda: SimpleNamespace(nanoseconds=now)),
+        joints=(now, positions), start_tolerance=.01)
+    query = SimpleNamespace(detection=request.detection, generation=request.generation,
+        robot_state_stamp_valid=True, robot_state_stamp_ns=domain.stamp_ns, start_joints=positions)
+    frozen = domain if refresh else None
+    assert JointOperationPrepareNode._current(node, query, frozen_domain=frozen) == domain
+    for invalid in (positions[:-1], positions+[0.], [float('nan')]+positions[1:], positions[:-1]+[float('inf')]):
+        query.start_joints = invalid
+        with pytest.raises(ValueError, match='CURRENT_START_STATE_MISMATCH'):
+            JointOperationPrepareNode._current(node, query, frozen_domain=frozen)

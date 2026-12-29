@@ -437,7 +437,9 @@ class JointOperationPrepareNode(Node):
         require_matching_detection(domain,request.detection,generation=int(request.generation),
                                    contact_model_hash=self.preparation.model.identity_hash)
         if (not request.robot_state_stamp_valid or joints[0] < request.robot_state_stamp_ns
-                or any(abs(a-b)>self.start_tolerance for a,b in zip(joints[1],request.start_joints))):
+                or len(request.start_joints) != len(OPERATION_JOINTS)
+                or any(not math.isfinite(b) or abs(a-b)>self.start_tolerance
+                       for a,b in zip(joints[1],request.start_joints))):
             raise ValueError('CURRENT_START_STATE_MISMATCH')
         return domain
 
