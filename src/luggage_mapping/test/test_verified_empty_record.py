@@ -44,3 +44,21 @@ def test_future_or_expired_record_refused(record, now):
 def test_wrong_scene_refused(record):
     with pytest.raises(ValueError, match='VERIFICATION_SESSION_MISMATCH'):
         record.admit_session(scene_revision='another-scene', geometry_hash='a'*64, now_ns=150)
+
+
+@pytest.mark.parametrize('field', [
+    'verification_id', 'container_instance_id', 'geometry_hash', 'structure_model_sha256',
+    'scene_revision', 'calibration_sha256', 'verified_by', 'source_kind', 'source_sha256',
+    'acquired_stamp_ns', 'expires_stamp_ns',
+])
+def test_missing_verification_field_refused(record, field):
+    raw = record.record()
+    del raw[field]
+    with pytest.raises(ValueError, match='VERIFICATION_SCHEMA_MISMATCH'):
+        VerifiedEmptyRegion.from_record(raw)
+
+
+def test_admission_at_acquisition_still_requires_matching_hull(record):
+    record.admit_session(scene_revision='scene', geometry_hash=record.geometry_hash, now_ns=100)
+    with pytest.raises(ValueError, match='VERIFICATION_SESSION_MISMATCH'):
+        record.admit_session(scene_revision='scene', geometry_hash='f'*64, now_ns=100)

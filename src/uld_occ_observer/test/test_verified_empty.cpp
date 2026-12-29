@@ -3,6 +3,7 @@
 #include "uld_occ_observer/verification_history_file.hpp"
 #include "uld_occ_observer/snapshot_repository.hpp"
 #include <cstdio>
+#include <filesystem>
 #include <functional>
 #include <iostream>
 #include <unistd.h>
@@ -35,6 +36,20 @@ int main() {
   const auto sensor_before = store.snapshot();
   const auto occupied_before = sensor_before->cell({9,4,4});
   check(occupied_before.value.occupied, "actual occupied control");
+  refuses([&]{ store.apply_verified_empty(1, record, 99); }, "VERIFICATION_NOT_CURRENT");
+  refuses([&]{ store.apply_verified_empty(1, record, 1000); }, "VERIFICATION_NOT_CURRENT");
+  auto invalid = record;
+  invalid.verified_by.clear();
+  refuses([&]{ store.apply_verified_empty(1, invalid, 200); }, "INVALID_VERIFICATION_IDENTITY");
+  for (auto field : {&VerifiedEmptyRegion::geometry_hash, &VerifiedEmptyRegion::structure_model_sha256,
+                     &VerifiedEmptyRegion::scene_revision, &VerifiedEmptyRegion::source_sha256}) {
+    invalid = record;
+    invalid.*field = "invalid";
+    refuses([&]{ store.apply_verified_empty(1, invalid, 200); }, "VERIFICATION_MODEL_MISMATCH");
+  }
+  check(store.verification_history().empty() &&
+        store.snapshot()->identity().map_revision == sensor_before->identity().map_revision,
+        "refusals neither grant nor consume authority");
   const auto applied = store.apply_verified_empty(1, record, 200);
   check(!applied.verified_empty_sha256.empty(), "explicit authority identity");
   auto snapshot = store.snapshot(200);
@@ -64,7 +79,8 @@ int main() {
   store.apply_verified_empty(1, record, 203);
   check(!store.snapshot(203)->cell({5,5,5}).known, "replay cannot renew invalidated cells");
   auto checkpoint = store.checkpoint();
-  const std::string path = "/tmp/p1p3-verified-checkpoint-"+std::to_string(getpid());
+  const auto temp = std::filesystem::temp_directory_path();
+  const auto path = (temp / ("p1p3-verified-checkpoint-"+std::to_string(getpid()))).string();
   write_checkpoint(checkpoint, path);
   auto loaded = read_checkpoint(path);
   ObservationStore restored(geometry, .1, {}, "ros", "config", false, structure);
@@ -88,9 +104,34 @@ int main() {
   store.invalidate_verified_empty(1, "disturbance");
   check(!store.snapshot()->cell({2,2,2}).known, "disturbance revokes all verification");
   check(store.snapshot()->cell({4,4,4}).value.structural, "disturbance retains structure");
+
+  ObservationStore rollback(geometry, .1, {}, "ros", "config", false, structure);
+  check(rollback.integrate(observation).status == "INTEGRATED", "rollback sensor session");
+  rollback.apply_verified_empty(1, record, 200);
+  check(rollback.snapshot(200)->cell({5,5,5}).value.verified_empty, "prior active before rollback");
+  auto hit = observation;
+  hit.identity.observation_id = "counter-evidence";
+  hit.identity.stamp_ns = hit.uld_from_optical.stamp_ns = 201;
+  hit.uld_from_optical.translation = {-.45, .15, .65};
+  hit.points_m = {{.6,0.,0.}};
+  check(rollback.snapshot(200)->cell({6,6,6}).value.verified_empty, "future hit starts verified free");
+  check(rollback.integrate(hit).status == "INTEGRATED", "counter-evidence integrated");
+  const auto updated = rollback.snapshot(201);
+  check(updated->cell({6,6,6}).value.occupied && !updated->cell({6,6,6}).value.verified_empty &&
+        updated->cell({5,5,5}).value.verified_empty, "new hit overrides only observed prior cells");
+  Vec3 low{.21,.21,.71}, high{.29,.29,.79};
+  rollback.invalidate_verified_empty(1, "disturbance", &low, &high);
+  const auto disturbed = rollback.snapshot(202);
+  check(!disturbed->cell({7,7,7}).known && disturbed->cell({5,5,5}).value.verified_empty &&
+        disturbed->cell({6,6,6}).value.occupied, "local disturbance preserves other cells");
+  const auto withdrawn = rollback.snapshot(99);
+  check(withdrawn->identity().verified_empty_sha256.empty() && !withdrawn->cell({5,5,5}).known &&
+        withdrawn->cell({6,6,6}).value.occupied, "rollback before acquisition withdraws only prior");
+  refuses([&]{ rollback.apply_verified_empty(1, record, 201); }, "VERIFICATION_NO_LONGER_ACTIVE");
+  check(!rollback.snapshot(201)->cell({5,5,5}).known, "clock recovery cannot restore revoked cells");
+
   if (!failures) std::remove(path.c_str());
-  std::cout << "verified-empty failures=" << failures << '\n';
-  const auto history_path = "/tmp/observer-verification-history-"+std::to_string(::getpid())+".yaml";
+  const auto history_path = (temp / ("observer-verification-history-"+std::to_string(getpid())+".yaml")).string();
   {
     VerificationHistoryFile journal(history_path);
     refuses([&]{ VerificationHistoryFile duplicate(history_path); }, "VERIFICATION_HISTORY_ALREADY_OWNED");
@@ -111,5 +152,6 @@ int main() {
   refuses([&]{ disk_failure.apply_verified_empty(1, record, 200); }, "CONTROL_DISK_FAILURE");
   check(disk_failure.snapshot()->identity().verified_empty_sha256.empty() &&
       disk_failure.verification_history().empty(), "failed durable write changes neither authority nor history");
+  std::cout << "verified-empty failures=" << failures << '\n';
   return failures ? 1 : 0;
 }
