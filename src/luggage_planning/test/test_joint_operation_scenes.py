@@ -229,3 +229,20 @@ def test_retained_phase_bytes_and_nonowned_scene_survive_later_composition():
         value.world.collision_objects.clear()
         value.robot_state.attached_collision_objects.clear()
         assert result.for_phase(phase).scene_cdr == retained[('pick', 'carry', 'retreat').index(phase)]
+
+
+def test_execution_baseline_keeps_live_and_unrelated_attachments_isolated():
+    from luggage_planning.joint_operation.scenes import execution_baseline
+    carry = compose(baseline()).carry
+    live = deserialize_message(carry.scene_cdr, PlanningScene)
+    extra = AttachedCollisionObject(object=CollisionObject(id='external'))
+    live.robot_state.attached_collision_objects.append(extra)
+    captured = execution_baseline(carry, live, 'pickup_box')
+    assert [o.object.id for o in live.robot_state.attached_collision_objects] == ['pickup_box', 'external']
+    extra.object.id = 'changed'
+    live.world.collision_objects.clear()
+    decoded = deserialize_message(captured.scene_cdr, PlanningScene)
+    assert [o.object.id for o in decoded.robot_state.attached_collision_objects] == ['external']
+    assert decoded.world.collision_objects
+    with pytest.raises(ValueError, match='full unloaded baseline'):
+        compose(captured)

@@ -225,6 +225,17 @@ def validate_phase_payloads(decoded_scenes, *, pickup_object_id, geometry,
                 raise ValueError('world phase lacks the exact predicted box obstacle')
 
 
+def execution_baseline(snapshot, live, pickup_object_id):
+    """Freeze a full scene without this operation's attachment. Keep all other loads."""
+    from rclpy.serialization import serialize_message
+    scene = copy.copy(live)
+    scene.robot_state = copy.copy(live.robot_state)
+    scene.robot_state.attached_collision_objects = [
+        item for item in live.robot_state.attached_collision_objects
+        if item.object.id != pickup_object_id]
+    return replace(snapshot, scene_cdr=serialize_message(scene))
+
+
 def build_operation_scenes(snapshot, *, pickup_object_id, geometry,
                            world_from_pick_box, world_from_settled_box):
     """Nominal box poses in world; uncertainty is already frozen by its owner.

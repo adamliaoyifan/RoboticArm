@@ -27,7 +27,7 @@ from .settlement import DEFAULT_SETTLEMENT_LIMIT_M, checked_interval
 from luggage_mapping.snapshot import same_native_collision_content
 from luggage_mapping.constraint_reuse import compare_motion_constraints
 from luggage_planning.joint_operation.revalidation import NativeOperationRevalidationPort
-from luggage_planning.joint_operation.scenes import build_operation_scenes, _reset_payload_contacts
+from luggage_planning.joint_operation.scenes import build_operation_scenes, execution_baseline, _reset_payload_contacts
 from luggage_planning.joint_operation.motion import MeasuredJointSample
 from luggage_planning.placement_prior.contracts import Transform
 from luggage_planning.placement_prior.snapshot import build_private_snapshot, proposal_scene_hash
@@ -564,15 +564,13 @@ class OperationRuntimePorts:
 
     def apply_phase(self,phase,geometry):
         from moveit_msgs.msg import PlanningScene
-        from rclpy.serialization import serialize_message,deserialize_message
+        from rclpy.serialization import deserialize_message
         from luggage_planning.joint_operation.scenes import owned_payload_diff
         from luggage_planning.joint_operation.revalidation import settled_box_from_release
         live = self.scene()
         if any(item.object.id!=self.pickup_id for item in live.robot_state.attached_collision_objects):
             raise ValueError('UNEXPECTED_EXTERNAL_ATTACHMENT')
-        baseline = copy.deepcopy(live)
-        baseline.robot_state.attached_collision_objects=[]
-        snapshot = replace(self.snapshot,scene_cdr=serialize_message(baseline))
+        snapshot = execution_baseline(self.snapshot, live, self.pickup_id)
         settled = (settled_box_from_release(self.model,self.plan,geometry,self.container,self.release_gap_m)
                    if phase=='retreat' else self.plan.world_from_settled_box)
         phases = build_operation_scenes(snapshot,pickup_object_id=self.pickup_id,geometry=geometry,

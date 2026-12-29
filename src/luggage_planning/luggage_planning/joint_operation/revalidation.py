@@ -6,7 +6,7 @@ actual full-footprint contact and settled-box occupancy admission. Admissions
 are required callbacks; incomplete or non-boolean approvals cannot authorize
 a suffix.
 """
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 import copy
 import hashlib
 import json
@@ -24,7 +24,7 @@ from luggage_planning.joint_operation.contracts import OPERATION_JOINTS, admit_o
 from luggage_planning.joint_operation.execution import ValidationReceipt
 from luggage_planning.joint_operation.map_source import OperationMapRefresh
 from luggage_planning.joint_operation.scenes import (
-    PHASES, build_operation_scenes, validate_phase_payloads, _reset_payload_contacts,
+    PHASES, build_operation_scenes, execution_baseline, validate_phase_payloads, _reset_payload_contacts,
 )
 from luggage_planning.motion.certification_sampling import MAX_CERT_SAMPLE_DT_NS
 from luggage_planning.placement_prior.contracts import Snapshot, Transform
@@ -88,7 +88,7 @@ class NativeOperationRevalidationPort:
         the caller must implement them using its actual owners, not predictions.
         """
         from moveit_msgs.msg import PlanningScene
-        from rclpy.serialization import deserialize_message, serialize_message
+        from rclpy.serialization import deserialize_message
 
         phase = ''
         q = ()
@@ -188,14 +188,8 @@ class NativeOperationRevalidationPort:
             scene_q = vector(tuple(positions[name] for name in OPERATION_JOINTS),6,'scene_joints')
             if max(abs(a-b) for a,b in zip(scene_q,q)) > self.start_tolerance_rad:
                 return result('CURRENT_SCENE_JOINTS_MISMATCH')
-            # Remove only this operation's owned payload in a private copy to
-            # construct phase scenes. The live phase is then independently
-            # compared with the actual envelope; missing/changed loads refuse.
-            baseline = copy.deepcopy(live)
-            baseline.robot_state.attached_collision_objects = [
-                item for item in baseline.robot_state.attached_collision_objects
-                if item.object.id != pickup_object_id]
-            phases = build_operation_scenes(replace(snapshot,scene_cdr=serialize_message(baseline)),
+            baseline = execution_baseline(snapshot, live, pickup_object_id)
+            phases = build_operation_scenes(baseline,
                 pickup_object_id=pickup_object_id, geometry=active_geometry,
                 world_from_pick_box=plan.world_from_pick_box,
                 world_from_settled_box=settled_from_grasp)
@@ -276,7 +270,8 @@ class NativeOperationRevalidationPort:
         if stopped():
             return result('CANCELLED_OR_DEADLINE')
         self.next_request = None
-        if next_leg_index < 5 and plan.legs[next_leg_index+1].phase == phase:
+        if (self.witnesses is not None and next_leg_index < 5
+                and plan.legs[next_leg_index+1].phase == phase):
             following = copy.deepcopy(request)
             following.legs = following.legs[1:]
             self.next_request = (next_leg_index+1, following)

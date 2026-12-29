@@ -19,6 +19,21 @@ from luggage_planning.placement_prior.contracts import Snapshot, Transform
 COLUMN_PREFIX = 'placement-prior-occ-'
 
 
+def _scene_fields(scene):
+    def fields(value):
+        if type(value) in (float, int, str, bool):
+            return value
+        if type(value) in (list, tuple):
+            return [fields(item) for item in value]
+        if hasattr(value, 'SLOT_TYPES'):
+            return {slot[1:]: fields(getattr(value, slot)) for slot in value.__slots__}
+        if isinstance(value, bytes):
+            return value.decode('latin1')
+        return value.tolist()
+
+    return fields(scene)
+
+
 def proposal_scene_hash(scene):
     """Hash an ordering context, retaining every field except joint samples.
 
@@ -26,8 +41,7 @@ def proposal_scene_hash(scene):
     ACM and padding. This does not modify the message or authorize reuse of a
     collision verdict; full scene bytes and identity remain separate.
     """
-    from rosidl_runtime_py.convert import message_to_ordereddict
-    return _proposal_hash(message_to_ordereddict(scene))
+    return _proposal_hash(_scene_fields(scene))
 
 
 def _proposal_hash(fields):
@@ -47,7 +61,6 @@ def build_private_snapshot(confirmed_surface, baseline_scene, model_hash,
     from moveit_msgs.msg import CollisionObject
     from shape_msgs.msg import SolidPrimitive
     from rclpy.serialization import serialize_message
-    from rosidl_runtime_py.convert import message_to_ordereddict
     surface = confirmed_surface.record()
     if baseline_scene.is_diff:
         raise ValueError('full baseline scene required')
@@ -59,8 +72,8 @@ def build_private_snapshot(confirmed_surface, baseline_scene, model_hash,
         raise ValueError('nonnegative vertical collision margin required')
     if surface['frame_id'] != 'container_link':
         raise ValueError('container-frame OCC required')
-    # Never mutate the captured ROS message or owner scene.
-    scene = copy.deepcopy(baseline_scene)
+    scene = copy.copy(baseline_scene)
+    scene.world = copy.copy(baseline_scene.world)
     scene.world.collision_objects = [o for o in scene.world.collision_objects
         if not o.id.startswith(COLUMN_PREFIX)]
     floor = float(surface['floor_z_container'])
@@ -115,7 +128,7 @@ def build_private_snapshot(confirmed_surface, baseline_scene, model_hash,
                 scene.world.collision_objects.append(obj)
     # Expanding thousands of OCC obstacle messages dominates snapshot time.
     # Traverse once and retain the exact canonical JSON for both identities.
-    fields = message_to_ordereddict(scene)
+    fields = _scene_fields(scene)
     return Snapshot(surface['scene_revision'], int(surface['map_revision']),
                     surface['geometry_hash'], model_hash, world_from_container,
                     confirmed_surface.surface_cdr, serialize_message(scene),
